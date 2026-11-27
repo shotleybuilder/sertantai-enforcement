@@ -96,6 +96,7 @@ In development, the enrichment service defaults to `:mock` provider, which retur
 - [NL Query Service](./nl-query.md) - Detailed documentation for natural language query translation
 - [Enrichment Service](./enrichment.md) - Detailed documentation for case/notice enrichment
 - [Model Evaluation](./model-evaluation.md) - Framework for evaluating AI models
+- [Research: AI in the client via MCP](./research-mcp-client-pattern.md) - Proposal (2026-11-27) to serve deterministic tools to users' own AI clients and retire in-app NL Query
 - [Prompt Engineering](./prompts.md) - System prompts and prompt design principles
 
 ## RunPod Setup Guides
