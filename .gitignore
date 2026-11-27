@@ -120,8 +120,22 @@ temp_extraction/
 airtable_data.ex
 hse_enforcement_data.ex
 
-# Claude code sessions
+# Claude code sessions (root-level legacy dirs)
 /sessions
 /claude-sessions
-.claude/sessions
+
+# Claude Code: track the shared process files (sessions, plans, agents, commands,
+# skills, review standards and reports); exclude user-specific settings and
+# derived files. Pattern from sertantai-auth / sertantai-hub (#14).
+.claude/*
+!.claude/agents/
+!.claude/commands/
+!.claude/dev-notes/
+!.claude/plans/
+!.claude/review-standards/
+!.claude/reviews/
+!.claude/sessions/
+!.claude/skills/
+.claude/sessions/sessions.db
+.claude/sessions/.current-session
 /priv/plts/

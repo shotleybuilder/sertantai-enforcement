@@ -28,7 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This script will:
 - Start Docker services (PostgreSQL on port 5434, ElectricSQL on port 3001)
 - Start Phoenix backend (port 4002)
-- Start Frontend dev server (port 5173)
+- Start Frontend dev server (port 5174; 5173 is the hub's)
 - Ensure all services are healthy before proceeding
 
 ### Stop the Development Environment
@@ -123,21 +123,55 @@ Data loss occurred due to:
 
 ---
 
-## SESSION DOCUMENTATION
+## SESSIONS AND AGENTS
 
-When working within an active development session:
-- **CHECK** for active session: `.claude/sessions/.current-session`
-- **UPDATE** the active session document with progress, findings, and key decisions
-- **DOCUMENT** important discoveries, bugs found, and solutions implemented in the session file
+Adopted from sertantai-auth / sertantai-hub on 2026-11-27 (#14).
 
-When completing major builds or milestones without an active session:
-- **SAVE** build summaries to `~/Desktop/claude_build_summaries/[title].md`
+### Sessions
 
-**⚠️ CRITICAL: Git and Session Files**
-- **NEVER** use `git add -f` to force-add files in `.gitignore`
-- Session files in `.claude/sessions/` are gitignored for good reason (local development only)
-- **NEVER** commit session files or `.current-session` to the repository
-- Respect all `.gitignore` settings - they exist for security and project hygiene
+- **Every session starts in plan mode** (`/session-start`). The session doc is written only after Jason approves the plan at ExitPlanMode.
+- Docs live in `.claude/sessions/YYYY-MM-DD-<slug>.md`. The format, the types and the close are in `.claude/sessions/README.md`.
+- The main session keeps the doc up to date: tick todos as they're done, and log findings as they're found.
+- Close with `/session-close`, then `/housekeeping` (stale files, images, unpushed commits, open issues and sessions).
+- **Session docs and plans are committed** (GitHub is their only off-machine copy). At close, the plan is copied into `.claude/plans/`.
+- **The index:** `scripts/maintenance/session_index.py` rebuilds the gitignored `.claude/sessions/sessions.db` from the docs' frontmatter. `--check` validates the frontmatter: run it before committing a session doc, and quote YAML values that contain `: `.
+
+**⚠️ Git rules**
+- **NEVER** use `git add -f` to force-add files in `.gitignore`. `.claude/settings.local.json`, `sessions.db` and env files stay ignored.
+- Stage by path only: never `git add -A`, `git add .` or a whole directory, and never `--no-verify`.
+- Commit session docs on their own: `session: <topic> — <what>`.
+
+### Agent Orchestration (models per part)
+
+The main session (Opus 5.5) does the coding by default. It plans, writes and fixes code, puts decisions to Jason, and gives the pass/fail verdict on every hand-back. Named subagents in `.claude/agents/` do the other parts, each with its model fixed in its frontmatter.
+
+| Agent | Model | When | Job |
+|---|---|---|---|
+| `summariser` | Haiku | Automatically | Reads one long output (`mix test --trace`, credo/dialyzer/sobelow, vitest, svelte-check, playwright, logs) and answers a specific question with the figures. Never judges. |
+| `clerk` | Sonnet | Automatically, for **large** paperwork only | Writes or restructures a long session doc or report from dictated content. Never decides, commits or pushes. **Not for commits or small edits**: the main session does those by path. |
+| `code-reviewer` | Fable | **Only when Jason directs** | A fresh-context review of one diff against `.claude/review-standards/code.md`. |
+| `plan-reviewer` | Fable | **Only when Jason directs** | A fresh-context review of one plan against `.claude/review-standards/plan.md`. |
+| `debugger` | Fable | **Only when Jason directs** | Takes one intractable bug: reproduces it with a failing test (ExUnit or Vitest), finds the cause, fixes it, and reports the reach. |
+
+Rules:
+- **Never call a Fable agent unprompted.** When a bug resists two honest attempts, or a diff or plan looks risky, *suggest* one to Jason and wait for his go.
+- **Lean briefs.** Each call gets one task, with:
+  - its evidence: file paths, the failing test, a log, the repro steps;
+  - the modules involved;
+  - a stop rule;
+  - what's out of bounds;
+  - where to put the output.
+
+  Reviewers get only the target, with no background.
+- **Verify every hand-back.** Before accepting a `debugger` fix:
+  - re-run the tests (`mix test`, `npm run test:run`);
+  - check the compile and `npm run check`;
+  - read the diff.
+
+  A report is a claim, not a fact.
+- **Only the main session** takes Jason's decisions, writes to the dev DB (migrations, restores, scrapes), builds or pushes images, touches prod, or pushes to GitHub.
+- **Record cost:** one row in the session doc's "Agent use" table per call.
+- Review reports are saved to `.claude/reviews/` (see `.claude/review-standards/README.md`).
 
 ## ⚠️ CRITICAL ASH FRAMEWORK RULES
 

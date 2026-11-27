@@ -1,8 +1,8 @@
 Create a GitHub Issue using `gh` CLI.
 
 ---
-**LABEL LIST LAST UPDATED**: 2025-11-15
-**Repository**: TBD (update when GitHub repo is configured)
+**LABEL LIST LAST UPDATED**: 2026-11-27
+**Repository**: shotleybuilder/sertantai-enforcement
 
 **CURRENT LABELS**:
 - `bug` - Something isn't working
@@ -14,8 +14,6 @@ Create a GitHub Issue using `gh` CLI.
 - `invalid` - This doesn't seem right
 - `question` - Further information is requested
 - `wontfix` - This will not be worked on
-- `migration` - Related to local-first migration work
-- `template-adoption` - Adopting patterns from template
 
 ---
 
@@ -26,7 +24,7 @@ Create a GitHub Issue using `gh` CLI.
 **IMPORTANT**: Before creating the issue, check if the label list above is stale:
 
 ```bash
-# Calculate days since last update (2025-11-15)
+# Calculate days since last update (2026-11-27)
 # If >30 days old, REFRESH LABELS FIRST
 ```
 
@@ -103,7 +101,7 @@ gh issue create \
 - [ ] PostgreSQL configured for logical replication
 - [ ] Basic shape stream working
 - [ ] Documentation updated" \
-  --label "enhancement,migration" \
+  --label "enhancement" \
   --assignee @me
 
 # Output will show Issue # - use this to start a session
@@ -126,8 +124,6 @@ gh issue create \
 - `enhancement` - New feature or improvement
 - `documentation` - README, docs, or code comments
 - `question` - Need clarification or discussion
-- `migration` - Work related to local-first architecture migration
-- `template-adoption` - Adopting patterns from the template project
 - `good first issue` - Simple task for new contributors
 - `help wanted` - Stuck and need assistance
 
