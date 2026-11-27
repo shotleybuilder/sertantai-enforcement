@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation'
 	import NaturalLanguageQuery from '$lib/components/NaturalLanguageQuery.svelte'
 	import { queryState } from '$lib/stores/query-state'
+	import PageMeta from '$lib/components/PageMeta.svelte'
 
 	// Example queries to showcase the system's capabilities
 	const exampleQueries = [
@@ -80,13 +81,7 @@
 	}
 </script>
 
-<svelte:head>
-	<title>EHS Enforcement - UK Environmental, Health & Safety Data</title>
-	<meta
-		name="description"
-		content="Search and analyze UK enforcement data using natural language. AI-powered insights into cases, notices, and compliance."
-	/>
-</svelte:head>
+<PageMeta path="/" />
 
 <div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex flex-col">
 	<!-- Header -->
@@ -99,7 +94,7 @@
 					</svg>
 				</div>
 				<div>
-					<h1 class="text-xl font-bold text-gray-900">EHS Enforcement</h1>
+					<h1 class="text-xl font-bold text-gray-900">Sertantai Enforcement</h1>
 					<p class="text-xs text-gray-500">UK Environmental, Health & Safety Data</p>
 				</div>
 			</div>
@@ -214,6 +209,13 @@
 	<footer class="w-full px-6 py-6 bg-white border-t border-gray-200">
 		<div class="container mx-auto text-center text-sm text-gray-600">
 			<p>Data sourced from HSE, Environment Agency, SEPA, and Natural Resources Wales</p>
+			<p class="mt-2">
+				&copy; {new Date().getFullYear()} Spongl Ltd. Sertantai is run by Spongl Ltd, a not-for-profit.
+				<a href="/about" class="hover:text-gray-900 underline">About</a> ·
+				<a href="/privacy" class="hover:text-gray-900 underline">Privacy</a> ·
+				<a href="/terms" class="hover:text-gray-900 underline">Terms</a> ·
+				<a href="/contact" class="hover:text-gray-900 underline">Contact</a>
+			</p>
 		</div>
 	</footer>
 </div>

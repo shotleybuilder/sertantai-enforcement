@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /electric/
+Disallow: /live/
+Disallow: /health
+Disallow: /admin
+Disallow: /auth/
+Disallow: /dashboard
+
+Sitemap: https://enforcement.sertantai.com/sitemap.xml

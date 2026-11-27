@@ -5,7 +5,7 @@ export default defineConfig({
 	plugins: [sveltekit()],
 	server: {
 		host: '0.0.0.0',
-		port: 5173
+		port: 5174
 	},
 	ssr: {
 		noExternal: ['@tanstack/svelte-query', '@tanstack/svelte-table']

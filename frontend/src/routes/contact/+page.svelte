@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
+	import PageMeta from '$lib/components/PageMeta.svelte'
 
 	let formData = {
 		name: '',
@@ -31,17 +32,14 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Contact Us | EHS Enforcement Tracker</title>
-	<meta name="description" content="Get in touch with EHS Enforcement for support, feedback, or inquiries" />
-</svelte:head>
+<PageMeta path="/contact" />
 
 <div class="min-h-screen bg-gray-50">
 	<!-- Header Navigation -->
 	<nav class="bg-white border-b border-gray-200">
 		<div class="container mx-auto px-4 py-4">
 			<div class="flex items-center justify-between">
-				<a href="/" class="text-xl font-bold text-gray-900">EHS Enforcement Tracker</a>
+				<a href="/" class="text-xl font-bold text-gray-900">Sertantai Enforcement</a>
 				<div class="flex gap-6">
 					<a href="/cases" class="text-gray-600 hover:text-gray-900">Cases</a>
 					<a href="/notices" class="text-gray-600 hover:text-gray-900">Notices</a>
@@ -187,7 +185,7 @@
 							</div>
 							<div class="ml-3">
 								<h3 class="text-lg font-medium text-gray-900">Email</h3>
-								<p class="text-gray-600">support@ehsenforcement.co.uk</p>
+								<p class="text-gray-600">jason@sertantai.com</p>
 								<p class="text-sm text-gray-500 mt-1">We typically respond within 24 hours</p>
 							</div>
 						</div>
@@ -288,7 +286,7 @@
 	<footer class="bg-white border-t border-gray-200 mt-16">
 		<div class="container mx-auto px-4 py-8">
 			<div class="flex justify-between items-center text-sm text-gray-600">
-				<p>&copy; {new Date().getFullYear()} EHS Enforcement Tracker</p>
+				<p>&copy; {new Date().getFullYear()} Spongl Ltd. Sertantai is run by Spongl Ltd, a not-for-profit.</p>
 				<div class="flex gap-6">
 					<a href="/about" class="hover:text-gray-900">About</a>
 					<a href="/privacy" class="hover:text-gray-900">Privacy</a>

@@ -199,6 +199,14 @@ fi
 echo -e "${GREEN}✓ Build complete${NC}"
 echo ""
 
+# Public pages must be prerendered .html with real content, and the SPA
+# fallback must be 200.html (nginx: try_files $uri $uri.html $uri/ /200.html)
+if ! npm run --silent check:prerender; then
+    echo -e "${RED}✗ Prerender check failed: public pages would not be crawlable${NC}"
+    exit 1
+fi
+echo ""
+
 # Verify build output
 echo -e "${BLUE}[5/5] Verifying build output...${NC}"
 cd ..  # Back to project root
