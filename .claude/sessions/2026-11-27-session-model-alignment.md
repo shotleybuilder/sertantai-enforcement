@@ -1,18 +1,50 @@
 ---
 session: Session Model Alignment
 type: feature
-status: active
+status: closed
 opened: 2026-11-27
-plan: .claude/plans/2026-11-27-session-model-alignment.md   # approved 2026-11-27 (copy of ~/.claude/plans/sharded-noodling-fox.md)
+closed: 2026-11-27
+plan: .claude/plans/2026-11-27-session-model-alignment.md
 issue: "#14"
+outcome: success
+summary: >
+  Enforcement now runs sessions, agents and reviews the auth/hub way: plan mode
+  first, frontmatter session docs committed to git, /session-start,
+  /session-close, /housekeeping, five named agents, review standards and a
+  sessions.db index. Merged to main in f60b0f36..dd296e93.
+decisions:
+  - what: "Track session docs and plans in git (auth's .gitignore pattern)"
+    why: "GitHub is their only off-machine copy; matches auth, hub, legal and SIF"
+    result: ".claude/* ignored except agents, commands, dev-notes, plans, review-standards, reviews, sessions, skills"
+  - what: "Use the hub's session_index.py, not SIF's"
+    why: "Same tables without SIF's feedback registers, plus a --check validator"
+    result: "scripts/maintenance/session_index.py; /session-close runs --check then rebuilds"
+  - what: "Hub's copy of auth's model is the reference"
+    why: "Hub and SIF sessions confirmed it on 2026-11-27; it is the most developed copy"
+    result: "Agents, commands and standards copied and rewritten for enforcement paths and ports"
+lessons:
+  - "Peers keep evolving the model mid-session (the hub added plan copying and --check the same day); re-read the source files before copying, not just the first answer."
+  - "Auth's .gitignore re-include list must also cover already-tracked dirs (dev-notes), or new files there become silently ignored."
+artifacts:
+  - .claude/sessions/README.md
+  - .claude/commands/session-start.md
+  - .claude/commands/session-close.md
+  - .claude/commands/housekeeping.md
+  - .claude/agents/
+  - .claude/review-standards/
+  - scripts/maintenance/session_index.py
+  - .gitignore
+  - CLAUDE.md
+enables:
+  - 2026-11-27-git-hooks.md
 ---
 
-# Session: Session Model Alignment (ACTIVE)
+# Session: Session Model Alignment (CLOSED)
 
 ## Problem
 
 Enforcement ran sessions the old way: an issue-tied doc, a `.current-session` marker, the `session-start-desc` / `session-end-*` commands, and session docs gitignored. Auth, the hub, legal and SIF now share a newer model: frontmatter docs with a status lifecycle, plan mode first, `/session-start`, `/session-close` and `/housekeeping`, named agents, review standards, and docs committed to git. Enforcement should run the same way (#14).
-Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-27.
+Plan: `.claude/plans/2026-11-27-session-model-alignment.md` (copy of `~/.claude/plans/sharded-noodling-fox.md`), approved 2026-11-27.
 
 ## Todo
 
@@ -22,7 +54,7 @@ Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-27.
 - ✅ Build: .gitignore, .current-session untracked, today's two docs converted (6, 7)
 - ✅ Build: CLAUDE.md (8)
 - ✅ Verify: run the pass rule
-- ⬜ Close: commit by path (Jason's go), then `/session-close` in the new format
+- ✅ Close: commit by path (Jason's go), then `/session-close` in the new format
 
 ## Pass rule (fixed)
 
@@ -48,12 +80,12 @@ Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-27.
 ## Dependencies
 
 - ✅ Peer answers from the hub and SIF (2026-11-27)
-- ⬜ The crawlable-public-site session is suspended (its prod deploy is waiting on Jason). Its work is still uncommitted and will be committed separately.
+- ✅ The crawlable-public-site work was committed separately (d2367fa1, 6da4149e). That session stays suspended: its prod deploy is waiting on Jason.
 
 ## Parking list
 
-- **Git hooks:** the hub's `.githooks/` (path-aware checks, a docs-only mode, a tenant-name scan from `~/.config/sertantai/tenant-names`) → a later session. It would also give the session-doc `--check` a pre-commit gate.
-- **Template Ash skills** (`creating-ash-resources`, `multi-tenant-resources`) → with #15, the auth alignment.
+- **Git hooks** → pending session `2026-11-27-git-hooks.md`.
+- **Template Ash skills** (`creating-ash-resources`, `multi-tenant-resources`) → dropped here: they are only needed for #15's Ash policy and tenancy work, and the #15 session will copy them when it plans.
 
 ## Findings
 
@@ -99,6 +131,21 @@ Jason, 2026-11-27: yes, to match the hub's latest `/session-close` (e89ff3c), wh
 3. PASS: the remaining matches are deliberate cross-references only (the hub's :5173 sign-in, the "copied from sertantai-hub" provenance lines, the debugger's never-edit-other-repos rule).
 4. PASS: only this doc and the README's legacy note mention the retired commands.
 5. PASS: this session's files are `.claude/{agents,commands,plans,review-standards,reviews,sessions}`, `.gitignore`, `CLAUDE.md` and `scripts/maintenance/`. The app-code changes in the tree are the suspended crawlable session's (uncommitted) and go in their own commit.
+
+## Outcome
+
+Success. Merged to `main` (fast-forward, c23695b7..dd296e93, pushed 2026-11-27).
+
+Pass rule, re-run at close:
+1. PASS
+2. PASS (`--check` clean; 0 warnings)
+3. PASS (deliberate cross-references only)
+4. PASS
+5. PASS (the tree is clean after the commits; the crawlable work went in its own commits)
+
+The tree has 102 tracked-but-ignored files, all in `docs-dev/exdoc`. They were already there before this session's `.gitignore` change and are outside its scope.
+
+**Docs changed:** CLAUDE.md (the new "Sessions and Agents" section; the frontend port is now 5174), `.claude/sessions/README.md`, and the review standards. No `/api`, auth or public-page contract changed, so there's no hub, auth or infrastructure follow-up.
 
 ## Agent use
 
