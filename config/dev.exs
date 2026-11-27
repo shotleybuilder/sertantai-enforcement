@@ -4,7 +4,7 @@ import Config
 config :ehs_enforcement, :environment, :dev
 
 # Frontend URL for OAuth redirects (SvelteKit dev server)
-config :ehs_enforcement, :frontend_url, "http://localhost:5173"
+config :ehs_enforcement, :frontend_url, "http://localhost:5174"
 
 # Ollama Configuration (RunPod)
 # Set RUNPOD_ENDPOINT in .env.local (not committed to git)

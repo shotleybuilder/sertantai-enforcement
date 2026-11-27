@@ -17,8 +17,8 @@ defmodule EhsEnforcementWeb.AuthController do
     # Extract token string from token struct
     token_string = extract_token_string(token)
 
-    # Get frontend URL from config (defaults to localhost:5173 for dev)
-    frontend_url = Application.get_env(:ehs_enforcement, :frontend_url, "http://localhost:5173")
+    # Get frontend URL from config (defaults to localhost:5174 for dev)
+    frontend_url = Application.get_env(:ehs_enforcement, :frontend_url, "http://localhost:5174")
 
     cond do
       # JWT token available: tenant users from sertantai-auth → redirect to frontend

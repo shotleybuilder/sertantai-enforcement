@@ -125,7 +125,7 @@ services:
       ELECTRIC_URL: http://electric:3000
 
       # CORS configuration for frontend
-      FRONTEND_URL: http://localhost:5173
+      FRONTEND_URL: http://localhost:5174
 
       # Security (dev keys - not for production!)
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-dev_secret_key_base_at_least_64_chars_long_for_phoenix_security}

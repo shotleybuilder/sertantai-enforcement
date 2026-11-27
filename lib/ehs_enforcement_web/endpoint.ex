@@ -60,10 +60,10 @@ defmodule EhsEnforcementWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
 
-  # CORS configuration for frontend (localhost:5173)
+  # CORS configuration for frontend (localhost:5174)
   # credentials: true is required for session cookies to work cross-origin
   plug CORSPlug,
-    origin: ["http://localhost:5173"],
+    origin: ["http://localhost:5174"],
     credentials: true
 
   plug Plug.Session, @session_options
