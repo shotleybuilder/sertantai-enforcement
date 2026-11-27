@@ -188,6 +188,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
 
     %{
       title: normalized_title,
+      title_normalized: String.downcase(normalized_title),
       original_title: title,
       year: final_year,
       number: final_number,
@@ -276,12 +277,15 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
   end
 
   # Tier 4: Match on normalized title + year (exact)
+  # Uses the legislation_title_normalized column (lowercase) for consistent matching
   defp try_tier_4(%{year: nil} = enriched, _actor), do: {:not_found, enriched}
 
-  defp try_tier_4(%{title: title, year: year} = enriched, actor) do
+  defp try_tier_4(%{title_normalized: title_normalized, year: year} = enriched, actor) do
     query =
       Legislation
-      |> Ash.Query.filter(legislation_title == ^title and legislation_year == ^year)
+      |> Ash.Query.filter(
+        legislation_title_normalized == ^title_normalized and legislation_year == ^year
+      )
 
     query_opts = if actor, do: [actor: actor], else: []
 
@@ -298,7 +302,10 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
         if Enum.any?(errors, &match?(%Ash.Error.Query.NotFound{}, &1)) do
           {:not_found, enriched}
         else
-          Logger.warning("TieredMatcher: Multiple matches for title+year: #{title} (#{year})")
+          Logger.warning(
+            "TieredMatcher: Multiple matches for title+year: #{title_normalized} (#{year})"
+          )
+
           {:not_found, enriched}
         end
 
@@ -390,15 +397,39 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
     end
   end
 
-  # Handle race condition by retrying the full tier lookup
-  defp retry_after_race_condition(enriched, actor) do
+  # Handle race condition by retrying the full tier lookup with exponential backoff
+  defp retry_after_race_condition(enriched, actor, attempt \\ 1) do
+    max_attempts = 3
+    base_delay_ms = 10
+
     case try_all_tiers(enriched, actor) do
       {:found, legislation, tier, match_type} ->
-        Logger.debug("TieredMatcher: Found after race condition at tier #{tier} (#{match_type})")
+        Logger.debug(
+          "TieredMatcher: Found after race condition at tier #{tier} (#{match_type}) on attempt #{attempt}"
+        )
+
         {:ok, legislation}
 
+      {:not_found, _} when attempt < max_attempts ->
+        # Wait with exponential backoff before retrying
+        delay = (base_delay_ms * :math.pow(2, attempt - 1)) |> round()
+
+        Logger.debug(
+          "TieredMatcher: Race condition retry #{attempt} failed, waiting #{delay}ms before attempt #{attempt + 1}"
+        )
+
+        Process.sleep(delay)
+        retry_after_race_condition(enriched, actor, attempt + 1)
+
       {:not_found, _} ->
-        # Still not found - this is unexpected
+        # Still not found after all attempts - log details for debugging
+        Logger.error(
+          "TieredMatcher: Race condition unresolved after #{max_attempts} attempts. " <>
+            "Title: #{enriched.title}, Title Normalized: #{enriched.title_normalized}, " <>
+            "Year: #{enriched.year || "nil"}, Type Code: #{enriched.type_code || "nil"}, " <>
+            "Number: #{enriched.number || "nil"}"
+        )
+
         {:error, :race_condition_unresolved}
     end
   end

@@ -300,6 +300,63 @@ defmodule EhsEnforcement.Legislation.TieredMatcherTest do
     end
   end
 
+  describe "race condition handling" do
+    test "handles duplicate error by finding existing record" do
+      # Simulate a race condition by creating the same legislation twice
+      # The second creation should detect the duplicate and find the first one
+      input = %{
+        title: "Race Condition Test Act",
+        year: 2023
+      }
+
+      # Create first
+      {:ok, first} = TieredMatcher.find_or_create(input)
+
+      # Try to create again (simulates race where another process just created it)
+      # The duplicate detection should find the first one via Tier 4
+      {:ok, second} = TieredMatcher.find_or_create(input)
+
+      assert first.id == second.id
+    end
+
+    test "finds existing record with normalized title variations after race" do
+      # Create with one format
+      {:ok, existing} =
+        TieredMatcher.find_or_create(%{
+          title: "Duplicate Prevention Act",
+          year: 2023
+        })
+
+      # Try to create with different format (leading "The", trailing year)
+      # Should find the existing one via Tier 4 (normalized title matching)
+      {:ok, found} =
+        TieredMatcher.find_or_create(%{
+          title: "The Duplicate Prevention Act 2023",
+          year: 2023
+        })
+
+      assert existing.id == found.id
+    end
+
+    test "handles case-insensitive matching via normalized column" do
+      # Create with one case
+      {:ok, existing} =
+        TieredMatcher.find_or_create(%{
+          title: "Case Insensitive Act",
+          year: 2023
+        })
+
+      # Try with different case - should find via Tier 4 (normalized is lowercase)
+      {:ok, found} =
+        TieredMatcher.find_or_create(%{
+          title: "CASE INSENSITIVE ACT",
+          year: 2023
+        })
+
+      assert existing.id == found.id
+    end
+  end
+
   describe "edge cases" do
     test "handles nil year gracefully" do
       # When year is nil and title not in lookup, creates with nil year

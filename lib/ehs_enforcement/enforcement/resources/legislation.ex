@@ -43,6 +43,11 @@ defmodule EhsEnforcement.Enforcement.Legislation do
 
       # pg_trgm GIN index for fuzzy text search on legislation titles
       index([:legislation_title], name: "legislation_title_gin_trgm", using: "GIN")
+
+      index([:legislation_title_normalized],
+        name: "legislation_title_normalized_gin_trgm",
+        using: "GIN"
+      )
     end
   end
 
@@ -52,6 +57,10 @@ defmodule EhsEnforcement.Enforcement.Legislation do
     attribute :legislation_title, :string do
       allow_nil?(false)
       description "Full title of the legislation (e.g., 'Health and Safety at Work etc. Act')"
+    end
+
+    attribute :legislation_title_normalized, :string do
+      description "Normalized title for consistent matching (lowercase, no leading 'The', no trailing year)"
     end
 
     attribute :legislation_year, :integer do
@@ -101,6 +110,11 @@ defmodule EhsEnforcement.Enforcement.Legislation do
     identity :unique_title_year, [:legislation_title, :legislation_year] do
       nils_distinct?(false)
     end
+
+    # Identity for normalized title + year (for consistent deduplication regardless of input format)
+    identity :unique_normalized_title_year, [:legislation_title_normalized, :legislation_year] do
+      nils_distinct?(false)
+    end
   end
 
   actions do
@@ -121,7 +135,7 @@ defmodule EhsEnforcement.Enforcement.Legislation do
       validate(present(:legislation_title))
       validate(present(:legislation_type))
 
-      # Normalize title before creation
+      # Normalize title before creation and set normalized column for matching
       change(fn changeset, _context ->
         case Ash.Changeset.get_attribute(changeset, :legislation_title) do
           nil ->
@@ -129,7 +143,15 @@ defmodule EhsEnforcement.Enforcement.Legislation do
 
           title ->
             normalized_title = EhsEnforcement.Utility.normalize_legislation_title(title)
-            Ash.Changeset.force_change_attribute(changeset, :legislation_title, normalized_title)
+            # Also create lowercase version for consistent matching
+            normalized_for_matching = String.downcase(normalized_title)
+
+            changeset
+            |> Ash.Changeset.force_change_attribute(:legislation_title, normalized_title)
+            |> Ash.Changeset.force_change_attribute(
+              :legislation_title_normalized,
+              normalized_for_matching
+            )
         end
       end)
 
@@ -198,7 +220,7 @@ defmodule EhsEnforcement.Enforcement.Legislation do
 
       require_atomic?(false)
 
-      # Normalize title on update as well
+      # Normalize title on update as well and set normalized column for matching
       change(fn changeset, _context ->
         case Ash.Changeset.get_attribute(changeset, :legislation_title) do
           nil ->
@@ -206,7 +228,15 @@ defmodule EhsEnforcement.Enforcement.Legislation do
 
           title ->
             normalized_title = EhsEnforcement.Utility.normalize_legislation_title(title)
-            Ash.Changeset.force_change_attribute(changeset, :legislation_title, normalized_title)
+            # Also create lowercase version for consistent matching
+            normalized_for_matching = String.downcase(normalized_title)
+
+            changeset
+            |> Ash.Changeset.force_change_attribute(:legislation_title, normalized_title)
+            |> Ash.Changeset.force_change_attribute(
+              :legislation_title_normalized,
+              normalized_for_matching
+            )
         end
       end)
     end
