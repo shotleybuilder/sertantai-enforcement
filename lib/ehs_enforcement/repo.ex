@@ -19,6 +19,16 @@ defmodule EhsEnforcement.Repo do
     %Version{major: 14, minor: 0, patch: 0}
   end
 
+  @doc """
+  The schema AshPostgres puts on the subqueries it builds itself (lateral joins
+  for relationship loads and aggregates), which don't go through `search_path`.
+  `"workbench"` in the admin image, `"public"` in the tenant image
+  (`config/config.exs`; admin-production-split.md §4.3). Codegen runs with
+  `"public"` (`mix.exs`), which it writes into new migrations' references: strip
+  it, or `EhsEnforcement.ReleaseTest` fails.
+  """
+  def default_prefix, do: Application.get_env(:ehs_enforcement, :repo_default_prefix, "public")
+
   def installed_extensions do
     ["uuid-ossp", "citext", "pg_trgm"]
   end

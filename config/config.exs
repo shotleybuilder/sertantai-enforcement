@@ -31,6 +31,14 @@ enforcement_role =
 
 config :ehs_enforcement, :role, enforcement_role
 
+# The schema AshPostgres names explicitly in the queries it builds itself (the
+# lateral-join subqueries of relationship loads and aggregates): the image's own
+# schema, matching its DB role's search_path (admin-production-split.md §4.3).
+# `mix ash.codegen` pins it back to "public" (mix.exs) so snapshots don't change.
+config :ehs_enforcement,
+       :repo_default_prefix,
+       if(enforcement_role == :admin, do: "workbench", else: "public")
+
 config :ash_oban, pro?: false
 
 config :ehs_enforcement,
@@ -124,9 +132,12 @@ config :ehs_enforcement,
     EhsEnforcement.Scraping
   ]
 
-# Oban configuration for background job processing
+# Oban configuration for background job processing. Only the admin image starts
+# Oban, and its tables live in workbench: Oban qualifies every table with its
+# prefix and ignores search_path (admin-production-split.md §4.3).
 config :ehs_enforcement, Oban,
   engine: Oban.Engines.Basic,
+  prefix: "workbench",
   queues: [default: 10, scraping: 5, metrics: 2, backfill: 3],
   repo: EhsEnforcement.Repo,
   plugins: [{Oban.Plugins.Cron, []}]

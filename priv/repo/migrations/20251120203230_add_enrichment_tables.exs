@@ -37,16 +37,14 @@ defmodule EhsEnforcement.Repo.Migrations.AddEnrichmentTables do
           references(:cases,
             column: :id,
             name: "enrichments_case_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
 
       add :notice_id,
           references(:notices,
             column: :id,
             name: "enrichments_notice_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
     end
 
@@ -105,8 +103,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddEnrichmentTables do
           references(:enrichments,
             column: :id,
             name: "enrichment_validations_enrichment_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
 
@@ -114,8 +111,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddEnrichmentTables do
           references(:users,
             column: :id,
             name: "enrichment_validations_user_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
     end

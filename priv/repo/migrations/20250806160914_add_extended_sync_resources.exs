@@ -44,8 +44,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddExtendedSyncResources do
           references(:ehs_sync_sessions,
             column: :id,
             name: "ehs_sync_logs_sync_session_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
 
@@ -78,8 +77,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddExtendedSyncResources do
              references(:ehs_sync_batches,
                column: :id,
                name: "ehs_sync_logs_sync_batch_id_fkey",
-               type: :uuid,
-               prefix: "public"
+               type: :uuid
              )
     end
 
@@ -88,8 +86,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddExtendedSyncResources do
           references(:ehs_sync_sessions,
             column: :id,
             name: "ehs_sync_batches_sync_session_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
 

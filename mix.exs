@@ -160,12 +160,28 @@ defmodule EhsEnforcement.MixProject do
   #     $ mix setup
   #
   # See the documentation for `Mix` for more info on aliases.
+  defp pin_codegen_prefix(_args) do
+    Application.put_env(:ehs_enforcement, :repo_default_prefix, "public")
+  end
+
   defp aliases do
     [
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
-      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
+      # Migrations run twice, into workbench then public (ehs.migrate, §4.3 of
+      # docs-dev/architecture/admin-production-split.md): never a single pass.
+      "ecto.migrate": ["ehs.migrate"],
+      "ash.migrate": ["ehs.migrate"],
+      # Codegen compares against snapshots that name "public" in every
+      # reference, so it runs with the repo's default prefix pinned to it;
+      # otherwise it would drop and re-add every foreign key.
+      "ash.codegen": [&pin_codegen_prefix/1, "ash.codegen"],
+      "ash_postgres.generate_migrations": [
+        &pin_codegen_prefix/1,
+        "ash_postgres.generate_migrations"
+      ],
+      "ecto.setup": ["ecto.create", "ehs.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
-      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
+      test: ["ecto.create --quiet", "ehs.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": ["tailwind ehs_enforcement", "esbuild ehs_enforcement"],
       "assets.deploy": [

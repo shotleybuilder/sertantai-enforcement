@@ -1,20 +1,122 @@
 defmodule EhsEnforcement.Release do
   @moduledoc """
   Used for executing DB release tasks when run in production without Mix
-  installed.
+  installed. `mix ehs.migrate` (and the `ecto.migrate` / `ash.migrate` aliases)
+  call the same `migrate/0`.
+
+  ## Two migration passes (docs-dev/architecture/admin-production-split.md §4.3)
+
+  The repo keeps one migration set and runs it once per schema: `workbench` (the
+  admin working copy), then `public` (the published copy). Each schema keeps its
+  own `schema_migrations`. `prefix:` only reaches Ecto's DDL, so each pass also
+  sets the connection's `search_path`: the migrations' `execute/1` SQL and the
+  unqualified extension types (`citext`, `gin_trgm_ops`) resolve through it.
   """
   @app :ehs_enforcement
 
-  def migrate do
-    _ = load_app()
+  @passes [{"workbench", "workbench, extensions"}, {"public", "public, extensions"}]
+  @schemas ~w(workbench extensions app)
 
-    # Run standard Ecto migrations first
+  @doc "The `{prefix, search_path}` of each migration pass, in run order."
+  @spec passes() :: [{String.t(), String.t()}]
+  def passes, do: @passes
+
+  def migrate(opts \\ []) do
+    _ = load_app()
+    log = Keyword.get(opts, :log, true)
+
     for repo <- repos() do
-      {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true))
+      :ok = prepare_layout(repo)
+
+      for {prefix, search_path} <- @passes do
+        {:ok, versions, _} =
+          with_search_path(repo, search_path, fn ->
+            Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true, prefix: prefix))
+          end)
+
+        if log, do: IO.puts("[#{prefix}] ran #{length(versions)} migration(s)")
+      end
     end
 
-    # Run Ash migrations
-    :ok = migrate_ash()
+    :ok
+  end
+
+  @doc """
+  What to do with a database before the passes, given its layout:
+
+    * `:fresh` - no `schema_migrations` anywhere: create the schemas, then migrate
+    * `:moved` - `workbench` holds `schema_migrations`: migrate
+    * `{:error, reason}` - `public` holds the app's migrations but there is no
+      `workbench`: the schema move (`scripts/maintenance/schema-move/`) hasn't
+      run. Migrating would build a second copy beside the live data, so refuse.
+  """
+  @spec layout_action(%{workbench_migrations?: boolean(), public_migrations?: boolean()}) ::
+          :fresh | :moved | {:error, String.t()}
+  def layout_action(%{workbench_migrations?: true}), do: :moved
+  def layout_action(%{public_migrations?: false}), do: :fresh
+
+  def layout_action(%{public_migrations?: true}) do
+    {:error,
+     "public.schema_migrations exists but workbench.schema_migrations doesn't: " <>
+       "this database has the old single-schema layout. Run the schema move " <>
+       "(scripts/maintenance/schema-move/) before migrating."}
+  end
+
+  defp prepare_layout(repo) do
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(repo, fn repo ->
+        layout = %{
+          workbench_migrations?: table_exists?(repo, "workbench"),
+          public_migrations?: table_exists?(repo, "public")
+        }
+
+        case layout_action(layout) do
+          :fresh ->
+            for schema <- @schemas do
+              Ecto.Adapters.SQL.query!(repo, ~s(CREATE SCHEMA IF NOT EXISTS "#{schema}"), [])
+            end
+
+            :ok
+
+          :moved ->
+            :ok
+
+          {:error, reason} ->
+            {:error, reason}
+        end
+      end)
+
+    case result do
+      :ok -> :ok
+      {:error, reason} -> raise reason
+    end
+  end
+
+  defp table_exists?(repo, schema) do
+    %{rows: [[exists?]]} =
+      Ecto.Adapters.SQL.query!(repo, "SELECT to_regclass($1) IS NOT NULL", [
+        "#{schema}.schema_migrations"
+      ])
+
+    exists?
+  end
+
+  # Starts the repo with the given search_path on every connection, for one pass.
+  defp with_search_path(repo, search_path, fun) do
+    config = Application.get_env(@app, repo, [])
+    after_connect = {Postgrex, :query!, ["SET search_path TO #{search_path}", []]}
+    Application.put_env(@app, repo, Keyword.put(config, :after_connect, after_connect))
+
+    try do
+      fun.()
+    after
+      Application.put_env(@app, repo, config)
+    end
+  end
+
+  defp search_path_for(prefix) do
+    {^prefix, search_path} = List.keyfind(@passes, prefix, 0)
+    search_path
   end
 
   def migrate_ash do
@@ -64,9 +166,17 @@ defmodule EhsEnforcement.Release do
     :ok
   end
 
-  def rollback(repo, version) do
+  @doc "Rolls one schema (`workbench` or `public`) back to `version`; run it for both."
+  def rollback(repo, version, prefix) when prefix in ["workbench", "public"] do
     _ = load_app()
-    {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :down, to: version))
+
+    {:ok, _, _} =
+      with_search_path(repo, search_path_for(prefix), fn ->
+        Ecto.Migrator.with_repo(
+          repo,
+          &Ecto.Migrator.run(&1, :down, to: version, prefix: prefix)
+        )
+      end)
   end
 
   def status do
@@ -92,12 +202,18 @@ defmodule EhsEnforcement.Release do
       {:ok, _, _} =
         Ecto.Migrator.with_repo(repo, fn repo ->
           try do
-            status = Ecto.Migrator.migrations(repo)
-            _ = IO.puts("Repository: #{inspect(repo)}")
+            for {prefix, _search_path} <- @passes do
+              status =
+                Ecto.Migrator.migrations(repo, Ecto.Migrator.migrations_path(repo),
+                  prefix: prefix
+                )
 
-            for {migration_status, version, description} <- status do
-              indicator = if migration_status == :up, do: "✓", else: "✗"
-              _ = IO.puts("  #{indicator} #{version} #{description}")
+              _ = IO.puts("Repository: #{inspect(repo)} [#{prefix}]")
+
+              for {migration_status, version, description} <- status do
+                indicator = if migration_status == :up, do: "✓", else: "✗"
+                _ = IO.puts("  #{indicator} #{version} #{description}")
+              end
             end
           rescue
             error ->

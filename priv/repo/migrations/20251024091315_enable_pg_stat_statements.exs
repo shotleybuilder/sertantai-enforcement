@@ -43,7 +43,7 @@ defmodule EhsEnforcement.Repo.Migrations.EnablePgStatStatements do
   use Ecto.Migration
 
   def up do
-    execute "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
+    execute "CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA extensions"
   end
 
   def down do

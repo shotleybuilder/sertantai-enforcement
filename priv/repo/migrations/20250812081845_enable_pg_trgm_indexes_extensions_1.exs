@@ -8,7 +8,7 @@ defmodule EhsEnforcement.Repo.Migrations.EnablePgTrgmIndexesExtensions1 do
   use Ecto.Migration
 
   def up do
-    execute("CREATE EXTENSION IF NOT EXISTS \"pg_trgm\"")
+    execute("CREATE EXTENSION IF NOT EXISTS \"pg_trgm\" WITH SCHEMA extensions")
   end
 
   def down do

@@ -41,8 +41,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddSyncTrackingResources do
           references(:agencies,
             column: :id,
             name: "sync_sessions_agency_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
     end
 
@@ -76,8 +75,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddSyncTrackingResources do
           references(:sync_sessions,
             column: :id,
             name: "sync_progress_sync_session_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
     end
@@ -105,8 +103,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddSyncTrackingResources do
           references(:sync_sessions,
             column: :id,
             name: "sync_logs_sync_session_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
     end
   end

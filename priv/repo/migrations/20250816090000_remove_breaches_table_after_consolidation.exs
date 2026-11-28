@@ -28,8 +28,7 @@ defmodule EhsEnforcement.Repo.Migrations.RemoveBreachesTableAfterConsolidation d
           references(:cases,
             column: :id,
             name: "breaches_case_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
     end

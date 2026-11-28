@@ -35,8 +35,7 @@ defmodule EhsEnforcement.Repo.Migrations.SimpleRemoveViolationsTable do
           references(:cases,
             column: :id,
             name: "violations_case_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
     end
   end

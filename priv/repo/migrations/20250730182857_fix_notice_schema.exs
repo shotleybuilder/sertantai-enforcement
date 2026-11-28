@@ -44,8 +44,7 @@ defmodule EhsEnforcement.Repo.Migrations.FixNoticeSchema do
           references(:users,
             column: :id,
             name: "user_identities_user_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
     end
 

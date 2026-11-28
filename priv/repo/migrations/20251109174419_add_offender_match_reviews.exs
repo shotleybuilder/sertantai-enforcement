@@ -34,8 +34,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddOffenderMatchReviews do
           references(:offenders,
             column: :id,
             name: "offender_match_reviews_offender_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
 
@@ -43,8 +42,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddOffenderMatchReviews do
           references(:users,
             column: :id,
             name: "offender_match_reviews_reviewed_by_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
     end
 

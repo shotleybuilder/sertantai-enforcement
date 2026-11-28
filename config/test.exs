@@ -26,6 +26,15 @@ config :ehs_enforcement, EhsEnforcement.Repo,
   port: 5434,
   database: "ehs_enforcement_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
+  # Each image's DB role carries its search_path in dev and prod
+  # (admin-production-split.md §4.3); the test DB uses postgres, so set it here.
+  parameters: [
+    search_path:
+      if(System.get_env("ENFORCEMENT_ROLE") == "tenant",
+        do: "public, app, extensions",
+        else: "workbench, extensions"
+      )
+  ],
   # Increased from * 2 to * 4 for concurrent test stability
   pool_size: System.schedulers_online() * 4,
   # Connection queue management for better reuse under load

@@ -13,8 +13,7 @@ defmodule EhsEnforcement.Repo.Migrations.AddUserToConsentSettings do
           references(:users,
             column: :id,
             name: "consent_settings_user_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
     end
   end

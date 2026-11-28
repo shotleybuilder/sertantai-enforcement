@@ -117,8 +117,7 @@ defmodule EhsEnforcement.Repo.Migrations.CreateEnforcementResources do
           references(:cases,
             column: :id,
             name: "breaches_case_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
     end
@@ -132,8 +131,7 @@ defmodule EhsEnforcement.Repo.Migrations.CreateEnforcementResources do
              references(:agencies,
                column: :id,
                name: "sync_logs_agency_id_fkey",
-               type: :uuid,
-               prefix: "public"
+               type: :uuid
              )
     end
 
@@ -142,16 +140,14 @@ defmodule EhsEnforcement.Repo.Migrations.CreateEnforcementResources do
              references(:agencies,
                column: :id,
                name: "notices_agency_id_fkey",
-               type: :uuid,
-               prefix: "public"
+               type: :uuid
              )
 
       modify :offender_id,
              references(:offenders,
                column: :id,
                name: "notices_offender_id_fkey",
-               type: :uuid,
-               prefix: "public"
+               type: :uuid
              )
     end
 
@@ -165,16 +161,14 @@ defmodule EhsEnforcement.Repo.Migrations.CreateEnforcementResources do
              references(:agencies,
                column: :id,
                name: "cases_agency_id_fkey",
-               type: :uuid,
-               prefix: "public"
+               type: :uuid
              )
 
       modify :offender_id,
              references(:offenders,
                column: :id,
                name: "cases_offender_id_fkey",
-               type: :uuid,
-               prefix: "public"
+               type: :uuid
              )
     end
 

@@ -29,8 +29,7 @@ defmodule EhsEnforcement.Repo.Migrations.CreateViolationResource do
           references(:cases,
             column: :id,
             name: "violations_case_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           ),
           null: false
     end

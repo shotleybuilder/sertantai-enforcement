@@ -49,7 +49,7 @@ defmodule EhsEnforcement.Repo.Migrations.EnablePgTrgmIndexes do
       "CREATE INDEX IF NOT EXISTS cases_regulator_id_gin_trgm ON cases USING GIN (regulator_id gin_trgm_ops)"
     )
 
-    execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+    execute("CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions")
   end
 
   def down do

@@ -9,7 +9,7 @@ defmodule EhsEnforcement.Repo.Migrations.CreateLegislationAndOffencesTables do
 
   def up do
     # Enable pg_trgm extension for trigram indexing
-    execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+    execute("CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions")
 
     create table(:offences, primary_key: false) do
       add :id, :uuid, null: false, default: fragment("gen_random_uuid()"), primary_key: true
@@ -31,16 +31,14 @@ defmodule EhsEnforcement.Repo.Migrations.CreateLegislationAndOffencesTables do
           references(:cases,
             column: :id,
             name: "offences_case_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
 
       add :notice_id,
           references(:notices,
             column: :id,
             name: "offences_notice_id_fkey",
-            type: :uuid,
-            prefix: "public"
+            type: :uuid
           )
 
       add :legislation_id, :uuid, null: false
@@ -87,8 +85,7 @@ defmodule EhsEnforcement.Repo.Migrations.CreateLegislationAndOffencesTables do
              references(:legislation,
                column: :id,
                name: "offences_legislation_id_fkey",
-               type: :uuid,
-               prefix: "public"
+               type: :uuid
              )
     end
 

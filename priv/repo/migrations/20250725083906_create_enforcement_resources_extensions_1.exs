@@ -8,8 +8,8 @@ defmodule EhsEnforcement.Repo.Migrations.CreateEnforcementResourcesExtensions1 d
   use Ecto.Migration
 
   def up do
-    execute("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\"")
-    execute("CREATE EXTENSION IF NOT EXISTS \"citext\"")
+    execute("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\" WITH SCHEMA extensions")
+    execute("CREATE EXTENSION IF NOT EXISTS \"citext\" WITH SCHEMA extensions")
   end
 
   def down do
