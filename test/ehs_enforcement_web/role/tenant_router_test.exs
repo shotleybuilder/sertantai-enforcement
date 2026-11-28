@@ -1,0 +1,43 @@
+defmodule EhsEnforcementWeb.Role.TenantRouterTest do
+  @moduledoc """
+  The tenant image (ENFORCEMENT_ROLE=tenant) compiles in no admin route and starts
+  no Oban (docs-dev/architecture/admin-production-split.md §4.1–4.2). Runs only in
+  the tenant build; see test/test_helper.exs.
+  """
+  use EhsEnforcementWeb.ConnCase, async: true
+
+  alias EhsEnforcementWeb.RoleRoutes
+
+  @moduletag :tenant_only
+
+  test "the build is the tenant role" do
+    assert Application.fetch_env!(:ehs_enforcement, :role) == :tenant
+  end
+
+  test "every admin path is unrouted" do
+    routed = Enum.filter(RoleRoutes.admin_paths(), fn {m, p} -> RoleRoutes.routed?(m, p) end)
+    assert routed == []
+  end
+
+  test "every shared route is routed to its read controller" do
+    for {method, path, controller, action} <- RoleRoutes.shared() do
+      assert %{plug: ^controller, plug_opts: ^action} =
+               Phoenix.Router.route_info(EhsEnforcementWeb.Router, method, path, "localhost"),
+             "#{method} #{path}"
+    end
+  end
+
+  test "an admin write returns 404 over HTTP", %{conn: conn} do
+    assert patch(conn, "/api/cases/1", %{}).status == 404
+    assert post(conn, "/api/scraping/start", %{}).status == 404
+  end
+
+  test "Oban is not started" do
+    ids =
+      for {id, _pid, _type, _mods} <- Supervisor.which_children(EhsEnforcement.Supervisor),
+          do: id
+
+    refute Oban in ids
+    assert Oban.whereis(Oban) == nil
+  end
+end

@@ -1,6 +1,9 @@
 defmodule EhsEnforcementWeb.Plugs.JwtAuthTest do
   use EhsEnforcementWeb.ConnCase, async: false
 
+  # Safe in the tenant image (docs-dev/architecture/admin-production-split.md §4.1)
+  @moduletag :tenant
+
   alias EhsEnforcementWeb.Plugs.JwtAuth
 
   describe "JWT authentication" do

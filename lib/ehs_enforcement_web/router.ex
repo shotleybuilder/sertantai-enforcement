@@ -65,100 +65,14 @@ defmodule EhsEnforcementWeb.Router do
     plug :accepts, ["json"]
   end
 
-  # Authentication routes
-  scope "/", EhsEnforcementWeb do
-    pipe_through :browser
+  # ===========================================================================
+  # Routes by image role (docs-dev/architecture/admin-production-split.md §4.2).
+  # `@admin_image?` is fixed at compile time from ENFORCEMENT_ROLE, so a tenant
+  # build has no admin route compiled in at all: they 404, not 403.
+  # ===========================================================================
+  @admin_image? Application.compile_env!(:ehs_enforcement, :role) == :admin
 
-    sign_in_route(auth_routes_prefix: "/auth")
-    sign_out_route(AuthController)
-    auth_routes(AuthController, EhsEnforcement.Accounts.User, path: "/auth")
-    reset_route(auth_routes_prefix: "/auth")
-  end
-
-  # Public routes - no authentication required
-  scope "/", EhsEnforcementWeb do
-    pipe_through :browser
-
-    # Root route - redirect to cases for now (will become prompt-driven homepage in Phase 3)
-    get "/", PageController, :home
-    get "/home", PageController, :home
-
-    live_session :public,
-      on_mount: [
-        AshAuthentication.Phoenix.LiveSession,
-        {AshCookieConsent.LiveView.Hook, :load_consent}
-      ] do
-      # Landing page (/) and /dashboard are now served by Svelte frontend
-      # API endpoint: /api/public/dashboard/stats (DashboardController)
-
-      # Cases and Notices routes now served by Svelte frontend
-      # API endpoints: /api/cases/:id and /api/notices/:id (for admin editing)
-
-      # Read-only Offender Management Routes
-      live "/offenders", OffenderLive.Index, :index
-      live "/offenders/:id", OffenderLive.Show, :show
-
-      # Read-only Legislation Management Routes
-      live "/legislation", LegislationLive.Index, :index
-      live "/legislation/:id", LegislationLive.Show, :show
-
-      # Agency Management Routes (Open Access)
-      live "/agencies", AgencyLive, :index
-
-      # Reports & Analytics Routes (Open Access)
-      live "/reports", ReportsLive.Index, :index
-      live "/reports/offenders", ReportsLive.Offenders, :index
-
-      # Static Pages (Open Access)
-      live "/about", AboutLive, :index
-      live "/docs", DocsLive, :index
-      live "/privacy", PrivacyLive, :index
-      live "/terms", TermsLive, :index
-      live "/support", SupportLive, :index
-      live "/contact", ContactLive, :index
-    end
-
-    # Non-LiveView routes
-    # Cookie consent route
-    post "/consent", ConsentController, :create
-  end
-
-  # Admin-only routes - require authentication and admin privileges
-  scope "/", EhsEnforcementWeb do
-    pipe_through [:browser, :admin_required]
-
-    live_session :admin,
-      on_mount: [
-        AshAuthentication.Phoenix.LiveSession
-      ] do
-      # ============================================================================
-      # ADMIN ROUTES MIGRATED TO SVELTE
-      # ============================================================================
-      # All admin routes have been migrated to Svelte 5 + TanStack Query.
-      # The admin section now runs on the SvelteKit frontend.
-      #
-      # LiveView routes removed (2025-11-18):
-      # - /admin - Admin dashboard
-      # - /admin/agencies - Agency management (3 routes: index, new, edit)
-      # - /admin/config - Configuration management (3 routes)
-      # - /admin/duplicates - Duplicate detection
-      # - /admin/offenders/reviews - Match review (2 routes)
-      # - /admin/cases/:id/edit - Case editing
-      # - /admin/notices/:id/edit - Notice editing
-      # - /admin/offenders/:id/edit - Offender editing
-      # - /admin/scrape - Scraping interface (3 routes)
-      #
-      # Total: 16 admin routes migrated
-      # See: frontend/src/routes/admin/ for Svelte implementations
-      # ============================================================================
-
-      # Admin Legislation Management Routes
-      # TODO: Implement Admin.LegislationLive modules (not yet created)
-      # live "/admin/legislation", Admin.LegislationLive.Index, :index
-      # live "/admin/legislation/new", Admin.LegislationLive.New, :new
-      # live "/admin/legislation/:id/edit", Admin.LegislationLive.Edit, :edit
-    end
-  end
+  # --- Both images ------------------------------------------------------------
 
   # Health check endpoint - no authentication required
   scope "/", EhsEnforcementWeb do
@@ -167,83 +81,25 @@ defmodule EhsEnforcementWeb.Router do
     get "/health", HealthController, :check
   end
 
-  # API routes for local-first frontend
+  # Read API (tenant reads; sign-in is required from split step 7 / #15)
   scope "/api", EhsEnforcementWeb.Api do
     pipe_through :api
 
-    # Public API endpoints
     get "/public/dashboard/stats", DashboardController, :stats
+
+    get "/agencies", AgencyController, :index
+    get "/cases/:id", CasesController, :show
+    get "/notices/:id", NoticesController, :show
+    get "/offenders/:id", OffendersController, :show
+    get "/offences", OffencesController, :index
+    get "/offences/:id", OffencesController, :show
   end
 
-  # Authenticated API routes (supports both JWT and session auth)
-  scope "/api", EhsEnforcementWeb.Api do
-    pipe_through :api_flexible_authenticated
-
-    # Current user endpoint - supports both JWT (tenant users) and session (admin users)
-    get "/user", CurrentUserController, :show
-  end
-
-  # Unified Data API and Admin API endpoints
   scope "/api", EhsEnforcementWeb do
     pipe_through :api
 
     # Unified data endpoint - combines Cases and Notices
     get "/unified-data", UnifiedDataController, :index
-
-    # Natural Language Query Translation
-    post "/nl-query", NLQueryController, :translate
-    post "/nl-query/test", NLQueryController, :test
-  end
-
-  # Admin/Svelte Frontend API endpoints
-  scope "/api", EhsEnforcementWeb.Api do
-    pipe_through :api
-
-    # Admin API endpoints
-    get "/admin/stats", AdminController, :stats
-
-    # Agency API endpoints
-    get "/agencies", AgencyController, :index
-    post "/agencies", AgencyController, :create
-    patch "/agencies/:id", AgencyController, :update
-    delete "/agencies/:id", AgencyController, :delete
-
-    # Scraping API endpoints
-    get "/scraping/sessions", ScrapingController, :index
-    post "/scraping/start", ScrapingController, :start_scraping
-    delete "/scraping/stop/:session_id", ScrapingController, :stop_scraping
-    patch "/scraping/sessions/:id/complete", ScrapingController, :complete_session
-
-    # Duplicates API endpoints
-    get "/duplicates", DuplicatesController, :index
-    delete "/duplicates", DuplicatesController, :delete_selected
-
-    # Match Reviews API endpoints
-    get "/match-reviews", MatchReviewsController, :index
-    get "/match-reviews/:id", MatchReviewsController, :show
-    post "/match-reviews/:id/approve", MatchReviewsController, :approve
-    post "/match-reviews/:id/skip", MatchReviewsController, :skip
-    post "/match-reviews/:id/flag", MatchReviewsController, :flag
-
-    # Edit Forms API endpoints
-    get "/cases/:id", CasesController, :show
-    patch "/cases/:id", CasesController, :update
-    get "/notices/:id", NoticesController, :show
-    patch "/notices/:id", NoticesController, :update
-    get "/offenders/:id", OffendersController, :show
-    patch "/offenders/:id", OffendersController, :update
-
-    # Offences API endpoints (list, view, create, update)
-    get "/offences", OffencesController, :index
-    get "/offences/:id", OffencesController, :show
-    post "/offences", OffencesController, :create
-    patch "/offences/:id", OffencesController, :update
-  end
-
-  # Server-Sent Events (SSE) for real-time scraping progress
-  scope "/api/scraping", EhsEnforcementWeb do
-    # No pipeline - SSE controller handles its own response headers
-    get "/subscribe/:session_id", ScrapingSSEController, :subscribe
   end
 
   # Electric SQL Gatekeeper - JWT authenticated
@@ -253,20 +109,181 @@ defmodule EhsEnforcementWeb.Router do
     post "/authorize_shape", GatekeeperController, :authorize_shape
   end
 
-  # Enable LiveDashboard and Swoosh mailbox preview in development
-  if Application.compile_env(:ehs_enforcement, :dev_routes) do
-    # If you want to use the LiveDashboard in production, you should put
-    # it behind authentication and allow only admins to access it.
-    # If your application does not have an admins-only section yet,
-    # you can use Plug.BasicAuth to set up some basic authentication
-    # as long as you are also using SSL (which you should anyway).
-    import Phoenix.LiveDashboard.Router
+  # --- Admin image only -------------------------------------------------------
 
-    scope "/dev" do
+  if @admin_image? do
+    # Authentication routes
+    scope "/", EhsEnforcementWeb do
       pipe_through :browser
 
-      live_dashboard "/dashboard", metrics: EhsEnforcementWeb.Telemetry
-      forward "/mailbox", Plug.Swoosh.MailboxPreview
+      sign_in_route(auth_routes_prefix: "/auth")
+      sign_out_route(AuthController)
+      auth_routes(AuthController, EhsEnforcement.Accounts.User, path: "/auth")
+      reset_route(auth_routes_prefix: "/auth")
+    end
+
+    # Public routes - no authentication required
+    scope "/", EhsEnforcementWeb do
+      pipe_through :browser
+
+      # Root route - redirect to cases for now (will become prompt-driven homepage in Phase 3)
+      get "/", PageController, :home
+      get "/home", PageController, :home
+
+      live_session :public,
+        on_mount: [
+          AshAuthentication.Phoenix.LiveSession,
+          {AshCookieConsent.LiveView.Hook, :load_consent}
+        ] do
+        # Landing page (/) and /dashboard are now served by Svelte frontend
+        # API endpoint: /api/public/dashboard/stats (DashboardController)
+
+        # Cases and Notices routes now served by Svelte frontend
+        # API endpoints: /api/cases/:id and /api/notices/:id (for admin editing)
+
+        # Read-only Offender Management Routes
+        live "/offenders", OffenderLive.Index, :index
+        live "/offenders/:id", OffenderLive.Show, :show
+
+        # Read-only Legislation Management Routes
+        live "/legislation", LegislationLive.Index, :index
+        live "/legislation/:id", LegislationLive.Show, :show
+
+        # Agency Management Routes (Open Access)
+        live "/agencies", AgencyLive, :index
+
+        # Reports & Analytics Routes (Open Access)
+        live "/reports", ReportsLive.Index, :index
+        live "/reports/offenders", ReportsLive.Offenders, :index
+
+        # Static Pages (Open Access)
+        live "/about", AboutLive, :index
+        live "/docs", DocsLive, :index
+        live "/privacy", PrivacyLive, :index
+        live "/terms", TermsLive, :index
+        live "/support", SupportLive, :index
+        live "/contact", ContactLive, :index
+      end
+
+      # Non-LiveView routes
+      # Cookie consent route
+      post "/consent", ConsentController, :create
+    end
+
+    # Admin-only routes - require authentication and admin privileges
+    scope "/", EhsEnforcementWeb do
+      pipe_through [:browser, :admin_required]
+
+      live_session :admin,
+        on_mount: [
+          AshAuthentication.Phoenix.LiveSession
+        ] do
+        # ============================================================================
+        # ADMIN ROUTES MIGRATED TO SVELTE
+        # ============================================================================
+        # All admin routes have been migrated to Svelte 5 + TanStack Query.
+        # The admin section now runs on the SvelteKit frontend.
+        #
+        # LiveView routes removed (2025-11-18):
+        # - /admin - Admin dashboard
+        # - /admin/agencies - Agency management (3 routes: index, new, edit)
+        # - /admin/config - Configuration management (3 routes)
+        # - /admin/duplicates - Duplicate detection
+        # - /admin/offenders/reviews - Match review (2 routes)
+        # - /admin/cases/:id/edit - Case editing
+        # - /admin/notices/:id/edit - Notice editing
+        # - /admin/offenders/:id/edit - Offender editing
+        # - /admin/scrape - Scraping interface (3 routes)
+        #
+        # Total: 16 admin routes migrated
+        # See: frontend/src/routes/admin/ for Svelte implementations
+        # ============================================================================
+
+        # Admin Legislation Management Routes
+        # TODO: Implement Admin.LegislationLive modules (not yet created)
+        # live "/admin/legislation", Admin.LegislationLive.Index, :index
+        # live "/admin/legislation/new", Admin.LegislationLive.New, :new
+        # live "/admin/legislation/:id/edit", Admin.LegislationLive.Edit, :edit
+      end
+    end
+
+    # Current user endpoint (local GitHub users; retired in split step 4).
+    # A tenant version from the hub JWT comes with step 7 (#15).
+    scope "/api", EhsEnforcementWeb.Api do
+      pipe_through :api_flexible_authenticated
+
+      get "/user", CurrentUserController, :show
+    end
+
+    # Natural Language Query Translation (retired in split step 7)
+    scope "/api", EhsEnforcementWeb do
+      pipe_through :api
+
+      post "/nl-query", NLQueryController, :translate
+      post "/nl-query/test", NLQueryController, :test
+    end
+
+    # Admin API endpoints
+    scope "/api", EhsEnforcementWeb.Api do
+      pipe_through :api
+
+      get "/admin/stats", AdminController, :stats
+
+      # Scraping API endpoints
+      get "/scraping/sessions", ScrapingController, :index
+      post "/scraping/start", ScrapingController, :start_scraping
+      delete "/scraping/stop/:session_id", ScrapingController, :stop_scraping
+      patch "/scraping/sessions/:id/complete", ScrapingController, :complete_session
+
+      # Duplicates API endpoints
+      get "/duplicates", DuplicatesController, :index
+      delete "/duplicates", DuplicatesController, :delete_selected
+
+      # Match Reviews API endpoints
+      get "/match-reviews", MatchReviewsController, :index
+      get "/match-reviews/:id", MatchReviewsController, :show
+      post "/match-reviews/:id/approve", MatchReviewsController, :approve
+      post "/match-reviews/:id/skip", MatchReviewsController, :skip
+      post "/match-reviews/:id/flag", MatchReviewsController, :flag
+    end
+
+    # Admin writes (the read halves stay in the shared controllers above)
+    scope "/api", EhsEnforcementWeb.Api.Admin do
+      pipe_through :api
+
+      post "/agencies", AgencyController, :create
+      patch "/agencies/:id", AgencyController, :update
+      delete "/agencies/:id", AgencyController, :delete
+
+      patch "/cases/:id", CasesController, :update
+      patch "/notices/:id", NoticesController, :update
+      patch "/offenders/:id", OffendersController, :update
+
+      post "/offences", OffencesController, :create
+      patch "/offences/:id", OffencesController, :update
+    end
+
+    # Server-Sent Events (SSE) for real-time scraping progress
+    scope "/api/scraping", EhsEnforcementWeb do
+      # No pipeline - SSE controller handles its own response headers
+      get "/subscribe/:session_id", ScrapingSSEController, :subscribe
+    end
+
+    # Enable LiveDashboard and Swoosh mailbox preview in development
+    if Application.compile_env(:ehs_enforcement, :dev_routes) do
+      # If you want to use the LiveDashboard in production, you should put
+      # it behind authentication and allow only admins to access it.
+      # If your application does not have an admins-only section yet,
+      # you can use Plug.BasicAuth to set up some basic authentication
+      # as long as you are also using SSL (which you should anyway).
+      import Phoenix.LiveDashboard.Router
+
+      scope "/dev" do
+        pipe_through :browser
+
+        live_dashboard "/dashboard", metrics: EhsEnforcementWeb.Telemetry
+        forward "/mailbox", Plug.Swoosh.MailboxPreview
+      end
     end
   end
 end

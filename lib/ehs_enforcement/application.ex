@@ -13,18 +13,21 @@ defmodule EhsEnforcement.Application do
       {DNSCluster, query: Application.get_env(:ehs_enforcement, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: EhsEnforcement.PubSub},
       # Start the Finch HTTP client for sending emails
-      {Finch, name: EhsEnforcement.Finch},
-      # Start Oban for background job processing
-      {Oban,
-       AshOban.config(
-         Application.fetch_env!(:ehs_enforcement, :ash_domains),
-         Application.fetch_env!(:ehs_enforcement, Oban)
-       )},
+      {Finch, name: EhsEnforcement.Finch}
+    ]
+
+    # Oban (scraping, metrics, backfill jobs) runs only in the admin image
+    # (docs-dev/architecture/admin-production-split.md §4.1).
+    oban = if EhsEnforcement.Role.admin?(), do: [oban_child()], else: []
+
+    web = [
       # Fetch and cache EdDSA public key from sertantai-auth JWKS endpoint
       EhsEnforcement.Auth.JwksClient,
       # Start to serve requests, typically the last entry
       EhsEnforcementWeb.Endpoint
     ]
+
+    children = children ++ oban ++ web
 
     # Initialize caching for performance optimization
     EhsEnforcement.Enforcement.init_cache()
@@ -33,6 +36,14 @@ defmodule EhsEnforcement.Application do
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: EhsEnforcement.Supervisor]
     Supervisor.start_link(children, opts)
+  end
+
+  defp oban_child do
+    {Oban,
+     AshOban.config(
+       Application.fetch_env!(:ehs_enforcement, :ash_domains),
+       Application.fetch_env!(:ehs_enforcement, Oban)
+     )}
   end
 
   # Tell Phoenix to update the endpoint configuration

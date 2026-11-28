@@ -14,10 +14,13 @@
 #   --frontend-only  Build only the Svelte frontend
 #   --no-cache       Build Docker image without cache
 #   --check          Run frontend type checks and linting
+#   --role ROLE      Image role: tenant or admin (required for the backend;
+#                    see docs-dev/architecture/admin-production-split.md §4.1)
 #   --help           Show this help message
 #
 # Arguments:
-#   tag              Docker image tag (default: latest)
+#   tag              Docker image tag (default: latest); the image is tagged
+#                    <tag>-<role>, e.g. latest-tenant
 #
 # Prerequisites:
 #   - Docker installed and running (for backend)
@@ -49,6 +52,7 @@ BUILD_BACKEND=true
 BUILD_FRONTEND=true
 NO_CACHE=false
 RUN_CHECKS=false
+ROLE=""
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -68,6 +72,11 @@ while [[ $# -gt 0 ]]; do
             RUN_CHECKS=true
             shift
             ;;
+        --role)
+            ROLE="${2:-}"
+            shift
+            [ $# -gt 0 ] && shift
+            ;;
         --help)
             echo "Usage: $0 [options] [tag]"
             echo ""
@@ -76,6 +85,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --frontend-only  Build only the Svelte frontend"
             echo "  --no-cache       Build Docker image without cache"
             echo "  --check          Run frontend type checks and linting"
+            echo "  --role ROLE      Image role: tenant or admin (required for the backend)"
             echo "  --help           Show this help message"
             echo ""
             echo "Arguments:"
@@ -95,7 +105,13 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-FULL_IMAGE="${IMAGE_NAME}:${IMAGE_TAG}"
+if [ "$BUILD_BACKEND" = true ] && [ "$ROLE" != "tenant" ] && [ "$ROLE" != "admin" ]; then
+    echo -e "${RED}✗ Error: --role tenant|admin is required to build the backend image${NC}"
+    echo "Use --help for usage information"
+    exit 1
+fi
+
+FULL_IMAGE="${IMAGE_NAME}:${IMAGE_TAG}-${ROLE}"
 
 # Navigate to project root (two levels up from scripts/deployment/)
 cd "$(dirname "$0")/../.."
@@ -175,7 +191,7 @@ if [ "$BUILD_BACKEND" = true ]; then
             echo -e "${BLUE}Building Docker image...${NC}"
             echo ""
 
-            BUILD_ARGS="--tag ${FULL_IMAGE} --file Dockerfile"
+            BUILD_ARGS="--tag ${FULL_IMAGE} --file Dockerfile --build-arg ENFORCEMENT_ROLE=${ROLE}"
             if [ "$NO_CACHE" = true ]; then
                 BUILD_ARGS="--no-cache ${BUILD_ARGS}"
                 echo -e "${YELLOW}Building without cache...${NC}"

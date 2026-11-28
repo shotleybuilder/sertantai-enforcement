@@ -27,6 +27,12 @@ RUN mix local.hex --force && \
 # set build ENV
 ENV MIX_ENV=prod
 
+# Image role, fixed at compile time (docs-dev/architecture/admin-production-split.md
+# §4.1): --build-arg ENFORCEMENT_ROLE=tenant|admin. No default: config/config.exs
+# raises for a prod build without a valid role, so a forgotten arg fails the build.
+ARG ENFORCEMENT_ROLE
+ENV ENFORCEMENT_ROLE=${ENFORCEMENT_ROLE}
+
 # install mix dependencies
 COPY mix.exs mix.lock ./
 RUN mix deps.get --only $MIX_ENV

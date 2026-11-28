@@ -14,13 +14,22 @@ env:
 
 jobs:
   test:
-    name: Test (Elixir ${{matrix.elixir}} / OTP ${{matrix.otp}})
+    name: Test ${{matrix.role}} (Elixir ${{matrix.elixir}} / OTP ${{matrix.otp}})
     runs-on: ubuntu-latest
 
+    # Both image roles (docs-dev/architecture/admin-production-split.md §4.1): the
+    # role is fixed at compile time, so each is a separate build. The tenant leg runs
+    # only the :tenant / :tenant_only tests (test/test_helper.exs), including the
+    # tenant-router 404 checks.
+    env:
+      ENFORCEMENT_ROLE: ${{ matrix.role }}
+
     strategy:
+      fail-fast: false
       matrix:
         elixir: ['1.18.4']
         otp: ['27.2']
+        role: ['admin', 'tenant']
 
     services:
       postgres:
@@ -53,9 +62,9 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
+          key: ${{ runner.os }}-mix-${{ matrix.role }}-${{ hashFiles('**/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-mix-
+            ${{ runner.os }}-mix-${{ matrix.role }}-
 
       - name: Install dependencies
         run: mix deps.get

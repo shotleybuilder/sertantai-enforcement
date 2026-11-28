@@ -1,6 +1,13 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.2, 2026-11-28. Names the admin hostname, `admin.enforcement.sertantai.com`. 1.1 (f4810455) recorded two decisions Jason made after sign-off: enforcement's own GitHub login is retired, and MCP waits for auth#23, with no interim path.
+**Version:** 1.3, 2026-11-28. Corrects §4.1–§4.3 and §6 row 1 to match what step 1 built (session `2026-11-28-admin-split-role-switch`):
+- the tenant router has **no browser scope**, because prod nginx never sends browser paths to Phoenix and the Svelte frontend serves every public page;
+- `/api/user` is admin-only until step 7;
+- tests use inverse tagging (`:tenant`);
+- CI runs a role matrix;
+- the `--warnings-as-errors` check moves to #19.
+
+1.2 named the admin hostname, `admin.enforcement.sertantai.com`. 1.1 (f4810455) recorded two decisions Jason made after sign-off: enforcement's own GitHub login is retired, and MCP waits for auth#23, with no interim path.
 
 1.0 (065f7a65) was **signed off by Jason, with no further review cycles**. It folded in the third Fable review and Jason's choice of a per-role search_path (§4.3) over Ash context multitenancy.
 
@@ -159,10 +166,14 @@ The role is fixed **at compile time**: a Docker build arg `ENFORCEMENT_ROLE` (`t
 **Dev and test** default to the admin role when `ENFORCEMENT_ROLE` is unset, because admin is the superset.
 
 **The tenant role in CI** (`.github/workflows/ci.yml`, which today runs a single `mix test` at line 79):
-- **Two jobs.** One runs `mix test` with the admin role. The other runs `ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/test_tenant mix test`. The separate build path stops a compile-time role from leaking between jobs.
-- **Tagging.** Tests that need admin code carry `@moduletag role: :admin`. Under the tenant role, `test_helper.exs` excludes `role: :admin`.
-- **A tenant-only test file** asserts that every admin path in §4.2 returns 404, and that the tenant DB role can't write.
-- **Compile check:** `mix compile --warnings-as-errors` runs for both roles.
+- **A role matrix** (v1.3; built in step 1). The `test` job runs once per role, `ENFORCEMENT_ROLE=admin` and `ENFORCEMENT_ROLE=tenant`, each on its own runner and with its own cache key, so a compile-time role can't leak between them. Locally, the tenant run uses `MIX_BUILD_PATH=_build/test_tenant`.
+- **Tagging, inverted** (v1.3). Tagging the ~90 admin-only test files would be fragile. Instead, the few tenant-safe tests carry `@moduletag :tenant`, and the tenant-router test carries `:tenant_only`. Under the tenant role, `test_helper.exs` runs `exclude: [:test], include: [:tenant, :tenant_only]`. Under admin it excludes `:tenant_only`.
+- **The tenant-only test** (`test/ehs_enforcement_web/role/tenant_router_test.exs`) asserts two things:
+  - every admin path in §4.2 is unrouted, with a sample checked as an HTTP 404;
+  - Oban isn't started.
+
+  A shared list in `test/support/role_routes.ex` keeps it and the admin-router test in step. The check that the tenant DB role can't write comes with step 3.
+- **Compile check:** `mix compile --warnings-as-errors` already fails at `main` on about 110 warnings that predate the split. Clearing them is #19. Until then, step pass rules require **no new warning in a changed file**.
 
 ### 4.2 Routes by role
 
@@ -170,12 +181,12 @@ Router line references are from HEAD at 4aad2069.
 
 | Route(s) | Today | Tenant image | Admin image |
 |---|---|---|---|
-| `/`, `/home` (`:84`), `/about`, `/docs`, `/privacy`, `/terms`, `/support`, `/contact` (`:113-118`), `/consent` | browser (tenant variant, §4.3) | ✅ | — |
+| `/`, `/home` (`:84`), `/about`, `/docs`, `/privacy`, `/terms`, `/support`, `/contact` (`:113-118`), `/consent` | browser | ❌ not in the tenant router (v1.3). The prerendered Svelte pages serve them, and prod nginx sends only `/api/`, `/live/`, `/health` and `/electric/` to Phoenix. Consent is client-side | the superset until the LiveViews are retired |
 | LiveViews `/offenders`, `/legislation`, `/agencies`, `/reports` (`:98-110`) | browser, public | ❌ retired. The Svelte pages replace them (a Decision for the #15 session) | — |
 | `/sign-in`, `/sign-out`, `/auth/*` GitHub OAuth (`:72-75`) | browser | ❌ (tenants sign in through the hub) | ❌ retired in step 4 (Jason, 2026-11-28) |
 | `/health` | health | ✅ | ✅ |
 | `GET /api/public/dashboard/stats` | api | ✅ (reads `published`) | — |
-| `GET /api/user` (`:179-184`) | flexible | ✅ (from the hub JWT) | ✅ (from the admin gate) |
+| `GET /api/user` (`:179-184`) | flexible | ✅ from step 7 (from the hub JWT). Absent in steps 1–6, because today's controller needs a local `User` | ✅ (from the admin gate) |
 | `GET /api/unified-data` | api | ✅ JWT required | — |
 | `POST /api/nl-query`, `/api/nl-query/test` (`router.ex:194-195`) | api | ❌ **retired** (Jason, 2026-11-28), with `NLQueryController` and its Ollama call | — |
 | `/mcp` (new, §4.10) | — | ✅ OAuth bearer token from sertantai-auth, audience-bound | — |
@@ -189,7 +200,9 @@ Router line references are from HEAD at 4aad2069.
 | `/api/releases/*` (new, §4.4) | — | ❌ | ✅ |
 | `/dev/*` | dev only | — | dev only |
 
-**Mixed controllers** (cases, notices, offenders, offences, agencies) get split: the read actions go to a tenant controller, and the write actions go to an admin controller that only the admin router mounts.
+**Mixed controllers** (cases, notices, offenders, offences, agencies) get split. The read actions stay in `EhsEnforcementWeb.Api.*`. The write actions move to `EhsEnforcementWeb.Api.Admin.*`, which only the admin router mounts. Paths and response shapes are unchanged (built in step 1).
+
+**In steps 1–4 the admin image is the superset:** it keeps every route it has today, the tenant reads included. The "—" cells above are the end state.
 
 ### 4.3 Database design (per-role search_path, Jason's choice on 2026-11-28)
 
@@ -270,10 +283,11 @@ This doc uses **"published"** for the concept and `public` for the schema.
 
 **If any criterion fails, the session stops and goes back to Jason** before a fallback is chosen. The fallback is Ash context multitenancy, the 0.4 design.
 
-**The tenant variant of the `:browser` pipeline and the live sessions** is built in **step 1**, so it's in place before the schemas move in step 3:
-- it drops `plug :load_current_user` (`router.ex:26`);
-- it drops the `AshAuthentication.Phoenix.LiveSession` on-mount from `live_session :public` (`router.ex:86-89`). The static pages need no user;
-- it configures `Consent.Plug` with `user_id_key: :current_tenant_sub`, which is `nil` until step 7 sets it from the hub JWT. Until then, consent is cookie-only for every tenant.
+**The tenant image has no `:browser` scope at all** (v1.3, replacing the tenant `:browser` and live-session variant planned in 1.0–1.2). Step 1 found that prod nginx sends only `/api/`, `/live/`, `/health` and `/electric/` to Phoenix. Every public page is a prerendered Svelte page, so the tenant router has nothing to vary.
+
+This means a tenant request never reaches `load_current_user`, a live session or `Consent.Plug`. Consent stays in the frontend until step 7 decides whether it is rekeyed to the hub JWT's `sub`.
+
+The legacy LiveViews (`lib/ehs_enforcement_web/live/`) are still compiled into both images. They're unreachable in the tenant image, and their retirement is a pending session.
 
 **`plugs/jwt_auth.ex:150`** (`set_current_org_id`) is removed in step 7. Enforcement's data isn't per-org.
 
@@ -476,7 +490,7 @@ Each step gets its own plan and session first, with the files, tests and runs li
 
 | # | Step | Main files | Done when | Needs Jason's go |
 |---|---|---|---|---|
-| 1 | Compile-time role: the router, Oban and the supervision children by role; the tenant `:browser` and live-session variant (§4.3); split the mixed controllers; CI for both roles | `config/config.exs`, `router.ex`, `application.ex`, `controllers/api/*`, `consent/*`, `Dockerfile`, `.github/workflows/ci.yml`, `test/test_helper.exs` | Both CI jobs pass. The tenant job shows 404 on every admin path from §4.2. `mix compile --warnings-as-errors` passes for both roles | none (test sandbox only) |
+| 1 | Compile-time role: the router, Oban and the supervision children by role; **no tenant browser scope** (v1.3, §4.3); split the mixed controllers into `Api.Admin.*`; CI for both roles (a role matrix) | `config/config.exs`, `role.ex`, `router.ex`, `application.ex`, `controllers/api/*` and `api/admin/*`, `Dockerfile`, `build.sh --role`, `.github/workflows/ci.yml`, `test/test_helper.exs` | Both CI legs pass their tests. The tenant leg shows every admin path from §4.2 unrouted. No new compile warning in a changed file (the full `--warnings-as-errors` is #19) | none (test sandbox only) |
 | 2 | **Spike:** the schema move and the per-role search_path, the two migration passes, the Publish pattern, Electric grants; **the MCP and JSON API proof** | throwaway branch: `release.ex`, a move script, two DB roles, an `/mcp` route, `ash_json_api` | The 6 criteria in §4.3 and criteria 7–9 in §4.10 pass. **If any fails, stop and go back to Jason** | **making the copy of the dev DB** (a read of the dev DB into a new scratch DB) |
 | 3 | The schema move in dev, delivered as two sessions. **3a:** the schemas, the extensions move, the DB roles, two-pass migrations in `release.ex` and CI, and the Electric publication. **3b:** `ash_archival`, then dropping the legacy tables and the stale snapshots | `release.ex`, `config/*` (DB roles per image), `.github/workflows/ci.yml`, shared resources (`ash_archival`), `priv/repo/migrations`, `priv/resource_snapshots` (stale ones only) | **3a:** spike criteria 1–4 and 6 hold on the dev DB; `ash.codegen --check` is clean; row counts match before and after. **3b:** destroy archives the row; the legacy tables are gone | **3a:** dev DB backup, the move, role creation. **3b:** the archival migration, the drops, the snapshot removal |
 | 4 | Admin actor and policies on every admin resource and action; `actor:` on every call; the stand-in plug; **retire the local GitHub login** | `admin/actor.ex`, `plugs/admin_stand_in.ex`, the resources and controllers in §4.6, `accounts/*` (removed), `router.ex` auth routes, `auth_helpers.ex`, `config/*` (`:github_admin`) | Policy tests pass: allowed with the admin actor, forbidden with no actor and with a tenant actor. No `GITHUB_*` config remains. The `/sign-in` and `/auth/*` routes return 404 | **the migration that drops `users`, `tokens` and `user_identities`** |

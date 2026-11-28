@@ -1,0 +1,77 @@
+defmodule EhsEnforcementWeb.RoleRoutes do
+  @moduledoc """
+  The route split by image role (docs-dev/architecture/admin-production-split.md
+  §4.2), shared by the tenant and admin router tests so the two can't drift.
+  Each entry is `{method, path, controller, action}`.
+  """
+
+  @doc "Routes compiled into both images."
+  def shared do
+    [
+      {"GET", "/health", EhsEnforcementWeb.HealthController, :check},
+      {"GET", "/api/public/dashboard/stats", EhsEnforcementWeb.Api.DashboardController, :stats},
+      {"GET", "/api/agencies", EhsEnforcementWeb.Api.AgencyController, :index},
+      {"GET", "/api/cases/1", EhsEnforcementWeb.Api.CasesController, :show},
+      {"GET", "/api/notices/1", EhsEnforcementWeb.Api.NoticesController, :show},
+      {"GET", "/api/offenders/1", EhsEnforcementWeb.Api.OffendersController, :show},
+      {"GET", "/api/offences", EhsEnforcementWeb.Api.OffencesController, :index},
+      {"GET", "/api/offences/1", EhsEnforcementWeb.Api.OffencesController, :show},
+      {"GET", "/api/unified-data", EhsEnforcementWeb.UnifiedDataController, :index},
+      {"POST", "/api/gatekeeper/authorize_shape", EhsEnforcementWeb.GatekeeperController,
+       :authorize_shape}
+    ]
+  end
+
+  @doc "API routes compiled into the admin image only."
+  def admin_api do
+    [
+      {"GET", "/api/user", EhsEnforcementWeb.Api.CurrentUserController, :show},
+      {"POST", "/api/nl-query", EhsEnforcementWeb.NLQueryController, :translate},
+      {"POST", "/api/nl-query/test", EhsEnforcementWeb.NLQueryController, :test},
+      {"GET", "/api/admin/stats", EhsEnforcementWeb.Api.AdminController, :stats},
+      {"POST", "/api/agencies", EhsEnforcementWeb.Api.Admin.AgencyController, :create},
+      {"PATCH", "/api/agencies/1", EhsEnforcementWeb.Api.Admin.AgencyController, :update},
+      {"DELETE", "/api/agencies/1", EhsEnforcementWeb.Api.Admin.AgencyController, :delete},
+      {"GET", "/api/scraping/sessions", EhsEnforcementWeb.Api.ScrapingController, :index},
+      {"POST", "/api/scraping/start", EhsEnforcementWeb.Api.ScrapingController, :start_scraping},
+      {"DELETE", "/api/scraping/stop/1", EhsEnforcementWeb.Api.ScrapingController,
+       :stop_scraping},
+      {"PATCH", "/api/scraping/sessions/1/complete", EhsEnforcementWeb.Api.ScrapingController,
+       :complete_session},
+      {"GET", "/api/scraping/subscribe/1", EhsEnforcementWeb.ScrapingSSEController, :subscribe},
+      {"GET", "/api/duplicates", EhsEnforcementWeb.Api.DuplicatesController, :index},
+      {"DELETE", "/api/duplicates", EhsEnforcementWeb.Api.DuplicatesController, :delete_selected},
+      {"GET", "/api/match-reviews", EhsEnforcementWeb.Api.MatchReviewsController, :index},
+      {"GET", "/api/match-reviews/1", EhsEnforcementWeb.Api.MatchReviewsController, :show},
+      {"POST", "/api/match-reviews/1/approve", EhsEnforcementWeb.Api.MatchReviewsController,
+       :approve},
+      {"POST", "/api/match-reviews/1/skip", EhsEnforcementWeb.Api.MatchReviewsController, :skip},
+      {"POST", "/api/match-reviews/1/flag", EhsEnforcementWeb.Api.MatchReviewsController, :flag},
+      {"PATCH", "/api/cases/1", EhsEnforcementWeb.Api.Admin.CasesController, :update},
+      {"PATCH", "/api/notices/1", EhsEnforcementWeb.Api.Admin.NoticesController, :update},
+      {"PATCH", "/api/offenders/1", EhsEnforcementWeb.Api.Admin.OffendersController, :update},
+      {"POST", "/api/offences", EhsEnforcementWeb.Api.Admin.OffencesController, :create},
+      {"PATCH", "/api/offences/1", EhsEnforcementWeb.Api.Admin.OffencesController, :update}
+    ]
+  end
+
+  @doc "Browser paths compiled into the admin image only (method, path)."
+  def admin_browser do
+    for path <-
+          ~w(/ /home /sign-in /sign-out /offenders /offenders/1 /legislation /legislation/1
+             /agencies /reports /reports/offenders /about /docs /privacy /terms /support
+             /contact),
+        do: {"GET", path}
+  end
+
+  @doc "The admin-only paths as `{method, path}`, browser and API."
+  def admin_paths do
+    admin_browser() ++
+      Enum.map(admin_api(), fn {method, path, _, _} -> {method, path} end) ++
+      [{"POST", "/consent"}]
+  end
+
+  @doc "Whether the router has a route for `method` and `path`."
+  def routed?(method, path),
+    do: Phoenix.Router.route_info(EhsEnforcementWeb.Router, method, path, "localhost") != :error
+end

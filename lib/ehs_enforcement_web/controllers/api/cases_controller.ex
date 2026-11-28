@@ -38,47 +38,10 @@ defmodule EhsEnforcementWeb.Api.CasesController do
     end
   end
 
-  @doc """
-  Update a case.
-
-  PATCH /api/cases/:id
-  Body: %{...update fields...}
-  """
-  def update(conn, %{"id" => id} = params) do
-    current_user = conn.assigns[:current_user]
-
-    with {:ok, case_record} <- Ash.get(Case, id, actor: current_user),
-         {:ok, updated_case} <-
-           Ash.update(case_record, Map.drop(params, ["id"]), actor: current_user) do
-      conn
-      |> json(%{
-        success: true,
-        message: "Case updated successfully",
-        data: serialize_case(updated_case)
-      })
-    else
-      {:error, %Ash.Error.Query.NotFound{}} ->
-        conn
-        |> put_status(:not_found)
-        |> json(%{
-          success: false,
-          error: "Case not found"
-        })
-
-      {:error, reason} ->
-        conn
-        |> put_status(:unprocessable_entity)
-        |> json(%{
-          success: false,
-          error: "Failed to update case",
-          details: inspect(reason)
-        })
-    end
-  end
-
   # Private serialization function
 
-  defp serialize_case(case_record) do
+  @doc false
+  def serialize_case(case_record) do
     %{
       id: case_record.id,
       regulator_id: case_record.regulator_id,

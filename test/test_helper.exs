@@ -1,5 +1,15 @@
 # Configure ExUnit for robust concurrent testing
 # See: .claude/sessions/2025-10-19-Test-Environment.md
+# Image role (docs-dev/architecture/admin-production-split.md §4.1). The admin build
+# (the default) runs the whole suite except the tenant-only router test. The tenant
+# build (ENFORCEMENT_ROLE=tenant) runs only tests tagged :tenant (safe in both images)
+# or :tenant_only, since the rest exercise admin routes, scrapers and Oban.
+role_filters =
+  case EhsEnforcement.Role.role() do
+    :tenant -> [exclude: [:test], include: [:tenant, :tenant_only]]
+    :admin -> [exclude: [:integration, :slow, :external, :tenant_only]]
+  end
+
 ExUnit.start(
   # Limit concurrent test files to prevent resource exhaustion
   # With 8 CPU cores, default would be 16, but DB-heavy tests need more connections each
@@ -18,7 +28,8 @@ ExUnit.start(
   # Run with: mix test --include slow --include integration --include external
   # Or exclude heavy: mix test --exclude heavy
   # :external tests make live HTTP calls to agency websites (ORR, FRA, MCA)
-  exclude: [:integration, :slow, :external]
+  exclude: Keyword.fetch!(role_filters, :exclude),
+  include: Keyword.get(role_filters, :include, [])
 )
 
 # Configure Ecto SQL Sandbox for test isolation

@@ -7,6 +7,30 @@
 # General application configuration
 import Config
 
+# Image role (docs-dev/architecture/admin-production-split.md §4.1): fixed at
+# compile time. :tenant serves read-only data and starts no Oban; :admin is the
+# superset. dev and test default to :admin; a prod build must name its role, so a
+# missing ENFORCEMENT_ROLE fails the build instead of producing an admin image.
+enforcement_role =
+  case {System.get_env("ENFORCEMENT_ROLE"), config_env()} do
+    {"tenant", _env} ->
+      :tenant
+
+    {"admin", _env} ->
+      :admin
+
+    {nil, env} when env in [:dev, :test] ->
+      :admin
+
+    {nil, env} ->
+      raise ~s(ENFORCEMENT_ROLE must be set to "tenant" or "admin" for a #{env} build)
+
+    {other, _env} ->
+      raise ~s(ENFORCEMENT_ROLE must be "tenant" or "admin", got: #{inspect(other)})
+  end
+
+config :ehs_enforcement, :role, enforcement_role
+
 config :ash_oban, pro?: false
 
 config :ehs_enforcement,
