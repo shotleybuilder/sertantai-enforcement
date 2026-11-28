@@ -25,6 +25,11 @@ defmodule EhsEnforcementWeb.Role.AdminRouterTest do
     assert unrouted == []
   end
 
+  test "the retired LiveView paths are unrouted" do
+    routed = Enum.filter(RoleRoutes.retired(), fn {m, p} -> RoleRoutes.routed?(m, p) end)
+    assert routed == []
+  end
+
   test "Oban is started" do
     assert is_pid(Oban.whereis(Oban))
   end

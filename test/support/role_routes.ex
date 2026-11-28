@@ -57,11 +57,31 @@ defmodule EhsEnforcementWeb.RoleRoutes do
 
   @doc "Browser paths compiled into the admin image only (method, path)."
   def admin_browser do
-    for path <-
-          ~w(/ /home /sign-in /sign-out /offenders /offenders/1 /legislation /legislation/1
-             /agencies /reports /reports/offenders /about /docs /privacy /terms /support
-             /contact),
-        do: {"GET", path}
+    for path <- ["/", "/home", "/sign-in", "/sign-out"], do: {"GET", path}
+  end
+
+  @doc """
+  The legacy LiveView paths, retired 2026-11-28 (the Svelte frontend serves them).
+  Unrouted in both images.
+  """
+  def retired do
+    paths = [
+      "/offenders",
+      "/offenders/1",
+      "/legislation",
+      "/legislation/1",
+      "/agencies",
+      "/reports",
+      "/reports/offenders",
+      "/about",
+      "/docs",
+      "/privacy",
+      "/terms",
+      "/support",
+      "/contact"
+    ]
+
+    for path <- paths, do: {"GET", path}
   end
 
   @doc "The admin-only paths as `{method, path}`, browser and API."

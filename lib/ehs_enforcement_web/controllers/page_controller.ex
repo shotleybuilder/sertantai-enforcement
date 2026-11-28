@@ -6,10 +6,4 @@ defmodule EhsEnforcementWeb.PageController do
     # so skip the default app layout.
     render(conn, :home, layout: false)
   end
-
-  def redirect_to_cases(conn, _params) do
-    # Updated: /cases route removed during Svelte migration
-    # Redirect to home page instead
-    redirect(conn, to: ~p"/")
-  end
 end

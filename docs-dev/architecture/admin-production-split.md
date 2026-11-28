@@ -1,6 +1,8 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.3, 2026-11-28. Corrects §4.1–§4.3 and §6 row 1 to match what step 1 built (session `2026-11-28-admin-split-role-switch`):
+**Version:** 1.4, 2026-11-28. The legacy LiveViews are retired (§4.2, §4.3; session `2026-11-28-retire-legacy-liveviews`).
+
+1.3 corrected §4.1–§4.3 and §6 row 1 to match what step 1 built (session `2026-11-28-admin-split-role-switch`):
 - the tenant router has **no browser scope**, because prod nginx never sends browser paths to Phoenix and the Svelte frontend serves every public page;
 - `/api/user` is admin-only until step 7;
 - tests use inverse tagging (`:tenant`);
@@ -181,8 +183,8 @@ Router line references are from HEAD at 4aad2069.
 
 | Route(s) | Today | Tenant image | Admin image |
 |---|---|---|---|
-| `/`, `/home` (`:84`), `/about`, `/docs`, `/privacy`, `/terms`, `/support`, `/contact` (`:113-118`), `/consent` | browser | ❌ not in the tenant router (v1.3). The prerendered Svelte pages serve them, and prod nginx sends only `/api/`, `/live/`, `/health` and `/electric/` to Phoenix. Consent is client-side | the superset until the LiveViews are retired |
-| LiveViews `/offenders`, `/legislation`, `/agencies`, `/reports` (`:98-110`) | browser, public | ❌ retired. The Svelte pages replace them (a Decision for the #15 session) | — |
+| `/`, `/home` (`:84`), `/about`, `/docs`, `/privacy`, `/terms`, `/support`, `/contact` (`:113-118`), `/consent` | browser | ❌ not in the tenant router (v1.3). The prerendered Svelte pages serve them, and prod nginx sends only `/api/`, `/live/`, `/health` and `/electric/` to Phoenix. Consent is client-side | ❌ the LiveViews and static pages are retired. Admin keeps `/`, `/home`, `/consent` and the GitHub auth routes (until step 4) |
+| LiveViews `/offenders`, `/legislation`, `/agencies`, `/reports` (`:98-110`) | browser, public | ❌ **retired 2026-11-28** (session `2026-11-28-retire-legacy-liveviews`). The Svelte pages replace them, and `/reports/offenders` was ported to Svelte | ❌ retired |
 | `/sign-in`, `/sign-out`, `/auth/*` GitHub OAuth (`:72-75`) | browser | ❌ (tenants sign in through the hub) | ❌ retired in step 4 (Jason, 2026-11-28) |
 | `/health` | health | ✅ | ✅ |
 | `GET /api/public/dashboard/stats` | api | ✅ (reads `published`) | — |
@@ -287,7 +289,7 @@ This doc uses **"published"** for the concept and `public` for the schema.
 
 This means a tenant request never reaches `load_current_user`, a live session or `Consent.Plug`. Consent stays in the frontend until step 7 decides whether it is rekeyed to the hub JWT's `sub`.
 
-The legacy LiveViews (`lib/ehs_enforcement_web/live/`) are still compiled into both images. They're unreachable in the tenant image, and their retirement is a pending session.
+The legacy LiveViews (`lib/ehs_enforcement_web/live/`) were retired on 2026-11-28, so neither image compiles them. The admin browser scope keeps the GitHub sign-in (retired in step 4), `/`, `/home` and `/consent`.
 
 **`plugs/jwt_auth.ex:150`** (`set_current_org_id`) is removed in step 7. Enforcement's data isn't per-org.
 

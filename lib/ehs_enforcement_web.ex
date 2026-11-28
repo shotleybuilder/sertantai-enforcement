@@ -93,12 +93,6 @@ defmodule EhsEnforcementWeb do
       import Phoenix.HTML
       # Core UI components
       import EhsEnforcementWeb.CoreComponents
-      # Custom components
-      import EhsEnforcementWeb.Components.AgencyCard
-      import EhsEnforcementWeb.Components.DashboardActionCard
-      alias EhsEnforcementWeb.EnforcementTimelineComponent
-      alias EhsEnforcementWeb.OffenderCardComponent
-      alias EhsEnforcementWeb.OffenderTableComponent
 
       # Cookie consent components
       import AshCookieConsent.Components.ConsentModal

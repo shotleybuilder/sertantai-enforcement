@@ -31,15 +31,6 @@ defmodule EhsEnforcementWeb.Router do
       skip_session_cache: true
   end
 
-  pipeline :auth_required do
-    plug EhsEnforcementWeb.Plugs.AuthHelpers, :require_authenticated_user
-  end
-
-  pipeline :admin_required do
-    plug EhsEnforcementWeb.Plugs.AuthHelpers, :require_authenticated_user
-    plug EhsEnforcementWeb.Plugs.AuthHelpers, :require_admin_user
-  end
-
   pipeline :api do
     plug :accepts, ["json"]
     plug :load_from_bearer
@@ -122,89 +113,17 @@ defmodule EhsEnforcementWeb.Router do
       reset_route(auth_routes_prefix: "/auth")
     end
 
-    # Public routes - no authentication required
+    # Phoenix-served browser routes (the public pages are the Svelte frontend's;
+    # the legacy LiveViews were retired 2026-11-28)
     scope "/", EhsEnforcementWeb do
       pipe_through :browser
 
-      # Root route - redirect to cases for now (will become prompt-driven homepage in Phase 3)
+      # Sign-in redirects here (AuthController)
       get "/", PageController, :home
       get "/home", PageController, :home
 
-      live_session :public,
-        on_mount: [
-          AshAuthentication.Phoenix.LiveSession,
-          {AshCookieConsent.LiveView.Hook, :load_consent}
-        ] do
-        # Landing page (/) and /dashboard are now served by Svelte frontend
-        # API endpoint: /api/public/dashboard/stats (DashboardController)
-
-        # Cases and Notices routes now served by Svelte frontend
-        # API endpoints: /api/cases/:id and /api/notices/:id (for admin editing)
-
-        # Read-only Offender Management Routes
-        live "/offenders", OffenderLive.Index, :index
-        live "/offenders/:id", OffenderLive.Show, :show
-
-        # Read-only Legislation Management Routes
-        live "/legislation", LegislationLive.Index, :index
-        live "/legislation/:id", LegislationLive.Show, :show
-
-        # Agency Management Routes (Open Access)
-        live "/agencies", AgencyLive, :index
-
-        # Reports & Analytics Routes (Open Access)
-        live "/reports", ReportsLive.Index, :index
-        live "/reports/offenders", ReportsLive.Offenders, :index
-
-        # Static Pages (Open Access)
-        live "/about", AboutLive, :index
-        live "/docs", DocsLive, :index
-        live "/privacy", PrivacyLive, :index
-        live "/terms", TermsLive, :index
-        live "/support", SupportLive, :index
-        live "/contact", ContactLive, :index
-      end
-
-      # Non-LiveView routes
-      # Cookie consent route
+      # Cookie consent, posted by the root layout's consent modal
       post "/consent", ConsentController, :create
-    end
-
-    # Admin-only routes - require authentication and admin privileges
-    scope "/", EhsEnforcementWeb do
-      pipe_through [:browser, :admin_required]
-
-      live_session :admin,
-        on_mount: [
-          AshAuthentication.Phoenix.LiveSession
-        ] do
-        # ============================================================================
-        # ADMIN ROUTES MIGRATED TO SVELTE
-        # ============================================================================
-        # All admin routes have been migrated to Svelte 5 + TanStack Query.
-        # The admin section now runs on the SvelteKit frontend.
-        #
-        # LiveView routes removed (2025-11-18):
-        # - /admin - Admin dashboard
-        # - /admin/agencies - Agency management (3 routes: index, new, edit)
-        # - /admin/config - Configuration management (3 routes)
-        # - /admin/duplicates - Duplicate detection
-        # - /admin/offenders/reviews - Match review (2 routes)
-        # - /admin/cases/:id/edit - Case editing
-        # - /admin/notices/:id/edit - Notice editing
-        # - /admin/offenders/:id/edit - Offender editing
-        # - /admin/scrape - Scraping interface (3 routes)
-        #
-        # Total: 16 admin routes migrated
-        # See: frontend/src/routes/admin/ for Svelte implementations
-        # ============================================================================
-
-        # Admin Legislation Management Routes
-        # TODO: Implement Admin.LegislationLive modules (not yet created)
-        # live "/admin/legislation", Admin.LegislationLive.Index, :index
-        # live "/admin/legislation/new", Admin.LegislationLive.New, :new
-        # live "/admin/legislation/:id/edit", Admin.LegislationLive.Edit, :edit
-      end
     end
 
     # Current user endpoint (local GitHub users; retired in split step 4).
