@@ -15,11 +15,11 @@ Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-28.
 
 ## Todo
 
-- ⬜ Read: legal's split plan and its 6 session docs. Ask the legal and compliance sessions what friction remains (the shared dev DB, prod DB updates, deploys, remote use).
-- ⬜ Read: inventory enforcement's admin versus tenant split (routes, scrapers, jobs, tables, frontend pages).
-- ⬜ Review: web research on patterns A–D against the criteria, with sources.
-- ⬜ Review: draft `docs-dev/architecture/admin-production-split.md` (problem, options scored against the criteria, recommendation, migration outline, effects on #13, #15, #16 and #17 and on the other apps).
-- ⬜ Triage: a Fable `plan-reviewer` reviews the decision doc. Triage each finding in the session doc.
+- ✅ Read: legal's split plan and its 6 session docs. Ask the legal and compliance sessions what friction remains (the shared dev DB, prod DB updates, deploys, remote use).
+- ✅ Read: inventory enforcement's admin versus tenant split (routes, scrapers, jobs, tables, frontend pages).
+- ✅ Review: web research on patterns A–D against the criteria, with sources.
+- ✅ Review: draft `docs-dev/architecture/admin-production-split.md` (problem, options scored against the criteria, recommendation, migration outline, effects on #13, #15, #16 and #17 and on the other apps).
+- ✅ Triage: a Fable `plan-reviewer` reviews the decision doc. Triage each finding in the session doc.
 - ⬜ Fix: revise the doc, then put the recommendation to Jason as `## Decision 1`.
 - ⬜ Close: `/session-close`. Commit the doc, the session doc, the plan and the review report by path (Jason's go). Write the new #15 scope. Draft notes to the peers, which are sent on Jason's go.
 
@@ -47,16 +47,178 @@ Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-28.
 ## Dependencies
 
 - ✅ Session model alignment (closed 2026-11-27)
-- ⬜ Answers from the legal and compliance sessions
+- ✅ Answers from the legal and compliance sessions (2026-11-28)
+
+## Read: legal's answers (2026-11-28)
+
+This came from legal's amending-law build lane, so most answers are "don't know".
+- **Delta-sync incidents:** none the lane knows of. Legal's session index has no bugfix session for a bad delta apply; the sync sessions there are all build phases.
+- **Remote use or a second admin:** no plan the lane knows of.
+- **What hurts:** heavy local runs. A fresh read of every amending law takes about 25 minutes. Corpus scripts run one at a time unless a memory check approves running in parallel, and a 5-wide run with a VM open once crashed the PC. So the PC's capacity, not just its being local, is a limit. That argues for a server-side or worker option for heavy jobs.
+
+## Decision 1: Architecture fixes after the review (2026-11-28)
+
+- **Role split (finding 1):** Jason chose **two images** from one repo, with the role set at build time.
+- **Retiring the local GitHub login:** **left open.** Jason hasn't decided on Tailscale yet and wants to read the doc and the review first.
+- **Fixing the gate and schema Blockers (3 and 4):** Jason said **"discuss first"**. The doc stays as drafted until then.
+
+## Read: enforcement inventory (2026-11-28)
+
+- **Code split:** about 60% of `lib/` is admin-only (scraping alone is 26.6k of 61.6k lines). About 60% of the frontend route code is admin.
+- **Prod scrapes itself:** Oban crons in `case.ex`, `notice.ex` and `metrics.ex` are configured in every environment. There's no dev-to-prod push. The only cross-environment script copies prod to dev (`scripts/development/copy-prod-data.sh`).
+- **Mixed modules:**
+  - `case.ex` and `notice.ex` hold both the tenant reads and every scrape action and cron;
+  - the controllers for cases, notices, offenders, offences and agencies mix tenant reads with admin writes;
+  - `NLQueryController` calls Ollama directly.
+- **Admin-only tables:** scrape_sessions, scraped_cases, processing_logs, scraping_configs, enrichments, enrichment_validations, offender_match_reviews, events, users, tokens, user_identities, oban_jobs.
+- **Electric:** the frontend syncs `scrape_sessions` through Electric, but the gatekeeper doesn't allow that table.
 
 ## Parking list
+
+- **Compliance's `SyncController` has no role check**, despite its doc saying "admin role". It belongs to compliance, so I'll tell Jason and not fix it here.
+- **Legal's docs list compliance's `law_change_snapshots` as an orphan to drop.** It's a live table. Belongs to legal and compliance; tell Jason.
 
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Blocker | §4.1, §6.1 | Role switch: runtime vs compile-time, one image or two, the key unnamed; AshOban crons sit inside the tenant-read resources | Take | |
+| 2 | Blocker | §4.1, §6.1 | No route-by-role table; mixed read/write controllers; NL Query missing from §7 | Take | |
+| 3 | Blocker | §4.3, §6.5 | Tailnet bind vs localhost bind contradict; Docker bridge source; no Ash actor; dev/test behaviour | Take | |
+| 4 | Blocker | §4.2, §6.2 | Schema split: tenant-written tables, users/tokens fate, Oban prefix, Electric for admin, migration method, role names | Take (decide the principles; defer the DDL to the step's own plan) | |
+| 5 | Major | §4.1, §6.4 | Frontend split mechanism and what serves the admin build | Take | |
+| 6 | Major | §6.7–8 | Prod scrape test and cutover lack Jason's go, rate, target, rollback | Take | |
+| 7 | Major | §6 | Steps lack files and tests | Take (state that each step gets its own plan; add the done check per step) | |
+| 8 | Major | §4.3 | "Admin is GitHub-based" decision not recorded in the repo | Take (it's in this session's plan appendix; cite it) | |
+| 9 | Nit | §1, §4.4 | FRA is weekly; Lifeline isn't configured | Take | |
+
+## Read: legal's split (2026-11-28)
+
+- **Source:** `sertantai-legal/.claude/plans/admin-prod-split.md` and `.claude/sessions/archive/admin-prod-split/` (meta, 01–05), done 2026-07-30..08-05. Also the research session `2026-07-30-plans-housekeeping-and-split-research.md` and `.claude/plans/DATA-SYNC.md`.
+- **Shape:**
+  - legal is admin and local only, with no public DNS;
+  - compliance owns the single prod DB, `sertantai_compliance_prod`;
+  - admin-only tables (scrape sessions, LAT sessions, edges, metrics) never reach prod;
+  - compliance's reference resources are read-only Ash resources, defined in both repos;
+  - in dev, compliance points straight at `sertantai_legal_dev`;
+  - one Electric per environment.
+- **Data path to prod:**
+  - legal exports a delta with `mix data.export_delta`, which writes watermarked SQL plus a manifest to `scripts/sync/`;
+  - the delta is applied to prod over SSH with `mix data.apply_delta`;
+  - the last export was 2026-08-14;
+  - the cutover pushed 471K rows in bulk.
+- **Decisions recorded at the time:**
+  - one prod DB, not two, so there's no FDW and only one Electric;
+  - event-driven decoupling (Kafka) was rejected as premature;
+  - the plan was reviewed twice by Gemini.
+- **Lessons recorded:** the prod image can be months stale, so migrations "missing" in prod may be an old build, not a bug.
+- **Remote use** is mentioned only as future work in DATA-SYNC.md: "Tailscale mesh or WireGuard tunnel to office network", for reaching the NAS snapshots. There is no plan for multi-user or remote admin.
+- **Implicit costs** (inferred, to confirm with the peers):
+  - the Ash resources are duplicated across two repos;
+  - the schema is contracted through a shared seed;
+  - pushes are manual, over SSH;
+  - prod is only as fresh as the operator's last push.
+
+## Read: compliance's answers (2026-11-28)
+
+The compliance session checked these against both repos.
+
+- **Data path to prod (it's legal's):**
+  - per-table watermarks live in `scripts/sync/last_sync.json`;
+  - the export is a transaction-wrapped SQL file with a sha256 manifest;
+  - `apply_delta.exs` applies it to **`sertantai_legal_prod`** through an SSH tunnel on :5437, refuses dev targets, and asks for confirmation;
+  - a NAS restore point is taken before each apply;
+  - it's manual and occasional (last 2026-08-14), and the deltas don't carry change labels;
+  - compliance's `deploy-prod.sh` pg_dumps the whole prod DB before each deploy, because the backend migrates on start.
+- **The prod DB differs from the plan.** The plan said compliance would own `sertantai_compliance_prod`. In fact both apps use `sertantai_legal_prod` in the shared container, and `sertantai_legal_dev` (:5436) in dev.
+- **Tables:**
+  - compliance reads the legal reference tables through Ash resources with `migrate? false`, plus raw SQL in Screener, Vocabulary and ChangeDetector;
+  - compliance also writes its own org tables to the same DB, so its migrations have to be idempotent.
+- **Friction:**
+  1. Ownership is blurred. Legal's docs list compliance's `law_change_snapshots` as an orphan to drop, because legal can't see the other repo.
+  2. A restore is all-or-nothing: it rolls back both apps, and the stack's backups don't cover this DB.
+  3. Schema ownership is mixed. A legal schema change can break compliance's raw SQL, and no check covers both repos.
+  4. Electric is shared, and its shapes go stale after a restart; compliance recovers from that client-side.
+  5. Prod lags the workbench until the next delta is applied.
+  - **Their advice:** give each owner its own schema or database, with read access granted across.
+- **Sharing and remote use:** no proposals they know of; "ask legal".
+- **Admin identity:** `AuthPlug` assigns the role from the JWT, but no route or controller enforces it. `SyncController` claims "JWT auth + admin role" and doesn't check it. There's no operator concept and no `apps.compliance`.
+
+## Review: research, data flow (C and D) (2026-11-28)
+
+- **C. Oban workers anywhere:**
+  - Oban nodes coordinate only through Postgres (`oban_peers`), with no distributed Erlang needed. A UI node runs `queues: []`, and the worker nodes run the scrape and enrich queues. Set `peer: false` on non-leaders.
+  - Oban Web has been free since 2.19; DynamicQueues is still Pro.
+  - A home PC as a worker needs Tailscale, Postgres bound to the tailnet, an ACL on 5432, SCRAM and a least-privilege role. A laptop that sleeps leaves orphaned jobs, so use Lifeline and idempotent jobs.
+  - Sources: hexdocs.pm/oban/splitting-queues.html, hexdocs.pm/oban/Oban.Peer.html, tailscale.com/docs/privileged-access-management/how-to/access-database/postgresql.
+- **D1. Logical replication from staging to prod:**
+  - it doesn't replicate DDL or sequences, so migrations have to run on both sides;
+  - Electric needs REPLICA IDENTITY FULL and table ownership;
+  - there's no release boundary: bad curation streams straight into prod, and rollback means a point-in-time restore;
+  - low ops, weak on safety.
+  - Source: postgresql.org/docs/16/logical-replication-restrictions.html.
+- **D2. pglogical** isn't worth adding on PG16.
+- **D3. Versioned snapshot publish:**
+  - a rename swap is atomic, but FKs and publication membership follow the table's OID, and Electric clients would likely all refetch;
+  - an in-place `TRUNCATE` plus `COPY` in one transaction looks like a normal transaction to Electric;
+  - gives explicit releases, an audit row and rollback;
+  - best fit for curated reference data.
+  - Sources: docs.gitlab.com/development/database/swapping_tables, electric-sql.com/docs/guides/postgres-permissions.
+- **D4. Debezium/CDC:** too much ops for one person. Rejected.
+- **Inverse (admin hosted next to prod, one DB):**
+  - it removes the confused-volumes risk, works for several admins and from anywhere, and is the least migration;
+  - scraper bugs land in prod directly;
+  - it needs PITR backups (pgBackRest or WAL-G to a Storage Box) and draft/published status or paper-trail versions.
+  - Source: pgbackrest.org.
+- **Agent's recommendation:**
+  - admin and Oban hosted on the VPS, reached only over Tailscale;
+  - scrapers write to a staging schema or DB on the same instance;
+  - a Publish job copies approved rows into the prod tables in one transaction and records a `data_releases` row with counts and a checksum;
+  - PITR backups;
+  - the home PC is optional extra worker capacity.
+- **Untested:**
+  - Electric's behaviour with changes applied by a subscriber;
+  - Electric's behaviour on a table rename or swap;
+  - Electric's behaviour on a large TRUNCATE and reload;
+  - Oban Web with nodes behind NAT.
+
+## Review: research, access (A and B) (2026-11-28)
+
+- **A1. Local PC with Tailscale Serve:**
+  - access is tailnet-only and works from a phone;
+  - Serve injects a `Tailscale-User-Login` header and strips spoofed copies. The app must bind to localhost, or the header can be forged.
+  - Funnel is public and carries no identity, so it's no use for admin.
+  - The free Personal plan covers 6 users but is "non-commercial", and whether a not-for-profit counts is **unclear**. Not-for-profits get 50% off Standard.
+  - It works only while the PC is on, and scrapers keep the residential IP.
+  - Sources: tailscale.com/kb/1312/serve, tailscale.com/blog/pricing-v4, tailscale.com/kb/1154/free-plans.
+- **A2. Cloudflare Tunnel with Access:**
+  - browser only, no client to install, free for up to 50 users (one source says 3), with GitHub as the identity provider;
+  - the origin must verify the `Cf-Access-Jwt-Assertion` JWT;
+  - it works only while the PC is on, and the proxy has a 100 s request timeout.
+  - Sources: developers.cloudflare.com/cloudflare-one/integrations/identity-providers/github/, developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/.
+- **A3. Headscale, NetBird or WireGuard:** more ops than the hosted free tiers, for no gain.
+- **B1. A separate admin container on the existing VPS:**
+  - always on;
+  - bound to the tailnet, or put behind oauth2-proxy (nginx `auth_request`, restricted to a GitHub org or team) or behind Access;
+  - its own image and DB role;
+  - identity in two layers: the proxy's at the network edge, and the hub JWT with an admin check in the app.
+  - The risk is that the regulator sites block a datacenter IP. Bot vendors score Hetzner ranges down, but nothing specific to HSE, EA, SEPA, NRW or gov.uk turned up. **Test it from the VPS.**
+  - Source: github.com/oauth2-proxy/oauth2-proxy.
+- **B2. A second VPS:** about EUR 6 a month (after Hetzner's 2026 price rises) and twice the patching. It gives the best isolation.
+- **B3. Admin routes inside the prod tenant app:** the worst option. Scrapers and AI keys sit in the internet-facing app. This is enforcement today.
+- **Guidance:**
+  - OWASP: separate admin and user applications, with admin on management networks.
+  - NCSC: admin interfaces behind a VPN or an allow-list.
+  - BeyondCorp: an identity-aware proxy, with direct bypass to the origin closed.
+  - Sources: ncsc.gov.uk/collection/secure-system-administration/protect-your-administration-interfaces, cloud.google.com/iap.
+- **No authoritative write-up** of "local workbench plus hosted product" turned up. It's the classic staging-CMS-publishes-to-a-read-only-site pattern.
+- **Agent's recommendation:** A1 now. Move to B1 when the PC being off becomes the blocker. Never B3.
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| 2026-11-28 | Explore | (default) | Admin vs tenant inventory | 63k | Used |
+| 2026-11-28 | general-purpose | (default) | Research: access A/B | 67k | Used |
+| 2026-11-28 | general-purpose | (default) | Research: data flow C/D | 64k | Used |
+| 2026-11-28 | plan-reviewer | Fable | Review of the decision doc | | 4 Blockers, 4 Majors, 1 Nit; all Take |
