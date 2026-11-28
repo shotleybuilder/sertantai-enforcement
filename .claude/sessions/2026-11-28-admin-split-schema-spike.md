@@ -16,14 +16,14 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-28.
 
 ## Todo
 
-- ⬜ Prepare: record dev DB row counts; dump into `enforcement_spike` (Jason's go); create the spike branch
-- ⬜ Run: the move script (§4.3 steps 1–5) and roles on `enforcement_spike`; criteria 1–2
-- ⬜ Run: admin role — Oban prefix, scrape job, AshOban trigger, metrics raw SQL; criterion 3
-- ⬜ Run: tenant role reads and refused writes; Publish pattern; criteria 4–5
-- ⬜ Run: scratch Electric with `enforcement_electric` and the `cases` shape; criterion 6
-- ⬜ Run: `ash_ai` `/mcp`, `/api/v1/cases` + OpenAPI, the `:mcp` token pipeline; criteria 7–9
-- ⬜ Report: findings and verdict in the session doc; decision doc §4.3/§4.10/§6 updated (v1.4) with what the spike learned
-- ⬜ Close: clean up (criterion 10); spike branch kept local, not pushed, unless Jason says otherwise
+- ✅ Prepare: record dev DB row counts; dump into `enforcement_spike` (Jason's go); create the spike branch
+- ✅ Run: the move script (§4.3 steps 1–5) and roles on `enforcement_spike`; criteria 1–2
+- ✅ Run: admin role — Oban prefix, scrape job, AshOban trigger, metrics raw SQL; criterion 3
+- ✅ Run: tenant role reads and refused writes; Publish pattern; criteria 4–5
+- ✅ Run: scratch Electric with `enforcement_electric` and the `cases` shape; criterion 6
+- ✅ Run: `ash_ai` `/mcp`, `/api/v1/cases` + OpenAPI, the `:mcp` token pipeline; criteria 7–9
+- ✅ Report: findings and verdict in the session doc; decision doc §4.3/§4.10/§6 updated (v1.4) with what the spike learned
+- ✅ Close: clean up (criterion 10); spike branch kept local, not pushed, unless Jason says otherwise
 
 ## Pass rule (fixed)
 
@@ -71,9 +71,47 @@ Expected config changes (Oban prefix, `pg_stat_statements` placement) count as P
 |---|---|---|---|---|---|
 | 1 | Nit | dev DB, §4.3 | `public` holds four extensions, not three: `pg_stat_statements` too. The move must place it | Take | spike decides |
 | 2 | Major | Oban config, §4.3 | Oban qualifies its tables with `prefix` (default `"public"`), so it won't follow `search_path`; the admin image needs `prefix: "workbench"` | Take | criterion 3 tests |
-| 3 | Nit | dev Electric | `sertantai_enforcement_electric` is unhealthy (up 27 h); the spike uses its own container | Parked | not this session |
+| 4 | Major | `add_oban.exs`, §4.3 | `Oban.Migration.up()` ignores Ecto's `prefix` and hard-codes `"public"` (`deps/oban/lib/oban/migrations/postgres.ex:10`). On a fresh DB the workbench pass would never create `workbench.oban_jobs`. Step 3a: `Oban.Migration.up(prefix: prefix() \|\| "public", create_schema: false)` (a migration edit, no call site) | Take | step 3a |
+| 5 | Major | `release.ex`, §4.3 | `prefix:` reaches only Ecto's DDL; the migrations' `execute/1` raw SQL (trgm indexes, functions) and unqualified `citext` resolve through the connection's `search_path`. Each pass must also set `search_path` (spike: `after_connect` per pass) | Take | step 3a |
+| 6 | Major | dev DB `legislation` | 5 columns exist only in the dev DB (`first_used_date`, `last_used_date`, `total_cases`, `total_notices`, `total_offences`): in no migration, snapshot or resource. The published copy, built from migrations, lacks them. Drift from a hand edit | Take | step 3a decides: drop, or add to the resource |
+| 7 | Nit | move step 3 | `oban_job_state` (an enum in `public`) must move with the Oban tables, or the public pass collides with it. And the RLS functions (`set/get_current_org_id`, `has_org_context`) stay in `public`, not on admin's path; only `jwt_auth.ex` (tenant, removed in step 7) uses them | Take | move script |
+| 8 | Nit | §4.3 step 5 | Which `consent_settings` goes to `app` is unstated. Spike moved the fresh `public` copy and left `workbench`'s for admin `/consent`. `app.consent_settings.user_id` still FKs to `public.users` (empty), so a tenant insert with a `user_id` fails until step 7 rekeys | Take | doc v1.4 |
+| 9 | Major | `metrics.ex:277` | The AshOban trigger `weekly_metrics_refresh` points at a **create** action (`:scheduled_refresh`). The scheduler reads every metrics row and the worker then fails each one (`for_create` given an update changeset): 51 failures. Older than the spike, independent of search_path: the weekly refresh has never worked as a trigger. Should be a `scheduled_actions` entry | Parked | own bugfix |
+| 10 | Major | HSE scrapers | `resources.hse.gov.uk` does not resolve (NXDOMAIN, inside and outside the sandbox, 2026-11-28); `www.hse.gov.uk` does. Every HSE scrape and the breach backfill fail at DNS | Parked | own bugfix; needs a look at HSE's current site |
+| 11 | Nit | Publish job | Publishing a resource needs a dedicated upsert action that copies the frozen row as is (`id`, timestamps), not the scrape `:create` actions with their changes. Spike: `:publish` with a `row` map argument + `force_change_attributes`, upsert on the primary key. Parents first (agencies → offenders → cases), for the FKs | Take | step 6 design |
+| 12 | Nit | Electric, §4.3 | Replication slots and publications are named from `ELECTRIC_REPLICATION_STREAM_ID` (`electric_slot_<id>`), and slot names are cluster-wide. Two Electrics on one cluster (spike vs dev; prod's shared_postgres) need distinct stream ids; the move must create the publication under the name Electric expects | Take | doc v1.4 |
+| 13 | Major | deps | `ash_ai` ≥ 1.0.3 (latest 1.5.6) needs Ash ≥ 3.33; the app is on Ash 3.7.6. The proof uses `ash_ai` 1.0.2 (`>= 3.7.1`). Building the real MCP server (after auth#23) means a large Ash upgrade first, which overlaps #12 | Take | before the MCP build; #12 |
+| 14 | Major | every Ash resource | No attribute anywhere is `public? true` (Ash 3 defaults to `false`), so `ash_json_api` and `ash_ai` expose only `id`. The spike marked 4 `Case` attributes public, and they then appeared in both. The MCP/API build must choose each resource's public fields: that's the published contract | Take | the MCP build |
+| 15 | Major | `Case :read` | The default `:read` has no pagination: `/api/v1/cases` with no `page` returns every published row (1,000 here; 7,194 when full). §4.10's "page sizes are capped" needs a paginated read action (`pagination keyset?: true, default_limit, max_page_size`) for the API and tools | Take | the MCP build |
+| 16 | Nit | `search_cases` | The generated tool description is "Call the read tool". With its own guessed filter shapes, Haiku got unfiltered rows back and gave up (cause not traced); with the documented shape it was right first time. Real tools need descriptions and typed action arguments, not just the generic filter | Take | the MCP build |
+| 3 | Nit | dev Electric | `sertantai_enforcement_electric` is unhealthy (up 27 h); its log shows `failed to connect to Postgres: ssl not available` at start. Its `DATABASE_URL` probably needs `?sslmode=disable`, which the spike's container used. The spike uses its own container | Parked | not this session |
+
+## Verdict
+
+**All 9 criteria pass. The per-role search_path design holds, so the Ash-multitenancy fallback isn't needed.** No call site changed. The changes are config (Oban `prefix`), the migration runner (a `search_path` per pass), one migration edit (`add_oban.exs` prefix) and the move script (a 4th extension, Oban's enum). Electric works as a non-owner, so the ownership fallback isn't needed either. Decision doc v1.5 folds this into §4.3, §4.10 and §6 rows 2–3. Findings 6 (legislation drift), 9 (the metrics trigger) and 10 (the HSE host) need attention outside the design.
+
+## Criteria results
+
+| # | Result | Evidence |
+|---|---|---|
+| 1 | PASS | Catalog diff of `pg_constraint`/`pg_indexes`, schema names stripped: only `consent_settings` (pkey, user FK, pkey index) differs, as it moved to `app`. FKs 22/21, constraints 64/62, indexes 120/119 (workbench/public). Column diff: Finding 6 |
+| 2 | PASS | Before: `[{"workbench", 0}, {"public", 67}]` pending. `Release.migrate/0`: `[workbench] ran 0`, `[public] ran 67`. After: `pending: [{"workbench", []}, {"public", []}]`. `mix ash.codegen --check` exit 0 |
+| 3 | PASS (with Findings 9, 10) | Admin conn `enforcement_admin`, search_path `workbench, extensions`, Oban prefix `workbench` (config only). (a) `Metrics.refresh_all_metrics/1` (raw SQL + Ash destroy/create): 51 rows into `workbench.metrics`. (b) `AshOban.schedule(Metrics, :weekly_metrics_refresh)`: scheduler job in `workbench.oban_jobs`, it read the 51 workbench rows; the worker fails on Finding 9. (c) `BackfillBreachData` on one HSE case: read from `workbench.cases`, job state in `workbench.oban_jobs`; the fetch failed at DNS (Finding 10). `public` counts identical before and after (`crit3_before.txt` / `crit3_after.txt`); `public.oban_jobs` 0, `public.metrics` 0 |
+| 4 | PASS | Tenant build (`ENFORCEMENT_ROLE=tenant`, `_build/dev_tenant`): conn `enforcement_tenant`, search_path `public, app, extensions`, no Oban process. Unchanged `Ash.read!(Case)` → 1,000 (public; workbench has 7,194), Offender 879, Agency 16. `Agency.create`, `Case.update` (a forced attribute change), `Case.destroy`, raw `INSERT` and raw `UPDATE`: all `ERROR 42501 permission denied for table …`. `select … from workbench.cases`: `permission denied for schema workbench`. (An update with no changes returns `{:ok}` because Ash sends no query) |
+| 5 | PASS | `EhsEnforcement.Spike.Publish.run/2`: broken run (case 1,000 given an unknown `agency_id`) → `{:error, %Ash.Error.Invalid{field: :agency_id, "does not exist"}}`, `public` stays 0/0/0 (agencies/offenders/cases), though agencies and offenders went in first. Clean run: 16 / 879 / 1,000 in one transaction, 328 ms. The connection's search_path is `workbench, extensions` again afterwards (`SET LOCAL` ended) |
+| 6 | PASS | Scratch `electricsql/electric:latest` on :3011 as `enforcement_electric` (`REPLICATION`, `SELECT` on the shared tables, owns nothing), `ELECTRIC_MANUAL_TABLE_PUBLISHING=true`, stream id `spike`. Status `active`; "Verified publication … ["public.cases"] with REPLICA IDENTITY FULL". `GET /v1/shape?table=cases` (the frontend's unqualified param, `sync.ts:77`): 1,000 rows from `public.cases`. A live long-poll got the `update` of one row (`relation: ["public","cases"]`) within 2 s. The same role on `workbench.cases`: `permission denied for schema workbench`. The ownership fallback isn't needed |
+| 7 | PASS (with Findings 14, 16) | Tenant build on :4012, `ash_ai` 1.0.2, `forward "/mcp", AshAi.Mcp.Router, tools: [:search_cases]` (tenant router only) behind the `:mcp` pipeline. MCP Inspector CLI (`--transport http`, bearer test token): `tools/list` → `search_cases` with filter/limit/offset/sort schema; `tools/call` with `offence_fine greater_than 100000` → published rows, `isError: false`. Claude Code (`claude -p --strict-mcp-config --mcp-config`, Haiku): called the tool and answered 4567632 £1,275,000, 4508019 £1,020,000, 4427026 £3,000,000 from `public` |
+| 8 | PASS (with Findings 14, 15) | `AshJsonApi.Router` forwarded at `/api/v1`; `GET /api/v1/cases` → 200, JSON:API (`data`, `links`, `meta`, `jsonapi`), `type: "case"`, rows from `public` (the spike-changed row first). `page[limit]=2` → 2. `GET /api/v1/open_api` → OpenAPI 3.0.0, paths `["/api/v1/cases"]` |
+| 9 | PASS | `/mcp` and `/api/v1/cases`, each: no token → 401 `WWW-Authenticate: Bearer resource_metadata="http://localhost:4012/.well-known/oauth-protected-resource"`; expired, wrong `aud`, other key → 401, same header plus `error="invalid_token", error_description="expired"` / `"wrong_audience"` / `"bad_signature"`; good token → 200. The metadata endpoint serves RFC 9728 JSON. Inspector with no token turns the 401 into an OAuth discovery prompt |
+| 10 | PASS | Scratch Electric container removed; `electric_slot_spike` dropped; `enforcement_spike` dropped; the three roles dropped (`pg_roles` has none). Dev DB row counts identical to the baseline (`diff` empty), no `workbench`/`app`/`extensions` schema in it, and its publication and `electric_slot_default` untouched. `main` changes only this doc and the decision doc (v1.5). The spike code is commit `e9367cef` on the local branch `spike/schema-search-path` (not pushed; it includes the move scripts in `spike/`, but not the test keys) |
+
+**Checks on the spike branch** (informational): `mix test` admin 1,077 passed, 272 skipped, 24 excluded, exit 0; tenant 23 passed, 1,350 excluded, exit 0. No compile warning in a changed file. `mix format` clean on the commit. Credo is advisory until #19.
+
+Scripts and logs: scratchpad `move_part1.sql`, `move_part2.sql`, `migrate.log`, `dev-rowcounts-before.txt`.
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| 2026-11-28 | none | — | Outputs were short enough to read directly; the summariser wasn't needed | — | — |
+| 2026-11-28 | `claude -p` (headless, criterion 7 only) | Haiku | Called `search_cases` through `/mcp` twice | small | Test client, not a delegated agent |
