@@ -1,17 +1,59 @@
 ---
 session: Admin/Production Architecture
 type: review
-status: active
+status: closed
 opened: 2026-11-28
-plan: ~/.claude/plans/sharded-noodling-fox.md   # approved 2026-11-28; copied to .claude/plans/ at close
+closed: 2026-11-28
+plan: .claude/plans/2026-11-28-admin-production-architecture.md
+outcome: success
+summary: >
+  Decided how enforcement separates admin from production, in a doc signed off at
+  1.2 (docs-dev/architecture/admin-production-split.md). One repo, two images
+  (tenant and admin). All scraping on the VPS. One database: workbench for admin,
+  public for the published copy, each role on its own search_path. Data reaches
+  tenants only through releases with automated QA (auto-publish when clean) and
+  rollback. The admin side is gated by nginx and oauth2-proxy with GitHub at
+  admin.enforcement.sertantai.com. The local GitHub login is retired, NL Query is
+  retired, and MCP waits for auth#23. Three Fable review rounds, 26 findings, all taken.
+decisions:
+  - what: "Host admin on the VPS (B1), not legal's local workbench"
+    why: "Prod already scrapes itself; it solves more than one admin and use away from the PC; heavy runs strain the PC"
+    result: "Doc §4; all scraping and transformation on the VPS; a PC worker over an SSH tunnel only as a per-regulator fallback"
+  - what: "One repo, two images, with the role fixed at compile time"
+    why: "A runtime env var mistake must not expose admin; one repo avoids compliance's duplicated resources"
+    result: "Doc §4.1; ENFORCEMENT_ROLE build arg; two CI jobs"
+  - what: "Per-role search_path, with published in public"
+    why: "No changes to the 222 call sites, the raw SQL or the Electric shapes (Jason: it doesn't break Electric)"
+    result: "Doc §4.3; context multitenancy is the fallback if the step 2 spike fails"
+  - what: "Gated releases from workbench to public, auto-published when every check passes"
+    why: "Jason wanted a QA gate; enforcement's data is simple"
+    result: "Doc §4.4; frozen release_items, pass/warn/block checks, rollback of the newest release only, holds"
+  - what: "Gate admin with nginx and oauth2-proxy (GitHub) at admin.enforcement.sertantai.com"
+    why: "Tailscale dropped (Jason didn't want the app in the path); Cloudflare needs a DNS move and a third party"
+    result: "Doc §4.6; an internal Docker network, a shared-secret header, a second allowlist in the app"
+  - what: "Retire the local GitHub login and NL Query; MCP waits for auth#23"
+    why: "oauth2-proxy replaces the login; AI moves to the user's client; no interim solutions"
+    result: "Doc §4.10, §7; steps 4 and 7"
+lessons:
+  - "Check claims about the code against the DB and the code before writing them into a design (consent storage, the breaches/violations tables, tenant: usage). Each Fable round caught one."
+  - "A design that changes how every call reaches the DB (context multitenancy) should be costed against the call sites first; a role-level search_path achieved the same split with no code changes."
+  - "Review rounds go from design-level to code-level findings within three passes; stop doc reviews there and review each step's plan instead."
+artifacts:
+  - docs-dev/architecture/admin-production-split.md
+  - .claude/reviews/2026-11-28-plan-review-admin-production-split.md
+  - .claude/reviews/2026-11-28-plan-review-admin-production-split-v0.2.md
+  - .claude/reviews/2026-11-28-plan-review-admin-production-split-v0.4.md
+  - .claude/plans/2026-11-28-admin-production-architecture.md
+enables:
+  - 2026-11-28-admin-split-role-switch.md
 ---
 
-# Session: Admin/Production Architecture (ACTIVE)
+# Session: Admin/Production Architecture (CLOSED)
 
 ## Problem
 
 Legal was split into a local admin workbench (legal) and a production SaaS (compliance), sharing one Postgres in dev, with the prod DB updated from the workbench. Enforcement likely needs the same split, which takes all admin paths out of prod. Two problems remain with legal's split: a local app can't easily be shared with more than one user, and it can't be used away from the PC it runs on. #15 (auth alignment) is on hold until this is decided.
-Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-28.
+Plan: `.claude/plans/2026-11-28-admin-production-architecture.md` (copy of `~/.claude/plans/sharded-noodling-fox.md`), approved 2026-11-28.
 
 ## Todo
 
@@ -21,7 +63,7 @@ Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-28.
 - ✅ Review: draft `docs-dev/architecture/admin-production-split.md` (problem, options scored against the criteria, recommendation, migration outline, effects on #13, #15, #16 and #17 and on the other apps).
 - ✅ Triage: a Fable `plan-reviewer` reviews the decision doc. Triage each finding in the session doc.
 - ✅ Fix: revise the doc, then put the recommendation to Jason as `## Decision 1`.
-- ⬜ Close: `/session-close`. Commit the doc, the session doc, the plan and the review report by path (Jason's go). Write the new #15 scope. Draft notes to the peers, which are sent on Jason's go.
+- ✅ Close: `/session-close`. Commit the doc, the session doc, the plan and the review report by path (Jason's go). Write the new #15 scope. Draft notes to the peers, which are sent on Jason's go.
 
 ## Pass rule (fixed)
 
@@ -138,10 +180,10 @@ The comparison put to Jason:
 
 ## Parking list
 
-- **Stack:** `ROUTING_ARCHITECTURE.md:140` says `enforcement.sertantai.com`, but `config/runtime.exs` uses `ehs-enforcement.sertantai.com`. Pass to the stack session (Jason's go for the message).
+- **Stack:** `ROUTING_ARCHITECTURE.md:140` says `enforcement.sertantai.com`, but `config/runtime.exs` uses `ehs-enforcement.sertantai.com`. → a note to the stack session (draft below; Jason's go).
 
-- **Compliance's `SyncController` has no role check**, despite its doc saying "admin role". It belongs to compliance, so I'll tell Jason and not fix it here.
-- **Legal's docs list compliance's `law_change_snapshots` as an orphan to drop.** It's a live table. Belongs to legal and compliance; tell Jason.
+- **Compliance's `SyncController` has no role check**, despite its doc saying "admin role" → a note to the compliance session (draft below; sent on Jason's go).
+- **Legal's docs list compliance's `law_change_snapshots` as an orphan to drop.** It's a live table → a note to legal and compliance (draft below; Jason's go).
 
 ## Findings
 
@@ -307,3 +349,42 @@ The compliance session checked these against both repos.
 | 2026-11-28 | plan-reviewer | Fable | Second review (v0.2) | 60k | 3 Blockers, 4 Majors, 1 Nit; all Take |
 | 2026-11-28 | plan-reviewer | Fable | Third review (v0.4) | 69k | 2 Blockers, 6 Majors, 1 Nit; all Take |
 | 2026-11-28 | web-fetch | (default) | Tailscale's official pricing | 25k | Used |
+
+## Outcome
+
+**Success.** The decision doc is signed off at 1.2 (`docs-dev/architecture/admin-production-split.md`). Commits: 2a2178bc..HEAD on `main`, not pushed.
+
+**Pass rule, at close:**
+1. PASS. Patterns A1–A3, B1–B3, C, D1, D3 and D4 are scored, against criteria 1–9 for access and 10–11 for release; criterion 12 (AI fit) is covered in §4.10. Each pattern has at least one source; D4's was added at close.
+2. PASS. One recommendation with its reasons, 8 migration steps, and the effects on #13, #15, #16 and #17 and on legal, compliance, the hub, auth and the stack (§5).
+3. PASS. The legal and compliance answers are recorded. Legal's lane answered mostly "don't know", and this doc says so.
+4. PASS. Three reports are in `.claude/reviews/`; all 26 findings are Take, with their fixes recorded.
+5. PASS. Only docs changed: the decision doc, this doc, the plan copy and the three review reports.
+
+The stop fired three times, once per Fable round with Blockers, and each time it went back to Jason, who gave Decisions 1–6.
+
+**The new #15 scope** (to replace the issue's body or go in a comment, on Jason's go). It becomes **tenant read access** in the tenant image, migration step 7:
+- the hub cookie JWT, with the key chosen by kid, the iss and aud checks, and the `act` rejection;
+- sign-in required on every API read;
+- an actor from the claims, with read-only policies;
+- the gatekeeper's `where` set on the server, with `offences` added to its allowlist;
+- `:current_tenant_sub` for consent;
+- `set_current_org_id` dropped;
+- NL Query retired;
+- the frontend credentials mode and refresh.
+
+The admin identity question is gone: admin is the admin image behind oauth2-proxy.
+
+**Docs changed:** `docs-dev/architecture/admin-production-split.md` (new). **Follow-ups elsewhere:**
+- **Stack:** `ROUTING_ARCHITECTURE.md` (the hostname mismatch, the admin hostname), and in step 8, oauth2-proxy, the internal network and PITR.
+- **Auth:** register enforcement in `app_services`; fix the stale port doc; auth#23 for MCP.
+- **Hub:** gate the Enforcement tile.
+
+All of these are notes for Jason's go; nothing was sent.
+
+**Drafts for the peers** (sent only on Jason's go):
+- **To compliance:** "`SyncController`'s moduledoc says 'JWT auth + admin role', but no role check exists in the router or the controller. Also, legal's DATA-ARCHITECTURE.md lists your `law_change_snapshots` as an orphan to drop."
+- **To legal:** "DATA-ARCHITECTURE.md lists `law_change_snapshots` as an orphan to dump and drop. It's compliance's live change-feed baseline. Enforcement's architecture review (`docs-dev/architecture/admin-production-split.md` in sertantai-enforcement) also has a hosted-admin pattern that may address your sharing and remote-use friction."
+- **To the stack:** "`ROUTING_ARCHITECTURE.md:140` says enforcement.sertantai.com, but enforcement's `runtime.exs` uses ehs-enforcement.sertantai.com. Enforcement will add `admin.enforcement.sertantai.com` behind oauth2-proxy (decision doc §4.6)."
+
+**Next:** the pending session `2026-11-28-admin-split-role-switch.md` (migration step 1). The GitHub issue for the split work is waiting on Jason's go.

@@ -1,6 +1,6 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.1, 2026-11-28. Records two decisions Jason made after sign-off: enforcement's own GitHub login is retired, and MCP waits for auth#23, with no interim path.
+**Version:** 1.2, 2026-11-28. Names the admin hostname, `admin.enforcement.sertantai.com`. 1.1 (f4810455) recorded two decisions Jason made after sign-off: enforcement's own GitHub login is retired, and MCP waits for auth#23, with no interim path.
 
 1.0 (065f7a65) was **signed off by Jason, with no further review cycles**. It folded in the third Fable review and Jason's choice of a per-role search_path (§4.3) over Ash context multitenancy.
 
@@ -135,6 +135,7 @@ Score: ✅ good, ⚠️ workable with a caveat, ❌ poor.
 - **D3:**
   - swapping tables: https://docs.gitlab.com/development/database/swapping_tables
   - Postgres table renames: https://brandur.org/fragments/postgres-table-rename
+- **D4:** Debezium runs on Kafka Connect or Debezium Server: https://debezium.io/documentation/reference/stable/architecture.html
 - **Datacenter IPs and bot scoring:** https://scrapfly.io/blog/how-to-bypass-akamai-anti-scraping/
 - **Backups:** https://pgbackrest.org
 
@@ -364,7 +365,7 @@ Jason decided this on 2026-11-28. Tailscale was dropped: Jason doesn't want acce
 4. Dev and test use a stand-in identity. Negative tests cover a missing identity, a forged identity and a login that isn't on the allowlist.
 
 **The design:**
-- **Hostname:** a separate admin hostname (for example `enforcement-admin.sertantai.com`; Jason names it), served by the stack nginx with TLS.
+- **Hostname:** **`admin.enforcement.sertantai.com`** (Jason, 2026-11-28), served by the stack nginx with TLS. The GitHub OAuth app's callback is `https://admin.enforcement.sertantai.com/oauth2/callback`.
 - **The proxy check:** nginx `auth_request` asks an `oauth2-proxy` container on every request, `/oauth2/*` included.
   - oauth2-proxy uses its GitHub provider, a GitHub OAuth app whose callback is on the admin hostname, and `--github-user=<allowlist>`.
   - Its session cookie is scoped to the admin hostname only, `Secure`, `HttpOnly`, `SameSite=Lax`, and expires after 12 hours.
@@ -484,9 +485,9 @@ Each step gets its own plan and session first, with the files, tests and runs li
 | 7 | The smaller #15 (tenant auth), backend then frontend; `:current_tenant_sub` from the JWT for consent; add `offences` to the gatekeeper allowlist (`gatekeeper_controller.ex:81`); drop `set_current_org_id`; retire NL Query | `plugs/*`, `gatekeeper_controller.ex`, `consent/*`, `nl_query_controller.ex` (removed), a migration, `frontend/src/lib/stores/auth.ts` | #15's pass rule, including the negative token tests | **the migration run** (dropping the function, the consent key) |
 | 8 | Prod: the oauth2-proxy gate (§4.6), backups, a test scrape, cutover | stack compose (oauth2-proxy, the internal network) and nginx (`auth_request`, header stripping), `scripts/deployment/deploy-prod.sh` (two containers), `plugs/admin_gate.ex` | A restore test passes. Each regulator returns at least one page at the normal rate (no 403s or 429s, no captcha), from a scratch DB. `frontend/scripts/check-crawlable.sh` passes. A tenant reads published data. Admin is unreachable without the gate | **each prod write, itemised:** (a) a full pre-cutover `pg_dump` of the prod DB; (b) point-in-time-recovery setup; (c) the test scrape into a scratch DB; (d) creating the prod roles; (e) the prod schema move (§4.3, steps 1–5) and both migration passes; (f) the first full release; (g) deploying both images, oauth2-proxy, the GitHub OAuth app and the admin DNS record; (h) gating the hub tile. **Rollback:** redeploy the previous single image and restore dump (a) |
 
-## 7. Open questions (Jason)
+## 7. Decisions (open questions: none)
 
-1. **The admin hostname**, the address of the admin app (§4.6). Choose between `enforcement-admin.sertantai.com` and `admin.enforcement.sertantai.com`. It sets the nginx server block, the GitHub OAuth app's callback and the cookie scope.
+None. Everything below was decided on 2026-11-28.
 
 **Decided on 2026-11-28:**
 - two images;
@@ -497,7 +498,8 @@ Each step gets its own plan and session first, with the files, tests and runs li
 - a per-role search_path, with published in `public`, over context multitenancy;
 - sign-off at 1.0, with no further doc reviews;
 - **retire enforcement's own GitHub login** (AshAuthentication's GitHub strategy, `GITHUB_ALLOWED_USERS`, `GITHUB_ACCESS_TOKEN`, the collaborators-API check, the `/sign-in`, `/sign-out` and `/auth/*` routes, `Accounts.User`, `Token` and `UserIdentity`, and the `users`, `tokens` and `user_identities` tables). This happens in step 4, once the stand-in plug replaces it in dev and test. The table drop needs Jason's go;
-- **MCP waits for auth#23**, with no interim path (§4.10).
+- **MCP waits for auth#23**, with no interim path (§4.10);
+- **the admin hostname is `admin.enforcement.sertantai.com`**.
 
 **The "admin is GitHub-based" constraint**, recorded here so the repo holds it. Jason's answer in the stopped #15 planning on 2026-11-27:
 
