@@ -1,6 +1,8 @@
 defmodule EhsEnforcement.Agencies.Hse.OffenderBuilderTest do
   # mix test test/ehs_enforcement/agencies/hse/offender_builder_test.exs
-  use ExUnit.Case, async: false
+  # match_companies_house_number/1 reads offenders, so the test needs its own
+  # sandbox connection (it failed by test order on plain ExUnit.Case)
+  use EhsEnforcement.DataCase, async: false
 
   alias EhsEnforcement.Agencies.Hse.OffenderBuilder
   alias EhsEnforcement.Scraping.Hse.CaseScraper.ScrapedCase
