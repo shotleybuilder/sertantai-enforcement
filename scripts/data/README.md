@@ -8,6 +8,8 @@ Scripts for importing, cleaning, and maintaining data from Airtable and other so
 |--------|---------|-------|
 | `airtable_import.sh` | Import from Airtable | `./airtable_import.sh dev --cases --limit 100` |
 | `airtable_sync.sh` | Sync with Airtable | `./airtable_sync.sh dev --incremental` |
+| `import_hse_notices_from_csv.exs` | Import HSE notices from CSV | `mix run import_hse_notices_from_csv.exs ~/Downloads/export.csv` |
+| `import_legislation_from_baserow.exs` | Import legislation from CSV | `mix run import_legislation_from_baserow.exs ~/Downloads/export.csv` |
 | `clean_dev_db.exs` | Clean database | `mix run clean_dev_db.exs` |
 | `verify_import.exs` | Verify data integrity | `mix run verify_import.exs` |
 
@@ -95,6 +97,64 @@ mix run scripts/data/import_1000_records.exs
 ```bash
 mix run scripts/data/import.exs
 ```
+
+---
+
+#### import_hse_notices_from_csv.exs
+
+**Import HSE enforcement notices from Airtable CSV export**
+
+```bash
+mix run scripts/data/import_hse_notices_from_csv.exs <csv_path> [--limit N] [--dry-run]
+
+# Examples:
+mix run scripts/data/import_hse_notices_from_csv.exs ~/Downloads/UK_Actions-EXPORT.csv
+mix run scripts/data/import_hse_notices_from_csv.exs ~/Downloads/UK_Actions-EXPORT.csv --limit 100
+mix run scripts/data/import_hse_notices_from_csv.exs ~/Downloads/UK_Actions-EXPORT.csv --dry-run
+```
+
+**Options:**
+- `csv_path`: Path to Airtable CSV export file
+- `--limit N`: Limit to N records (default: all)
+- `--dry-run`: Preview import without making changes
+
+**What it does:**
+- Filters CSV for HSE notice records (id starts with `HSE_3`)
+- Creates offenders using `find_or_create` pattern
+- Imports ~32,800 HSE notices from Airtable export
+- Handles deduplication via `(regulator_id, agency_id)` constraint
+- Batch processes 100 records at a time
+
+**CSV Columns mapped:**
+- `regulator_id` → `notices.regulator_id`
+- `regulator_url` → `notices.url`
+- `offence_action_date` → `notices.offence_action_date`
+- `offence_action_type` → `notices.offence_action_type`
+- `offence_compliance_date` → `notices.compliance_date`
+- `offence_description` → `notices.notice_body`
+- `offence_breaches_clean` → `notices.offence_breaches`
+- `regulator_regulator_function` → `notices.regulator_function`
+- `offender_*` fields → `offenders` table
+
+**Use case:** Bulk import HSE notices from historical Airtable data
+
+---
+
+#### import_legislation_from_baserow.exs
+
+**Import legislation data from Baserow CSV export**
+
+```bash
+mix run scripts/data/import_legislation_from_baserow.exs <csv_path>
+
+# Examples:
+mix run scripts/data/import_legislation_from_baserow.exs ~/Downloads/export-UK-grid.csv
+```
+
+**What it does:**
+- Imports UK legislation data from Baserow export
+- Maps Baserow columns to legislation schema
+- Constructs legislation.gov.uk URLs
 
 ---
 
