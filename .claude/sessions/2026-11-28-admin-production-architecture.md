@@ -62,6 +62,21 @@ This came from legal's amending-law build lane, so most answers are "don't know"
 - **Retiring the local GitHub login:** **left open.** Jason hasn't decided on Tailscale yet and wants to read the doc and the review first.
 - **Fixing the gate and schema Blockers (3 and 4):** Jason said **"discuss first"**. The doc stays as drafted until then.
 
+## Decision 2: Release control and the dev DB (2026-11-28)
+
+- **Jason's summary of the direction:** two images (tenant and admin), one app, all scraping and transformation on the VPS.
+- **Jason's new requirements:**
+  - a QA gate on the release of data into production;
+  - a dev DB that can evolve.
+
+  These became criteria 10 and 11.
+- **The answer is in doc v0.2:**
+  - three schemas, `workbench`, `published` and `app`, with DB roles per image;
+  - Ash context multitenancy for the shared tables, which needs a spike first;
+  - releases with automated blocker checks, then a human approval, then a Publish in one transaction with before-images, and rollback of the newest release;
+  - schema changes go dev → prod by migration, and data goes prod → dev by restore only.
+- **Still open:** the gate, retiring the local login, NL Query and auto-publish (doc §7).
+
 ## Read: enforcement inventory (2026-11-28)
 
 - **Code split:** about 60% of `lib/` is admin-only (scraping alone is 26.6k of 61.6k lines). About 60% of the frontend route code is admin.
@@ -82,15 +97,15 @@ This came from legal's amending-law build lane, so most answers are "don't know"
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
-| 1 | Blocker | §4.1, §6.1 | Role switch: runtime vs compile-time, one image or two, the key unnamed; AshOban crons sit inside the tenant-read resources | Take | |
-| 2 | Blocker | §4.1, §6.1 | No route-by-role table; mixed read/write controllers; NL Query missing from §7 | Take | |
-| 3 | Blocker | §4.3, §6.5 | Tailnet bind vs localhost bind contradict; Docker bridge source; no Ash actor; dev/test behaviour | Take | |
-| 4 | Blocker | §4.2, §6.2 | Schema split: tenant-written tables, users/tokens fate, Oban prefix, Electric for admin, migration method, role names | Take (decide the principles; defer the DDL to the step's own plan) | |
-| 5 | Major | §4.1, §6.4 | Frontend split mechanism and what serves the admin build | Take | |
-| 6 | Major | §6.7–8 | Prod scrape test and cutover lack Jason's go, rate, target, rollback | Take | |
-| 7 | Major | §6 | Steps lack files and tests | Take (state that each step gets its own plan; add the done check per step) | |
-| 8 | Major | §4.3 | "Admin is GitHub-based" decision not recorded in the repo | Take (it's in this session's plan appendix; cite it) | |
-| 9 | Nit | §1, §4.4 | FRA is weekly; Lifeline isn't configured | Take | |
+| 1 | Blocker | §4.1, §6.1 | Role switch: runtime vs compile-time, one image or two, the key unnamed; AshOban crons sit inside the tenant-read resources | Take | doc v0.2 §8 |
+| 2 | Blocker | §4.1, §6.1 | No route-by-role table; mixed read/write controllers; NL Query missing from §7 | Take | doc v0.2 §8 |
+| 3 | Blocker | §4.3, §6.5 | Tailnet bind vs localhost bind contradict; Docker bridge source; no Ash actor; dev/test behaviour | Take | doc v0.2 §8 |
+| 4 | Blocker | §4.2, §6.2 | Schema split: tenant-written tables, users/tokens fate, Oban prefix, Electric for admin, migration method, role names | Take (decide the principles; defer the DDL to the step's own plan) | doc v0.2 §8 |
+| 5 | Major | §4.1, §6.4 | Frontend split mechanism and what serves the admin build | Take | doc v0.2 §8 |
+| 6 | Major | §6.7–8 | Prod scrape test and cutover lack Jason's go, rate, target, rollback | Take | doc v0.2 §8 |
+| 7 | Major | §6 | Steps lack files and tests | Take (state that each step gets its own plan; add the done check per step) | doc v0.2 §8 |
+| 8 | Major | §4.3 | "Admin is GitHub-based" decision not recorded in the repo | Take (it's in this session's plan appendix; cite it) | doc v0.2 §8 |
+| 9 | Nit | §1, §4.4 | FRA is weekly; Lifeline isn't configured | Take | doc v0.2 §8 |
 
 ## Read: legal's split (2026-11-28)
 
