@@ -148,14 +148,10 @@ if config_env() == :prod do
       port: port
     ],
     secret_key_base: secret_key_base,
-    # Allow WebSocket connections from production domain
-    # This is CRITICAL for WebSocket connections to work behind proxies
-    check_origin: [
-      "//ehs-enforcement.sertantai.com",
-      "//www.ehs-enforcement.sertantai.com",
-      "https://ehs-enforcement.sertantai.com",
-      "https://www.ehs-enforcement.sertantai.com"
-    ]
+    # Allow WebSocket/LiveView connections only from the host this release serves.
+    # PHX_HOST is set by the stack compose (enforcement.sertantai.com today), so the
+    # origin can't drift from the served host again.
+    check_origin: ["//#{host}"]
 
   # GitHub OAuth configuration for production
   config :ehs_enforcement, :github_oauth,
