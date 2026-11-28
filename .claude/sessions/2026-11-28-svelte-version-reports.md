@@ -1,0 +1,28 @@
+---
+session: Svelte Version and the Reports Page
+type: bugfix
+status: pending
+opened: 2026-11-28
+---
+
+# Session: Svelte Version and the Reports Page (PENDING)
+
+## Problem
+
+The frontend runs **Svelte 4.2.20**: `frontend/package.json` has `svelte: ^4.2.0`, and so does the lockfile. CLAUDE.md says "Svelte 5", which is wrong.
+
+38 of the 42 `.svelte` files are Svelte 4. Only 4 use Svelte 5 runes (`$state`, `$derived`), which Svelte 4 reads as stores, so `/reports` is probably broken at runtime:
+- `src/routes/reports/+page.svelte`;
+- `src/lib/components/reports/charts/{Bar,Line,Pie}Chart.svelte`.
+
+`/reports` also has 54 of the 362 `svelte-check` errors, and it links to `/reports/sectors` and `/reports/agencies`, neither of which exists. Found in `2026-11-28-retire-legacy-liveviews` (Findings 1–2). That session's `/reports/offenders` port is written in Svelte 4.
+
+Related tooling, from the same session's Finding 3: `eslint-plugin-svelte` and `prettier-plugin-svelte` aren't installed, so `npm run lint` and `format:check` can't run.
+
+## Draft todo
+
+- ⬜ Confirm `/reports` in the browser: does it render, and what's in the console?
+- ⬜ Decide with Jason: convert `/reports` and its 3 charts to Svelte 4, or upgrade the app to Svelte 5 (svelte, kit and plugins, then migrate 38 files; that needs its own plan)
+- ⬜ The `/reports/sectors` and `/reports/agencies` cards: build the pages or remove the cards
+- ⬜ Install the missing eslint and prettier Svelte plugins so `lint` and `format:check` run (CI "Check formatting")
+- ⬜ Correct CLAUDE.md's Svelte version
