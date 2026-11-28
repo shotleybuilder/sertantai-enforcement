@@ -395,4 +395,7 @@ All of these are notes for Jason's go; nothing was sent.
 - #18 raised for the split;
 - the stack session sent the hostname mismatch and the cutover asks.
 
+- **JWKS fixed by the stack** on Jason's go (stack e2bb6b5, pulled on the server). The compose defaults for enforcement and compliance, `.env.example` and the prod `.env` all now use `http://sertantai-auth:4001/.well-known/jwks.json`, verified to return auth's key (kid `D-ggMhE9`). It takes effect at each service's next recreate. Rollback: `.env.bak-20261128-jwks` plus `git revert e2bb6b5`.
+- **Found:** enforcement's `config/runtime.exs` `check_origin` lists only `ehs-enforcement.sertantai.com`, but the stack serves `enforcement.sertantai.com`. Sockets and LiveView would be refused in prod. The fix waits on Jason (now, or with step 1).
+
 The compliance and legal notes are waiting on Jason.
