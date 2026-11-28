@@ -1,6 +1,14 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.4, 2026-11-28. The legacy LiveViews are retired (§4.2, §4.3; session `2026-11-28-retire-legacy-liveviews`).
+**Version:** 1.5, 2026-11-28. **The step 2 spike passed all 9 criteria** (session `2026-11-28-admin-split-schema-spike`), on a scratch copy of the dev DB. 1.5 folds in what it learned, in §4.3, §4.10 and §6 rows 2–3:
+- `pg_stat_statements` is a fourth extension to move, and Oban's `oban_job_state` type moves with its tables;
+- each migration pass must also set the connection's `search_path`, because `prefix:` reaches only Ecto's DDL;
+- Oban qualifies its own tables, so the admin image sets `prefix: "workbench"`, and `add_oban.exs` passes the Ecto prefix through;
+- the dev DB's `legislation` has 5 columns no migration creates (drift), so step 3a decides their fate before the move;
+- Electric needs a distinct stream id per database on a shared cluster;
+- the MCP build needs `public?` attributes, a paginated read, and an Ash upgrade for current `ash_ai`.
+
+1.4 retired the legacy LiveViews (§4.2, §4.3; session `2026-11-28-retire-legacy-liveviews`).
 
 1.3 corrected §4.1–§4.3 and §6 row 1 to match what step 1 built (session `2026-11-28-admin-split-role-switch`):
 - the tenant router has **no browser scope**, because prod nginx never sends browser paths to Phoenix and the Svelte frontend serves every public page;
@@ -224,7 +232,7 @@ one Postgres database per environment (prod: on shared_postgres; dev: sertantai_
 │   └── (empty copies of the admin-only tables: no grants to any tenant or Electric role)
 ├── app          tenant-owned writes
 │   └── consent_settings
-└── extensions   citext, pg_trgm, uuid-ossp (moved out of public; all are relocatable)
+└── extensions   citext, pg_trgm, uuid-ossp, pg_stat_statements (moved out of public; all are relocatable)
 ```
 
 This doc uses **"published"** for the concept and `public` for the schema.
@@ -249,6 +257,8 @@ This doc uses **"published"** for the concept and `public` for the schema.
 
 **Migrations.** The repo keeps **one migration set**, run once per schema:
 - `EhsEnforcement.Release.migrate/0` (`lib/ehs_enforcement/release.ex`, called by `deploy-prod.sh:374`) runs `Ecto.Migrator.run(repo, :up, all: true, prefix: "workbench")`, then the same with `prefix: "public"`.
+- **Each pass also sets the connection's `search_path`** (`workbench, extensions`, then `public, extensions`), through the repo's `after_connect` (v1.5). `prefix:` reaches only Ecto's DDL. The migrations' `execute/1` SQL (the trgm indexes, the functions) and the unqualified `citext` type resolve through `search_path`.
+- **Oban ignores both.** `Oban.Migration.up()` defaults to `"public"`, so `add_oban.exs` must pass `prefix: prefix() || "public", create_schema: false` (v1.5), and the admin image's Oban config sets `prefix: "workbench"`.
 - Each schema keeps its own `schema_migrations`.
 - The tenant image never migrates.
 - CI (`.github/workflows/ci.yml:76`, today `mix ecto.migrate`) and `mix ash.migrate` in dev run the same two passes.
@@ -256,12 +266,12 @@ This doc uses **"published"** for the concept and `public` for the schema.
 
 **Moving the existing data** (dev in step 3; prod in step 8). The move never copies table definitions with `LIKE`. Foreign keys, indexes and sequences come from running the real migrations into the new `public`:
 1. `CREATE SCHEMA workbench; CREATE SCHEMA extensions; CREATE SCHEMA app;`
-2. `ALTER EXTENSION citext SET SCHEMA extensions;`, and the same for pg_trgm and uuid-ossp.
-3. `ALTER TABLE public.<t> SET SCHEMA workbench` for every table, including `schema_migrations` and the Oban tables. Owned sequences, indexes and constraints move with the table. Workbench's migration record comes with it.
+2. `ALTER EXTENSION citext SET SCHEMA extensions;`, and the same for pg_trgm, uuid-ossp and pg_stat_statements (v1.5: the spike found the fourth).
+3. `ALTER TABLE public.<t> SET SCHEMA workbench` for every table, including `schema_migrations` and the Oban tables. Owned sequences, indexes and constraints move with the table. Workbench's migration record comes with it. **Also `ALTER TYPE public.oban_job_state SET SCHEMA workbench`** (v1.5), or the public pass collides with it. The org-context functions (`set_current_org_id` and the rest) stay in `public`; only the tenant's `jwt_auth.ex` uses them, until step 7.
 4. Run the migrations with `prefix: "public"`. This builds the published tables fresh, with their FKs, and writes public's own `schema_migrations`.
-5. Move `consent_settings` to `app`.
+5. Move the **fresh** `public.consent_settings` (built in step 4) to `app`. Workbench keeps its own copy for admin `/consent` (v1.5). `app.consent_settings.user_id` still references `public.users`, which is empty, so tenant consent stays cookie-only until step 7 rekeys it.
 6. Run the first full release (§4.4). It publishes every workbench row.
-7. Drop and recreate Electric's publication on the published tables, then clear Electric's cache (`deploy-prod.sh --electric-clear-cache`). The table OIDs have changed, so every client refetches once.
+7. Drop and recreate Electric's publication on the published tables, then clear Electric's cache (`deploy-prod.sh --electric-clear-cache`). The table OIDs have changed, so every client refetches once. The publication's name must be `electric_publication_<stream id>`. Slot names are cluster-wide, so each Electric on a shared cluster needs its own `ELECTRIC_REPLICATION_STREAM_ID` (v1.5).
 
 **The Publish job writes to `public` through Ash.** It reads the frozen `release_items` from `workbench` into memory. Then, inside one `Repo.transaction`:
 - it runs `SET LOCAL search_path = public, extensions` (a session setting, not data access, so it doesn't count as raw SQL against data);
@@ -282,6 +292,8 @@ This doc uses **"published"** for the concept and `public` for the schema.
 6. Electric streams a change to `public.cases` under the grants above. The frontend's unqualified shape for `cases` still works.
 
 (Criteria 7–9 are the MCP proof, §4.10.)
+
+**Result (2026-11-28): all 9 passed**, with no call-site change (session `2026-11-28-admin-split-schema-spike`, which has the evidence). The fallback isn't needed. Electric ran as a non-owner with `REPLICATION` and `SELECT`, so the ownership fallback isn't needed either. What the spike changed in this design is marked v1.5 above. Two findings go to step 3a: the dev DB's `legislation` has 5 columns that no migration creates, and the published copy, built from migrations, won't have them.
 
 **If any criterion fails, the session stops and goes back to Jason** before a fallback is chosen. The fallback is Ash context multitenancy, the 0.4 design.
 
@@ -444,6 +456,12 @@ NL Query is retired (Jason, 2026-11-28). AI use moves to the user's own client, 
 | Prompt-injection hygiene | Only tools over `published` are read-only. Scraped text is returned as data fields, never as instructions. No write tools in the tenant image |
 | Agent curation later (phase 5) | Write tools live only in the admin image, behind `/api/agent/*`, with service tokens (§4.6). Agent output lands in `workbench` and goes through the release checks like any scrape |
 
+**What the proof found** (step 2, v1.5):
+- `ash_ai` ≥ 1.0.3 needs Ash ≥ 3.33, and the app is on 3.7.6. The proof used 1.0.2. The real build needs the Ash upgrade first, which overlaps #12.
+- No attribute is `public? true`, so `ash_json_api` and `ash_ai` expose only `id`. Choosing each resource's public fields is the published contract.
+- The default `:read` isn't paginated, so the cap needs a paginated read action for the API and the tools.
+- The generated tool description is generic ("Call the read tool"). Small models do better with described tools and typed arguments.
+
 **What this depends on:** sertantai-auth acting as the OAuth 2.1 authorisation server (auth#23: metadata, PKCE, client registration, a `resource` audience per service). **The MCP server and `/api/v1` are built only once auth#23 is ready, with no interim auth path** (Jason, 2026-11-28). The step 2 proof uses a test token signed by a test key. That only proves the design fits; it's never deployed.
 
 **The proof, before building.** It's part of the step 2 spike, so it runs before any step that writes:
@@ -493,8 +511,8 @@ Each step gets its own plan and session first, with the files, tests and runs li
 | # | Step | Main files | Done when | Needs Jason's go |
 |---|---|---|---|---|
 | 1 | Compile-time role: the router, Oban and the supervision children by role; **no tenant browser scope** (v1.3, §4.3); split the mixed controllers into `Api.Admin.*`; CI for both roles (a role matrix) | `config/config.exs`, `role.ex`, `router.ex`, `application.ex`, `controllers/api/*` and `api/admin/*`, `Dockerfile`, `build.sh --role`, `.github/workflows/ci.yml`, `test/test_helper.exs` | Both CI legs pass their tests. The tenant leg shows every admin path from §4.2 unrouted. No new compile warning in a changed file (the full `--warnings-as-errors` is #19) | none (test sandbox only) |
-| 2 | **Spike:** the schema move and the per-role search_path, the two migration passes, the Publish pattern, Electric grants; **the MCP and JSON API proof** | throwaway branch: `release.ex`, a move script, two DB roles, an `/mcp` route, `ash_json_api` | The 6 criteria in §4.3 and criteria 7–9 in §4.10 pass. **If any fails, stop and go back to Jason** | **making the copy of the dev DB** (a read of the dev DB into a new scratch DB) |
-| 3 | The schema move in dev, delivered as two sessions. **3a:** the schemas, the extensions move, the DB roles, two-pass migrations in `release.ex` and CI, and the Electric publication. **3b:** `ash_archival`, then dropping the legacy tables and the stale snapshots | `release.ex`, `config/*` (DB roles per image), `.github/workflows/ci.yml`, shared resources (`ash_archival`), `priv/repo/migrations`, `priv/resource_snapshots` (stale ones only) | **3a:** spike criteria 1–4 and 6 hold on the dev DB; `ash.codegen --check` is clean; row counts match before and after. **3b:** destroy archives the row; the legacy tables are gone | **3a:** dev DB backup, the move, role creation. **3b:** the archival migration, the drops, the snapshot removal |
+| 2 | ✅ **Done 2026-11-28, all 9 passed** (session `2026-11-28-admin-split-schema-spike`). **Spike:** the schema move and the per-role search_path, the two migration passes, the Publish pattern, Electric grants; **the MCP and JSON API proof** | throwaway branch: `release.ex`, a move script, two DB roles, an `/mcp` route, `ash_json_api` | The 6 criteria in §4.3 and criteria 7–9 in §4.10 pass. **If any fails, stop and go back to Jason** | **making the copy of the dev DB** (a read of the dev DB into a new scratch DB) |
+| 3 | The schema move in dev, delivered as two sessions. **3a:** the schemas, the extensions move, the DB roles, two-pass migrations in `release.ex` and CI, and the Electric publication. 3a also takes the spike's fixes (v1.5): `search_path` per pass, the `add_oban.exs` prefix, Oban's `prefix: "workbench"`, and a decision on the 5 drifted `legislation` columns before the move. **3b:** `ash_archival`, then dropping the legacy tables and the stale snapshots | `release.ex`, `config/*` (DB roles per image), `.github/workflows/ci.yml`, shared resources (`ash_archival`), `priv/repo/migrations`, `priv/resource_snapshots` (stale ones only) | **3a:** spike criteria 1–4 and 6 hold on the dev DB; `ash.codegen --check` is clean; row counts match before and after. **3b:** destroy archives the row; the legacy tables are gone | **3a:** dev DB backup, the move, role creation. **3b:** the archival migration, the drops, the snapshot removal |
 | 4 | Admin actor and policies on every admin resource and action; `actor:` on every call; the stand-in plug; **retire the local GitHub login** | `admin/actor.ex`, `plugs/admin_stand_in.ex`, the resources and controllers in §4.6, `accounts/*` (removed), `router.ex` auth routes, `auth_helpers.ex`, `config/*` (`:github_admin`) | Policy tests pass: allowed with the admin actor, forbidden with no actor and with a tenant actor. No `GITHUB_*` config remains. The `/sign-in` and `/auth/*` routes return 404 | **the migration that drops `users`, `tokens` and `user_identities`** |
 | 5 | Frontend split into two builds | `svelte.config.js`, `src/routes-admin/`, `src/lib/admin/`, an ESLint rule | Both builds pass. `check:prerender` passes. The tenant bundle contains no `/admin` code (grep the build) | none |
 | 6 | Releases: resources, the draft that freezes items, the checks, Publish with the metrics recompute, Rollback and holds, `/admin/releases` | `enforcement/releases/*`, `metrics.ex`, `src/routes-admin/releases/` | Named tests: `block_check_stops_release`; `warn_check_holds_for_human`; `all_pass_auto_approves`; `edit_after_draft_not_published`; `rehash_mismatch_refuses_approval`; `publish_is_one_transaction`; `publish_recomputes_metrics`; `rollback_newest_restores_before_images`; `rollback_older_refused`; `rollback_creates_active_holds`; `rescrape_does_not_clear_hold`; `cleared_hold_redrafted_below_watermark` | **the migration run** (`releases`, `release_items`, `release_holds`) |
