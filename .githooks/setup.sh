@@ -21,9 +21,8 @@ git config core.hooksPath .githooks
 
 echo -e "${GREEN}✓ Git hooks installed successfully!${NC}"
 echo -e "${BLUE}Hooks are now active:${NC}"
-echo "  - pre-commit: Fast checks (formatting, compilation, credo)"
-echo "  - pre-push: Thorough checks (dialyzer, sobelow, tests)"
+echo "  - pre-commit: formatting, compilation, credo (advisory), ash.codegen, shared light checks"
+echo "  - commit-msg: shared light check (no tenant names in the message)"
+echo "  - pre-push: shared light checks, dialyzer and deps.audit (advisory), sobelow, tests"
 echo ""
-echo "To bypass hooks:"
-echo "  git commit --no-verify"
-echo "  git push --no-verify"
+echo "There is no bypass: --no-verify is banned. See .githooks/README.md."

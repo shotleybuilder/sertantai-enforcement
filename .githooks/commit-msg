@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# No tenant names in commit messages (shared check: sertantai-hub devkit)
+ROOT=$(git rev-parse --show-toplevel)
+"$ROOT/.githooks/sertantai-light.sh" commit-msg "$1" || exit 1

@@ -76,7 +76,6 @@ check_formatting() {
         print_error "Some staged files are not formatted correctly"
         echo "$FORMAT_CHECK" | grep -v "^$"
         print_info "Run 'mix format' to fix formatting issues"
-        print_info "Or use 'git commit --no-verify' to skip this check (not recommended)"
         return 1
     else
         print_success "Code formatting is correct"
@@ -96,7 +95,6 @@ check_compilation() {
         print_error "Compilation failed"
         echo "$COMPILE_OUTPUT"
         print_info "Fix compilation errors before committing"
-        print_info "Or use 'git commit --no-verify' to skip this check (not recommended)"
         return 1
     else
         # Check for warnings (compilation succeeds but with warnings)
@@ -130,7 +128,7 @@ check_credo() {
     if [ $CREDO_STATUS -ne 0 ]; then
         print_error "Credo found design or consistency issues"
         echo "$CREDO_OUTPUT"
-        print_info "Fix issues or use 'git commit --no-verify' to skip"
+        print_info "Fix issues"
         return 1
     else
         # Check if there are any issues
@@ -168,7 +166,6 @@ check_ash_codegen() {
             echo "$ASH_OUTPUT"
             print_info "Run 'mix ash.codegen' to generate required migrations"
             print_info "Then run 'mix ash_postgres.migrate' or 'mix ash.migrate' to apply them"
-            print_info "Or use 'git commit --no-verify' to skip this check (not recommended)"
             return 1
         else
             # Some other Ash error - show but don't fail
@@ -185,6 +182,17 @@ check_ash_codegen() {
 # Function to get list of staged files
 get_staged_files() {
     git diff --cached --name-only --diff-filter=ACM
+}
+
+# Advisory checks: known to fail today, so they report but don't block until the
+# named issue is fixed, then go back to blocking (session 2026-11-27-git-hooks,
+# Decision 1). Usage: advisory <issue> <check_function>
+advisory() {
+    local issue="$1"; shift
+    if ! "$@"; then
+        print_warning "$1 is failing - advisory (not blocking) until $issue is closed"
+    fi
+    return 0
 }
 
 # Main execution
@@ -214,10 +222,14 @@ main() {
     check_compilation || EXIT_CODE=1
     echo ""
 
-    check_credo || EXIT_CODE=1
+    advisory "#19 (Credo crashes under Elixir 1.20)" check_credo
     echo ""
 
     check_ash_codegen || EXIT_CODE=1
+    echo ""
+
+    # Shared light checks: no .env files, secrets or tenant names (sertantai-hub devkit)
+    "$(git rev-parse --show-toplevel)/.githooks/sertantai-light.sh" pre-commit || EXIT_CODE=1
     echo ""
 
     # Final result
@@ -230,7 +242,6 @@ main() {
     else
         print_error "Pre-commit checks failed"
         print_info "Fix the issues above and try again"
-        print_warning "To bypass: git commit --no-verify (not recommended)"
         echo -e "${CYAN}═══════════════════════════════════════════════════════${NC}\n"
         exit 1
     fi

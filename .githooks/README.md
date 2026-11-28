@@ -19,30 +19,52 @@ This configures git to use `.githooks/` as the hooks directory.
 Runs on every `git commit` to catch basic issues early:
 
 **Checks:**
-- Code formatting (`mix format --check-formatted`)
-- Compilation (`mix compile --warnings-as-errors`)
-- Static analysis (`mix credo`)
+- Code formatting of staged `.ex`/`.exs` files (`mix format --check-formatted`)
+- Compilation (`mix compile`: errors block, warnings are reported)
+- Static analysis (`mix credo --only design,consistency`): **advisory** until #19 (see below)
 - Ash resource migrations check (`mix ash.codegen --check`)
+- **Shared light checks** (`sertantai-light.sh pre-commit`): no `.env` files, secrets or tenant names in staged files
 
 **Execution time:** ~10-30 seconds
-
-**To bypass:** `git commit --no-verify`
 
 ### pre-push (Thorough Checks)
 
 Runs on every `git push` for comprehensive validation:
 
 **Checks:**
-- Type checking (`mix dialyzer`)
+- **Shared light checks** (`sertantai-light.sh pre-push`) on the pushed commits
+- Type checking (`mix dialyzer`): **advisory** until #19
 - Security analysis (`mix sobelow`)
-- Dependency security audit (`mix deps.audit`)
-- Unused dependencies check (`mix deps.unlock --check-unused`)
-- Usage rules validation (`mix usage_rules.check`)
+- Dependency security audit (`mix deps.audit`): **advisory** until #12
+- Unused dependencies check (`mix deps.unlock --check-unused`): reports only
+- Usage rules validation (`mix usage_rules.check`): skipped, because this `usage_rules` version has no `check` task
 - Test suite (`mix test`)
 
 **Execution time:** ~1-8 minutes (depending on PLT cache and test count)
 
-**To bypass:** `git push --no-verify`
+### commit-msg
+
+Runs `sertantai-light.sh commit-msg`: no tenant names in the commit message.
+
+## The shared light check
+
+`sertantai-light.sh` is a **copy** of `sertantai-hub/devkit/githooks/sertantai-light.sh`. **Never edit it here**: change the master in the hub, then copy it again. The hub's `devkit/drift.sh --repo enforcement` reports a copy that differs (LIGHT), a hook that doesn't call it (CALLS), and hooks that aren't switched on (HOOKS).
+
+Tenant names are read from `~/.config/sertantai/tenant-names` (mode 600; override with `SERTANTAI_TENANT_NAMES`), never from this repo.
+
+## Advisory checks
+
+Checks that are known to fail today report a warning but don't block. Each names the issue that will fix it (session `2026-11-27-git-hooks`, Decision 1, Jason 2026-11-28):
+
+| Check | Hook | Until |
+|---|---|---|
+| `mix credo --only design,consistency` | pre-commit | #19: Credo 1.7.13 crashes under Elixir 1.20 |
+| `mix dialyzer` | pre-push | #19: Dialyzer fails in CI |
+| `mix deps.audit` | pre-push | #12: vulnerable dependencies |
+
+When that issue closes, change `advisory "<issue>" check_x` back to `check_x || EXIT_CODE=1` in the hook.
+
+**There is no bypass.** `--no-verify` is banned by the session rules (CLAUDE.md). A check that blocks is fixed, or is made advisory by a decision recorded in a session.
 
 ## Shift-Left CI/CD Strategy
 
@@ -156,19 +178,9 @@ To modify hook behavior:
 3. Update timing estimates in this README
 4. Commit changes
 
-## Disabling Hooks
+## Don't disable the hooks
 
-To temporarily disable all hooks:
-
-```bash
-git config core.hooksPath ""
-```
-
-To re-enable:
-
-```bash
-./.githooks/setup.sh
-```
+Unsetting `core.hooksPath` is a bypass like `--no-verify`, and it also turns off the tenant-name check. If the hooks are off (`git config core.hooksPath` prints nothing), run `./.githooks/setup.sh`.
 
 ## CI/CD Integration
 

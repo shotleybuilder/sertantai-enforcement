@@ -76,7 +76,7 @@ check_dialyzer() {
     if [ $DIALYZER_STATUS -ne 0 ]; then
         print_error "Dialyzer found type errors"
         echo "$DIALYZER_OUTPUT"
-        print_info "Fix type errors or use 'git push --no-verify' to skip"
+        print_info "Fix type errors"
         print_info "Add false positives to .dialyzer_ignore.exs if needed"
         return 1
     else
@@ -111,7 +111,7 @@ check_sobelow() {
     if [ $SOBELOW_STATUS -ne 0 ]; then
         print_error "Sobelow found high-severity security issues"
         echo "$SOBELOW_OUTPUT"
-        print_info "Fix security issues or use 'git push --no-verify' to skip"
+        print_info "Fix security issues"
         print_info "Add false positives to .sobelow-conf if needed"
         return 1
     else
@@ -146,7 +146,7 @@ check_security_audit() {
     if [ $AUDIT_STATUS -ne 0 ]; then
         print_error "Security vulnerabilities found in dependencies"
         echo "$AUDIT_OUTPUT"
-        print_info "Update vulnerable dependencies or use 'git push --no-verify' to skip"
+        print_info "Update vulnerable dependencies"
         return 1
     else
         print_success "No known security vulnerabilities in dependencies"
@@ -193,7 +193,6 @@ check_usage_rules() {
         print_error "Usage rules violations found"
         echo "$RULES_OUTPUT"
         print_info "Fix violations or update usage-rules.md if rules changed"
-        print_info "Or use 'git push --no-verify' to skip (not recommended)"
         return 1
     else
         print_success "All usage rules satisfied"
@@ -213,7 +212,6 @@ check_tests() {
         print_error "Tests failed"
         echo "$TEST_OUTPUT"
         print_info "Fix failing tests before pushing"
-        print_info "Or use 'git push --no-verify' to skip (not recommended)"
         return 1
     else
         print_success "All tests passed"
@@ -234,8 +232,22 @@ estimate_time() {
     echo ""
 }
 
+# Advisory checks: known to fail today, so they report but don't block until the
+# named issue is fixed, then go back to blocking (session 2026-11-27-git-hooks,
+# Decision 1). Usage: advisory <issue> <check_function>
+advisory() {
+    local issue="$1"; shift
+    if ! "$@"; then
+        print_warning "$1 is failing - advisory (not blocking) until $issue is closed"
+    fi
+    return 0
+}
+
 # Main execution
 main() {
+    # git's ref lines arrive on stdin once: keep them for the light check
+    REFS=$(cat)
+
     print_header
     estimate_time
 
@@ -247,14 +259,18 @@ main() {
     print_info "This is more thorough than pre-commit (takes longer)"
     echo ""
 
+    # Shared light checks on the pushed commits (sertantai-hub devkit)
+    "$(git rev-parse --show-toplevel)/.githooks/sertantai-light.sh" pre-push <<< "$REFS" || EXIT_CODE=1
+    echo ""
+
     # Run all checks
-    check_dialyzer || EXIT_CODE=1
+    advisory "#19 (Dialyzer fails in CI)" check_dialyzer
     echo ""
 
     check_sobelow || EXIT_CODE=1
     echo ""
 
-    check_security_audit || EXIT_CODE=1
+    advisory "#12 (vulnerable dependencies)" check_security_audit
     echo ""
 
     check_unused_deps
@@ -277,7 +293,6 @@ main() {
     else
         print_error "Pre-push validation failed"
         print_info "Fix the issues above and try again"
-        print_warning "To bypass: git push --no-verify (not recommended)"
         print_info "These checks help prevent CI failures and maintain code quality"
         echo -e "${CYAN}═══════════════════════════════════════════════════════${NC}\n"
         exit 1
