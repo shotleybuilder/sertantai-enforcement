@@ -388,3 +388,11 @@ All of these are notes for Jason's go; nothing was sent.
 - **To the stack:** "`ROUTING_ARCHITECTURE.md:140` says enforcement.sertantai.com, but enforcement's `runtime.exs` uses ehs-enforcement.sertantai.com. Enforcement will add `admin.enforcement.sertantai.com` behind oauth2-proxy (decision doc §4.6)."
 
 **Next:** the pending session `2026-11-28-admin-split-role-switch.md` (migration step 1). The GitHub issue for the split work is waiting on Jason's go.
+
+**After close** (2026-11-28, on Jason's go):
+- `main` pushed (324f9bf1..c878b1cb);
+- #15 rescoped to tenant read access (split step 7);
+- #18 raised for the split;
+- the stack session sent the hostname mismatch and the cutover asks.
+
+The compliance and legal notes are waiting on Jason.
