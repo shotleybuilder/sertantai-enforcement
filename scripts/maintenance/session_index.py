@@ -29,7 +29,7 @@ REPO = Path(__file__).resolve().parents[2]
 SESSIONS = REPO / ".claude" / "sessions"
 DB = SESSIONS / "sessions.db"
 
-# Enforcement adopted this format on 2026-11-27 and has no older session docs.
+# Enforcement adopted this format on 2026-11-27; its 41 older docs were given frontmatter on 2026-11-28.
 # Any pre-format doc without frontmatter is indexed from its filename, not flagged.
 FORMAT_START = "2026-11-27"
 LEGACY_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)\.md$")

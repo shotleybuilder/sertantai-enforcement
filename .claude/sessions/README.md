@@ -16,7 +16,7 @@ Copied from sertantai-hub's (2026-11-27), which was adapted from sertantai-auth'
 
 ## Legacy sessions
 
-Before 2026-11-27, enforcement's session docs were gitignored and local only, tied to a GitHub issue, and tracked through a `.current-session` marker with the `session-start-desc` / `session-end-*` commands. None of those docs were kept. The old commands and the marker were retired on 2026-11-27 (#14). Sessions from 2026-11-27 on follow this README.
+Before 2026-11-27, enforcement's session docs were gitignored and local only, tied to a GitHub issue, and tracked through a `.current-session` marker with the `session-start-desc` / `session-end-*` commands. The 41 that survived on one machine (2025-11-15 to 2026-02-22) were committed on 2026-11-28 with frontmatter added: status and outcome taken from each doc's own status line (`z`-prefixed docs, archived at the time, are `closed`), and `closed` set to the file's last-modified date. Their filenames and bodies are unchanged, apart from a redacted RunPod pod ID and one API-key placeholder rewritten as `<your-api-key>` for the secret check. The old commands and the marker were retired on 2026-11-27 (#14). Sessions from 2026-11-27 on follow this README.
 
 ## Session types
 
