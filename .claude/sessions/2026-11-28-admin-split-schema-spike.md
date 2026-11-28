@@ -1,18 +1,50 @@
 ---
 session: Admin Split, Step 2 (Schema Spike)
 type: review
-status: active
+status: closed
 opened: 2026-11-28
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-28; copied to .claude/plans/ at close
+closed: 2026-11-28
+plan: .claude/plans/2026-11-28-admin-split-schema-spike.md
 issue: "#18"
+outcome: success
+summary: >
+  On a scratch copy of the dev DB, all 9 spike criteria of the decision doc's §4.3 and §4.10 passed, with no call-site change.
+  The per-role search_path design holds (two migration passes, admin in workbench, tenant read-only on public, an Ash Publish transaction, Electric as a non-owner), and an ash_ai /mcp plus /api/v1 sits on it behind a test-key resource-server check.
+  The decision doc is now v1.5 with the spike's fixes; the scratch DB, roles and Electric are gone, and the dev DB is unchanged.
+decisions:
+  - what: Keep the per-role search_path design; no Ash-multitenancy fallback, no Electric-ownership fallback
+    why: All 9 criteria passed; the needed changes are config, the migration runner, one migration edit and the move script
+    result: Doc v1.5 §4.3, §6 rows 2-3
+  - what: "Use ash_ai 1.0.2 for the proof"
+    why: "ash_ai >= 1.0.3 needs Ash >= 3.33; the app is on 3.7.6"
+    result: Proof passed; the real MCP build needs an Ash upgrade first (Finding 13, overlaps #12)
+  - what: The metrics trigger and the HSE host go to their own bugfix sessions
+    why: Both are older than the spike and independent of the schema design
+    result: Pending 2026-11-28-metrics-refresh-trigger and 2026-11-28-hse-host
+lessons:
+  - "The host's pg_dump (newer) emits SET transaction_timeout, which PG 16 rejects; dump with the container's own pg_dump (docker exec)"
+  - "Oban.Migration.up() and Oban's config both default to \"public\" explicitly; search_path doesn't reach Oban"
+  - "AshOban.config needs queues; to keep a dev app from running jobs, use Oban testing: :manual and drain_queue"
+  - "Ash skips the query on an update with no changes, so a write-refusal test must force a real change"
+  - "A broad pkill of mix phx.server is blocked as destructive; stop your own server with TaskStop on its task id"
+artifacts:
+  - docs-dev/architecture/admin-production-split.md (v1.5)
+  - .claude/plans/2026-11-28-admin-split-schema-spike.md
+  - .claude/sessions/2026-11-28-metrics-refresh-trigger.md (pending)
+  - .claude/sessions/2026-11-28-hse-host.md (pending)
+  - "local branch spike/schema-search-path (e9367cef, not pushed): release.ex, config/dev.exs, the :publish actions, Spike.Publish, Spike.McpAuth, router, ash_ai, spike/ move scripts"
+enables:
+  - "#18 step 3a: the schema move in dev"
+  - 2026-11-28-metrics-refresh-trigger
+  - 2026-11-28-hse-host
 ---
 
-# Session: Admin Split, Step 2 (Schema Spike) (ACTIVE)
+# Session: Admin Split, Step 2 (Schema Spike) (CLOSED)
 
 ## Problem
 
 Step 2 of #18 (`docs-dev/architecture/admin-production-split.md` v1.3, §4.3, §4.10 and §6 row 2). Before any step writes to the dev DB, prove on a scratch copy that the per-role `search_path` design holds with real data, unchanged code, Oban, Electric and a Publish transaction, and that the MCP/JSON API proof fits on top. If any criterion fails, stop and go back to Jason before choosing the fallback (Ash context multitenancy).
-Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-28.
+Plan: `.claude/plans/2026-11-28-admin-split-schema-spike.md` (from `~/.claude/plans/greedy-wobbling-yao.md`), approved 2026-11-28.
 
 ## Todo
 
@@ -76,15 +108,15 @@ Expected config changes (Oban prefix, `pg_stat_statements` placement) count as P
 | 6 | Major | dev DB `legislation` | 5 columns exist only in the dev DB (`first_used_date`, `last_used_date`, `total_cases`, `total_notices`, `total_offences`): in no migration, snapshot or resource. The published copy, built from migrations, lacks them. Drift from a hand edit | Take | step 3a decides: drop, or add to the resource |
 | 7 | Nit | move step 3 | `oban_job_state` (an enum in `public`) must move with the Oban tables, or the public pass collides with it. And the RLS functions (`set/get_current_org_id`, `has_org_context`) stay in `public`, not on admin's path; only `jwt_auth.ex` (tenant, removed in step 7) uses them | Take | move script |
 | 8 | Nit | §4.3 step 5 | Which `consent_settings` goes to `app` is unstated. Spike moved the fresh `public` copy and left `workbench`'s for admin `/consent`. `app.consent_settings.user_id` still FKs to `public.users` (empty), so a tenant insert with a `user_id` fails until step 7 rekeys | Take | doc v1.4 |
-| 9 | Major | `metrics.ex:277` | The AshOban trigger `weekly_metrics_refresh` points at a **create** action (`:scheduled_refresh`). The scheduler reads every metrics row and the worker then fails each one (`for_create` given an update changeset): 51 failures. Older than the spike, independent of search_path: the weekly refresh has never worked as a trigger. Should be a `scheduled_actions` entry | Parked | own bugfix |
-| 10 | Major | HSE scrapers | `resources.hse.gov.uk` does not resolve (NXDOMAIN, inside and outside the sandbox, 2026-11-28); `www.hse.gov.uk` does. Every HSE scrape and the breach backfill fail at DNS | Parked | own bugfix; needs a look at HSE's current site |
+| 9 | Major | `metrics.ex:277` | The AshOban trigger `weekly_metrics_refresh` points at a **create** action (`:scheduled_refresh`). The scheduler reads every metrics row and the worker then fails each one (`for_create` given an update changeset): 51 failures. Older than the spike, independent of search_path: the weekly refresh has never worked as a trigger. Should be a `scheduled_actions` entry | Parked | pending `2026-11-28-metrics-refresh-trigger` |
+| 10 | Major | HSE scrapers | `resources.hse.gov.uk` does not resolve (NXDOMAIN, inside and outside the sandbox, 2026-11-28); `www.hse.gov.uk` does. Every HSE scrape and the breach backfill fail at DNS | Parked | pending `2026-11-28-hse-host` |
 | 11 | Nit | Publish job | Publishing a resource needs a dedicated upsert action that copies the frozen row as is (`id`, timestamps), not the scrape `:create` actions with their changes. Spike: `:publish` with a `row` map argument + `force_change_attributes`, upsert on the primary key. Parents first (agencies → offenders → cases), for the FKs | Take | step 6 design |
 | 12 | Nit | Electric, §4.3 | Replication slots and publications are named from `ELECTRIC_REPLICATION_STREAM_ID` (`electric_slot_<id>`), and slot names are cluster-wide. Two Electrics on one cluster (spike vs dev; prod's shared_postgres) need distinct stream ids; the move must create the publication under the name Electric expects | Take | doc v1.4 |
 | 13 | Major | deps | `ash_ai` ≥ 1.0.3 (latest 1.5.6) needs Ash ≥ 3.33; the app is on Ash 3.7.6. The proof uses `ash_ai` 1.0.2 (`>= 3.7.1`). Building the real MCP server (after auth#23) means a large Ash upgrade first, which overlaps #12 | Take | before the MCP build; #12 |
 | 14 | Major | every Ash resource | No attribute anywhere is `public? true` (Ash 3 defaults to `false`), so `ash_json_api` and `ash_ai` expose only `id`. The spike marked 4 `Case` attributes public, and they then appeared in both. The MCP/API build must choose each resource's public fields: that's the published contract | Take | the MCP build |
 | 15 | Major | `Case :read` | The default `:read` has no pagination: `/api/v1/cases` with no `page` returns every published row (1,000 here; 7,194 when full). §4.10's "page sizes are capped" needs a paginated read action (`pagination keyset?: true, default_limit, max_page_size`) for the API and tools | Take | the MCP build |
 | 16 | Nit | `search_cases` | The generated tool description is "Call the read tool". With its own guessed filter shapes, Haiku got unfiltered rows back and gave up (cause not traced); with the documented shape it was right first time. Real tools need descriptions and typed action arguments, not just the generic filter | Take | the MCP build |
-| 3 | Nit | dev Electric | `sertantai_enforcement_electric` is unhealthy (up 27 h); its log shows `failed to connect to Postgres: ssl not available` at start. Its `DATABASE_URL` probably needs `?sslmode=disable`, which the spike's container used. The spike uses its own container | Parked | not this session |
+| 3 | Nit | dev Electric | `sertantai_enforcement_electric` is unhealthy (up 27 h); its log shows `failed to connect to Postgres: ssl not available` at start. Its `DATABASE_URL` probably needs `?sslmode=disable`, which the spike's container used. The spike uses its own container | Parked | dev environment; one-line `DATABASE_URL` fix, next ops or housekeeping session |
 
 ## Verdict
 
@@ -115,3 +147,27 @@ Scripts and logs: scratchpad `move_part1.sql`, `move_part2.sql`, `migrate.log`, 
 |---|---|---|---|---|---|
 | 2026-11-28 | none | — | Outputs were short enough to read directly; the summariser wasn't needed | — | — |
 | 2026-11-28 | `claude -p` (headless, criterion 7 only) | Haiku | Called `search_cases` through `/mcp` twice | small | Test client, not a delegated agent |
+
+## Outcome
+
+**Success.** Pass rule, line by line:
+1. PASS: same constraints, indexes and FKs (only `consent_settings` differs, by design)
+2. PASS: nothing pending in either schema; `ash.codegen --check` clean
+3. PASS: admin reads and writes `workbench` only; `public` untouched (Findings 9, 10 are older bugs)
+4. PASS: tenant reads `public` only; every write `42501`
+5. PASS: Publish of 1,000 cases in one transaction; the broken run rolled everything back
+6. PASS: Electric streams `public.cases` as a non-owner; the unqualified shape works
+7. PASS: `/mcp` `search_cases` served to MCP Inspector and Claude Code
+8. PASS: `/api/v1/cases` and an OpenAPI 3.0 doc
+9. PASS: 401 with `WWW-Authenticate` for no, expired, wrong-audience and wrong-key tokens
+10. PASS: scratch DB, roles, slot and container gone; dev DB counts equal; `main` has only doc changes
+
+**Checks:** on the spike branch, `mix test` admin 1,077 passed (0 failures) and tenant 23 passed; no new warning in a changed file; format clean. `main` changed only docs, so its code checks don't apply. Frontend checks weren't run because no frontend file changed.
+
+**Findings:** 16 in all. Taken into doc v1.5 for steps 3a, 6 and the MCP build: 1, 2, 4–8 and 11–16. Parked with an owner: 3 (dev Electric), 9 and 10 (pending stubs). None contested.
+
+**Docs:** `docs-dev/architecture/admin-production-split.md` → v1.5 (§4.3, §4.10, §6 rows 2–3). Cross-repo follow-ups:
+- sertantai-auth #23: the resource-server shape the proof used (an `aud` equal to the resource URL, RFC 9728 metadata, `WWW-Authenticate` with `resource_metadata`);
+- the stack: Electric's distinct stream id per database on shared_postgres, and the move's publication name, for step 8.
+
+No knowledge note changed.
