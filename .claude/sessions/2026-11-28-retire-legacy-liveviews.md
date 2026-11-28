@@ -164,7 +164,7 @@ Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-28.
 
 ## Outcome
 
-**Success**, pending Jason's view of rule 3. The port and the removal are done. Rule 3 is short by one warning, and rule 8 is partial because of two older problems, each now a pending session.
+**Success.** The port and the removal are done. Rule 3 is short by one warning, and rule 8 is partial because of two older problems, each now a pending session.
 
 | # | Pass rule | Result |
 |---|---|---|
@@ -178,7 +178,7 @@ Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-28.
 | 8 | Browser | PARTIAL: renders, and the CSV downloads; figures are 0 (Finding 9); `/reports` is a 500 (Finding 2) |
 | 9 | Format / Credo | PASS |
 
-**Rule 3, the admin drop:** the drop was 34 against a target of 35. The 35 came from planning's estimate of 39 LiveView-related warnings, and some of those 39 were in `core_components.ex`, which stays. Every warning in a removed file is gone. The 49 left in each role are the same set, and they belong to #19. Jason to accept or reject the shortfall.
+**Rule 3, the admin drop:** the drop was 34 against a target of 35. The 35 came from planning's estimate of 39 LiveView-related warnings, and some of those 39 were in `core_components.ex`, which stays. Every warning in a removed file is gone. The 49 left in each role are the same set, and they belong to #19. **Jason accepted the shortfall (2026-11-28).**
 
 **Docs:** `docs-dev/architecture/admin-production-split.md` is now v1.4 (§4.2 and §4.3: the LiveViews are retired). CLAUDE.md's "Svelte 5" claim is wrong, but correcting it belongs to the pending Svelte session. No `/api` route or auth contract changed. The new public page `/reports/offenders` is served by the static frontend, so nginx needs no change.
 
