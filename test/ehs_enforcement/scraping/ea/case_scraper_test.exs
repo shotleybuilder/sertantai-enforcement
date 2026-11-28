@@ -361,14 +361,17 @@ defmodule EhsEnforcement.Scraping.Ea.CaseScraperTest do
 
   describe "function exports" do
     test "collect_summary_records_for_action_type/4 is exported" do
+      Code.ensure_loaded!(CaseScraper)
       assert function_exported?(CaseScraper, :collect_summary_records_for_action_type, 4)
     end
 
     test "fetch_detail_record_individual/2 is exported" do
+      Code.ensure_loaded!(CaseScraper)
       assert function_exported?(CaseScraper, :fetch_detail_record_individual, 2)
     end
 
     test "scrape_enforcement_actions/4 is exported" do
+      Code.ensure_loaded!(CaseScraper)
       assert function_exported?(CaseScraper, :scrape_enforcement_actions, 4)
     end
   end

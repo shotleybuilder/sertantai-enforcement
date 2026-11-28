@@ -149,6 +149,8 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
 
       # We can't easily test the full flow without HTTP mocking,
       # but we can verify that the function exists and accepts parameters
+      Code.ensure_loaded!(ScrapeCoordinator)
+
       assert function_exported?(ScrapeCoordinator, :scrape_page_range, 2) or
                function_exported?(ScrapeCoordinator, :scrape_page_range, 3)
     end

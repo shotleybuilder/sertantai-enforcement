@@ -111,6 +111,7 @@ defmodule EhsEnforcement.Agencies.Hse.NoticesTest do
     # Test that the api function exists and accepts options list
     # This is an integration test function that makes actual API calls
     # We'll just test that it doesn't crash with test options
+    Code.ensure_loaded!(Notices)
     assert function_exported?(Notices, :api_get_hse_notices, 1)
   end
 end

@@ -123,6 +123,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiPdfParserTest do
 
     test "module exports expected functions" do
       # Verify public API
+      Code.ensure_loaded!(OrrAiPdfParser)
       assert function_exported?(OrrAiPdfParser, :parse_pdf_text, 2)
       assert function_exported?(OrrAiPdfParser, :parse_pdf_text, 3)
       assert function_exported?(OrrAiPdfParser, :parse_pdf_url, 2)

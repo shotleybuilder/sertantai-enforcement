@@ -138,6 +138,7 @@ defmodule EhsEnforcement.Scraping.Ea.IntegrationTest do
       # Test that the functions we added for individual processing exist
 
       # Test function exists and has correct arity
+      Code.ensure_loaded!(CaseScraper)
       assert function_exported?(CaseScraper, :collect_summary_records_for_action_type, 4)
       assert function_exported?(CaseScraper, :fetch_detail_record_individual, 2)
 
