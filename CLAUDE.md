@@ -132,7 +132,7 @@ Adopted from sertantai-auth / sertantai-hub on 2026-11-27 (#14).
 - **Every session starts in plan mode** (`/session-start`). The session doc is written only after Jason approves the plan at ExitPlanMode.
 - Docs live in `.claude/sessions/YYYY-MM-DD-<slug>.md`. The format, the types and the close are in `.claude/sessions/README.md`.
 - The main session keeps the doc up to date: tick todos as they're done, and log findings as they're found.
-- Close with `/session-close`, then `/housekeeping` (stale files, images, unpushed commits, open issues and sessions).
+- Close with `/session-close`. `/housekeeping` (stale files, images, unpushed commits, open issues and sessions) is optional: run it when Jason asks or when it's been a while.
 - **Session docs and plans are committed** (GitHub is their only off-machine copy). At close, the plan is copied into `.claude/plans/`.
 - **The index:** `scripts/maintenance/session_index.py` rebuilds the gitignored `.claude/sessions/sessions.db` from the docs' frontmatter. `--check` validates the frontmatter: run it before committing a session doc, and quote YAML values that contain `: `.
 
