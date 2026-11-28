@@ -1,29 +1,29 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 0.4, 2026-11-28. Records Jason's decisions:
-- the oauth2-proxy gate (Tailscale dropped);
-- auto-release when the checks pass;
-- NL Query retired;
-- MCP and API access for signed-in users only, with this design proven against that use (§4.10).
+**Version:** 1.0, 2026-11-28. **Signed off by Jason, with no further review cycles.** It folds in the third Fable review and Jason's choice of a per-role search_path (§4.3) over Ash context multitenancy.
 
-Earlier versions:
-- 0.3 answered the second Fable review. It wasn't committed separately, and is folded into this version.
-- 0.2 (aa1d30e0) answered the first review and added the release gate and the database design.
-- 0.1 (4aad2069) was the first draft.
+**History:**
+- 0.4 (557e2bfd): the oauth2-proxy gate, auto-release, the MCP proof.
+- 0.3: the second review's fixes, folded into 0.4.
+- 0.2 (aa1d30e0): the release gate and the DB design.
+- 0.1 (4aad2069): the first draft.
 
-**Status:** proposed. This doc is the decision, not yet the work.
+**Status:** accepted (2026-11-28). This doc is the decision, not yet the work. Each step in §6 gets its own plan, and Fable reviews happen at that level.
 **Session:** `.claude/sessions/2026-11-28-admin-production-architecture.md`.
-**Reviews:** `.claude/reviews/2026-11-28-plan-review-admin-production-split.md` (round 1) and `…-v0.2.md` (round 2).
+**Reviews:** `.claude/reviews/2026-11-28-plan-review-admin-production-split.md` (round 1), `…-v0.2.md` (round 2), `…-v0.4.md` (round 3).
 **Related:** #13 (`/admin` crash), #15 (auth alignment), #16 (versioning), #17 (MCP).
 
 ## 0. In brief
 
 - **One repo, two images.** The tenant image serves read-only data to signed-in customers. The admin image scrapes, transforms, curates and **releases** data. Jason decided this on 2026-11-28.
 - **Where the work runs.** All scraping and transformation runs in the admin container on the VPS. A PC worker is the fallback only for a regulator that blocks the VPS.
-- **The database.** It's one Postgres database with three schemas:
+- **The database.** It's one Postgres database with four schemas:
   - `workbench`, where admin works;
-  - `published`, what tenants see;
-  - `app`, for tenant-owned writes (consent today).
+  - `public`, the **published** copy tenants see. Keeping it in `public` means the tenant code, the raw SQL and the Electric shapes don't change;
+  - `app`, for tenant-owned writes (consent);
+  - `extensions`, for citext, pg_trgm and uuid-ossp.
+
+  Each image's DB role has its own `search_path`, so the code never names a schema.
 - **How data reaches tenants.** Data moves from `workbench` to `published` only as a **release**. A release must pass automated QA checks, and it can be rolled back.
 - **The dev database.** It has the same schemas. Its schema changes reach prod through migrations, and its data is refreshed *from* prod backups. Data never flows from dev to prod.
 - **How admin is reached:** through nginx and **oauth2-proxy with GitHub sign-in**, on a separate admin hostname (§4.6). Jason decided this on 2026-11-28.
@@ -169,7 +169,7 @@ Router line references are from HEAD at 4aad2069.
 |---|---|---|---|
 | `/`, `/home` (`:84`), `/about`, `/docs`, `/privacy`, `/terms`, `/support`, `/contact` (`:113-118`), `/consent` | browser (tenant variant, §4.3) | ✅ | — |
 | LiveViews `/offenders`, `/legislation`, `/agencies`, `/reports` (`:98-110`) | browser, public | ❌ retired. The Svelte pages replace them (a Decision for the #15 session) | — |
-| `/sign-in`, `/sign-out`, `/auth/*` GitHub OAuth (`:72-75`) | browser | ❌ (tenants sign in through the hub) | open: §7, question 2 |
+| `/sign-in`, `/sign-out`, `/auth/*` GitHub OAuth (`:72-75`) | browser | ❌ (tenants sign in through the hub) | retired in step 4 (§7, question 1) |
 | `/health` | health | ✅ | ✅ |
 | `GET /api/public/dashboard/stats` | api | ✅ (reads `published`) | — |
 | `GET /api/user` (`:179-184`) | flexible | ✅ (from the hub JWT) | ✅ (from the admin gate) |
@@ -188,74 +188,91 @@ Router line references are from HEAD at 4aad2069.
 
 **Mixed controllers** (cases, notices, offenders, offences, agencies) get split: the read actions go to a tenant controller, and the write actions go to an admin controller that only the admin router mounts.
 
-### 4.3 Database design
+### 4.3 Database design (per-role search_path, Jason's choice on 2026-11-28)
 
 ```
 one Postgres database per environment (prod: on shared_postgres; dev: sertantai_enforcement_dev :5434)
-├── workbench   admin reads and writes
-│   ├── cases, notices, offenders, offences, breaches, violations,
-│   │   legislation, agencies, metrics                                       ← working copies (shared tables)
+├── workbench    admin reads and writes (search_path of enforcement_admin)
+│   ├── cases, notices, offenders, offences, legislation, agencies, metrics   ← working copies (shared tables)
 │   ├── scraped_cases, scrape_sessions, processing_logs, scraping_configs
 │   ├── enrichments, enrichment_validations, offender_match_reviews, events
-│   ├── users, tokens, user_identities                                       ← local admin accounts (§7 q2)
-│   ├── releases, release_items, release_holds                               ← new (§4.4)
-│   ├── oban_jobs, oban_peers                                                ← Oban prefix "workbench"
-│   └── legacy, review for drop in step 3: case_processing_logs, ea_case_processing_logs,
-│       hse_page_processing_logs, ehs_sync_batches, ehs_sync_logs, ehs_sync_sessions,
-│       simple_sync_sessions, sync_logs, sync_progress, sync_sessions
-├── published   tenants read; only the Publish job writes
-│   └── cases, notices, offenders, offences, breaches, violations, legislation, agencies, metrics
-└── app         tenant-owned writes
-    └── consent_settings   (consent/storage.ex saves to the DB for signed-in users)
+│   ├── users, tokens, user_identities        ← local accounts; retired in step 4 (§7 q1)
+│   ├── releases, release_items, release_holds                                 ← new (§4.4)
+│   ├── oban_jobs, oban_peers, schema_migrations
+│   └── legacy, dropped in step 3 with Jason's go: case_processing_logs, ehs_sync_batches,
+│       ehs_sync_logs, ehs_sync_sessions, simple_sync_sessions, sync_logs, sync_progress, sync_sessions
+├── public       the PUBLISHED copy (search_path of enforcement_tenant); only the Publish job writes
+│   ├── cases, notices, offenders, offences, legislation, agencies, metrics
+│   └── (empty copies of the admin-only tables: no grants to any tenant or Electric role)
+├── app          tenant-owned writes
+│   └── consent_settings
+└── extensions   citext, pg_trgm, uuid-ossp (moved out of public; all are relocatable)
 ```
 
-Every table in `priv/resource_snapshots/repo/` is placed above. The legacy tables are left over from the Airtable sync and the old processing logs. Step 3 checks whether any code still uses them, and drops the unused ones with Jason's go.
+This doc uses **"published"** for the concept and `public` for the schema.
 
-**The tenant `:browser` pipeline** (`router.ex:26-31`):
-- the tenant image compiles a variant **without `load_current_user`**, which reads `workbench.users`;
-- a tenant's identity comes only from the hub JWT;
-- `consent_settings` is keyed by the JWT's `sub` instead of a local user id, a change made in step 7.
+**Tables placed against the dev DB** (2026-11-28, `information_schema.tables`):
+- every table that exists is placed above;
+- `breaches`, `violations`, `ea_case_processing_logs` and `hse_page_processing_logs` have stale resource snapshots but **no table and no resource module**. Step 3 removes their snapshots, with Jason's go, because it's an edit to existing snapshots.
 
-**Database roles:**
+**Database roles and search paths:**
 
-| Role | `workbench` | `published` | `app` | Used by |
-|---|---|---|---|---|
-| `enforcement_admin` | all | all (the Publish job only, by convention and by test) | all | the admin image, migrations |
-| `enforcement_tenant` | none | `SELECT` | `SELECT, INSERT, UPDATE` | the tenant image |
-| `enforcement_electric` | none | `SELECT` | none | Electric: `REPLICATION`, using a publication created in advance (below) |
+| Role | `search_path` | `workbench` | `public` (published) | `app` | Used by |
+|---|---|---|---|---|---|
+| `enforcement_admin` | `workbench, extensions` | owner | owner (written only by the Publish job, by convention and by test) | owner | the admin image, migrations |
+| `enforcement_tenant` | `public, app, extensions` | none | `SELECT` on the shared tables only | `SELECT, INSERT, UPDATE` | the tenant image |
+| `enforcement_electric` | `public` | none | `SELECT` on the shared tables | none | Electric: `REPLICATION`, using a publication created in advance |
 
-**Electric's grants.** By default, Electric wants to own the tables it syncs, so that it can create the publication and set `REPLICA IDENTITY FULL` itself (https://electric-sql.com/docs/guides/postgres-permissions). Here, `enforcement_admin` owns the tables, so the migrations do both: they create `electric_publication_default` on the `published` tables and set `REPLICA IDENTITY FULL`. Electric then runs in its manual-publishing mode, with `REPLICATION` and `SELECT` only. Step 2's spike confirms that this works with the Electric version we use. If it doesn't, Electric gets ownership of the `published` tables, and the Publish job writes them through grants given to `enforcement_admin`.
+**Why this works without touching call sites.** Today no Ash call passes `tenant:` or a schema, out of about 222. Nothing changes in the code, because Postgres resolves every unqualified name through the connecting role's `search_path`:
+- **The admin image:** Ash calls, Oban jobs, AshOban triggers and the existing raw SQL (`metrics.ex:480-786`, `offender.ex:324,331`) all resolve to `workbench`.
+- **The tenant image:** everything resolves to `public`.
+- **Electric and the frontend:** Electric reads `public`, so the frontend's unqualified shapes (`sync-*.ts`, `sync.ts:77,170,263`) and the gatekeeper's table names stay valid.
+- **Admin-only resources** have no explicit `schema`. That keeps the migrations unqualified, so one migration set builds either schema.
 
-**Same resources, two schemas.** Ash's schema-based multitenancy (`multitenancy strategy: :context`) maps one resource to the same table in several Postgres schemas:
-- the "tenant" is the schema name, `"workbench"` or `"published"`;
-- ash_postgres generates *tenant migrations* (`priv/repo/tenant_migrations`) and applies them to every schema that `Repo.all_tenants/0` lists, so the schema of both copies changes in one migration.
+**Migrations.** The repo keeps **one migration set**, run once per schema:
+- `EhsEnforcement.Release.migrate/0` (`lib/ehs_enforcement/release.ex`, called by `deploy-prod.sh:374`) runs `Ecto.Migrator.run(repo, :up, all: true, prefix: "workbench")`, then the same with `prefix: "public"`.
+- Each schema keeps its own `schema_migrations`.
+- The tenant image never migrates.
+- CI (`.github/workflows/ci.yml:76`, today `mix ecto.migrate`) and `mix ash.migrate` in dev run the same two passes.
+- `mix ash.codegen` is unchanged.
 
-How each image uses it:
-- the admin image passes `tenant: "workbench"`;
-- the tenant image always passes `tenant: "published"`;
-- the Publish job reads from one schema and writes to the other with Ash bulk actions, staying inside the Ash rules in CLAUDE.md.
+**Moving the existing data** (dev in step 3; prod in step 8). The move never copies table definitions with `LIKE`. Foreign keys, indexes and sequences come from running the real migrations into the new `public`:
+1. `CREATE SCHEMA workbench; CREATE SCHEMA extensions; CREATE SCHEMA app;`
+2. `ALTER EXTENSION citext SET SCHEMA extensions;`, and the same for pg_trgm and uuid-ossp.
+3. `ALTER TABLE public.<t> SET SCHEMA workbench` for every table, including `schema_migrations` and the Oban tables. Owned sequences, indexes and constraints move with the table. Workbench's migration record comes with it.
+4. Run the migrations with `prefix: "public"`. This builds the published tables fresh, with their FKs, and writes public's own `schema_migrations`.
+5. Move `consent_settings` to `app`.
+6. Run the first full release (§4.4). It publishes every workbench row.
+7. Drop and recreate Electric's publication on the published tables, then clear Electric's cache (`deploy-prod.sh --electric-clear-cache`). The table OIDs have changed, so every client refetches once.
 
-**Admin-only resources** (scrape sessions, reviews, releases) are ordinary resources with `postgres do schema "workbench" end`.
+**The Publish job writes to `public` through Ash.** It reads the frozen `release_items` from `workbench` into memory. Then, inside one `Repo.transaction`:
+- it runs `SET LOCAL search_path = public, extensions` (a session setting, not data access, so it doesn't count as raw SQL against data);
+- it makes Ash bulk upsert and destroy calls on the same resources;
+- `SET LOCAL` ends with the transaction.
 
-Today `Repo.all_tenants/0` raises (`lib/ehs_enforcement/repo.ex:11`). It would return `["workbench", "published"]`. And `EhsEnforcement.Release.migrate/0` (`lib/ehs_enforcement/release.ex`, called by `deploy-prod.sh:374`) runs only standard migrations, so it gains a tenant-migration pass.
+**Electric's grants:**
+- Electric's own guidance is to own the tables it syncs (https://electric-sql.com/docs/guides/postgres-permissions). Here, `enforcement_admin` owns them, so the migrations create `electric_publication_default` and set `REPLICA IDENTITY FULL` on the published tables.
+- Electric then runs in manual-publishing mode, with `REPLICATION` and `SELECT` only.
+- **The fallback** if our Electric version needs ownership: Electric's role owns the published tables, and `enforcement_admin` writes them through grants.
 
-**The spike is its own step, step 2, with a stop.** It runs on a throwaway test DB and **passes** only if all of these hold:
-1. One resource reads and writes the same table in both schemas, with `tenant:`.
-2. Tenant migrations apply to both schemas through `Release.migrate/0`.
-3. AshOban triggers on a context-multitenant resource still schedule and run in `workbench`.
-4. An Ash bulk upsert copies rows from `workbench` to `published` in one transaction.
-5. Electric streams a change to `published` under the grants above.
-6. `mix ash.codegen --check` is clean.
+**The spike is its own step (step 2), with a stop.** It runs on a **copy of the dev DB with data**, never the dev DB itself. It passes only if all of these hold:
+1. After the move (steps 1–5 above), `pg_dump --schema-only` of `workbench` and of `public` lists the same constraints, indexes and FKs on the shared tables.
+2. `Release.migrate/0` with both prefixes reports nothing pending in either schema. `mix ash.codegen --check` is clean.
+3. With the admin role, an unchanged scrape job, an AshOban trigger and the raw SQL in `metrics.ex` read and write `workbench` only. Row counts in `public` stay put.
+4. With the tenant role, the unchanged read actions return `public` rows, and any write is refused.
+5. The Publish pattern (`SET LOCAL`, then an Ash bulk upsert) copies 1,000 rows into `public` in one transaction, and a deliberate error rolls all of them back.
+6. Electric streams a change to `public.cases` under the grants above. The frontend's unqualified shape for `cases` still works.
 
-**If any of these fails, the session stops and goes back to Jason** before the fallback is chosen. The fallback is two resource modules per table, generated from one shared attribute macro, with `schema` set on each.
+(Criteria 7–9 are the MCP proof, §4.10.)
 
-**Moving the existing tables** needs a hand-written migration (`ALTER TABLE … SET SCHEMA workbench`), then `CREATE TABLE published.… (LIKE workbench.… INCLUDING ALL)`, then a first full release. Codegen would emit drop and create instead, which loses the data. The resource snapshots are then regenerated, and `mix ash.codegen --check` must come back clean.
+**If any criterion fails, the session stops and goes back to Jason** before a fallback is chosen. The fallback is Ash context multitenancy, the 0.4 design.
 
-**Electric** publishes `published.*` only:
-- the gatekeeper allows `published` tables only, with a `where` set on the server (#15);
-- admin doesn't use Electric. Scrape progress uses the existing SSE stream, and the frontend's `scrape_sessions` shape (`frontend/src/lib/electric/sync.ts:341-353`) is removed.
+**The tenant variant of the `:browser` pipeline and the live sessions** is built in **step 1**, so it's in place before the schemas move in step 3:
+- it drops `plug :load_current_user` (`router.ex:26`);
+- it drops the `AshAuthentication.Phoenix.LiveSession` on-mount from `live_session :public` (`router.ex:86-89`). The static pages need no user;
+- it configures `Consent.Plug` with `user_id_key: :current_tenant_sub`, which is `nil` until step 7 sets it from the hub JWT. Until then, consent is cookie-only for every tenant.
 
-**`plugs/jwt_auth.ex:150`** runs raw SQL (`set_current_org_id`) in the tenant path. #15 removes it: enforcement's data isn't per-org, so it has no RLS role.
+**`plugs/jwt_auth.ex:150`** (`set_current_org_id`) is removed in step 7. Enforcement's data isn't per-org.
 
 ### 4.4 The release and QA gate
 
@@ -270,13 +287,16 @@ This answers "how do we control release of data into production?"
   - `Ash.destroy` in `duplicates_controller.ex:49`;
   - `DELETE /api/agencies/:id`.
 - An `:unarchive` action restores a row, and a `:purge` action really deletes, admin only and for test fixtures.
-- `published` carries no archive column: the Publish job really deletes archived rows there, so tenants never see them.
+- `public` has the same `archived_at` column, because the same migrations build it. The Publish job never copies an archived row there: it really deletes the row from `public`, so tenants never see it.
 - Step 3 owns this.
 
 **What a release does:**
 
 1. **Draft, which freezes the batch.**
-   - The draft job selects every shared-table row in `workbench` whose `updated_at` (or `archived_at`) is later than the last published release's watermark. It leaves out any row in `release_holds`.
+   - **Change tracking per table:** cases, notices, offenders, offences, legislation and agencies all have `updated_at` (checked against the snapshots on 2026-11-28). An archive sets `updated_at` as well as `archived_at`.
+   - **The draft selects** every shared-table row in `workbench` whose `updated_at` is later than the last published release's watermark, **plus** every row whose hold is `cleared` but not yet released, whatever its `updated_at`.
+   - It leaves out every row whose hold is still `active`.
+   - **Metrics** aren't drafted (see "Metrics" below).
    - For each row it writes a `release_items` record: `release_id`, `table`, `row_id`, `op` (upsert or delete), a **frozen copy of the row** (JSONB), and its sha256.
    - The release records its watermark, which is the latest `updated_at` among its items.
    - Scraping and curation carry on in `workbench`. Anything that changes after the draft goes into the next release.
@@ -287,7 +307,10 @@ This answers "how do we control release of data into production?"
    - **Duplicates:** `DuplicateDetector` finds none in the batch.
    - **Review queues:** no pending `OffenderMatchReview` touches the batch.
    - **AI:** enrichment output in the batch has a passing `EnrichmentValidation`.
-   - **Regressions:** a sample diff against `published`, listing which field changes are allowed.
+   - **Regressions:** for each changed row, the diff against `public` is checked against a field list. The list is versioned with the check set:
+     - **Warn** when any of these change on an existing row: the regulator's reference or id, the agency, the offender (name or link), the offence or decision dates, the fine or costs amounts, the notice type or outcome, or the legislation link being removed.
+     - **Pass** for any other field change, for example enrichment and AI summaries, added legislation links, URLs, `updated_at`, and the matching metadata.
+     - **The sample shown to a human:** 50 changed rows per table, or all of them when fewer have changed, chosen at random with the seed stored on the release.
 3. **Approval: automatic by default** (Jason, 2026-11-28).
    - Each check returns **pass**, **warn** or **block**.
    - **All pass:** the release is approved automatically, recorded as `approved_by: "auto"` together with the version of the check set.
@@ -303,11 +326,15 @@ This answers "how do we control release of data into production?"
    - It then marks the release published.
    - Tenants and Electric see one ordinary transaction.
 5. **Rollback.**
-   - A `RollbackRelease` job restores the before-images of release N in one transaction. It's only allowed on the newest published release.
-   - It puts every `row_id` in the release into `release_holds`, so the next draft skips those rows.
-   - A hold is lifted when the row is edited after the rollback, with the fix showing as a newer `updated_at`, or when an admin clears it by hand.
-   - The watermark stays at release N's, so the held rows aren't lost: once their holds clear, they go into a later release.
+   - A `RollbackRelease` job restores the before-images of release N in one transaction. It's only allowed on the newest published release; anything older is refused.
+   - It writes an **`active` hold** in `release_holds` for every `row_id` in the release.
+   - **Holds clear only by an explicit admin action** (`clear_hold`, recorded with the actor). A scraper or job writing to the row does *not* clear it. A re-scrape of bad data stays held.
+   - A cleared hold makes the row eligible for the next draft whatever its `updated_at` (step 1), so no held row is lost behind the watermark.
    - Older problems are fixed forward, or with point-in-time recovery.
+
+**Metrics** are derived, not curated. The refresh deletes and rebuilds every row (`metrics.ex:322-325`). So metrics never go through `release_items`:
+- the Publish job **recomputes them inside its own transaction**, after the upserts, with `search_path = public`, so the published metrics always match the published data;
+- the weekly cron keeps refreshing the workbench metrics for the admin dashboard.
 
 **Why auto-release is safe enough here:** enforcement's records are simple and append-mostly (cases, notices, offenders). The checks cover the ways a scrape goes wrong: mass deletion, missing fields, orphans, duplicates and unreviewed matches. Only the newest release can be rolled back.
 
@@ -317,11 +344,11 @@ This answers "how do we control release of data into production?"
 
 ### 4.5 The dev database and schema changes
 
-- **Schema flows dev → prod.** Schema changes are made in dev as Ash migrations and tenant migrations, reviewed, and released in the images. In prod they're applied by the admin image's migrate step (`scripts/deployment/deploy-prod.sh --migrate`). The tenant image never migrates.
+- **Schema flows dev → prod.** Schema changes are made in dev as Ash migrations, reviewed, and released in the images. Each migration runs twice, once per schema (§4.3). In prod they're applied by the admin image's migrate step (`scripts/deployment/deploy-prod.sh --migrate`). The tenant image never migrates.
 - **Data flows prod → dev only.** The dev DB is refreshed from the latest prod backup by a restore script with Jason's go. That replaces `scripts/development/copy-prod-data.sh`, whose host is a placeholder.
 - **Dev data is disposable.** Nothing in dev is the only copy of anything, which removes the 2025-12-17 failure mode.
 - **Dev can still scrape** into its own `workbench`, preferably from fixtures, and test releases into its own `published`.
-- **Changes to published tables** go to both schemas in one tenant migration. Electric invalidates the shapes of a changed table, and clients refetch. Each release note says which shapes refetch.
+- **Changes to shared tables** reach both schemas from the same migration file, through the two passes. Electric invalidates the shapes of a changed table, and clients refetch. Each release note says which shapes refetch.
 - **Destructive schema changes** (drops, type changes) are done in two steps: add the new column, release, then drop the old one in a later version.
 
 ### 4.6 Access and admin identity (decided: oauth2-proxy with GitHub)
@@ -446,14 +473,14 @@ Each step gets its own plan and session first, with the files, tests and runs li
 
 | # | Step | Main files | Done when | Needs Jason's go |
 |---|---|---|---|---|
-| 1 | Compile-time role: the router, Oban and the supervision children by role; split the mixed controllers; CI for both roles | `config/config.exs`, `router.ex`, `application.ex`, `controllers/api/*`, `Dockerfile`, `.github/workflows/ci.yml`, `test/test_helper.exs` | Both CI jobs pass. The tenant job shows 404 on every admin path from §4.2. `mix compile --warnings-as-errors` passes for both roles | none (test sandbox only) |
-| 2 | **Spike:** context multitenancy, tenant migrations, AshOban, bulk copy, Electric grants; **the MCP and JSON API proof** | throwaway branch: `repo.ex`, `release.ex`, one resource, an `/mcp` route, `ash_json_api` | The 6 criteria in §4.3 and criteria 7–9 in §4.10 pass. **If any fails, stop and go back to Jason** | none (a throwaway test DB) |
-| 3 | Schemas, DB roles, table placement, `ash_archival`, legacy table review, Oban prefix, Electric publication | resources in `enforcement/`, `scraping/`, `consent/`; `repo.ex`; `release.ex`; `priv/repo/migrations`; `tenant_migrations`; `config/*` | `ash.codegen --check` is clean. Dev row counts match before and after. Tests run as the tenant role and prove it can't write. Destroy archives the row | **dev DB backup; the migration run; role creation; dropping the legacy tables** |
+| 1 | Compile-time role: the router, Oban and the supervision children by role; the tenant `:browser` and live-session variant (§4.3); split the mixed controllers; CI for both roles | `config/config.exs`, `router.ex`, `application.ex`, `controllers/api/*`, `consent/*`, `Dockerfile`, `.github/workflows/ci.yml`, `test/test_helper.exs` | Both CI jobs pass. The tenant job shows 404 on every admin path from §4.2. `mix compile --warnings-as-errors` passes for both roles | none (test sandbox only) |
+| 2 | **Spike:** the schema move and the per-role search_path, the two migration passes, the Publish pattern, Electric grants; **the MCP and JSON API proof** | throwaway branch: `release.ex`, a move script, two DB roles, an `/mcp` route, `ash_json_api` | The 6 criteria in §4.3 and criteria 7–9 in §4.10 pass. **If any fails, stop and go back to Jason** | **making the copy of the dev DB** (a read of the dev DB into a new scratch DB) |
+| 3 | The schema move in dev, delivered as two sessions. **3a:** the schemas, the extensions move, the DB roles, two-pass migrations in `release.ex` and CI, and the Electric publication. **3b:** `ash_archival`, then dropping the legacy tables and the stale snapshots | `release.ex`, `config/*` (DB roles per image), `.github/workflows/ci.yml`, shared resources (`ash_archival`), `priv/repo/migrations`, `priv/resource_snapshots` (stale ones only) | **3a:** spike criteria 1–4 and 6 hold on the dev DB; `ash.codegen --check` is clean; row counts match before and after. **3b:** destroy archives the row; the legacy tables are gone | **3a:** dev DB backup, the move, role creation. **3b:** the archival migration, the drops, the snapshot removal |
 | 4 | Admin actor and policies on every admin resource and action; `actor:` on every call; the stand-in plug | `admin/actor.ex`, `plugs/admin_stand_in.ex`, the resources and controllers in §4.6 | Policy tests pass: allowed with the admin actor, forbidden with no actor and with a tenant actor | none |
 | 5 | Frontend split into two builds | `svelte.config.js`, `src/routes-admin/`, `src/lib/admin/`, an ESLint rule | Both builds pass. `check:prerender` passes. The tenant bundle contains no `/admin` code (grep the build) | none |
-| 6 | Releases: resources, the draft that freezes items, the checks, Publish, Rollback and holds, `/admin/releases` | `enforcement/releases/*`, `src/routes-admin/releases/` | Tests show: a blocker check stops a release; an edit after the draft isn't published; approve then publish; rolling back N puts its rows on hold and the next draft skips them | **the migration run** (`releases`, `release_items`, `release_holds`) |
-| 7 | The smaller #15 (tenant auth), backend then frontend; consent keyed by the JWT `sub`; drop `set_current_org_id`; retire NL Query | `plugs/*`, `gatekeeper_controller.ex`, `consent/*`, `nl_query_controller.ex` (removed), a migration, `frontend/src/lib/stores/auth.ts` | #15's pass rule, including the negative token tests | **the migration run** (dropping the function, the consent key) |
-| 8 | Prod: the oauth2-proxy gate (§4.6), backups, a test scrape, cutover | stack compose (oauth2-proxy, the internal network) and nginx (`auth_request`, header stripping), `scripts/deployment/deploy-prod.sh` (two containers), `plugs/admin_gate.ex` | A restore test passes. Each regulator returns at least one page at the normal rate (no 403s or 429s, no captcha), from a scratch DB. `check-crawlable.sh` passes. A tenant reads published data. Admin is unreachable without the gate | **each prod write, itemised:** (a) a full pre-cutover `pg_dump` of the prod DB; (b) point-in-time-recovery setup; (c) the test scrape into a scratch DB; (d) creating the prod roles; (e) the prod `SET SCHEMA` and tenant migrations; (f) the first full release; (g) deploying both images, oauth2-proxy, the GitHub OAuth app and the admin DNS record; (h) gating the hub tile. **Rollback:** redeploy the previous single image and restore dump (a) |
+| 6 | Releases: resources, the draft that freezes items, the checks, Publish with the metrics recompute, Rollback and holds, `/admin/releases` | `enforcement/releases/*`, `metrics.ex`, `src/routes-admin/releases/` | Named tests: `block_check_stops_release`; `warn_check_holds_for_human`; `all_pass_auto_approves`; `edit_after_draft_not_published`; `rehash_mismatch_refuses_approval`; `publish_is_one_transaction`; `publish_recomputes_metrics`; `rollback_newest_restores_before_images`; `rollback_older_refused`; `rollback_creates_active_holds`; `rescrape_does_not_clear_hold`; `cleared_hold_redrafted_below_watermark` | **the migration run** (`releases`, `release_items`, `release_holds`) |
+| 7 | The smaller #15 (tenant auth), backend then frontend; `:current_tenant_sub` from the JWT for consent; add `offences` to the gatekeeper allowlist (`gatekeeper_controller.ex:81`); drop `set_current_org_id`; retire NL Query | `plugs/*`, `gatekeeper_controller.ex`, `consent/*`, `nl_query_controller.ex` (removed), a migration, `frontend/src/lib/stores/auth.ts` | #15's pass rule, including the negative token tests | **the migration run** (dropping the function, the consent key) |
+| 8 | Prod: the oauth2-proxy gate (§4.6), backups, a test scrape, cutover | stack compose (oauth2-proxy, the internal network) and nginx (`auth_request`, header stripping), `scripts/deployment/deploy-prod.sh` (two containers), `plugs/admin_gate.ex` | A restore test passes. Each regulator returns at least one page at the normal rate (no 403s or 429s, no captcha), from a scratch DB. `frontend/scripts/check-crawlable.sh` passes. A tenant reads published data. Admin is unreachable without the gate | **each prod write, itemised:** (a) a full pre-cutover `pg_dump` of the prod DB; (b) point-in-time-recovery setup; (c) the test scrape into a scratch DB; (d) creating the prod roles; (e) the prod schema move (§4.3, steps 1–5) and both migration passes; (f) the first full release; (g) deploying both images, oauth2-proxy, the GitHub OAuth app and the admin DNS record; (h) gating the hub tile. **Rollback:** redeploy the previous single image and restore dump (a) |
 
 ## 7. Open questions (Jason)
 
@@ -466,9 +493,15 @@ Each step gets its own plan and session first, with the files, tests and runs li
 - the oauth2-proxy gate (Tailscale dropped);
 - NL Query retired;
 - auto-release when the checks pass;
-- MCP and API access for signed-in users only.
+- MCP and API access for signed-in users only;
+- a per-role search_path, with published in `public`, over context multitenancy;
+- sign-off at 1.0, with no further doc reviews.
 
-**Where the "admin is GitHub-based" constraint comes from:** Jason's answer in the stopped #15 planning on 2026-11-27, recorded in the session plan's appendix (`~/.claude/plans/sharded-noodling-fox.md`, which is copied to `.claude/plans/` at close).
+**The "admin is GitHub-based" constraint**, recorded here so the repo holds it. Jason's answer in the stopped #15 planning on 2026-11-27:
+
+> All the admin routes get data into the app. These aren't for tenants. Keep GH since Auth doesn't have app owner in its model today.
+
+It's also in the session plan's appendix, which is copied to `.claude/plans/` when the session closes.
 
 ## 8. Response to the Fable reviews
 
@@ -479,7 +512,7 @@ Each step gets its own plan and session first, with the files, tests and runs li
 | 1 | Blocker | Role switch undecided | §4.1: compile time, two images, `ENFORCEMENT_ROLE`, no Oban in the tenant image |
 | 2 | Blocker | No route-by-role table | §4.2. NL Query is §7 question 3 |
 | 3 | Blocker | The admin gate contradicts itself | §4.6: the requirements for any gate, plus the Tailscale sidecar, loopback bind and trust rule; actor; dev and test (the gate is replaced by oauth2-proxy in 0.4) |
-| 4 | Blocker | Schema choices open | §4.3: the schemas, the roles, the Oban prefix, Electric, `set_current_org_id`, a hand-written migration. Users and tokens are §7 question 2 |
+| 4 | Blocker | Schema choices open | §4.3: the schemas, the roles, the Oban prefix, Electric, `set_current_org_id`, a hand-written migration. Users and tokens are §7 question 1 in 1.0 |
 | 5 | Major | Frontend split unspecified | §4.7 |
 | 6 | Major | Prod runs lack a go, a target and a rollback | §6 steps 7 and 8 |
 | 7 | Major | Steps lack files and done checks | §6 table; each step gets its own plan |
@@ -508,3 +541,17 @@ These are Jason's decisions, not review findings:
 - NL Query is retired in §4.2 and step 7;
 - the PC fallback uses an SSH tunnel instead of the tailnet;
 - §7 is cut to the 3 questions still open.
+
+### Round 3 (0.4 → 1.0)
+
+| # | Sev | Finding | Answered in |
+|---|---|---|---|
+| 1 | Blocker | The draft rule doesn't fit the tables or its own holds | §4.4: per-table tracking (all shared tables have `updated_at`; breaches doesn't exist); metrics recomputed inside Publish; cleared holds re-drafted below the watermark; only an explicit admin action clears a hold |
+| 2 | Blocker | Breach and Violation don't exist | §4.3: there's no table and no module, only stale snapshots, which step 3b removes |
+| 3 | Major | How `tenant:` reaches every call | §4.3: dissolved by the per-role search_path. There are no call-site changes, and spike criterion 3 proves it |
+| 4 | Major | Raw SQL, Electric shapes, the gatekeeper, CI | §4.3: raw SQL and the shapes resolve through search_path; `offences` added to the gatekeeper in step 7; two migration passes in `release.ex` and CI (step 3a) |
+| 5 | Major | The table move is unproven | §4.3: the move uses `SET SCHEMA`, then real migrations for `public` (no `LIKE`); each schema has its own `schema_migrations`; spike criteria 1–2 run on a copy with data |
+| 6 | Major | The tenant pipeline reads local users | §4.3: the tenant `:browser` and live-session variant, built in step 1; consent is cookie-only until step 7 |
+| 7 | Major | Release check parameters and tests | §4.4: the field list and the sample of 50 per table with a stored seed; step 6 names 12 tests |
+| 8 | Major | The decision source is outside the repo | §7: quoted in the doc |
+| 9 | Nit | Stale references; step 3 too big | Corrected; step 3 split into sessions 3a and 3b (still 8 steps) |

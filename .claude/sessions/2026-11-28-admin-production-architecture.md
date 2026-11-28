@@ -20,7 +20,7 @@ Plan: `~/.claude/plans/sharded-noodling-fox.md`, approved 2026-11-28.
 - ✅ Review: web research on patterns A–D against the criteria, with sources.
 - ✅ Review: draft `docs-dev/architecture/admin-production-split.md` (problem, options scored against the criteria, recommendation, migration outline, effects on #13, #15, #16 and #17 and on the other apps).
 - ✅ Triage: a Fable `plan-reviewer` reviews the decision doc. Triage each finding in the session doc.
-- ⬜ Fix: revise the doc, then put the recommendation to Jason as `## Decision 1`.
+- ✅ Fix: revise the doc, then put the recommendation to Jason as `## Decision 1`.
 - ⬜ Close: `/session-close`. Commit the doc, the session doc, the plan and the review report by path (Jason's go). Write the new #15 scope. Draft notes to the peers, which are sent on Jason's go.
 
 ## Pass rule (fixed)
@@ -110,6 +110,15 @@ The comparison put to Jason:
 
 **Jason chose oauth2-proxy.** He agreed the plan: commit 0.4, then a Fable second opinion. The doc's §4.6 is rewritten to match.
 
+## Decision 5: Per-role search_path; sign off at 1.0 (2026-11-28)
+
+- **The schema design is a per-role `search_path`**, with the published copy in `public`. Jason chose it "as the option that doesn't break Electric", over Ash context multitenancy, which would have touched about 222 call sites, the jobs and the triggers. Context multitenancy stays as the fallback if the spike fails.
+- **The doc is signed off at 1.0**, with no further review cycles. Fable reviews move to each step's own plan.
+- **Checked against the dev DB (read-only):**
+  - there are no `breaches`, `violations`, `ea_case_processing_logs` or `hse_page_processing_logs` tables, only stale snapshots;
+  - all the shared tables have `updated_at`;
+  - citext, pg_trgm and uuid-ossp live in `public`, so they move to an `extensions` schema.
+
 ## Read: enforcement inventory (2026-11-28)
 
 - **Code split:** about 60% of `lib/` is admin-only (scraping alone is 26.6k of 61.6k lines). About 60% of the frontend route code is admin.
@@ -149,6 +158,15 @@ The comparison put to Jason:
 | 15 | Major | doc v0.2 §6.2 | The multitenancy spike has no decision point; `repo.ex`/`release.ex` are missing; Electric needs table ownership | Take || doc v0.3 §8, round 2 |
 | 16 | Major | doc v0.2 §4.1 | Tenant-role test run undefined; `ci.yml` is missing | Take || doc v0.3 §8, round 2 |
 | 17 | Nit | doc v0.2 §4.2 | Missing routes; the line range is off; a hostname mismatch in ROUTING_ARCHITECTURE | Take || doc v0.3 §8, round 2 |
+| 18 | Blocker | doc v0.4 §4.4 | The draft rule doesn't fit: `breaches` has no `updated_at`; metrics are hard-deleted on refresh; held rows are lost past the watermark; a re-scrape lifts a hold | Take || doc v1.0 §8, round 3 |
+| 19 | Blocker | doc v0.4 §4.3 | No `Breach`/`Violation` resources exist (verified), only stale snapshots | Take || doc v1.0 §8, round 3 |
+| 20 | Major | doc v0.4 §4.3 | No mechanism for passing `tenant:` to about 222 call sites (verified 0 today), or to jobs and triggers | Take (a design decision for Jason) || doc v1.0 §8, round 3 |
+| 21 | Major | doc v0.4 §4.3 | Raw SQL (`metrics.ex`, `offender.ex`), unqualified Electric shapes, no `offences` in the gatekeeper, CI migrate | Take || doc v1.0 §8, round 3 |
+| 22 | Major | doc v0.4 §4.3 | The table move is unproven: LIKE doesn't copy FKs; the migration records aren't reconciled | Take || doc v1.0 §8, round 3 |
+| 23 | Major | doc v0.4 §4.3 | The tenant pipeline still reads local users (the LiveSession on mount, `Consent.Plug`) | Take || doc v1.0 §8, round 3 |
+| 24 | Major | doc v0.4 §4.4 | The allowed-change list and sample size are undefined; release tests are missing | Take || doc v1.0 §8, round 3 |
+| 25 | Major | doc v0.4 §7 | The decision source is outside the repo | Take || doc v1.0 §8, round 3 |
+| 26 | Nit | doc v0.4 | Stale references; script path; step 3 too big | Take || doc v1.0 §8, round 3 |
 
 ## Read: legal's split (2026-11-28)
 
@@ -281,4 +299,5 @@ The compliance session checked these against both repos.
 | 2026-11-28 | general-purpose | (default) | Research: data flow C/D | 64k | Used |
 | 2026-11-28 | plan-reviewer | Fable | Review of the decision doc | | 4 Blockers, 4 Majors, 1 Nit; all Take |
 | 2026-11-28 | plan-reviewer | Fable | Second review (v0.2) | 60k | 3 Blockers, 4 Majors, 1 Nit; all Take |
+| 2026-11-28 | plan-reviewer | Fable | Third review (v0.4) | 69k | 2 Blockers, 6 Majors, 1 Nit; all Take |
 | 2026-11-28 | web-fetch | (default) | Tailscale's official pricing | 25k | Used |
