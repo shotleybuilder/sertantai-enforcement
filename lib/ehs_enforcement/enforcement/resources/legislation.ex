@@ -87,6 +87,34 @@ defmodule EhsEnforcement.Enforcement.Legislation do
       description "Canonical URL from legislation.gov.uk"
     end
 
+    # Denormalized aggregates for performance (calculated from offences → cases/notices)
+    # Populated by `mix populate_legislation_aggregates`
+    attribute :total_offences, :integer do
+      allow_nil?(false)
+      default(0)
+      description "Total count of offences referencing this legislation"
+    end
+
+    attribute :total_cases, :integer do
+      allow_nil?(false)
+      default(0)
+      description "Total count of cases (via offences) using this legislation"
+    end
+
+    attribute :total_notices, :integer do
+      allow_nil?(false)
+      default(0)
+      description "Total count of notices (via offences) using this legislation"
+    end
+
+    attribute :first_used_date, :date do
+      description "Earliest date from cases (offence_action_date) or notices (notice_date)"
+    end
+
+    attribute :last_used_date, :date do
+      description "Most recent date from cases (offence_action_date) or notices (notice_date)"
+    end
+
     create_timestamp(:created_at)
     update_timestamp(:updated_at)
   end
