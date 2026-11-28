@@ -136,6 +136,8 @@ hse_enforcement_data.ex
 !.claude/reviews/
 !.claude/sessions/
 !.claude/skills/
+!.claude/settings.json
+!.claude/session-profile.md
 .claude/sessions/sessions.db
 .claude/sessions/.current-session
 /priv/plts/

@@ -79,7 +79,7 @@ Common mistakes:
 
 If working in a session:
 - The session will reference this new Issue #
-- Use `/session-start` to begin tracking work on the Issue
+- Use `/sertantai:session-start` to begin tracking work on the Issue
 - Remember: Session = lightweight tracker, Issue = detailed docs
 
 ### Example
@@ -105,7 +105,7 @@ gh issue create \
   --assignee @me
 
 # Output will show Issue # - use this to start a session
-# /session-start
+# /sertantai:session-start
 # (Claude will ask for the Issue # from above)
 ```
 

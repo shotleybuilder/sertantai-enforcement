@@ -1,0 +1,38 @@
+# Session profile: sertantai-enforcement
+
+Read by the shared `/sertantai:session-start` and `/sertantai:session-close` (devkit plugin `sertantai`, master in `sertantai-hub/devkit/`). This file holds only what differs for enforcement; edit the steps themselves in the hub, never here.
+
+## Sessions
+- Dir: `.claude/sessions/YYYY-MM-DD-<slug>.md`; format, types and the close: `.claude/sessions/README.md`. Types: `review`, `bugfix`, `feature`, `ops`.
+- Find open work: `grep -l '^status: \(active\|pending\|suspended\)' .claude/sessions/*.md` (ignore README.md).
+- Index: `scripts/maintenance/session_index.py --check` (validate; quote YAML values that contain `: `), then `scripts/maintenance/session_index.py` (rebuild `sessions.db`, gitignored).
+- Plans: `.claude/plans/<name>.md`.
+- Session docs are committed on their own: `session: <topic> — <what>`.
+- After close, optional (when Jason asks, or it's been a while): `/housekeeping`.
+
+## Scope
+Name the Ash resources and actions, routes, plugs, controllers, scrapers, Svelte routes, stores and files that are in; what is out; and:
+- **the image role(s)** the change touches: tenant, admin or both (`docs-dev/architecture/admin-production-split.md`; admin-only routes and Oban compile only into the admin image);
+- **the cross-service impact**: auth's claims and JWKS, the hub's tile and sign-in, infrastructure (stack nginx, env vars, `~/Desktop/sertantai-stack/docs/ROUTING_ARCHITECTURE.md`).
+
+## Agents
+`summariser` (Haiku) can be planned freely, and so can `clerk` (Sonnet) for large paperwork only, never for commits. `code-reviewer`, `plan-reviewer` and `debugger` (Fable) only when Jason has asked; approving the plan is the go for those calls. Record each call in the doc's "Agent use" table. CLAUDE.md's Agent Orchestration table is the reference.
+
+## Checks
+- From the **repo root** (not `backend/`):
+  - `mix test` (the admin role, the default), and the tenant role: `ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/test_tenant mix test`;
+  - `mix compile --warnings-as-errors`: until #19, judged as "no new warning in a changed file";
+  - `mix format --check-formatted`;
+  - `mix credo --strict`: until #19 the full run crashes under Elixir 1.20, so run it on the changed files.
+- From `frontend/`: `npm run test:run` and `npm run check` (both red today: judge against the baseline), `npm run lint` and `npm run format:check` (can't run until the Svelte session installs their plugins; record as not run).
+- Use the `summariser` for long output.
+
+## Docs
+CLAUDE.md, `docs-dev/` (including `docs-dev/architecture/` and `docs-dev/ai/`), a review standard (`.claude/review-standards/`), `.githooks/README.md`, `~/Desktop/sertantai-stack/docs/ROUTING_ARCHITECTURE.md`. A change to `/api` routes, the auth contract or the public pages names the hub, auth or infrastructure follow-up.
+
+## Extras
+- **The dev DB** is always `sertantai_enforcement_dev` on :5434 (postgres/postgres), in the Docker volume `sertantai-enforcement_postgres_data`. Never `ehs_enforcement_dev`; CLAUDE.md has the data-loss history.
+- **Runs that write**, each Jason's go: `mix ash.codegen` / `mix ash.migrate` (never `mix ecto.migrate` for Ash migrations), dev DB restores or resets, scrapes that write to the dev DB, Docker builds and pushes, anything touching prod, pushes to GitHub, GitHub issues.
+- **Prod** enforcement is intentionally down until the admin split's step 8: its 502s are not an incident. Verify in dev.
+- **Git:** commit straight to `main` (solo; no feature branches unless Jason asks). Stage by path; never `git add -f`. The git hooks run the shared light check (`.githooks/`), so never name tenants or customers in commits, issues or docs.
+- **Code:** Ash patterns only, never raw Ecto (CLAUDE.md). The frontend is Svelte 4.2.20: no runes.

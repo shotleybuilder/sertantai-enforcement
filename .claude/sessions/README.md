@@ -2,7 +2,7 @@
 
 One file per unit of work: `.claude/sessions/YYYY-MM-DD-<slug>.md`. The slug is a name, never a code. The date is the day the session opened.
 
-**Every session starts in plan mode** (`/session-start`). The doc is written only after Jason approves the plan at ExitPlanMode. The main session keeps it up to date and commits it. The `clerk` is used only for large rewrites from dictated content (see CLAUDE.md, Agent Orchestration). Close with `/session-close`.
+**Every session starts in plan mode** (`/sertantai:session-start`). The doc is written only after Jason approves the plan at ExitPlanMode. The main session keeps it up to date and commits it. The `clerk` is used only for large rewrites from dictated content (see CLAUDE.md, Agent Orchestration). Close with `/sertantai:session-close`.
 
 Copied from sertantai-hub's (2026-11-27), which was adapted from sertantai-auth's `.claude/sessions/README.md` (2026-11-21). Adopted here under #14.
 
@@ -94,7 +94,7 @@ Plan: `~/.claude/plans/<name>.md`, approved YYYY-MM-DD.
 - **Changing the pass rule, the scope or the todos** means a new plan, approved again, and its path is added to `plan:`.
 - **GitHub issues** stay the public record for bugs and features. When a session closes an issue, its Outcome says so and the issue gets a short comment linking the commit — posting it is Jason's go.
 
-## On close (`/session-close`)
+## On close (`/sertantai:session-close`)
 
 The skeleton frontmatter is replaced with:
 
