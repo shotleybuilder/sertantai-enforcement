@@ -93,6 +93,23 @@ These come from the official page, https://tailscale.com/pricing, read on 2026-1
 
   It's less with the not-for-profit pricing, at an unknown rate.
 
+## Decision 3: Gate, NL Query, auto-release, MCP access (2026-11-28)
+
+- **Tailscale is dropped.** Jason doesn't want access to go through the Tailscale app. He now sees Tailscale as a fix for a local workbench, which this design no longer has.
+- **GitHub for admin is needed on the VPS only.** The PC runs dev, with the stand-in login.
+- **The gate is between oauth2-proxy with GitHub and Cloudflare Access with GitHub.** Jason judges the hub-login option and the keep-our-own-OAuth option to be less secure or more wiring. He wants the pros and cons of the two, then a Fable second opinion once he has decided.
+- **NL Query is retired** in favour of MCP or an AI-friendly API. The architecture must be **proven against that use before anything is built**.
+- **Releases publish automatically** when all checks pass. Enforcement's data is simple next to legal's.
+- **MCP access needs an account.** The data is free to account holders but never open: open APIs get too much traffic. This rules out the MCP research's anonymous phase 1.
+
+## Decision 4: The gate is oauth2-proxy (2026-11-28)
+
+The comparison put to Jason:
+- **oauth2-proxy:** self-hosted, no third party, needs no DNS move. The admin hostname is public behind GitHub sign-in. The app trusts headers from nginx, which is only safe with network isolation and a shared secret. There's no machine identity, so the agent route needs separate wiring. We patch it ourselves.
+- **Cloudflare Access:** the origin is hidden, the identity comes as a signed JWT, and it has service tokens. But it needs sertantai.com's DNS on Cloudflare (the stack uses no Cloudflare today), puts Cloudflare in the traffic path, has a request timeout of about 100 s, and has a disputed 50-versus-3 user limit on the free plan.
+
+**Jason chose oauth2-proxy.** He agreed the plan: commit 0.4, then a Fable second opinion. The doc's §4.6 is rewritten to match.
+
 ## Read: enforcement inventory (2026-11-28)
 
 - **Code split:** about 60% of `lib/` is admin-only (scraping alone is 26.6k of 61.6k lines). About 60% of the frontend route code is admin.
@@ -105,6 +122,8 @@ These come from the official page, https://tailscale.com/pricing, read on 2026-1
 - **Electric:** the frontend syncs `scrape_sessions` through Electric, but the gatekeeper doesn't allow that table.
 
 ## Parking list
+
+- **Stack:** `ROUTING_ARCHITECTURE.md:140` says `enforcement.sertantai.com`, but `config/runtime.exs` uses `ehs-enforcement.sertantai.com`. Pass to the stack session (Jason's go for the message).
 
 - **Compliance's `SyncController` has no role check**, despite its doc saying "admin role". It belongs to compliance, so I'll tell Jason and not fix it here.
 - **Legal's docs list compliance's `law_change_snapshots` as an orphan to drop.** It's a live table. Belongs to legal and compliance; tell Jason.
@@ -122,14 +141,14 @@ These come from the official page, https://tailscale.com/pricing, read on 2026-1
 | 7 | Major | §6 | Steps lack files and tests | Take (state that each step gets its own plan; add the done check per step) | doc v0.2 §8 |
 | 8 | Major | §4.3 | "Admin is GitHub-based" decision not recorded in the repo | Take (it's in this session's plan appendix; cite it) | doc v0.2 §8 |
 | 9 | Nit | §1, §4.4 | FRA is weekly; Lifeline isn't configured | Take | doc v0.2 §8 |
-| 10 | Blocker | doc v0.2 §4.4 | Tombstones assumed: there's no `deleted_at` anywhere, and deletes are hard (`case.ex:204`, the duplicates controller, DELETE agencies) | Take | |
-| 11 | Blocker | doc v0.2 §4.3 | Table inventory incomplete. Consent *is* saved to the DB for signed-in users (verified; the doc was wrong). `load_current_user` in the tenant pipeline reads `workbench`. 10 tables unplaced | Take | |
-| 12 | Blocker | doc v0.2 §4.4 | The release batch isn't frozen between checks, approval and publish; after a rollback, the next draft collects the bad rows again | Take | |
-| 13 | Major | doc v0.2 §6 | Admin policies and actors belong to no step; step 3 needs an actor before step 6 | Take | |
-| 14 | Major | doc v0.2 §6 | Step 3 needs `routes-admin`, which step 5 creates; migration runs aren't marked for Jason's go; step 8's prod writes aren't itemised | Take | |
-| 15 | Major | doc v0.2 §6.2 | The multitenancy spike has no decision point; `repo.ex`/`release.ex` are missing; Electric needs table ownership | Take | |
-| 16 | Major | doc v0.2 §4.1 | Tenant-role test run undefined; `ci.yml` is missing | Take | |
-| 17 | Nit | doc v0.2 §4.2 | Missing routes; the line range is off; a hostname mismatch in ROUTING_ARCHITECTURE | Take | |
+| 10 | Blocker | doc v0.2 §4.4 | Tombstones assumed: there's no `deleted_at` anywhere, and deletes are hard (`case.ex:204`, the duplicates controller, DELETE agencies) | Take || doc v0.3 §8, round 2 |
+| 11 | Blocker | doc v0.2 §4.3 | Table inventory incomplete. Consent *is* saved to the DB for signed-in users (verified; the doc was wrong). `load_current_user` in the tenant pipeline reads `workbench`. 10 tables unplaced | Take || doc v0.3 §8, round 2 |
+| 12 | Blocker | doc v0.2 §4.4 | The release batch isn't frozen between checks, approval and publish; after a rollback, the next draft collects the bad rows again | Take || doc v0.3 §8, round 2 |
+| 13 | Major | doc v0.2 §6 | Admin policies and actors belong to no step; step 3 needs an actor before step 6 | Take || doc v0.3 §8, round 2 |
+| 14 | Major | doc v0.2 §6 | Step 3 needs `routes-admin`, which step 5 creates; migration runs aren't marked for Jason's go; step 8's prod writes aren't itemised | Take || doc v0.3 §8, round 2 |
+| 15 | Major | doc v0.2 §6.2 | The multitenancy spike has no decision point; `repo.ex`/`release.ex` are missing; Electric needs table ownership | Take || doc v0.3 §8, round 2 |
+| 16 | Major | doc v0.2 §4.1 | Tenant-role test run undefined; `ci.yml` is missing | Take || doc v0.3 §8, round 2 |
+| 17 | Nit | doc v0.2 §4.2 | Missing routes; the line range is off; a hostname mismatch in ROUTING_ARCHITECTURE | Take || doc v0.3 §8, round 2 |
 
 ## Read: legal's split (2026-11-28)
 
