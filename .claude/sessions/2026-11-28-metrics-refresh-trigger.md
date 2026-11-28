@@ -3,6 +3,7 @@ session: Metrics Refresh Trigger
 type: bugfix
 status: pending
 opened: 2026-11-28
+issue: "#22"
 ---
 
 # Session: Metrics Refresh Trigger (PENDING)
