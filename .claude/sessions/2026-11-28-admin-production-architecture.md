@@ -77,6 +77,22 @@ This came from legal's amending-law build lane, so most answers are "don't know"
   - schema changes go dev → prod by migration, and data goes prod → dev by restore only.
 - **Still open:** the gate, retiring the local login, NL Query and auto-publish (doc §7).
 
+## Review: Tailscale costs (2026-11-28)
+
+These come from the official page, https://tailscale.com/pricing, read on 2026-11-28.
+
+- **Personal:** $0 for up to 6 users and unlimited user devices. It is "only suitable for non-commercial use". A tailnet on Gmail or a personal GitHub account is treated as personal use; one on a custom domain counts as business use.
+- **Standard:** $8 per user per month, billed per seat. **Premium** is $18.
+- **Not-for-profit:** "special pricing for eligible not-for-profit organizations". You need documents for the registered entity, then contact Support. The explicit "50%" wording has been removed.
+- **The VPS node** is a tagged resource, not a seat. Personal includes 50 of them, and extras are $1 a month each.
+- **The page doesn't say** which plans include Serve and the identity headers.
+- **Estimate for Standard:**
+  - 1 admin: $8 a month ($96 a year);
+  - 2 admins: $16 a month ($192 a year);
+  - 3 admins: $24 a month ($288 a year).
+
+  It's less with the not-for-profit pricing, at an unknown rate.
+
 ## Read: enforcement inventory (2026-11-28)
 
 - **Code split:** about 60% of `lib/` is admin-only (scraping alone is 26.6k of 61.6k lines). About 60% of the frontend route code is admin.
@@ -106,6 +122,14 @@ This came from legal's amending-law build lane, so most answers are "don't know"
 | 7 | Major | §6 | Steps lack files and tests | Take (state that each step gets its own plan; add the done check per step) | doc v0.2 §8 |
 | 8 | Major | §4.3 | "Admin is GitHub-based" decision not recorded in the repo | Take (it's in this session's plan appendix; cite it) | doc v0.2 §8 |
 | 9 | Nit | §1, §4.4 | FRA is weekly; Lifeline isn't configured | Take | doc v0.2 §8 |
+| 10 | Blocker | doc v0.2 §4.4 | Tombstones assumed: there's no `deleted_at` anywhere, and deletes are hard (`case.ex:204`, the duplicates controller, DELETE agencies) | Take | |
+| 11 | Blocker | doc v0.2 §4.3 | Table inventory incomplete. Consent *is* saved to the DB for signed-in users (verified; the doc was wrong). `load_current_user` in the tenant pipeline reads `workbench`. 10 tables unplaced | Take | |
+| 12 | Blocker | doc v0.2 §4.4 | The release batch isn't frozen between checks, approval and publish; after a rollback, the next draft collects the bad rows again | Take | |
+| 13 | Major | doc v0.2 §6 | Admin policies and actors belong to no step; step 3 needs an actor before step 6 | Take | |
+| 14 | Major | doc v0.2 §6 | Step 3 needs `routes-admin`, which step 5 creates; migration runs aren't marked for Jason's go; step 8's prod writes aren't itemised | Take | |
+| 15 | Major | doc v0.2 §6.2 | The multitenancy spike has no decision point; `repo.ex`/`release.ex` are missing; Electric needs table ownership | Take | |
+| 16 | Major | doc v0.2 §4.1 | Tenant-role test run undefined; `ci.yml` is missing | Take | |
+| 17 | Nit | doc v0.2 §4.2 | Missing routes; the line range is off; a hostname mismatch in ROUTING_ARCHITECTURE | Take | |
 
 ## Read: legal's split (2026-11-28)
 
@@ -237,3 +261,5 @@ The compliance session checked these against both repos.
 | 2026-11-28 | general-purpose | (default) | Research: access A/B | 67k | Used |
 | 2026-11-28 | general-purpose | (default) | Research: data flow C/D | 64k | Used |
 | 2026-11-28 | plan-reviewer | Fable | Review of the decision doc | | 4 Blockers, 4 Majors, 1 Nit; all Take |
+| 2026-11-28 | plan-reviewer | Fable | Second review (v0.2) | 60k | 3 Blockers, 4 Majors, 1 Nit; all Take |
+| 2026-11-28 | web-fetch | (default) | Tailscale's official pricing | 25k | Used |
