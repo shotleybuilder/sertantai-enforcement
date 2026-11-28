@@ -119,6 +119,12 @@ The comparison put to Jason:
   - all the shared tables have `updated_at`;
   - citext, pg_trgm and uuid-ossp live in `public`, so they move to an `extensions` schema.
 
+## Decision 6: Retire the local login; MCP waits (2026-11-28)
+
+- **Enforcement's own GitHub login is retired** in step 4, and its three tables are dropped there (with Jason's go).
+- **MCP waits for auth#23.** Jason: "we don't need workarounds/interim solutions". The step 2 proof uses a test token only.
+- **The admin hostname:** I explained what it's for (nginx routing, the GitHub OAuth callback, the cookie scope) and asked Jason to choose between `enforcement-admin.sertantai.com` and `admin.enforcement.sertantai.com`.
+
 ## Read: enforcement inventory (2026-11-28)
 
 - **Code split:** about 60% of `lib/` is admin-only (scraping alone is 26.6k of 61.6k lines). About 60% of the frontend route code is admin.

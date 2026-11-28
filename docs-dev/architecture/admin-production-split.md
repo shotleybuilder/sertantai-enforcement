@@ -1,6 +1,8 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.0, 2026-11-28. **Signed off by Jason, with no further review cycles.** It folds in the third Fable review and Jason's choice of a per-role search_path (§4.3) over Ash context multitenancy.
+**Version:** 1.1, 2026-11-28. Records two decisions Jason made after sign-off: enforcement's own GitHub login is retired, and MCP waits for auth#23, with no interim path.
+
+1.0 (065f7a65) was **signed off by Jason, with no further review cycles**. It folded in the third Fable review and Jason's choice of a per-role search_path (§4.3) over Ash context multitenancy.
 
 **History:**
 - 0.4 (557e2bfd): the oauth2-proxy gate, auto-release, the MCP proof.
@@ -169,7 +171,7 @@ Router line references are from HEAD at 4aad2069.
 |---|---|---|---|
 | `/`, `/home` (`:84`), `/about`, `/docs`, `/privacy`, `/terms`, `/support`, `/contact` (`:113-118`), `/consent` | browser (tenant variant, §4.3) | ✅ | — |
 | LiveViews `/offenders`, `/legislation`, `/agencies`, `/reports` (`:98-110`) | browser, public | ❌ retired. The Svelte pages replace them (a Decision for the #15 session) | — |
-| `/sign-in`, `/sign-out`, `/auth/*` GitHub OAuth (`:72-75`) | browser | ❌ (tenants sign in through the hub) | retired in step 4 (§7, question 1) |
+| `/sign-in`, `/sign-out`, `/auth/*` GitHub OAuth (`:72-75`) | browser | ❌ (tenants sign in through the hub) | ❌ retired in step 4 (Jason, 2026-11-28) |
 | `/health` | health | ✅ | ✅ |
 | `GET /api/public/dashboard/stats` | api | ✅ (reads `published`) | — |
 | `GET /api/user` (`:179-184`) | flexible | ✅ (from the hub JWT) | ✅ (from the admin gate) |
@@ -196,7 +198,7 @@ one Postgres database per environment (prod: on shared_postgres; dev: sertantai_
 │   ├── cases, notices, offenders, offences, legislation, agencies, metrics   ← working copies (shared tables)
 │   ├── scraped_cases, scrape_sessions, processing_logs, scraping_configs
 │   ├── enrichments, enrichment_validations, offender_match_reviews, events
-│   ├── users, tokens, user_identities        ← local accounts; retired in step 4 (§7 q1)
+│   ├── users, tokens, user_identities        ← local accounts; dropped in step 4 (retired)
 │   ├── releases, release_items, release_holds                                 ← new (§4.4)
 │   ├── oban_jobs, oban_peers, schema_migrations
 │   └── legacy, dropped in step 3 with Jason's go: case_processing_logs, ehs_sync_batches,
@@ -384,7 +386,7 @@ Jason decided this on 2026-11-28. Tailscale was dropped: Jason doesn't want acce
 
 A **stand-in plug** builds the actor from a configured login. It's allowed only in the dev and test environments. Step 8 swaps in `admin_gate.ex`, and the policies don't change.
 
-**Enforcement's own GitHub OAuth** (AshAuthentication, `GITHUB_ALLOWED_USERS`, the collaborators-API check) is redundant behind oauth2-proxy. Its retirement is recommended in §7, question 1.
+**Enforcement's own GitHub OAuth** (AshAuthentication, `GITHUB_ALLOWED_USERS`, the collaborators-API check) is **retired in step 4** (Jason, 2026-11-28), because oauth2-proxy replaces it.
 
 ### 4.7 The frontend split
 
@@ -425,7 +427,7 @@ NL Query is retired (Jason, 2026-11-28). AI use moves to the user's own client, 
 | Prompt-injection hygiene | Only tools over `published` are read-only. Scraped text is returned as data fields, never as instructions. No write tools in the tenant image |
 | Agent curation later (phase 5) | Write tools live only in the admin image, behind `/api/agent/*`, with service tokens (§4.6). Agent output lands in `workbench` and goes through the release checks like any scrape |
 
-**What this depends on:** real MCP clients need sertantai-auth to act as the OAuth 2.1 authorisation server (auth#23: metadata, PKCE, client registration, a `resource` audience per service). This design doesn't block on it: until then, the tenant actor comes from the hub cookie, and the MCP proof uses a test token.
+**What this depends on:** sertantai-auth acting as the OAuth 2.1 authorisation server (auth#23: metadata, PKCE, client registration, a `resource` audience per service). **The MCP server and `/api/v1` are built only once auth#23 is ready, with no interim auth path** (Jason, 2026-11-28). The step 2 proof uses a test token signed by a test key. That only proves the design fits; it's never deployed.
 
 **The proof, before building.** It's part of the step 2 spike, so it runs before any step that writes:
 7. In a tenant-role build on the spike branch, an `ash_ai` `/mcp` endpoint serves one read tool (`search_cases`) over `published` to MCP Inspector and Claude Code, using a test token signed by a test key.
@@ -449,7 +451,7 @@ If 7–9 can't pass without changing the schema design, the session stops and go
   The question of how the tenant app recognises its admin goes away.
 - **#13.** It's a frontend bug. Fix it as before, and it ships in the admin build.
 - **#16.** One version, two images.
-- **#17.** MCP and the JSON API in the tenant image over `published` (§4.10). They're proven in step 2 and built after #15. The research doc's anonymous phase 1 is dropped. NL Query is retired.
+- **#17.** MCP and the JSON API in the tenant image over `published` (§4.10). They're proven in step 2, and **built only after #15 and auth#23**, with no interim path. The research doc's anonymous phase 1 is dropped. NL Query is retired.
 
 ### On the other apps
 
@@ -476,7 +478,7 @@ Each step gets its own plan and session first, with the files, tests and runs li
 | 1 | Compile-time role: the router, Oban and the supervision children by role; the tenant `:browser` and live-session variant (§4.3); split the mixed controllers; CI for both roles | `config/config.exs`, `router.ex`, `application.ex`, `controllers/api/*`, `consent/*`, `Dockerfile`, `.github/workflows/ci.yml`, `test/test_helper.exs` | Both CI jobs pass. The tenant job shows 404 on every admin path from §4.2. `mix compile --warnings-as-errors` passes for both roles | none (test sandbox only) |
 | 2 | **Spike:** the schema move and the per-role search_path, the two migration passes, the Publish pattern, Electric grants; **the MCP and JSON API proof** | throwaway branch: `release.ex`, a move script, two DB roles, an `/mcp` route, `ash_json_api` | The 6 criteria in §4.3 and criteria 7–9 in §4.10 pass. **If any fails, stop and go back to Jason** | **making the copy of the dev DB** (a read of the dev DB into a new scratch DB) |
 | 3 | The schema move in dev, delivered as two sessions. **3a:** the schemas, the extensions move, the DB roles, two-pass migrations in `release.ex` and CI, and the Electric publication. **3b:** `ash_archival`, then dropping the legacy tables and the stale snapshots | `release.ex`, `config/*` (DB roles per image), `.github/workflows/ci.yml`, shared resources (`ash_archival`), `priv/repo/migrations`, `priv/resource_snapshots` (stale ones only) | **3a:** spike criteria 1–4 and 6 hold on the dev DB; `ash.codegen --check` is clean; row counts match before and after. **3b:** destroy archives the row; the legacy tables are gone | **3a:** dev DB backup, the move, role creation. **3b:** the archival migration, the drops, the snapshot removal |
-| 4 | Admin actor and policies on every admin resource and action; `actor:` on every call; the stand-in plug | `admin/actor.ex`, `plugs/admin_stand_in.ex`, the resources and controllers in §4.6 | Policy tests pass: allowed with the admin actor, forbidden with no actor and with a tenant actor | none |
+| 4 | Admin actor and policies on every admin resource and action; `actor:` on every call; the stand-in plug; **retire the local GitHub login** | `admin/actor.ex`, `plugs/admin_stand_in.ex`, the resources and controllers in §4.6, `accounts/*` (removed), `router.ex` auth routes, `auth_helpers.ex`, `config/*` (`:github_admin`) | Policy tests pass: allowed with the admin actor, forbidden with no actor and with a tenant actor. No `GITHUB_*` config remains. The `/sign-in` and `/auth/*` routes return 404 | **the migration that drops `users`, `tokens` and `user_identities`** |
 | 5 | Frontend split into two builds | `svelte.config.js`, `src/routes-admin/`, `src/lib/admin/`, an ESLint rule | Both builds pass. `check:prerender` passes. The tenant bundle contains no `/admin` code (grep the build) | none |
 | 6 | Releases: resources, the draft that freezes items, the checks, Publish with the metrics recompute, Rollback and holds, `/admin/releases` | `enforcement/releases/*`, `metrics.ex`, `src/routes-admin/releases/` | Named tests: `block_check_stops_release`; `warn_check_holds_for_human`; `all_pass_auto_approves`; `edit_after_draft_not_published`; `rehash_mismatch_refuses_approval`; `publish_is_one_transaction`; `publish_recomputes_metrics`; `rollback_newest_restores_before_images`; `rollback_older_refused`; `rollback_creates_active_holds`; `rescrape_does_not_clear_hold`; `cleared_hold_redrafted_below_watermark` | **the migration run** (`releases`, `release_items`, `release_holds`) |
 | 7 | The smaller #15 (tenant auth), backend then frontend; `:current_tenant_sub` from the JWT for consent; add `offences` to the gatekeeper allowlist (`gatekeeper_controller.ex:81`); drop `set_current_org_id`; retire NL Query | `plugs/*`, `gatekeeper_controller.ex`, `consent/*`, `nl_query_controller.ex` (removed), a migration, `frontend/src/lib/stores/auth.ts` | #15's pass rule, including the negative token tests | **the migration run** (dropping the function, the consent key) |
@@ -484,9 +486,7 @@ Each step gets its own plan and session first, with the files, tests and runs li
 
 ## 7. Open questions (Jason)
 
-1. **Retire enforcement's GitHub OAuth** (AshAuthentication, `GITHUB_ALLOWED_USERS`, the collaborators check) and the `users`, `tokens` and `user_identities` tables? oauth2-proxy makes it redundant, so **I recommend retiring it**, in step 4.
-2. **The admin hostname.** For example `enforcement-admin.sertantai.com`.
-3. **auth#23 timing:** MCP needs it for real clients, and the agent route needs it for service tokens. Build MCP against the hub cookie and a test token first, or wait for auth#23?
+1. **The admin hostname**, the address of the admin app (§4.6). Choose between `enforcement-admin.sertantai.com` and `admin.enforcement.sertantai.com`. It sets the nginx server block, the GitHub OAuth app's callback and the cookie scope.
 
 **Decided on 2026-11-28:**
 - two images;
@@ -495,7 +495,9 @@ Each step gets its own plan and session first, with the files, tests and runs li
 - auto-release when the checks pass;
 - MCP and API access for signed-in users only;
 - a per-role search_path, with published in `public`, over context multitenancy;
-- sign-off at 1.0, with no further doc reviews.
+- sign-off at 1.0, with no further doc reviews;
+- **retire enforcement's own GitHub login** (AshAuthentication's GitHub strategy, `GITHUB_ALLOWED_USERS`, `GITHUB_ACCESS_TOKEN`, the collaborators-API check, the `/sign-in`, `/sign-out` and `/auth/*` routes, `Accounts.User`, `Token` and `UserIdentity`, and the `users`, `tokens` and `user_identities` tables). This happens in step 4, once the stand-in plug replaces it in dev and test. The table drop needs Jason's go;
+- **MCP waits for auth#23**, with no interim path (§4.10).
 
 **The "admin is GitHub-based" constraint**, recorded here so the repo holds it. Jason's answer in the stopped #15 planning on 2026-11-27:
 
