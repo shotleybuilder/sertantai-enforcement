@@ -52,6 +52,10 @@ Runs `sertantai-light.sh commit-msg`: no tenant names in the commit message.
 
 Tenant names are read from `~/.config/sertantai/tenant-names` (mode 600; override with `SERTANTAI_TENANT_NAMES`), never from this repo.
 
+### Docs-only changes skip the long checks
+
+Both `pre-commit` and `pre-push` run the light check first, then ask `sertantai-light.sh docs-only <files>`. When every file is a doc (`*.md`, `docs/**`, `.claude/sessions/**`, `.claude/plans/**`, `.claude/reviews/**`; the rule is the hub's), the hook stops there: no format, compile, credo, codegen, Dialyzer, Sobelow or tests. Every staged path counts, deletions too, so deleting code is never "docs only". For a push the files are those the pushed commits touch. An empty list never skips.
+
 ## Advisory checks
 
 Checks that are known to fail today report a warning but don't block. Each names the issue that will fix it (session `2026-11-27-git-hooks`, Decision 1, Jason 2026-11-28):

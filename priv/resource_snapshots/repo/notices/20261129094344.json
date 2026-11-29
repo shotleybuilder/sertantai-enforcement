@@ -21,7 +21,7 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "sync_type",
+      "source": "regulator_id",
       "type": "text"
     },
     {
@@ -33,7 +33,7 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "operation_type",
+      "source": "regulator_ref_number",
       "type": "text"
     },
     {
@@ -45,7 +45,43 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "resource_type",
+      "source": "notice_date",
+      "type": "date"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "operative_date",
+      "type": "date"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "compliance_date",
+      "type": "date"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "notice_body",
       "type": "text"
     },
     {
@@ -57,79 +93,7 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "status",
-      "type": "text"
-    },
-    {
-      "allow_nil?": true,
-      "default": "0",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "records_synced",
-      "type": "bigint"
-    },
-    {
-      "allow_nil?": true,
-      "default": "0",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "records_created",
-      "type": "bigint"
-    },
-    {
-      "allow_nil?": true,
-      "default": "0",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "records_updated",
-      "type": "bigint"
-    },
-    {
-      "allow_nil?": true,
-      "default": "0",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "records_existing",
-      "type": "bigint"
-    },
-    {
-      "allow_nil?": true,
-      "default": "0",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "records_failed",
-      "type": "bigint"
-    },
-    {
-      "allow_nil?": true,
-      "default": "nil",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "error_message",
+      "source": "offence_action_type",
       "type": "text"
     },
     {
@@ -141,20 +105,8 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "error_details",
-      "type": "map"
-    },
-    {
-      "allow_nil?": true,
-      "default": "0",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "error_count",
-      "type": "bigint"
+      "source": "offence_action_date",
+      "type": "date"
     },
     {
       "allow_nil?": true,
@@ -165,31 +117,7 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "started_at",
-      "type": "utc_datetime"
-    },
-    {
-      "allow_nil?": true,
-      "default": "nil",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "completed_at",
-      "type": "utc_datetime"
-    },
-    {
-      "allow_nil?": true,
-      "default": "nil",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "session_id",
+      "source": "url",
       "type": "text"
     },
     {
@@ -201,8 +129,8 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "config_snapshot",
-      "type": "map"
+      "source": "offence_breaches",
+      "type": "text"
     },
     {
       "allow_nil?": true,
@@ -213,20 +141,116 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "processing_time_seconds",
-      "type": "bigint"
-    },
-    {
-      "allow_nil?": true,
-      "default": "nil",
-      "generated?": false,
-      "precision": null,
-      "primary_key?": false,
-      "references": null,
-      "scale": null,
-      "size": null,
-      "source": "records_per_second",
+      "source": "penalty_amount",
       "type": "decimal"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "notice_status",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "premises_type",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "last_synced_at",
+      "type": "utc_datetime"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "regulator_event_reference",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "environmental_impact",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "environmental_receptor",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "legal_act",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "legal_section",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "regulator_function",
+      "type": "text"
     },
     {
       "allow_nil?": false,
@@ -258,33 +282,14 @@
       "generated?": false,
       "precision": null,
       "primary_key?": false,
-      "references": {
-        "deferrable": false,
-        "destination_attribute": "id",
-        "destination_attribute_default": null,
-        "destination_attribute_generated": null,
-        "index?": false,
-        "match_type": null,
-        "match_with": null,
-        "multitenancy": {
-          "attribute": null,
-          "global": null,
-          "strategy": null
-        },
-        "name": "sync_logs_agency_id_fkey",
-        "on_delete": null,
-        "on_update": null,
-        "primary_key?": true,
-        "schema": "public",
-        "table": "agencies"
-      },
+      "references": null,
       "scale": null,
       "size": null,
-      "source": "agency_id",
-      "type": "uuid"
+      "source": "archived_at",
+      "type": "utc_datetime_usec"
     },
     {
-      "allow_nil?": true,
+      "allow_nil?": false,
       "default": "nil",
       "generated?": false,
       "precision": null,
@@ -302,26 +307,236 @@
           "global": null,
           "strategy": null
         },
-        "name": "sync_logs_sync_session_id_fkey",
+        "name": "notices_agency_id_fkey",
         "on_delete": null,
         "on_update": null,
         "primary_key?": true,
         "schema": "public",
-        "table": "sync_sessions"
+        "table": "agencies"
       },
       "scale": null,
       "size": null,
-      "source": "sync_session_id",
+      "source": "agency_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": {
+        "deferrable": false,
+        "destination_attribute": "id",
+        "destination_attribute_default": null,
+        "destination_attribute_generated": null,
+        "index?": false,
+        "match_type": null,
+        "match_with": null,
+        "multitenancy": {
+          "attribute": null,
+          "global": null,
+          "strategy": null
+        },
+        "name": "notices_offender_id_fkey",
+        "on_delete": null,
+        "on_update": null,
+        "primary_key?": true,
+        "schema": "public",
+        "table": "offenders"
+      },
+      "scale": null,
+      "size": null,
+      "source": "offender_id",
       "type": "uuid"
     }
   ],
   "base_filter": null,
   "check_constraints": [],
-  "custom_indexes": [],
+  "custom_indexes": [
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "offence_action_date"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "offence_action_date"
+        }
+      ],
+      "include": null,
+      "message": null,
+      "name": "notices_offence_action_date_index",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": null,
+      "where": null
+    },
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "agency_id"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "agency_id"
+        }
+      ],
+      "include": null,
+      "message": null,
+      "name": "notices_agency_id_index",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": null,
+      "where": null
+    },
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "agency_id",
+        "offence_action_date"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "agency_id"
+        },
+        {
+          "type": "atom",
+          "value": "offence_action_date"
+        }
+      ],
+      "include": null,
+      "message": null,
+      "name": "notices_agency_date_index",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": null,
+      "where": null
+    },
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "regulator_id"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "regulator_id"
+        }
+      ],
+      "include": null,
+      "message": null,
+      "name": "notices_regulator_id_index",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": null,
+      "where": null
+    },
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "offence_action_type"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "offence_action_type"
+        }
+      ],
+      "include": null,
+      "message": null,
+      "name": "notices_offence_action_type_index",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": null,
+      "where": null
+    },
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "regulator_id"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "regulator_id"
+        }
+      ],
+      "include": null,
+      "message": null,
+      "name": "notices_regulator_id_gin_trgm",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": "GIN",
+      "where": null
+    },
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "notice_body"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "notice_body"
+        }
+      ],
+      "include": null,
+      "message": null,
+      "name": "notices_notice_body_gin_trgm",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": "GIN",
+      "where": null
+    }
+  ],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "3D4F73BA639072D0F5A6897FF06FCE4E2D110ED9D5FC53F23556221E344A787B",
-  "identities": [],
+  "hash": "CE8D4A673C954AE0180BD26197A8EC005C31920566F80228E4EA660B5DB51924",
+  "identities": [
+    {
+      "all_tenants?": false,
+      "base_filter": null,
+      "index_name": "notices_unique_regulator_per_agency_index",
+      "keys": [
+        {
+          "type": "atom",
+          "value": "regulator_id"
+        },
+        {
+          "type": "atom",
+          "value": "agency_id"
+        }
+      ],
+      "name": "unique_regulator_per_agency",
+      "nils_distinct?": true,
+      "where": "regulator_id IS NOT NULL AND regulator_id != ''"
+    }
+  ],
   "multitenancy": {
     "attribute": null,
     "global": null,
@@ -329,5 +544,5 @@
   },
   "repo": "Elixir.EhsEnforcement.Repo",
   "schema": null,
-  "table": "sync_logs"
+  "table": "notices"
 }

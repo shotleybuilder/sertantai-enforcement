@@ -5,7 +5,8 @@ defmodule EhsEnforcement.Enforcement.Agency do
 
   use Ash.Resource,
     domain: EhsEnforcement.Enforcement,
-    data_layer: AshPostgres.DataLayer
+    data_layer: AshPostgres.DataLayer,
+    extensions: [AshArchival.Resource]
 
   postgres do
     table("agencies")
@@ -61,8 +62,44 @@ defmodule EhsEnforcement.Enforcement.Agency do
     identity(:unique_code, [:code])
   end
 
+  # Deletes are tombstones (admin-production-split.md §4.4): destroy sets
+  # archived_at and reads hide the row. :read_archived sees archived rows;
+  # :purge really deletes (test fixtures; unguarded until step 4's policies).
+  archive do
+    exclude_read_actions([:read_archived])
+    exclude_destroy_actions([:purge])
+  end
+
+  validations do
+    # A destroy refuses while live children reference the row, as the
+    # NO ACTION foreign keys did before archival.
+    validate(
+      {EhsEnforcement.Enforcement.Validations.NoLiveChildren,
+       children: [
+         {EhsEnforcement.Enforcement.Case, :agency_id},
+         {EhsEnforcement.Enforcement.Notice, :agency_id}
+       ]},
+      on: [:destroy]
+    )
+  end
+
   actions do
     defaults([:read, :destroy])
+
+    read :read_archived do
+      description "Reads archived rows too (excluded from the archive filter)"
+    end
+
+    update :unarchive do
+      description "Restore an archived row"
+      accept([])
+      require_atomic?(false)
+      change(set_attribute(:archived_at, nil))
+    end
+
+    destroy :purge do
+      description "A real delete, for test fixtures"
+    end
 
     create :create do
       primary?(true)

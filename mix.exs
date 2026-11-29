@@ -110,6 +110,8 @@ defmodule EhsEnforcement.MixProject do
       {:ash, "~> 3.7"},
       {:ash_phoenix, "~> 2.3"},
       {:ash_postgres, "~> 2.6"},
+      # 2.0.4 is the newest that allows Ash 3.7 (2.0.5 needs ~> 3.34, see #12)
+      {:ash_archival, "== 2.0.4"},
       {:ash_graphql, "~> 1.8"},
       {:ash_json_api, "~> 1.4"},
       {:ash_admin, "~> 0.13"},

@@ -456,7 +456,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
       assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_enrichment(attrs)
     end
 
-    test "database enforces foreign key constraints", %{test_case: test_case} do
+    test "a case with an enrichment can't be deleted", %{test_case: test_case} do
       # Create enrichment
       {:ok, enrichment} =
         Enforcement.create_enrichment(%{
@@ -465,11 +465,12 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
           model_version: "gpt-4"
         })
 
-      # Try to delete the case - should fail due to FK constraint
+      # Destroy archives (ash_archival), so the FK no longer fires; the
+      # NoLiveChildren validation refuses instead, as the FK did.
       result = Enforcement.destroy_case(test_case)
 
-      # Should get an error due to foreign key constraint
-      assert {:error, %Ash.Error.Unknown{}} = result
+      assert {:error, %Ash.Error.Invalid{} = error} = result
+      assert Exception.message(error) =~ "1 live Enrichment record(s) still reference it"
 
       # Enrichment should still exist
       assert {:ok, loaded} = Enforcement.get_enrichment(enrichment.id)

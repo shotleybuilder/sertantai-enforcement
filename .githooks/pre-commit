@@ -215,6 +215,23 @@ main() {
     print_info "Running pre-commit checks on staged files..."
     echo ""
 
+    # Shared light checks first: no .env files, secrets or tenant names (sertantai-hub devkit)
+    ROOT="$(git rev-parse --show-toplevel)"
+    "$ROOT/.githooks/sertantai-light.sh" pre-commit || EXIT_CODE=1
+    echo ""
+
+    # A commit of only docs needs only the light checks (the shared docs-only rule).
+    # Every staged path counts, deletions too, so deleting code is never "docs only".
+    mapfile -t FILES < <(git diff --cached --name-only)
+    if [ ${#FILES[@]} -gt 0 ] && "$ROOT/.githooks/sertantai-light.sh" docs-only "${FILES[@]}"; then
+        if [ $EXIT_CODE -eq 0 ]; then
+            print_success "Docs only: light checks passed, long checks skipped"
+        else
+            print_error "Pre-commit checks failed"
+        fi
+        exit $EXIT_CODE
+    fi
+
     # Run all checks
     check_formatting || EXIT_CODE=1
     echo ""
@@ -226,10 +243,6 @@ main() {
     echo ""
 
     check_ash_codegen || EXIT_CODE=1
-    echo ""
-
-    # Shared light checks: no .env files, secrets or tenant names (sertantai-hub devkit)
-    "$(git rev-parse --show-toplevel)/.githooks/sertantai-light.sh" pre-commit || EXIT_CODE=1
     echo ""
 
     # Final result

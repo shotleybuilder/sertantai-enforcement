@@ -14,6 +14,11 @@
 #                  "$ROOT/.githooks/sertantai-light.sh" pre-push <<< "$REFS" || EXIT_CODE=1
 #     commit-msg:  "$ROOT/.githooks/sertantai-light.sh" commit-msg "$1" || exit 1
 #   It exits 0 when clean and 1 on any failure.
+#   The docs-only rule (which changes need only these light checks):
+#     sourced:  sertantai_is_doc <path>   (0 = a doc)
+#     executed: "$ROOT/.githooks/sertantai-light.sh" docs-only "${FILES[@]}"
+#               exits 0 when every file is a doc (skip the long checks), 1 otherwise.
+#   Docs are *.md, docs/**, .claude/sessions/**, .claude/plans/**, .claude/reviews/**.
 #
 # Tenant names never go in a repo: they are read from
 # ~/.config/sertantai/tenant-names (override: SERTANTAI_TENANT_NAMES), one per
@@ -133,6 +138,20 @@ light_pre_push() {
   rm -f "$diff" "$msgs"
 }
 
+# The docs-only rule, shared by every repo: a change of only these runs only the light checks
+sertantai_is_doc() { # <path>
+  case "$1" in
+    .claude/sessions/*|.claude/plans/*|.claude/reviews/*|docs/*|*.md) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+light_docs_only() { # <files...>: 0 when every file is a doc
+  local f
+  for f in "$@"; do sertantai_is_doc "$f" || return 1; done
+  return 0
+}
+
 light_commit_msg() { # <message file>
   check_tenant_names_text "the commit message" < <(grep -vE '^#' "$1")
 }
@@ -145,8 +164,9 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   case "${1:-}" in
     pre-commit) light_pre_commit ;;
     pre-push) light_pre_push ;;
+    docs-only) shift; light_docs_only "$@"; exit $? ;;
     commit-msg) [ -n "${2:-}" ] || { echo "usage: sertantai-light.sh commit-msg <file>" >&2; exit 2; }; light_commit_msg "$2" ;;
-    *) echo "usage: sertantai-light.sh pre-commit | pre-push (refs on stdin) | commit-msg <file>" >&2; exit 2 ;;
+    *) echo "usage: sertantai-light.sh pre-commit | pre-push (refs on stdin) | commit-msg <file> | docs-only <files...>" >&2; exit 2 ;;
   esac
   if [ "$FAILED" != 0 ]; then
     echo -e "${RED}sertantai light checks failed${NC}. Fix the above; --no-verify is never used. Tenant names: $TENANT_NAMES_FILE"

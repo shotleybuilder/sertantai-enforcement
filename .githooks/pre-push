@@ -243,6 +243,22 @@ advisory() {
     return 0
 }
 
+# The files the pushed commits touch, from git's ref lines on stdin
+# (<local ref> <local sha> <remote ref> <remote sha>). A new branch counts every
+# commit no remote has; a deleted ref adds nothing.
+pushed_files() {
+    local zero=0000000000000000000000000000000000000000
+    local local_ref local_sha remote_ref remote_sha
+    while read -r local_ref local_sha remote_ref remote_sha; do
+        [ -z "$local_sha" ] || [ "$local_sha" = "$zero" ] && continue
+        if [ "$remote_sha" = "$zero" ]; then
+            git log --name-only --format= "$local_sha" --not --remotes
+        else
+            git diff --name-only "$remote_sha" "$local_sha"
+        fi
+    done | sort -u | sed '/^$/d'
+}
+
 # Main execution
 main() {
     # git's ref lines arrive on stdin once: keep them for the light check
@@ -260,8 +276,20 @@ main() {
     echo ""
 
     # Shared light checks on the pushed commits (sertantai-hub devkit)
-    "$(git rev-parse --show-toplevel)/.githooks/sertantai-light.sh" pre-push <<< "$REFS" || EXIT_CODE=1
+    ROOT="$(git rev-parse --show-toplevel)"
+    "$ROOT/.githooks/sertantai-light.sh" pre-push <<< "$REFS" || EXIT_CODE=1
     echo ""
+
+    # A push of only docs needs only the light checks (the shared docs-only rule)
+    mapfile -t FILES < <(pushed_files <<< "$REFS")
+    if [ ${#FILES[@]} -gt 0 ] && "$ROOT/.githooks/sertantai-light.sh" docs-only "${FILES[@]}"; then
+        if [ $EXIT_CODE -eq 0 ]; then
+            print_success "Docs only: light checks passed, long checks skipped"
+        else
+            print_error "Pre-push validation failed"
+        fi
+        exit $EXIT_CODE
+    fi
 
     # Run all checks
     advisory "#19 (Dialyzer fails in CI)" check_dialyzer

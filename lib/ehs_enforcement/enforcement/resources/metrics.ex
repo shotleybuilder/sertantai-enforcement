@@ -479,10 +479,10 @@ defmodule EhsEnforcement.Enforcement.Metrics do
       COALESCE(SUM(offence_costs), 0) as total_costs
     FROM (
       SELECT 'case' as type, offence_fine, offence_costs, agency_id
-      FROM cases WHERE offence_action_date >= $1
+      FROM cases WHERE archived_at IS NULL AND offence_action_date >= $1
       UNION ALL
       SELECT 'notice' as type, NULL::decimal as offence_fine, NULL::decimal as offence_costs, agency_id
-      FROM notices WHERE offence_action_date >= $1
+      FROM notices WHERE archived_at IS NULL AND offence_action_date >= $1
     ) combined
     WHERE 1=1
       #{agency_filter}
@@ -513,9 +513,9 @@ defmodule EhsEnforcement.Enforcement.Metrics do
   defp get_total_count(:cases, agency_id) do
     query =
       if agency_id do
-        "SELECT COUNT(*)::bigint FROM cases WHERE agency_id = $1"
+        "SELECT COUNT(*)::bigint FROM cases WHERE archived_at IS NULL AND agency_id = $1"
       else
-        "SELECT COUNT(*)::bigint FROM cases"
+        "SELECT COUNT(*)::bigint FROM cases WHERE archived_at IS NULL"
       end
 
     params = if agency_id, do: [agency_id], else: []
@@ -533,9 +533,9 @@ defmodule EhsEnforcement.Enforcement.Metrics do
   defp get_total_count(:notices, agency_id) do
     query =
       if agency_id do
-        "SELECT COUNT(*)::bigint FROM notices WHERE agency_id = $1"
+        "SELECT COUNT(*)::bigint FROM notices WHERE archived_at IS NULL AND agency_id = $1"
       else
-        "SELECT COUNT(*)::bigint FROM notices"
+        "SELECT COUNT(*)::bigint FROM notices WHERE archived_at IS NULL"
       end
 
     params = if agency_id, do: [agency_id], else: []
@@ -553,9 +553,9 @@ defmodule EhsEnforcement.Enforcement.Metrics do
   defp get_total_count(:offences, agency_id, cutoff_date) do
     query =
       if agency_id do
-        "SELECT COUNT(*)::bigint FROM offences WHERE case_id IN (SELECT id FROM cases WHERE agency_id = $1 AND offence_action_date >= $2)"
+        "SELECT COUNT(*)::bigint FROM offences WHERE archived_at IS NULL AND case_id IN (SELECT id FROM cases WHERE archived_at IS NULL AND agency_id = $1 AND offence_action_date >= $2)"
       else
-        "SELECT COUNT(*)::bigint FROM offences WHERE case_id IN (SELECT id FROM cases WHERE offence_action_date >= $1)"
+        "SELECT COUNT(*)::bigint FROM offences WHERE archived_at IS NULL AND case_id IN (SELECT id FROM cases WHERE archived_at IS NULL AND offence_action_date >= $1)"
       end
 
     params = if agency_id, do: [agency_id, cutoff_date], else: [cutoff_date]
@@ -591,10 +591,10 @@ defmodule EhsEnforcement.Enforcement.Metrics do
       COALESCE(SUM(offence_fine), 0) as total_fines
     FROM (
       SELECT agency_id, 'case' as type, offence_fine
-      FROM cases WHERE offence_action_date >= $1
+      FROM cases WHERE archived_at IS NULL AND offence_action_date >= $1
       UNION ALL
       SELECT agency_id, 'notice' as type, NULL::decimal as offence_fine
-      FROM notices WHERE offence_action_date >= $1
+      FROM notices WHERE archived_at IS NULL AND offence_action_date >= $1
     ) combined
     WHERE 1=1
       #{record_type_filter}
@@ -704,7 +704,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
         COALESCE(c.offence_breaches, 'Court case proceeding') as description,
         c.url
       FROM cases c
-      WHERE c.offence_action_date >= $1
+      WHERE c.archived_at IS NULL AND c.offence_action_date >= $1
       UNION ALL
       SELECT
         n.id,
@@ -719,7 +719,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
         COALESCE(n.offence_breaches, 'Enforcement notice issued') as description,
         n.url
       FROM notices n
-      WHERE n.offence_action_date >= $1
+      WHERE n.archived_at IS NULL AND n.offence_action_date >= $1
     ) combined
     LEFT JOIN offenders off ON combined.offender_id = off.id
     WHERE 1=1
@@ -783,7 +783,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
 
   # Helper: Get count of active agencies
   defp get_active_agencies_count do
-    query = "SELECT COUNT(*)::bigint FROM agencies WHERE enabled = true"
+    query = "SELECT COUNT(*)::bigint FROM agencies WHERE enabled = true AND archived_at IS NULL"
     result = Ecto.Adapters.SQL.query!(EhsEnforcement.Repo, query, [])
     result.rows |> List.first() |> List.first()
   end

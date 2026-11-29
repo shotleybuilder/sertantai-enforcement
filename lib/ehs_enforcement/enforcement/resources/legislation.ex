@@ -14,11 +14,22 @@ defmodule EhsEnforcement.Enforcement.Legislation do
 
   use Ash.Resource,
     domain: EhsEnforcement.Enforcement,
-    data_layer: AshPostgres.DataLayer
+    data_layer: AshPostgres.DataLayer,
+    extensions: [AshArchival.Resource]
 
   postgres do
     table("legislation")
     repo(EhsEnforcement.Repo)
+
+    # Archived legislation leaves every unique index, so find-or-create
+    # (TieredMatcher) makes a fresh row after an archive, as a hard delete
+    # allowed (session 2026-11-29-admin-split-archival, Decision 2).
+    identity_wheres_to_sql(
+      unique_gov_uk: "archived_at IS NULL",
+      unique_legislation: "archived_at IS NULL",
+      unique_title_year: "archived_at IS NULL",
+      unique_normalized_title_year: "archived_at IS NULL"
+    )
 
     custom_indexes do
       # Unique constraint for legislation.gov.uk identification (Year + Number + Type Code)
@@ -26,14 +37,14 @@ defmodule EhsEnforcement.Enforcement.Legislation do
         name: "legislation_gov_uk_unique",
         unique: true,
         where:
-          "legislation_year IS NOT NULL AND legislation_number IS NOT NULL AND legislation_type_code IS NOT NULL"
+          "legislation_year IS NOT NULL AND legislation_number IS NOT NULL AND legislation_type_code IS NOT NULL AND archived_at IS NULL"
       )
 
       # Unique constraint for legacy title-based identification (for scraped data without legislation.gov.uk codes)
       index([:legislation_title, :legislation_year, :legislation_number],
         name: "legislation_title_year_number_unique",
         unique: true,
-        where: "legislation_type_code IS NULL"
+        where: "legislation_type_code IS NULL AND archived_at IS NULL"
       )
 
       # Performance indexes for filtering and search
@@ -127,26 +138,63 @@ defmodule EhsEnforcement.Enforcement.Legislation do
     # Primary identity for legislation.gov.uk data (Year + Number + Type Code)
     identity :unique_gov_uk, [:legislation_year, :legislation_number, :legislation_type_code] do
       nils_distinct?(false)
+      where(expr(is_nil(archived_at)))
     end
 
     # Secondary identity for legacy scraped data (Title + Year + Number)
     identity :unique_legislation, [:legislation_title, :legislation_year, :legislation_number] do
       nils_distinct?(false)
+      where(expr(is_nil(archived_at)))
     end
 
     # Tertiary identity for title + year only (useful for fuzzy matching)
     identity :unique_title_year, [:legislation_title, :legislation_year] do
       nils_distinct?(false)
+      where(expr(is_nil(archived_at)))
     end
 
     # Identity for normalized title + year (for consistent deduplication regardless of input format)
     identity :unique_normalized_title_year, [:legislation_title_normalized, :legislation_year] do
       nils_distinct?(false)
+      where(expr(is_nil(archived_at)))
     end
+  end
+
+  # Deletes are tombstones (admin-production-split.md §4.4): destroy sets
+  # archived_at and reads hide the row. :read_archived sees archived rows;
+  # :purge really deletes (test fixtures; unguarded until step 4's policies).
+  archive do
+    exclude_read_actions([:read_archived])
+    exclude_destroy_actions([:purge])
+  end
+
+  validations do
+    # A destroy refuses while live children reference the row, as the
+    # NO ACTION foreign keys did before archival.
+    validate(
+      {EhsEnforcement.Enforcement.Validations.NoLiveChildren,
+       children: [{EhsEnforcement.Enforcement.Offence, :legislation_id}]},
+      on: [:destroy]
+    )
   end
 
   actions do
     defaults([:read, :destroy])
+
+    read :read_archived do
+      description "Reads archived rows too (excluded from the archive filter)"
+    end
+
+    update :unarchive do
+      description "Restore an archived row"
+      accept([])
+      require_atomic?(false)
+      change(set_attribute(:archived_at, nil))
+    end
+
+    destroy :purge do
+      description "A real delete, for test fixtures"
+    end
 
     create :create do
       primary?(true)

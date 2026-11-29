@@ -49,6 +49,7 @@ defmodule Mix.Tasks.PopulateLegislationAggregates do
             FROM offences o
             INNER JOIN cases c ON o.case_id = c.id
             WHERE c.offence_action_date IS NOT NULL
+              AND o.archived_at IS NULL AND c.archived_at IS NULL
             GROUP BY o.legislation_id
           ) case_stats
         FULL OUTER JOIN
@@ -62,6 +63,7 @@ defmodule Mix.Tasks.PopulateLegislationAggregates do
             FROM offences o
             INNER JOIN notices n ON o.notice_id = n.id
             WHERE n.notice_date IS NOT NULL
+              AND o.archived_at IS NULL AND n.archived_at IS NULL
             GROUP BY o.legislation_id
           ) notice_stats
         ON case_stats.legislation_id = notice_stats.legislation_id

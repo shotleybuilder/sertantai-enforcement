@@ -7,6 +7,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
   use Ash.Resource,
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
+    extensions: [AshArchival.Resource],
     notifiers: [Ash.Notifier.PubSub]
 
   require Ash.Expr
@@ -19,11 +20,13 @@ defmodule EhsEnforcement.Enforcement.Offender do
     identity_wheres_to_sql(
       unique_company_number: """
       company_registration_number IS NOT NULL AND
-      company_registration_number != ''
+      company_registration_number != '' AND
+      archived_at IS NULL
       """,
       unique_name: """
-      company_registration_number IS NULL OR
-      company_registration_number = ''
+      (company_registration_number IS NULL OR
+      company_registration_number = '') AND
+      archived_at IS NULL
       """
     )
 
@@ -104,22 +107,70 @@ defmodule EhsEnforcement.Enforcement.Offender do
   end
 
   identities do
+    # Archived offenders leave both identities, so find-or-create makes a fresh
+    # row after an archive, as a hard delete allowed (session
+    # 2026-11-29-admin-split-archival, Decision 2).
     # For companies with registration numbers (primarily EA, potentially HSE)
     # Company registration number is authoritative - same number = same legal entity
     # This prevents duplicates when same company operates from multiple locations
     identity(:unique_company_number, [:company_registration_number],
-      where: expr(not is_nil(company_registration_number) and company_registration_number != "")
+      where:
+        expr(
+          not is_nil(company_registration_number) and company_registration_number != "" and
+            is_nil(archived_at)
+        )
     )
 
     # For offenders without company numbers (HSE individuals, partnerships, non-UK entities)
     # Use normalized name only (removed postcode to allow multi-location offenders)
     identity(:unique_name, [:normalized_name],
-      where: expr(is_nil(company_registration_number) or company_registration_number == "")
+      where:
+        expr(
+          (is_nil(company_registration_number) or company_registration_number == "") and
+            is_nil(archived_at)
+        )
+    )
+  end
+
+  # Deletes are tombstones (admin-production-split.md §4.4): destroy sets
+  # archived_at and reads hide the row. :read_archived sees archived rows;
+  # :purge really deletes (test fixtures; unguarded until step 4's policies).
+  archive do
+    exclude_read_actions([:read_archived])
+    exclude_destroy_actions([:purge])
+  end
+
+  validations do
+    # A destroy refuses while live children reference the row, as the
+    # NO ACTION foreign keys did before archival.
+    validate(
+      {EhsEnforcement.Enforcement.Validations.NoLiveChildren,
+       children: [
+         {EhsEnforcement.Enforcement.Case, :offender_id},
+         {EhsEnforcement.Enforcement.Notice, :offender_id},
+         {EhsEnforcement.Enforcement.OffenderMatchReview, :offender_id}
+       ]},
+      on: [:destroy]
     )
   end
 
   actions do
     defaults([:read, :destroy])
+
+    read :read_archived do
+      description "Reads archived rows too (excluded from the archive filter)"
+    end
+
+    update :unarchive do
+      description "Restore an archived row"
+      accept([])
+      require_atomic?(false)
+      change(set_attribute(:archived_at, nil))
+    end
+
+    destroy :purge do
+      description "A real delete, for test fixtures"
+    end
 
     create :create do
       primary?(true)

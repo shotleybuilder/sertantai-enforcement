@@ -17,7 +17,7 @@ defmodule EhsEnforcement.Enforcement.Offence do
   use Ash.Resource,
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
-    extensions: [AshEvents.Events],
+    extensions: [AshEvents.Events, AshArchival.Resource],
     notifiers: [Ash.Notifier.PubSub]
 
   postgres do
@@ -132,8 +132,40 @@ defmodule EhsEnforcement.Enforcement.Offence do
     only_actions([:create, :update, :bulk_create])
   end
 
+  # Deletes are tombstones (admin-production-split.md §4.4): destroy sets
+  # archived_at and reads hide the row. :read_archived sees archived rows;
+  # :purge really deletes (test fixtures; unguarded until step 4's policies).
+  archive do
+    exclude_read_actions([:read_archived])
+    exclude_destroy_actions([:purge])
+  end
+
   actions do
     defaults([:read, :update, :destroy])
+
+    read :read_archived do
+      description "Reads archived rows too (excluded from the archive filter)"
+    end
+
+    update :unarchive do
+      description "Restore an archived row"
+      accept([])
+      require_atomic?(false)
+      change(set_attribute(:archived_at, nil))
+
+      validate(
+        {EhsEnforcement.Enforcement.Validations.NoArchivedParents,
+         parents: [
+           {EhsEnforcement.Enforcement.Case, :case_id},
+           {EhsEnforcement.Enforcement.Notice, :notice_id},
+           {EhsEnforcement.Enforcement.Legislation, :legislation_id}
+         ]}
+      )
+    end
+
+    destroy :purge do
+      description "A real delete, for test fixtures"
+    end
 
     create :create do
       primary?(true)
