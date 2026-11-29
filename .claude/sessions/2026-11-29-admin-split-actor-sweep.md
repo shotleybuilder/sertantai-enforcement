@@ -23,11 +23,11 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29. Jason's pic
 
 ## Todo
 
-- ⬜ Plan: measure the worklist (local `:by_default` flip, admin suite, plus a grep of untested entry points); record it in the doc
-- ⬜ Build: thread the actor through lib (entry points, processors, `Actor.opts` → `actor:`); archival validations commented and nil-safe; green on `:when_requested`
-- ⬜ Build: `test_actor/0` helper; the tests pass actors; both roles green
-- ⬜ Build: flip the admin image to `:by_default`, delete `Actor.opts/1`, rewrite `unthreaded_actor_test`; both roles green
-- ⬜ Build: docs (CLAUDE.md, `admin-production-split.md`)
+- ✅ Plan: measure the worklist (local `:by_default` flip, admin suite, plus a grep of untested entry points); record it in the doc
+- ✅ Build: thread the actor through lib (entry points, processors, `Actor.opts` → `actor:`); archival validations commented and nil-safe; green on `:when_requested`
+- ✅ Build: `test_actor/0` helper; the tests pass actors; both roles green
+- ✅ Build: flip the admin image to `:by_default`, delete `Actor.opts/1`, rewrite `unthreaded_actor_test`; both roles green
+- ✅ Build: docs (CLAUDE.md, `admin-production-split.md`)
 - ⬜ Verify: push (Jason's go), both CI test jobs green
 - ⬜ Verify in dev: a scrape per reachable regulator, the Oban triggers (Jason's go)
 - ⬜ Close
@@ -77,10 +77,30 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29. Jason's pic
 
 ## Parking list
 
+- `Enforcement.change_case_for_scraping/3` and `change_case_for_airtable_sync/3` have no lib callers, only `enforcement_domain_test.exs`; the Airtable sync they served was removed in Nov 2025. They're candidates for removal, outside 4c's scope.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Medium | `enforcement.ex` `sync_and_merge_offenders`, `offender_match_review.ex`, 14 processors and controllers | Changesets were built with `Ash.Changeset.for_*` without the actor, and only `Ash.update/create` got it. So the change's `context.actor` was nil: under `:by_default` the offender merge failed to load its duplicates (Forbidden). | Fixed | Every changeset is built with `actor:` (3f6fcbf8) |
+| 2 | Low | `legislation_matcher.ex` | A legacy clause of `find_or_create_legislation/4` turned a nil actor into `[]` and dropped it. `Enforcement.find_or_create_legislation` and the EA notice processor passed no actor at all, so the EA notice offences were never linked under `:by_default`. | Fixed | The clause was removed; the actor is threaded through `process_ea_legislation/2` and `find_or_create_ea_legislation/2`, and the domain helpers take `opts` (3f6fcbf8) |
+| 3 | Low | `no_live_children.ex` | (CI session's Finding 3) "Comparing values with nil" warnings for a record with no id | Fixed | Returns 0 for a nil id (3f6fcbf8) |
+
+## Detail
+
+- **Worklist (todo 1):**
+  - Admin suite with the admin image flipped to `:by_default` locally: 339 of 1,200 failed, in 36 test files.
+  - After `test_actor()` was added to those files' direct Ash and domain calls (a Sourceror script, `actor: test_actor()` appended), 182 still failed, mostly where tests call lib functions whose actor defaults to nil.
+  - A Sourceror report on lib found 212 actorless Ash/domain call sites in 54 files, under the stop's ~60. Top: `enforcement.ex` 20, `offender.ex` 11, `agencies/hse.ex` 10, the ORR/MCA AI processors, and two mix tasks.
+  - Deep `actor \\ nil` defaults were removed from the processors, so the compiler names callers that skip the actor. Coordinators keep `or_system`.
+- **Strict runs:** 339 → 182 → 173 → 35 → 22 → 4 → 0 failures. Final: admin 1,200 passed, tenant 37 passed, both `:by_default`.
+- **Decisions (mine, inside the plan):**
+  - Scrape-session bookkeeping (ScrapeSession, ProcessingLog) runs as the agency's system actor (`session_actor/0` → `system("scrape:<code>")`), not the caller's: the session belongs to the scrape, whoever started it.
+  - The domain helpers that already took `opts` (`search_legislation_fuzzy`, `get_legislation_stats`, `preview_offender_merge`, `sync_and_merge_offenders`, `find_or_create_legislation`, the EnrichmentValidation calculations, `generate_enrichment`) take the actor as an `:actor` opt; the processors and matchers take it positionally and require it.
+  - **Commits:** two instead of the planned three. The threading changes lib signatures, so lib without the tests isn't green; lib and tests went in together (3f6fcbf8), green on `:when_requested` with an interim `unthreaded_actor_test` without the two strict-only tests. The flip followed (4a097ddb).
+- **Checks:** `mix format --check-formatted` is clean. Compile warnings were compared with HEAD in a worktree: there are none new in a changed file. Credo on the 62 changed lib files gives the same 52 issues before and after; the pre-commit credo hook still crashes under 1.20 (#19, advisory).
+- **Pass rule so far:** 1 ✅, 2 ✅, 3 ✅ (only the two commented validations), 4 ✅ (`unthreaded_actor_test`), 5 local ✅ (CI pending push), 6 ✅ (`populate_offender_agencies`, `evaluate.create_test_dataset` and `scrape_ea_notices` pass system actors and `mix help` lists them; `evaluate.ai_models` makes no Ash calls; `populate_legislation_aggregates` is raw SQL that already filters archived rows), 7 pending (Jason's go), 8 ✅.
 
 ## Agent use
 
