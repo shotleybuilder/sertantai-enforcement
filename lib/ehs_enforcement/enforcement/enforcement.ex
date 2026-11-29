@@ -117,7 +117,7 @@ defmodule EhsEnforcement.Enforcement do
       define(:pending_reviews, action: :pending_reviews)
       define(:reviews_by_offender, action: :by_offender, args: [:offender_id])
       define(:reviews_by_status, action: :by_status, args: [:status])
-      define(:reviews_by_user, action: :reviewed_by_user, args: [:user_id])
+      define(:reviews_by_login, action: :by_reviewer, args: [:reviewed_by_login])
     end
 
     resource EhsEnforcement.Enforcement.Enrichment do
@@ -140,7 +140,12 @@ defmodule EhsEnforcement.Enforcement do
       define(:update_validation, action: :update)
       define(:destroy_validation, action: :destroy)
       define(:list_validations_by_enrichment, action: :by_enrichment, args: [:enrichment_id])
-      define(:list_validations_by_user, action: :by_user, args: [:user_id])
+
+      define(:list_validations_by_validator,
+        action: :by_validator,
+        args: [:validated_by_login]
+      )
+
       define(:list_validations_by_section, action: :by_section, args: [:section])
       define(:list_high_quality_validations, action: :high_quality)
       define(:list_validations_needing_attention, action: :needs_attention)

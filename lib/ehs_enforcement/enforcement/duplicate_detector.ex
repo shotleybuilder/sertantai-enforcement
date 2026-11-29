@@ -12,14 +12,14 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   A true duplicate is defined as cases with the same regulator_id within the same agency.
   This matches the unique constraint: (regulator_id, agency_id).
   """
-  def find_duplicate_cases(current_user) do
+  def find_duplicate_cases(actor) do
     try do
       # Load cases with offender and agency relationships for display in UI
       query = Case |> Ash.Query.load([:offender, :agency])
 
       # Find cases with same regulator_id within the same agency
       duplicates =
-        case Ash.read(query, actor: current_user) do
+        case Ash.read(query, actor: actor) do
           {:ok, cases} ->
             cases
             |> Enum.filter(fn case ->
@@ -48,14 +48,14 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   A true duplicate is defined as notices with the same regulator_id within the same agency.
   This matches the unique constraint: (regulator_id, agency_id).
   """
-  def find_duplicate_notices(current_user) do
+  def find_duplicate_notices(actor) do
     try do
       # Load notices with offender and agency relationships for display in UI
       query = Notice |> Ash.Query.load([:offender, :agency])
 
       # Strategy 1: Find notices with same regulator_id within the same agency
       regulator_id_duplicates =
-        case Ash.read(query, actor: current_user) do
+        case Ash.read(query, actor: actor) do
           {:ok, notices} ->
             notices
             |> Enum.filter(fn notice ->
@@ -73,7 +73,7 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
 
       # Strategy 2: Find notices with same regulator_ref_number (if available)
       ref_number_duplicates =
-        case Ash.read(query, actor: current_user) do
+        case Ash.read(query, actor: actor) do
           {:ok, notices} ->
             notices
             |> Enum.filter(fn notice ->
@@ -102,13 +102,13 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   @doc """
   Find duplicate offenders using multiple strategies.
   """
-  def find_duplicate_offenders(current_user) do
+  def find_duplicate_offenders(actor) do
     try do
       # Use a more efficient query with limit and timeout
       # Smaller limit for offenders
       query = Offender |> Ash.Query.limit(500)
 
-      case Ash.read(query, actor: current_user, timeout: 15_000) do
+      case Ash.read(query, actor: actor, timeout: 15_000) do
         {:ok, offenders} ->
           # Strategy 1: Find offenders with exact name matches (case-insensitive)
           name_duplicates =

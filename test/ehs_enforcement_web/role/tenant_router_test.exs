@@ -24,6 +24,11 @@ defmodule EhsEnforcementWeb.Role.TenantRouterTest do
     assert routed == []
   end
 
+  test "the retired local login's paths are unrouted (split step 4b)" do
+    routed = Enum.filter(RoleRoutes.retired_login(), fn {m, p} -> RoleRoutes.routed?(m, p) end)
+    assert routed == []
+  end
+
   test "every shared route is routed to its read controller" do
     for {method, path, controller, action} <- RoleRoutes.shared() do
       assert %{plug: ^controller, plug_opts: ^action} =

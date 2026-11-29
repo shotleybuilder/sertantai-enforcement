@@ -25,7 +25,6 @@ defmodule EhsEnforcementWeb.RoleRoutes do
   @doc "API routes compiled into the admin image only."
   def admin_api do
     [
-      {"GET", "/api/user", EhsEnforcementWeb.Api.CurrentUserController, :show},
       {"POST", "/api/nl-query", EhsEnforcementWeb.NLQueryController, :translate},
       {"POST", "/api/nl-query/test", EhsEnforcementWeb.NLQueryController, :test},
       {"GET", "/api/admin/stats", EhsEnforcementWeb.Api.AdminController, :stats},
@@ -57,7 +56,7 @@ defmodule EhsEnforcementWeb.RoleRoutes do
 
   @doc "Browser paths compiled into the admin image only (method, path)."
   def admin_browser do
-    for path <- ["/", "/home", "/sign-in", "/sign-out"], do: {"GET", path}
+    for path <- ["/", "/home"], do: {"GET", path}
   end
 
   @doc """
@@ -82,6 +81,21 @@ defmodule EhsEnforcementWeb.RoleRoutes do
     ]
 
     for path <- paths, do: {"GET", path}
+  end
+
+  @doc """
+  The local GitHub login's paths, retired in split step 4b (admin access is the
+  admin gate's from step 8). Unrouted in both images.
+  """
+  def retired_login do
+    [
+      {"GET", "/sign-in"},
+      {"GET", "/sign-out"},
+      {"GET", "/reset"},
+      {"GET", "/auth/user/github"},
+      {"GET", "/auth/user/github/callback"},
+      {"GET", "/api/user"}
+    ]
   end
 
   @doc "The admin-only paths as `{method, path}`, browser and API."

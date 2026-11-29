@@ -3,13 +3,21 @@ defmodule EhsEnforcement.Consent.StorageTest do
 
   alias EhsEnforcement.Consent.ConsentSettings
   alias EhsEnforcement.Consent.Storage
-  import EhsEnforcementWeb.ConnCase, only: [create_test_user: 1]
   require Ash.Query
+
+  # The signed-in user Storage reads from the conn's :consent_user assign: any
+  # struct with an id (no local users table since split step 4b; step 7 sets
+  # it from the hub JWT).
+  defmodule SignedInUser do
+    defstruct [:id]
+  end
+
+  defp consent_user, do: %SignedInUser{id: Ecto.UUID.generate()}
 
   describe "get_consent/2" do
     test "returns nil when no consent exists" do
       conn = %Plug.Conn{assigns: %{}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       assert Storage.get_consent(conn, opts) == nil
     end
@@ -17,9 +25,7 @@ defmodule EhsEnforcement.Consent.StorageTest do
     test "loads consent from database for authenticated user" do
       # Create a user
       user =
-        create_test_user(%{
-          email: "test-consent-#{System.unique_integer([:positive])}@example.com"
-        })
+        consent_user()
 
       # Create consent record in database
       consent_params = %{
@@ -36,8 +42,8 @@ defmodule EhsEnforcement.Consent.StorageTest do
         |> Ash.create()
 
       # Simulate authenticated conn (no cookie, should load from DB)
-      conn = %Plug.Conn{assigns: %{current_user: user}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      conn = %Plug.Conn{assigns: %{consent_user: user}}
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       consent = Storage.get_consent(conn, opts)
 
@@ -48,17 +54,15 @@ defmodule EhsEnforcement.Consent.StorageTest do
     end
 
     test "returns nil for anonymous user with no cookie" do
-      conn = %Plug.Conn{assigns: %{current_user: nil}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      conn = %Plug.Conn{assigns: %{consent_user: nil}}
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       assert Storage.get_consent(conn, opts) == nil
     end
 
     test "prefers newer database consent over older cookie consent" do
       user =
-        create_test_user(%{
-          email: "test-newer-#{System.unique_integer([:positive])}@example.com"
-        })
+        consent_user()
 
       # Old cookie consent (30 days ago)
       old_time = DateTime.utc_now() |> DateTime.add(-30, :day) |> DateTime.truncate(:second)
@@ -86,8 +90,8 @@ defmodule EhsEnforcement.Consent.StorageTest do
         |> Ash.create()
 
       # Mock conn with cookie (via assigns) and authenticated user
-      conn = %Plug.Conn{assigns: %{current_user: user, consent: cookie_consent}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      conn = %Plug.Conn{assigns: %{consent_user: user, consent: cookie_consent}}
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       # Should get DB consent because it's newer
       consent = Storage.get_consent(conn, opts)
@@ -99,9 +103,7 @@ defmodule EhsEnforcement.Consent.StorageTest do
   describe "put_consent/3" do
     test "saves consent to database for authenticated user" do
       user =
-        create_test_user(%{
-          email: "test-save-#{System.unique_integer([:positive])}@example.com"
-        })
+        consent_user()
 
       consent = %{
         "terms" => "v1.0",
@@ -111,8 +113,8 @@ defmodule EhsEnforcement.Consent.StorageTest do
           DateTime.utc_now() |> DateTime.add(365, :day) |> DateTime.truncate(:second)
       }
 
-      conn = %Plug.Conn{assigns: %{current_user: user}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      conn = %Plug.Conn{assigns: %{consent_user: user}}
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       _updated_conn = Storage.put_consent(conn, consent, opts)
 
@@ -138,8 +140,8 @@ defmodule EhsEnforcement.Consent.StorageTest do
           DateTime.utc_now() |> DateTime.add(365, :day) |> DateTime.truncate(:second)
       }
 
-      conn = %Plug.Conn{assigns: %{current_user: nil}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      conn = %Plug.Conn{assigns: %{consent_user: nil}}
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       _updated_conn = Storage.put_consent(conn, consent, opts)
 
@@ -155,9 +157,7 @@ defmodule EhsEnforcement.Consent.StorageTest do
 
     test "creates new consent record each time (audit trail)" do
       user =
-        create_test_user(%{
-          email: "test-audit-#{System.unique_integer([:positive])}@example.com"
-        })
+        consent_user()
 
       # First consent
       consent1 = %{
@@ -168,8 +168,8 @@ defmodule EhsEnforcement.Consent.StorageTest do
           DateTime.utc_now() |> DateTime.add(365, :day) |> DateTime.truncate(:second)
       }
 
-      conn = %Plug.Conn{assigns: %{current_user: user}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      conn = %Plug.Conn{assigns: %{consent_user: user}}
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       Storage.put_consent(conn, consent1, opts)
 
@@ -203,9 +203,7 @@ defmodule EhsEnforcement.Consent.StorageTest do
   describe "delete_consent/2" do
     test "deletes all consent records for authenticated user" do
       user =
-        create_test_user(%{
-          email: "test-delete-#{System.unique_integer([:positive])}@example.com"
-        })
+        consent_user()
 
       # Create multiple consent records
       for groups <- [["essential"], ["essential", "analytics"]] do
@@ -231,8 +229,8 @@ defmodule EhsEnforcement.Consent.StorageTest do
       assert length(records_before) == 2
 
       # Delete consent
-      conn = %Plug.Conn{assigns: %{current_user: user}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      conn = %Plug.Conn{assigns: %{consent_user: user}}
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       Storage.delete_consent(conn, opts)
 
@@ -246,8 +244,8 @@ defmodule EhsEnforcement.Consent.StorageTest do
     end
 
     test "does not error for anonymous user" do
-      conn = %Plug.Conn{assigns: %{current_user: nil}}
-      opts = [resource: ConsentSettings, user_id_key: :current_user]
+      conn = %Plug.Conn{assigns: %{consent_user: nil}}
+      opts = [resource: ConsentSettings, user_id_key: :consent_user]
 
       # Should not raise error
       assert Storage.delete_consent(conn, opts)

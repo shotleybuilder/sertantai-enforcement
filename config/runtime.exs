@@ -41,29 +41,6 @@ if config_env() == :dev do
       database: System.get_env("DB_NAME") || "sertantai_enforcement_dev"
   end
 
-  # GitHub OAuth configuration
-  config :ehs_enforcement, :github_oauth,
-    client_id:
-      System.get_env("EHS_ENFORCEMENT_GITHUB_CLIENT_ID") || System.get_env("GITHUB_CLIENT_ID"),
-    client_secret:
-      System.get_env("EHS_ENFORCEMENT_GITHUB_CLIENT_SECRET") ||
-        System.get_env("GITHUB_CLIENT_SECRET"),
-    redirect_uri:
-      System.get_env("GITHUB_REDIRECT_URI") || "http://localhost:4002/auth/user/github/callback"
-
-  # GitHub admin configuration
-  config :ehs_enforcement, :github_admin,
-    owner: System.get_env("GITHUB_REPO_OWNER"),
-    repo: System.get_env("GITHUB_REPO_NAME"),
-    access_token: System.get_env("GITHUB_ACCESS_TOKEN"),
-    allowed_users:
-      System.get_env("GITHUB_ALLOWED_USERS", "") |> String.split(",") |> Enum.map(&String.trim/1)
-
-  # Token signing secret (admin OAuth — keep for GitHub OAuth admin auth)
-  config :ehs_enforcement,
-         :token_signing_secret,
-         System.get_env("TOKEN_SIGNING_SECRET") || "dev-only-secret-change-in-production"
-
   # Sertantai Auth service URL (JWKS endpoint for EdDSA JWT verification)
   if auth_url = System.get_env("SERTANTAI_AUTH_URL") do
     config :ehs_enforcement, auth_url: auth_url
@@ -152,31 +129,6 @@ if config_env() == :prod do
     # PHX_HOST is set by the stack compose (enforcement.sertantai.com today), so the
     # origin can't drift from the served host again.
     check_origin: ["//#{host}"]
-
-  # GitHub OAuth configuration for production
-  config :ehs_enforcement, :github_oauth,
-    client_id:
-      System.get_env("GITHUB_CLIENT_ID") ||
-        raise("GITHUB_CLIENT_ID environment variable is missing"),
-    client_secret:
-      System.get_env("GITHUB_CLIENT_SECRET") ||
-        raise("GITHUB_CLIENT_SECRET environment variable is missing"),
-    redirect_uri:
-      System.get_env("GITHUB_REDIRECT_URI") || "https://#{host}/auth/user/github/callback"
-
-  # GitHub admin configuration for production
-  config :ehs_enforcement, :github_admin,
-    owner: System.get_env("GITHUB_REPO_OWNER"),
-    repo: System.get_env("GITHUB_REPO_NAME"),
-    access_token: System.get_env("GITHUB_ACCESS_TOKEN"),
-    allowed_users:
-      System.get_env("GITHUB_ALLOWED_USERS", "") |> String.split(",") |> Enum.map(&String.trim/1)
-
-  # Token signing secret for production (admin OAuth)
-  config :ehs_enforcement,
-         :token_signing_secret,
-         System.get_env("TOKEN_SIGNING_SECRET") ||
-           raise("TOKEN_SIGNING_SECRET environment variable is missing")
 
   # Sertantai Auth service URL (JWKS endpoint for EdDSA JWT verification)
   config :ehs_enforcement,

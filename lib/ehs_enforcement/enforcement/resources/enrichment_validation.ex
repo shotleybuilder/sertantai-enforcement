@@ -36,7 +36,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
       # Create validation
       {:ok, validation} = Ash.create(EnrichmentValidation, %{
         enrichment_id: enrichment.id,
-        user_id: professional_user.id,
+        validated_by_login: "octocat",
         section: "regulation_links",
         rating: 5,
         corrections: "All regulation references are accurate",
@@ -60,10 +60,10 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
     table("enrichment_validations")
     repo(EhsEnforcement.Repo)
 
-    # Prevent duplicate validations for same section by same user
+    # Prevent duplicate validations for same section by same validator
     identity_wheres_to_sql(
       unique_validation_per_section:
-        "enrichment_id IS NOT NULL AND user_id IS NOT NULL AND section IS NOT NULL"
+        "enrichment_id IS NOT NULL AND validated_by_login IS NOT NULL AND section IS NOT NULL"
     )
 
     check_constraints do
@@ -77,7 +77,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
     custom_indexes do
       # Performance indexes
       index([:enrichment_id], name: "enrichment_validations_enrichment_id_index")
-      index([:user_id], name: "enrichment_validations_user_id_index")
+      index([:validated_by_login], name: "enrichment_validations_validated_by_login_index")
       index([:section], name: "enrichment_validations_section_index")
 
       # Composite index for validation queries
@@ -86,7 +86,9 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
       )
 
       # Index for reputation leaderboard queries
-      index([:user_id, :validated_at], name: "enrichment_validations_user_date_index")
+      index([:validated_by_login, :validated_at],
+        name: "enrichment_validations_validator_date_index"
+      )
 
       # Index for high-quality validations (4-5 stars)
       index([:rating],
@@ -146,6 +148,12 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
       allow_nil?(false)
     end
 
+    # The validator, by GitHub login (step 4b: replaced the users foreign key)
+    attribute :validated_by_login, :string do
+      description "GitHub login of the professional who performed the validation"
+      allow_nil?(false)
+    end
+
     # Metadata
     attribute :validation_notes, :string do
       description "Internal notes about validation context (e.g., 'Validated during QA review')"
@@ -160,17 +168,15 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
       allow_nil?(false)
       description "The enrichment being validated"
     end
-
-    belongs_to :user, EhsEnforcement.Accounts.User do
-      allow_nil?(false)
-      description "The professional who performed the validation"
-    end
   end
 
   identities do
-    # One validation per section per user per enrichment
-    identity(:unique_validation_per_section, [:enrichment_id, :user_id, :section],
-      where: expr(not is_nil(enrichment_id) and not is_nil(user_id) and not is_nil(section))
+    # One validation per section per validator per enrichment
+    identity(
+      :unique_validation_per_section,
+      [:enrichment_id, :validated_by_login, :section],
+      where:
+        expr(not is_nil(enrichment_id) and not is_nil(validated_by_login) and not is_nil(section))
     )
   end
 
@@ -182,7 +188,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
 
       accept([
         :enrichment_id,
-        :user_id,
+        :validated_by_login,
         :section,
         :rating,
         :corrections,
@@ -192,7 +198,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
 
       # Validations
       validate(present(:enrichment_id))
-      validate(present(:user_id))
+      validate(present(:validated_by_login))
       validate(present(:section))
       validate(present(:rating))
 
@@ -209,7 +215,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
         :validation_notes
       ])
 
-      # Note: Cannot change enrichment_id, user_id, or section after creation
+      # Note: Cannot change enrichment_id, validated_by_login, or section after creation
     end
 
     # Query actions
@@ -223,10 +229,10 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
       end)
     end
 
-    read :by_user do
-      description "Get all validations performed by a specific user"
-      argument(:user_id, :uuid, allow_nil?: false)
-      filter(expr(user_id == ^arg(:user_id)))
+    read :by_validator do
+      description "Get all validations performed by one validator, by GitHub login"
+      argument(:validated_by_login, :string, allow_nil?: false)
+      filter(expr(validated_by_login == ^arg(:validated_by_login)))
 
       prepare(fn query, _context ->
         Ash.Query.sort(query, validated_at: :desc)
@@ -292,7 +298,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
     define(:create)
     define(:update)
     define(:by_enrichment, args: [:enrichment_id])
-    define(:by_user, args: [:user_id])
+    define(:by_validator, args: [:validated_by_login])
     define(:by_section, args: [:section])
     define(:high_quality)
     define(:needs_attention)
@@ -357,21 +363,21 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
   end
 
   @doc """
-  Calculate reputation score for a validator (user).
+  Calculate reputation score for a validator, by GitHub login.
 
   Returns count of high-quality validations (4-5 stars) in the last 90 days.
 
   ## Example
 
-      reputation_score = EnrichmentValidation.calculate_reputation_score(user_id)
+      reputation_score = EnrichmentValidation.calculate_reputation_score("octocat")
       # => 42
   """
-  def calculate_reputation_score(user_id) do
+  def calculate_reputation_score(validated_by_login) do
     require Ash.Query
 
     __MODULE__
     |> Ash.Query.filter(
-      user_id == ^user_id and
+      validated_by_login == ^validated_by_login and
         rating >= 4 and
         validated_at > ago(90, :day)
     )

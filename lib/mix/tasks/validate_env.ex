@@ -14,23 +14,15 @@ defmodule Mix.Tasks.ValidateEnv do
 
   use Mix.Task
 
+  # Admin access is the admin gate's (oauth2-proxy, split step 8): the local
+  # GitHub login and its variables were retired in step 4b.
   @required_vars [
-    "GITHUB_CLIENT_ID",
-    "GITHUB_CLIENT_SECRET",
-    "TOKEN_SIGNING_SECRET",
     "SECRET_KEY_BASE",
-    "DATABASE_URL"
-  ]
-
-  @admin_vars [
-    # Method 1: Repository-based
-    ["GITHUB_REPO_OWNER", "GITHUB_REPO_NAME", "GITHUB_ACCESS_TOKEN"],
-    # Method 2: Allow list
-    ["GITHUB_ALLOWED_USERS"]
+    "DATABASE_URL",
+    "SERTANTAI_AUTH_URL"
   ]
 
   @optional_vars [
-    "GITHUB_REDIRECT_URI",
     "PHX_HOST",
     "PORT"
   ]
@@ -43,35 +35,26 @@ defmodule Mix.Tasks.ValidateEnv do
     # Check required variables
     missing_required = check_required_vars()
 
-    # Check admin configuration
-    admin_configured = check_admin_vars()
-
     # Check optional variables
     check_optional_vars()
 
     # Summary
     IO.puts("\n" <> String.duplicate("=", 60))
 
-    cond do
-      missing_required != [] ->
-        IO.puts("❌ VALIDATION FAILED")
-        IO.puts("\nMissing required variables:")
-        Enum.each(missing_required, fn var -> IO.puts("  - #{var}") end)
-        System.halt(1)
+    report(missing_required)
+  end
 
-      not admin_configured ->
-        IO.puts("⚠️  VALIDATION WARNING")
-        IO.puts("\nNo admin configuration detected. Admin features will be disabled.")
-        IO.puts("Set one of the following:")
-        IO.puts("  Method 1: GITHUB_REPO_OWNER, GITHUB_REPO_NAME, GITHUB_ACCESS_TOKEN")
-        IO.puts("  Method 2: GITHUB_ALLOWED_USERS=user1,user2,user3")
-        System.halt(0)
+  defp report([]) do
+    IO.puts("✅ VALIDATION PASSED")
+    IO.puts("\nAll required environment variables are configured correctly.")
+    System.halt(0)
+  end
 
-      true ->
-        IO.puts("✅ VALIDATION PASSED")
-        IO.puts("\nAll required environment variables are configured correctly.")
-        System.halt(0)
-    end
+  defp report(missing_required) do
+    IO.puts("❌ VALIDATION FAILED")
+    IO.puts("\nMissing required variables:")
+    Enum.each(missing_required, fn var -> IO.puts("  - #{var}") end)
+    System.halt(1)
   end
 
   defp check_required_vars do
@@ -88,32 +71,6 @@ defmodule Mix.Tasks.ValidateEnv do
       end)
 
     missing
-  end
-
-  defp check_admin_vars do
-    IO.puts("\n🔐 Admin Authorization Configuration:")
-
-    configured =
-      Enum.any?(@admin_vars, fn var_group ->
-        all_set =
-          Enum.all?(var_group, fn var ->
-            value = System.get_env(var)
-            not is_nil(value) and value != ""
-          end)
-
-        if all_set do
-          method = if length(var_group) == 3, do: "Repository-based", else: "Allow list"
-          IO.puts("  ✅ #{method} (#{Enum.join(var_group, ", ")})")
-        end
-
-        all_set
-      end)
-
-    if not configured do
-      IO.puts("  ❌ No admin configuration detected")
-    end
-
-    configured
   end
 
   defp check_optional_vars do

@@ -69,11 +69,6 @@ config :phoenix, :plug_init_mode, :runtime
 config :phoenix_live_view,
   enable_expensive_runtime_checks: true
 
-# Configure JWT signing secret for AshAuthentication tokens (admin OAuth)
-config :ehs_enforcement,
-       :token_signing_secret,
-       "test-jwt-signing-secret-for-authentication-tokens"
-
 # JwksClient: skip HTTP fetch in tests, use set_test_key/1 instead
 config :ehs_enforcement, test_mode: true
 

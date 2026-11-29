@@ -44,9 +44,6 @@ defmodule EhsEnforcement.MixProject do
           "Web Interface": [
             ~r/EhsEnforcementWeb/
           ],
-          Authentication: [
-            ~r/EhsEnforcement.Accounts/
-          ],
           Utilities: [
             ~r/EhsEnforcement.Logger/,
             ~r/EhsEnforcement.Telemetry/,
@@ -127,8 +124,6 @@ defmodule EhsEnforcement.MixProject do
       {:dotenv, "~> 3.1.0", only: [:dev, :test]},
       {:lazy_html, ">= 0.1.0", only: :test},
       # Ash Authentication
-      {:ash_authentication, "~> 4.12"},
-      {:ash_authentication_phoenix, "~> 2.12"},
       # JWT token verification for Electric SQL
       {:joken, "~> 2.6"},
       # EdDSA (Ed25519) JWT verification via JWKS

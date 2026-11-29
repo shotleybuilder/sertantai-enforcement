@@ -16,7 +16,7 @@ defmodule EhsEnforcement.Consent.Storage do
 
       plug AshCookieConsent.Plug,
         storage: EhsEnforcement.Consent.Storage,
-        user_id_key: :current_user,
+        user_id_key: :consent_user,
         skip_session_cache: true
   """
 
@@ -90,7 +90,7 @@ defmodule EhsEnforcement.Consent.Storage do
   # Private functions
 
   defp get_user(conn, opts) do
-    user_id_key = Keyword.get(opts, :user_id_key, :current_user)
+    user_id_key = Keyword.get(opts, :user_id_key, :consent_user)
 
     case Map.get(conn.assigns, user_id_key) do
       nil -> nil

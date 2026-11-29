@@ -46,9 +46,8 @@ defmodule EhsEnforcement.DataCase do
   @doc """
   A helper that transforms changeset errors into a map of messages.
 
-      assert {:error, changeset} = Accounts.create_user(%{password: "short"})
-      assert "password is too short" in errors_on(changeset).password
-      assert %{password: ["password is too short"]} = errors_on(changeset)
+      assert {:error, changeset} = SomeResource.create(%{name: ""})
+      assert "can't be blank" in errors_on(changeset).name
 
   """
   def errors_on(changeset) do

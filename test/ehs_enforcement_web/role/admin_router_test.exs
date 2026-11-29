@@ -30,6 +30,11 @@ defmodule EhsEnforcementWeb.Role.AdminRouterTest do
     assert routed == []
   end
 
+  test "the retired local login's paths are unrouted (split step 4b)" do
+    routed = Enum.filter(RoleRoutes.retired_login(), fn {m, p} -> RoleRoutes.routed?(m, p) end)
+    assert routed == []
+  end
+
   test "Oban is started" do
     assert is_pid(Oban.whereis(Oban))
   end

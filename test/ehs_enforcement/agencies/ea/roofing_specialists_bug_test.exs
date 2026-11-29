@@ -41,41 +41,8 @@ defmodule EhsEnforcement.Agencies.Ea.RoofingSpecialistsBugTest do
 
   describe "A & F ROOFING SPECIALISTS bug reproduction" do
     setup do
-      # Create OAuth2 admin user
-      user_info = %{
-        "email" => "roofing-bug-test@example.com",
-        "name" => "Roofing Bug Test Admin",
-        "login" => "roofingbugtest",
-        "id" => 888_888,
-        "avatar_url" => "https://github.com/images/avatars/roofingbugtest",
-        "html_url" => "https://github.com/roofingbugtest"
-      }
-
-      oauth_tokens = %{
-        "access_token" => "test_roofing_bug_token",
-        "token_type" => "Bearer"
-      }
-
-      {:ok, user} =
-        Ash.create(
-          EhsEnforcement.Accounts.User,
-          %{
-            user_info: user_info,
-            oauth_tokens: oauth_tokens
-          },
-          action: :register_with_github
-        )
-
-      {:ok, admin_user} =
-        Ash.update(
-          user,
-          %{
-            is_admin: true,
-            admin_checked_at: DateTime.utc_now()
-          },
-          action: :update_admin_status,
-          actor: user
-        )
+      # The admin actor (split step 4a; the local User went in 4b)
+      admin_user = EhsEnforcement.Admin.Actor.admin("tester")
 
       # Create agencies
       {:ok, _hse_agency} =

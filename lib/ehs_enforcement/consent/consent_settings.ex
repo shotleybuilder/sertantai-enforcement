@@ -29,15 +29,15 @@ defmodule EhsEnforcement.Consent.ConsentSettings do
       description "When consent expires (typically 365 days)"
     end
 
-    timestamps()
-  end
-
-  relationships do
-    belongs_to :user, EhsEnforcement.Accounts.User do
+    # The signed-in user's id, when there is one. No foreign key since step 4b
+    # dropped the local users table; step 7 sets it from the hub JWT.
+    attribute :user_id, :uuid do
       allow_nil?(true)
-      description "Optional link to authenticated user"
-      attribute_writable?(true)
+      public?(true)
+      description "Optional id of the signed-in user"
     end
+
+    timestamps()
   end
 
   actions do

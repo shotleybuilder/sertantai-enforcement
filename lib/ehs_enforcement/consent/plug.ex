@@ -12,7 +12,7 @@ defmodule EhsEnforcement.Consent.Plug do
         # ... other plugs
         plug EhsEnforcement.Consent.Plug,
           resource: EhsEnforcement.Consent.ConsentSettings,
-          user_id_key: :current_user,
+          user_id_key: :consent_user,
           skip_session_cache: true
       end
   """

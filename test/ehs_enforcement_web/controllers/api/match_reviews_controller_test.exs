@@ -52,14 +52,12 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsControllerTest do
              Enforcement.get_review(review.id)
   end
 
-  test "show keeps the reviewer's {id, email} shape the page reads", %{conn: conn, review: review} do
+  test "show gives the reviewer as a login only (step 4b)", %{conn: conn, review: review} do
     _ = post(conn, "/api/match-reviews/#{review.id}/skip")
-    body = conn |> get("/api/match-reviews/#{review.id}") |> json_response(200)
+    data = conn |> get("/api/match-reviews/#{review.id}") |> json_response(200) |> Map.get("data")
 
-    assert %{
-             "reviewed_by_login" => "test-admin",
-             "reviewed_by" => %{"id" => nil, "email" => "test-admin"}
-           } =
-             body["data"]
+    assert data["reviewed_by_login"] == "test-admin"
+    refute Map.has_key?(data, "reviewed_by")
+    refute Map.has_key?(data, "reviewed_by_id")
   end
 end

@@ -17,41 +17,8 @@ defmodule EhsEnforcement.Scraping.Ea.IntegrationTest do
 
   describe "EA scraping integration" do
     setup do
-      # Create OAuth2 admin user (following test/README.md patterns)
-      user_info = %{
-        "email" => "ea-integration-test@example.com",
-        "name" => "EA Integration Test Admin",
-        "login" => "eaintegrationtest",
-        "id" => 888_888,
-        "avatar_url" => "https://github.com/images/avatars/eaintegrationtest",
-        "html_url" => "https://github.com/eaintegrationtest"
-      }
-
-      oauth_tokens = %{
-        "access_token" => "test_ea_integration_token",
-        "token_type" => "Bearer"
-      }
-
-      {:ok, user} =
-        Ash.create(
-          EhsEnforcement.Accounts.User,
-          %{
-            user_info: user_info,
-            oauth_tokens: oauth_tokens
-          },
-          action: :register_with_github
-        )
-
-      {:ok, admin_user} =
-        Ash.update(
-          user,
-          %{
-            is_admin: true,
-            admin_checked_at: DateTime.utc_now()
-          },
-          action: :update_admin_status,
-          actor: user
-        )
+      # The admin actor (split step 4a; the local User went in 4b)
+      admin_user = EhsEnforcement.Admin.Actor.admin("tester")
 
       %{admin_user: admin_user}
     end

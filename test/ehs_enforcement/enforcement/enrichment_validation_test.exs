@@ -7,32 +7,9 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
   alias EhsEnforcement.Enforcement
 
   setup do
-    # Create test user (professional validator) with OAuth
+    # The validator, by GitHub login (step 4b: no local users table)
     unique_id = System.unique_integer([:positive])
-
-    user_info = %{
-      "email" => "validator-#{unique_id}@example.com",
-      "name" => "Test Validator",
-      "login" => "testvalidator#{unique_id}",
-      "id" => unique_id,
-      "avatar_url" => "https://github.com/images/avatars/testvalidator",
-      "html_url" => "https://github.com/testvalidator"
-    }
-
-    oauth_tokens = %{
-      "access_token" => "test_access_token",
-      "token_type" => "Bearer"
-    }
-
-    {:ok, user} =
-      Ash.create(
-        EhsEnforcement.Accounts.User,
-        %{
-          user_info: user_info,
-          oauth_tokens: oauth_tokens
-        },
-        action: :register_with_github
-      )
+    user = %{login: "testvalidator#{unique_id}"}
 
     # Create test agency, offender, and case
     {:ok, agency} =
@@ -84,7 +61,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "creates validation with all fields", %{enrichment: enrichment, user: user} do
       attrs = %{
         enrichment_id: enrichment.id,
-        user_id: user.id,
+        validated_by_login: user.login,
         section: :regulation_links,
         rating: 5,
         corrections: "All regulation references are accurate and comprehensive",
@@ -94,7 +71,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       assert {:ok, validation} = Enforcement.create_validation(attrs)
 
       assert validation.enrichment_id == enrichment.id
-      assert validation.user_id == user.id
+      assert validation.validated_by_login == user.login
       assert validation.section == :regulation_links
       assert validation.rating == 5
       assert validation.corrections =~ "accurate"
@@ -105,7 +82,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "creates minimal validation", %{enrichment: enrichment, user: user} do
       attrs = %{
         enrichment_id: enrichment.id,
-        user_id: user.id,
+        validated_by_login: user.login,
         section: :benchmark_analysis,
         rating: 4
       }
@@ -131,7 +108,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       for section <- sections do
         attrs = %{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: section,
           rating: 4
         }
@@ -145,7 +122,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
   describe "enrichment_validation resource - validation rules" do
     test "requires enrichment_id", %{user: user} do
       attrs = %{
-        user_id: user.id,
+        validated_by_login: user.login,
         section: :regulation_links,
         rating: 5
       }
@@ -153,7 +130,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_validation(attrs)
     end
 
-    test "requires user_id", %{enrichment: enrichment} do
+    test "requires validated_by_login", %{enrichment: enrichment} do
       attrs = %{
         enrichment_id: enrichment.id,
         section: :regulation_links,
@@ -166,7 +143,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "requires section", %{enrichment: enrichment, user: user} do
       attrs = %{
         enrichment_id: enrichment.id,
-        user_id: user.id,
+        validated_by_login: user.login,
         rating: 5
       }
 
@@ -176,7 +153,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "requires rating", %{enrichment: enrichment, user: user} do
       attrs = %{
         enrichment_id: enrichment.id,
-        user_id: user.id,
+        validated_by_login: user.login,
         section: :regulation_links
       }
 
@@ -187,7 +164,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       # Test rating too low
       attrs_low = %{
         enrichment_id: enrichment.id,
-        user_id: user.id,
+        validated_by_login: user.login,
         section: :regulation_links,
         rating: 0
       }
@@ -197,7 +174,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       # Test rating too high
       attrs_high = %{
         enrichment_id: enrichment.id,
-        user_id: user.id,
+        validated_by_login: user.login,
         section: :regulation_links,
         rating: 6
       }
@@ -208,7 +185,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       for rating <- 1..5 do
         attrs = %{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :"section_#{rating}",
           rating: rating
         }
@@ -242,7 +219,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     } do
       attrs = %{
         enrichment_id: enrichment.id,
-        user_id: user.id,
+        validated_by_login: user.login,
         section: :regulation_links,
         rating: 5
       }
@@ -255,35 +232,13 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     end
 
     test "allows different users to validate same section", %{enrichment: enrichment, user: user} do
-      # Create second user with OAuth
-      unique_id = System.unique_integer([:positive])
-
-      user_info2 = %{
-        "email" => "validator2-#{unique_id}@example.com",
-        "name" => "Test Validator 2",
-        "login" => "testvalidator2#{unique_id}",
-        "id" => unique_id
-      }
-
-      oauth_tokens2 = %{
-        "access_token" => "test_access_token_2",
-        "token_type" => "Bearer"
-      }
-
-      {:ok, user2} =
-        Ash.create(
-          EhsEnforcement.Accounts.User,
-          %{
-            user_info: user_info2,
-            oauth_tokens: oauth_tokens2
-          },
-          action: :register_with_github
-        )
+      # A second validator
+      user2 = %{login: "testvalidator2#{System.unique_integer([:positive])}"}
 
       # First user validates
       attrs1 = %{
         enrichment_id: enrichment.id,
-        user_id: user.id,
+        validated_by_login: user.login,
         section: :regulation_links,
         rating: 5
       }
@@ -293,13 +248,13 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       # Second user validates same section - should succeed
       attrs2 = %{
         enrichment_id: enrichment.id,
-        user_id: user2.id,
+        validated_by_login: user2.login,
         section: :regulation_links,
         rating: 4
       }
 
       assert {:ok, validation2} = Enforcement.create_validation(attrs2)
-      assert validation2.user_id == user2.id
+      assert validation2.validated_by_login == user2.login
     end
 
     test "allows same user to validate different sections", %{enrichment: enrichment, user: user} do
@@ -307,7 +262,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -316,7 +271,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, validation2} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 4
         })
@@ -331,7 +286,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _v1} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -339,7 +294,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _v2} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 4
         })
@@ -351,7 +306,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       assert Enum.all?(validations, fn v -> v.enrichment_id == enrichment.id end)
     end
 
-    test "queries validations by user", %{
+    test "queries validations by validator login", %{
       enrichment: enrichment,
       user: user,
       test_case: test_case
@@ -368,7 +323,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _v1} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -376,16 +331,16 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _v2} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment2.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :professional_summary,
           rating: 4
         })
 
       # Query all validations by this user
-      {:ok, validations} = Enforcement.list_validations_by_user(user.id)
+      {:ok, validations} = Enforcement.list_validations_by_validator(user.login)
 
       assert length(validations) == 2
-      assert Enum.all?(validations, fn v -> v.user_id == user.id end)
+      assert Enum.all?(validations, fn v -> v.validated_by_login == user.login end)
     end
 
     test "queries validations by section", %{enrichment: enrichment, user: user} do
@@ -393,7 +348,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -401,7 +356,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 4
         })
@@ -418,7 +373,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _low} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 2
         })
@@ -426,7 +381,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _high1} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 4
         })
@@ -434,7 +389,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _high2} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :pattern_detection,
           rating: 5
         })
@@ -454,7 +409,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _low1} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 1
         })
@@ -462,7 +417,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _low2} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 2
         })
@@ -470,7 +425,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _high} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :pattern_detection,
           rating: 5
         })
@@ -486,7 +441,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, validation} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -503,7 +458,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, validation} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 4,
           corrections: "Original corrections"
@@ -521,7 +476,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
 
       # enrichment_id, user_id, section should be immutable
       assert updated.enrichment_id == enrichment.id
-      assert updated.user_id == user.id
+      assert updated.validated_by_login == user.login
       assert updated.section == :regulation_links
     end
 
@@ -529,7 +484,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, validation} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -548,7 +503,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, high_rating} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -559,7 +514,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, low_rating} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 2
         })
@@ -572,7 +527,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, low_rating} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 1
         })
@@ -583,7 +538,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, high_rating} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 5
         })
@@ -596,7 +551,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, with_corrections} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 4,
           corrections: "Some corrections here"
@@ -608,7 +563,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, without_corrections} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 5
         })
@@ -624,7 +579,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -632,7 +587,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 4
         })
@@ -640,7 +595,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :pattern_detection,
           rating: 5
         })
@@ -659,7 +614,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -667,7 +622,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 4
         })
@@ -675,7 +630,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :pattern_detection,
           rating: 3
         })
@@ -696,7 +651,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -704,7 +659,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :benchmark_analysis,
           rating: 4
         })
@@ -720,14 +675,14 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, _} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment2.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :professional_summary,
           rating: 5
         })
 
       # Calculate reputation score (should be 3 high-quality validations)
       score =
-        EhsEnforcement.Enforcement.EnrichmentValidation.calculate_reputation_score(user.id)
+        EhsEnforcement.Enforcement.EnrichmentValidation.calculate_reputation_score(user.login)
 
       assert score == 3
     end
@@ -738,7 +693,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, validation} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
@@ -749,19 +704,23 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       assert loaded.enrichment.model_version == "gpt-4-turbo"
     end
 
-    test "loads user relationship", %{enrichment: enrichment, user: user} do
+    test "names the validator by login, with no user relationship (step 4b)", %{
+      enrichment: enrichment,
+      user: user
+    } do
       {:ok, validation} =
         Enforcement.create_validation(%{
           enrichment_id: enrichment.id,
-          user_id: user.id,
+          validated_by_login: user.login,
           section: :regulation_links,
           rating: 5
         })
 
-      loaded = Enforcement.get_validation!(validation.id, load: [:user])
+      assert Enforcement.get_validation!(validation.id).validated_by_login == user.login
 
-      assert loaded.user.id == user.id
-      assert loaded.user.email == user.email
+      assert_raise Ash.Error.Invalid, ~r/:user is not a valid load/, fn ->
+        Enforcement.get_validation!(validation.id, load: [:user])
+      end
     end
   end
 end

@@ -20,7 +20,7 @@ defmodule EhsEnforcementWeb.ConsentController do
     # Save to cookie and database (for authenticated users)
     storage_opts = [
       resource: EhsEnforcement.Consent.ConsentSettings,
-      user_id_key: :current_user
+      user_id_key: :consent_user
     ]
 
     conn = Storage.put_consent(conn, consent, storage_opts)

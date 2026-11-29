@@ -29,7 +29,7 @@ defmodule EhsEnforcementWeb.Plugs.JwtAuth do
   ## Token Format
 
   Expected JWT claims:
-  - `sub`: "user?id=<uuid>" (AshAuthentication format) or bare UUID
+  - `sub`: "user?id=<uuid>" (the subject format sertantai-auth issues) or bare UUID
   - `org_id`: "<uuid>" (organization identifier)
   - `role`: "owner" | "admin" | "member" | "viewer"
   """
@@ -116,7 +116,7 @@ defmodule EhsEnforcementWeb.Plugs.JwtAuth do
     end
   end
 
-  # Parse AshAuthentication's "user?id=<uuid>" format or bare UUID
+  # Parse sertantai-auth's "user?id=<uuid>" subject or a bare UUID
   defp extract_user_id(%{"sub" => "user?id=" <> user_id}), do: {:ok, user_id}
   defp extract_user_id(%{"sub" => sub}) when is_binary(sub), do: {:ok, sub}
 

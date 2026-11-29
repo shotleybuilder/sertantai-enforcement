@@ -19,48 +19,10 @@ defmodule EhsEnforcement.Scraping.Ea.DateParameterTest do
 
   describe "EA date parameter flow" do
     setup %{conn: conn} do
-      # Create OAuth2 admin user (following test/README.md patterns)
-      user_info = %{
-        "email" => "ea-date-test@example.com",
-        "name" => "EA Date Test Admin",
-        "login" => "eadatetest",
-        "id" => 999_999,
-        "avatar_url" => "https://github.com/images/avatars/eadatetest",
-        "html_url" => "https://github.com/eadatetest"
-      }
+      # The admin actor (split step 4a; the local User went in 4b)
+      admin_user = EhsEnforcement.Admin.Actor.admin("tester")
 
-      oauth_tokens = %{
-        "access_token" => "test_ea_date_token",
-        "token_type" => "Bearer"
-      }
-
-      {:ok, user} =
-        Ash.create(
-          EhsEnforcement.Accounts.User,
-          %{
-            user_info: user_info,
-            oauth_tokens: oauth_tokens
-          },
-          action: :register_with_github
-        )
-
-      {:ok, admin_user} =
-        Ash.update(
-          user,
-          %{
-            is_admin: true,
-            admin_checked_at: DateTime.utc_now()
-          },
-          action: :update_admin_status,
-          actor: user
-        )
-
-      authenticated_conn =
-        conn
-        |> Phoenix.ConnTest.init_test_session(%{})
-        |> AshAuthentication.Plug.Helpers.store_in_session(admin_user)
-
-      %{admin_user: admin_user, conn: authenticated_conn}
+      %{admin_user: admin_user, conn: conn}
     end
 
     test "Form correctly parses EA dates from string input", %{admin_user: admin_user} do

@@ -19,7 +19,7 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
   - `searched_at` - When the Companies House search was performed
   - `candidate_companies` - JSONB array of top 3 Companies House candidates
   - `reviewed_at` - When admin reviewed this record (nil if pending)
-  - `reviewed_by_id` - User who performed the review (nil if pending)
+  - `reviewed_by_login` - GitHub login of the admin who reviewed it (nil if pending)
   - `status` - Current status (:pending, :approved, :skipped, :needs_review)
   - `selected_company_number` - The company number admin selected (nil if not approved)
   - `confidence_score` - Highest similarity score from candidates (for sorting)
@@ -57,7 +57,7 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
       index([:status], where: "status = 'pending'")
 
       # Index for finding reviews by reviewer
-      index([:reviewed_by_id], where: "reviewed_by_id IS NOT NULL")
+      index([:reviewed_by_login], where: "reviewed_by_login IS NOT NULL")
 
       # Composite index for admin list view queries
       index([:status, :confidence_score, :searched_at])
@@ -97,8 +97,8 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
       constraints(one_of: [:pending, :approved, :skipped, :needs_review])
     end
 
-    # Who reviewed it: the acting admin's GitHub login (SetReviewer). Replaces
-    # reviewed_by_id, which goes with the local users table in step 4b.
+    # Who reviewed it: the acting admin's GitHub login (SetReviewer). It replaced
+    # reviewed_by_id and the local users table (steps 4a and 4b).
     attribute :reviewed_by_login, :string do
       allow_nil?(true)
       public?(true)
@@ -130,11 +130,6 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
   relationships do
     belongs_to :offender, EhsEnforcement.Enforcement.Offender do
       allow_nil?(false)
-      attribute_writable?(true)
-    end
-
-    belongs_to :reviewed_by, EhsEnforcement.Accounts.User do
-      allow_nil?(true)
       attribute_writable?(true)
     end
   end
@@ -236,9 +231,9 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
       filter(expr(status == ^arg(:status)))
     end
 
-    read :reviewed_by_user do
-      argument(:user_id, :uuid, allow_nil?: false)
-      filter(expr(reviewed_by_id == ^arg(:user_id)))
+    read :by_reviewer do
+      argument(:reviewed_by_login, :string, allow_nil?: false)
+      filter(expr(reviewed_by_login == ^arg(:reviewed_by_login)))
     end
   end
 
@@ -271,6 +266,6 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
     define(:pending_reviews)
     define(:by_offender, args: [:offender_id])
     define(:by_status, args: [:status])
-    define(:reviewed_by_user, args: [:user_id])
+    define(:by_reviewer, args: [:reviewed_by_login])
   end
 end

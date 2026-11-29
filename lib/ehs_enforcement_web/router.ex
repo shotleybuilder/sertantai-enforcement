@@ -1,8 +1,5 @@
 defmodule EhsEnforcementWeb.Router do
   use EhsEnforcementWeb, :router
-  use AshAuthentication.Phoenix.Router
-
-  import EhsEnforcementWeb.Plugs.AuthHelpers, only: [load_current_user: 2]
 
   @admin_image? Application.compile_env!(:ehs_enforcement, :role) == :admin
 
@@ -25,17 +22,16 @@ defmodule EhsEnforcementWeb.Router do
           "frame-ancestors 'none'"
     }
 
-    plug :load_current_user
-
+    # No local login since split step 4b; :consent_user is set by nothing yet
+    # (step 7's hub JWT), so consent is cookie-only.
     plug EhsEnforcement.Consent.Plug,
       resource: EhsEnforcement.Consent.ConsentSettings,
-      user_id_key: :current_user,
+      user_id_key: :consent_user,
       skip_session_cache: true
   end
 
   pipeline :api do
     plug :accepts, ["json"]
-    plug :load_from_bearer
 
     # Admin image only: the actor for every request (§4.6). In dev and test the
     # stand-in builds it; in prod it's unset until step 8's admin_gate.ex.
@@ -55,15 +51,6 @@ defmodule EhsEnforcementWeb.Router do
     plug :accepts, ["json"]
     plug EhsEnforcementWeb.LoadFromCookie
     plug EhsEnforcementWeb.Plugs.JwtAuth
-  end
-
-  # Flexible authentication - supports both JWT and session auth
-  pipeline :api_flexible_authenticated do
-    plug :accepts, ["json"]
-    plug :fetch_session
-    plug :fetch_cookies
-    plug EhsEnforcementWeb.LoadFromCookie
-    plug EhsEnforcementWeb.Plugs.FlexibleAuth
   end
 
   # Health check pipeline - no authentication required
@@ -118,35 +105,16 @@ defmodule EhsEnforcementWeb.Router do
   # --- Admin image only -------------------------------------------------------
 
   if @admin_image? do
-    # Authentication routes
-    scope "/", EhsEnforcementWeb do
-      pipe_through :browser
-
-      sign_in_route(auth_routes_prefix: "/auth")
-      sign_out_route(AuthController)
-      auth_routes(AuthController, EhsEnforcement.Accounts.User, path: "/auth")
-      reset_route(auth_routes_prefix: "/auth")
-    end
-
     # Phoenix-served browser routes (the public pages are the Svelte frontend's;
     # the legacy LiveViews were retired 2026-11-28)
     scope "/", EhsEnforcementWeb do
       pipe_through :browser
 
-      # Sign-in redirects here (AuthController)
       get "/", PageController, :home
       get "/home", PageController, :home
 
       # Cookie consent, posted by the root layout's consent modal
       post "/consent", ConsentController, :create
-    end
-
-    # Current user endpoint (local GitHub users; retired in split step 4).
-    # A tenant version from the hub JWT comes with step 7 (#15).
-    scope "/api", EhsEnforcementWeb.Api do
-      pipe_through :api_flexible_authenticated
-
-      get "/user", CurrentUserController, :show
     end
 
     # Natural Language Query Translation (retired in split step 7)

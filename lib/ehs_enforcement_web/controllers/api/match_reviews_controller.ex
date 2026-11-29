@@ -49,7 +49,7 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
   def show(conn, %{"id" => id}) do
     actor = Ash.PlugHelpers.get_actor(conn)
 
-    case Enforcement.get_review(id, actor: actor, load: [:offender, :reviewed_by]) do
+    case Enforcement.get_review(id, actor: actor, load: [:offender]) do
       {:ok, review} ->
         conn
         |> json(%{
@@ -205,7 +205,6 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
       candidate_count: length(review.candidate_companies || []),
       searched_at: review.searched_at,
       reviewed_at: review.reviewed_at,
-      reviewed_by_id: review.reviewed_by_id,
       reviewed_by_login: review.reviewed_by_login
     }
   end
@@ -222,9 +221,7 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
       review_notes: review.review_notes,
       searched_at: review.searched_at,
       reviewed_at: review.reviewed_at,
-      reviewed_by_id: review.reviewed_by_id,
       reviewed_by_login: review.reviewed_by_login,
-      reviewed_by: serialize_reviewer(review),
       inserted_at: review.inserted_at,
       updated_at: review.updated_at
     }
@@ -242,13 +239,4 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
       postcode: offender.postcode
     }
   end
-
-  # The reviewer as the frontend shows it ("by <email>"). New reviews carry the
-  # admin's GitHub login (reviewed_by_login); reviews from before step 4a still
-  # name a local user. Step 4b drops reviewed_by and shows the login.
-  defp serialize_reviewer(%{reviewed_by_login: login}) when is_binary(login),
-    do: %{id: nil, email: login}
-
-  defp serialize_reviewer(%{reviewed_by: %{id: id, email: email}}), do: %{id: id, email: email}
-  defp serialize_reviewer(_review), do: nil
 end
