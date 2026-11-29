@@ -1,8 +1,8 @@
 defmodule EhsEnforcement.Admin.UnthreadedActorTest do
   @moduledoc """
-  Deep calls get a real actor threaded down (step 4c): one with none is
-  refused, and entry points with no person behind them default to a system
-  actor. Session
+  The admin image authorises every Ash call (`:by_default`, step 4c): a call
+  with no actor threaded down to it is refused, and entry points with no
+  person behind them default to a system actor. Session
   2026-11-29-admin-split-actor-sweep (before it, 2026-11-29-admin-split-policies,
   finding 12).
   """
@@ -20,6 +20,26 @@ defmodule EhsEnforcement.Admin.UnthreadedActorTest do
       )
 
     %{config: config}
+  end
+
+  test "the admin image's domains authorise by default" do
+    refute EhsEnforcement.Role.tenant?()
+
+    for domain <- [
+          EhsEnforcement.Enforcement,
+          EhsEnforcement.Scraping,
+          EhsEnforcement.Configuration,
+          EhsEnforcement.Events
+        ] do
+      assert Ash.Domain.Info.authorize(domain) == :by_default
+    end
+  end
+
+  test "an actorless read is refused" do
+    assert {:error, %Ash.Error.Forbidden{}} = Ash.read(EhsEnforcement.Enforcement.Case)
+
+    assert {:error, %Ash.Error.Forbidden{}} =
+             Ash.read(EhsEnforcement.Enforcement.Case, actor: nil)
   end
 
   test "get_active_config/1 with no actor is refused" do

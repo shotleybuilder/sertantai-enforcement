@@ -41,15 +41,12 @@ config :ehs_enforcement,
 
 config :ash_oban, pro?: false
 
-# Ash authorisation by image role (admin-production-split.md §4.6; session
-# 2026-11-29-admin-split-policies, D5 b). The tenant image is strict: a call is
-# authorised unless it opts out, so only anonymous published reads pass. The
-# admin image authorises every call that passes an actor; every request and
-# background entry point does. Step 4c threads the actor through the deep calls
-# and flips the admin image to :by_default.
-config :ehs_enforcement,
-       :ash_authorize,
-       if(enforcement_role == :admin, do: :when_requested, else: :by_default)
+# Ash authorisation (admin-production-split.md §4.6). Both images are strict:
+# every call is authorised, so a call without an actor is refused. The tenant
+# image's policies let anonymous reads of the published resources pass; the
+# admin image's want an Admin.Actor, which every request and entry point
+# threads down (step 4c, session 2026-11-29-admin-split-actor-sweep).
+config :ehs_enforcement, :ash_authorize, :by_default
 
 # AshOban jobs carry the admin actor; scheduler jobs (no stored actor) run as
 # Admin.Actor.system("oban").

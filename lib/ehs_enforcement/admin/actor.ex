@@ -46,18 +46,6 @@ defmodule EhsEnforcement.Admin.Actor do
   def or_system(nil, source), do: system(source)
   def or_system(%__MODULE__{} = actor, _source), do: actor
 
-  @doc """
-  Ash opts carrying `actor`, or none when it is nil. Under the admin image's
-  `:when_requested`, an explicit `actor: nil` requests authorisation and is
-  refused, so code that may run without an actor threaded down to it passes
-  this instead (session 2026-11-29-admin-split-policies, D5 b). Any other
-  actor is passed on unchanged and its policies decide. Step 4c threads a real
-  actor to every caller and flips to `:by_default`, where `[]` is refused too.
-  """
-  @spec opts(term()) :: keyword()
-  def opts(nil), do: []
-  def opts(actor), do: [actor: actor]
-
   @doc "Opts with `:actor` defaulted by `or_system/2`."
   @spec put_default(keyword(), String.t()) :: keyword()
   def put_default(opts, source),

@@ -107,12 +107,11 @@ All the Enforcement, Scraping, Configuration and Events resources have policies 
 In the tenant image, a nil actor may also read the 7 published resources.
 
 - **Requests:** the actor comes from the conn: `Ash.PlugHelpers.get_actor(conn)`, never `conn.assigns[:current_user]`. In dev and test, the stand-in sets `admin("dev-admin")` or `admin("test-admin")`.
-- **The admin image is `:when_requested` until step 4c:**
-  - any `actor:` key, **even `actor: nil`**, turns authorisation on, and a nil actor is refused;
-  - so code that may run without an actor passes `Admin.Actor.opts(actor)` (which gives `[]` for nil), never `actor: actor`;
-  - entry points default a missing actor with `Actor.or_system/2` or `Actor.put_default/2`.
+- **Both images are `:by_default` (since step 4c):** every Ash call is authorised, so a call with no actor is refused.
+  - Deep code takes the actor as an argument or an `:actor` opt and passes it on; Ash changes and validations use `context.actor`.
+  - Entry points with no person behind them default a missing actor with `Actor.or_system/2` or `Actor.put_default/2`; mix tasks and backfills use their own `Actor.system("mix:<task>")`.
 - **Tests:**
-  - pass `Actor.admin("tester")` or `Actor.system("test")`, never `authorize?: false` and never a `User`;
+  - pass `actor: test_actor()` (`Actor.system("test")`, imported by DataCase and ConnCase), or `Actor.admin("tester")` for a person's path; never `authorize?: false` and never a `User`;
   - a soft destroy (`Ash.destroy`) always needs an actor;
   - the tenant run is strict (`:by_default`).
 

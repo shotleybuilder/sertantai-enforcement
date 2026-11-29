@@ -33,19 +33,6 @@ defmodule EhsEnforcement.Admin.ActorTest do
     end
   end
 
-  describe "opts/1" do
-    test "gives no opts for nil, so authorisation isn't requested" do
-      assert Actor.opts(nil) == []
-    end
-
-    test "passes any other actor on unchanged" do
-      admin = Actor.admin("a")
-      hub = %{org_id: 1, role: :member}
-      assert Actor.opts(admin) == [actor: admin]
-      assert Actor.opts(hub) == [actor: hub]
-    end
-  end
-
   describe "or_system/2 and put_default/2" do
     test "keep a given actor and default a missing one" do
       admin = Actor.admin("a")
