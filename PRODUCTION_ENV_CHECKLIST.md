@@ -13,59 +13,27 @@ mix validate_env
 ### 2. Required Variables (Application Will Fail Without These)
 
 ```bash
-GITHUB_CLIENT_ID=___________________
-GITHUB_CLIENT_SECRET=_______________
-TOKEN_SIGNING_SECRET=_______________  # Generate: mix phx.gen.secret
 SECRET_KEY_BASE=____________________  # Generate: mix phx.gen.secret
 DATABASE_URL=_______________________
+SERTANTAI_AUTH_URL=_________________  # JWKS for the hub's JWT
 ```
 
-### 3. Admin Configuration (Choose ONE Method)
+There is no local GitHub login since admin split step 4b (2026-11-29): the
+`GITHUB_*` and `TOKEN_SIGNING_SECRET` variables are no longer read. Admin
+access comes from the oauth2-proxy gate (split step 8).
 
-**Method A: Simple Allow List** (Recommended)
-```bash
-GITHUB_ALLOWED_USERS=username1,username2,username3
-```
-
-**Method B: Repository-Based**
-```bash
-GITHUB_REPO_OWNER=__________________
-GITHUB_REPO_NAME=___________________
-GITHUB_ACCESS_TOKEN=________________  # Create at github.com/settings/tokens
-```
-
-### 4. Optional Variables
+### 3. Optional Variables
 
 ```bash
-GITHUB_REDIRECT_URI=https://yourdomain.com/auth/user/github/callback  # (if custom)
 PHX_HOST=yourdomain.com  # (defaults to example.com)
 PHX_SERVER=true  # (required for production startup)
 PORT=4002  # (defaults to 4002)
 ```
 
-## 🔍 Quick Diagnosis
-
-### Symptom: Logout gives "Internal Server Error"
-**Cause:** Missing or incorrect `TOKEN_SIGNING_SECRET`
-
-**Fix:**
-1. Generate secret: `mix phx.gen.secret`
-2. Set `TOKEN_SIGNING_SECRET` environment variable
-3. Ensure it's the same value used during sign-in
-
-### Symptom: No "ADMIN DASHBOARD" label after successful sign-in
-**Cause:** Admin configuration not set
-
-**Fix:**
-Set either:
-- `GITHUB_ALLOWED_USERS=your_github_username` (Method A), OR
-- All three variables for Method B (`GITHUB_REPO_OWNER`, `GITHUB_REPO_NAME`, `GITHUB_ACCESS_TOKEN`)
-
 ## 🚀 Deployment Steps
 
-1. **Generate secrets locally:**
+1. **Generate the secret locally:**
    ```bash
-   mix phx.gen.secret  # For TOKEN_SIGNING_SECRET
    mix phx.gen.secret  # For SECRET_KEY_BASE
    ```
 

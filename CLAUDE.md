@@ -350,7 +350,7 @@ This is a Phoenix LiveView application for collecting and managing UK environmen
 
 - Database configuration in `config/` directory
 - Agency-specific settings in `config/runtime.exs`
-- Environment variables for GitHub OAuth and other external services
+- Environment variables for external services. There is no local login since 2026-11-29 (split step 4b): admin access is the stand-in actor in dev and test, and the oauth2-proxy gate from step 8
 
 ### Testing
 
