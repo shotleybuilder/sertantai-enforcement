@@ -16,8 +16,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 
 ## Todo
 
-- ⬜ Reproduce: the CI compile failure, from run 46282400527 (done in planning) and locally (`MIX_ENV=test mix compile --force --warnings-as-errors`, filtered to the file)
-- ⬜ Fix: guard `diagrams.generate.ex` on `AshDiagram`; both roles' local tests green
+- ✅ Reproduce: the CI compile failure, from run 46282400527 (done in planning) and locally (`MIX_ENV=test mix compile --force --warnings-as-errors`, filtered to the file)
+- ✅ Fix: guard `diagrams.generate.ex` on `AshDiagram`; both roles' local tests green
 - ⬜ Verify: push (Jason's go), then read both CI test jobs; fix what 1.18 shows next, within the stop
 - ⬜ Verify: #24's refused fake-tenant commit; comment on and close #24 (Jason's go); comment on #19 with what's left
 - ⬜ Close
@@ -44,6 +44,11 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 - ✅ `2026-11-29-admin-split-retire-login` (4b, closed, success)
 
 ## Parking list
+
+## Detail
+
+- Reproduced locally: `MIX_ENV=test mix compile --force` gave 7 warnings in `diagrams.generate.ex`; after the guard, 0 in both roles, 0 in dev, and `mix help diagrams.generate` still lists the task. Both roles green (admin 1,200, tenant 37, 0 failures); format and credo clean. Commit `fix(ci)` after `f200c61c`.
+- #24 proof: `SERTANTAI_TENANT_NAMES=<scratch file with a fake name>` + `git commit --allow-empty` naming it: refused by commit-msg ("tenant name in the commit message"), rc 1, HEAD unchanged. Drift (planning): LIGHT PASS, CALLS PASS.
 
 ## Findings
 
