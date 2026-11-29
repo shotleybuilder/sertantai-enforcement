@@ -54,6 +54,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | CI / `config/test.exs:29` | Run 46289413755 (9491b507): both test jobs now pass Compile and Check formatting, then fail at Create database: `config/test.exs` connects to `localhost:5434` (the local dev port, since `206e761d`), but the CI Postgres service maps `5432:5432`. Latent: CI never got past compile before | Take (Jason: map 5434 in CI) | `ci.yml` service port `5434:5432` |
 
 ## Agent use
 
