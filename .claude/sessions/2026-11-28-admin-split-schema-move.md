@@ -1,13 +1,53 @@
 ---
 session: Admin Split, Step 3a (Schema Move in Dev)
 type: ops
-status: active
+status: closed
 opened: 2026-11-28
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-28; copied to .claude/plans/ at close
+closed: 2026-11-29
+plan: .claude/plans/2026-11-28-admin-split-schema-move.md
 issue: "#18"
+outcome: success
+topics: [dev-stack, deploy]
+summary: >
+  The dev DB now has the split layout: the data in workbench, a published copy in public (a one-off dev copy until step 6),
+  consent in app, the four extensions in extensions; each image connects with its own role, and every migration path runs two passes.
+  A fresh DB and a real relationship load showed two places where AshPostgres names public itself (codegen'd references, lateral-join subqueries); both are fixed and tested.
+  Pass rule 1-9 PASS; the browser look at the dev frontend is deferred.
+decisions:
+  - what: The 5 drifted legislation columns are a lost migration, restored
+    why: "Migration 20251125125436 ran in dev from a nested repo removed the same day; Jason restored it (962a5c57) with add_if_not_exists"
+    result: Both passes build the columns; aggregates populated before the copy
+  - what: A one-off dev copy of the 7 shared tables into public, until step 6
+    why: Electric and the dev frontend read public; an empty published copy would blank dev for several sessions
+    result: 04-copy-dev.sql, refuses any database not named *_dev
+  - what: Rehearse the move on a scratch restore before the real run
+    why: 03-publish.sql and 04-copy-dev.sql were new
+    result: The rehearsal and the real run gave the same output at every step
+  - what: The repo's default_prefix follows the image; codegen pins it to public
+    why: "AshPostgres's lateral-join subqueries name default_prefix explicitly; with workbench at codegen it would drop and re-add every foreign key"
+    result: "config :repo_default_prefix; mix.exs alias; SchemaPrefixTest"
+lessons:
+  - "A moved DB hides what a fresh one shows: the workbench pass on a moved DB runs nothing, so literal prefixes in migrations only fail on a fresh build (test, CI, prod)"
+  - "AshPostgres doesn't leave every query to search_path: set_subquery_prefix uses the repo's default_prefix"
+  - "A codegen check that passes right after editing its own alias may not have run: re-check by running it again"
+  - "mix tasks that boot the app (populate_*) also boot Oban: check that no job is available before running one against a real DB"
+  - "Dev Electric's 'unhealthy' was its healthcheck (an _electric_metadata shape, 400) as much as ssl; /v1/health is the check"
+artifacts:
+  - lib/ehs_enforcement/release.ex, lib/mix/tasks/ehs.migrate.ex, lib/ehs_enforcement/repo.ex
+  - config/config.exs, config/dev.exs, config/test.exs, mix.exs, .github/workflows/ci.yml, docker-compose.dev.yml
+  - priv/repo/migrations (26 literal prefixes stripped; extensions WITH SCHEMA extensions; add_oban.exs prefix)
+  - test/ehs_enforcement/release_test.exs, test/ehs_enforcement/schema_prefix_test.exs
+  - scripts/maintenance/schema-move/ (01-roles, 02-move, 03-publish, 04-copy-dev, rowcounts, README)
+  - docs-dev/architecture/admin-production-split.md (v1.6), CLAUDE.md (schemas and roles), docs-dev/DEVELOPMENT_WORKFLOW.md
+  - .claude/plans/2026-11-28-admin-split-schema-move.md
+  - "~/Backups/sertantai-enforcement/sertantai_enforcement_dev-2026-11-28-pre-schema-move.dump (outside the repo)"
+enables:
+  - "#18 step 3b: ash_archival, the legacy table drops, the stale snapshots"
+  - "#18 step 5: the frontend split (takes the admin scrape-sessions shape, Finding 4)"
+  - "#18 step 8: the prod move reuses scripts/maintenance/schema-move/"
 ---
 
-# Session: Admin Split, Step 3a (Schema Move in Dev) (ACTIVE)
+# Session: Admin Split, Step 3a (Schema Move in Dev) (CLOSED)
 
 ## Problem
 
@@ -27,7 +67,7 @@ Decided with Jason before planning:
 - ✅ Run: dev Electric reconfigured, slot dropped and cache cleared; start the dev environment
 - ✅ Verify: pass rule 1–8 with evidence in the session doc
 - ✅ Report: decision doc v1.6, CLAUDE.md DB section, findings
-- ⬜ Close
+- ✅ Close
 
 ## Pass rule (fixed)
 
@@ -76,7 +116,7 @@ Decided with Jason before planning:
 
 ## Parking list
 
-- Step 6 (Publish): inside `SET LOCAL search_path = public, extensions`, AshPostgres's own subqueries still use the admin `default_prefix` (`workbench`), so the Publish job must not load relationships or aggregates, or must set the prefix on them (Finding 2). Goes to the decision doc.
+- ✅ Taken into the decision doc v1.6 §4.3 (so dropped from here): Step 6 (Publish): inside `SET LOCAL search_path = public, extensions`, AshPostgres's own subqueries still use the admin `default_prefix` (`workbench`), so the Publish job must not load relationships or aggregates, or must set the prefix on them (Finding 2). Goes to the decision doc.
 
 ## Todo 1: code and tests (done 2026-11-29, `9a9389cc`)
 
@@ -107,7 +147,7 @@ Dev Electric recreated (`cfbe6db5`): log "Connected to Postgres", status `active
 | 3 | PASS | `mix ehs.migrate`: `[workbench] ran 0`, `[public] ran 0`; `Release.status/0`: no `✗` in either schema; `mix ash.codegen --check` exit 0 |
 | 4 | PASS | Admin: conn `enforcement_admin` / `workbench, extensions`; Oban prefix and repo `default_prefix` `workbench`. `Ash.get!(Case, marker)` → …:24 (workbench); the lateral-join load `cases: limit(5)` → …:24. `Metrics.refresh_all_metrics/1` (raw SQL + Ash): 51 rows, workbench.metrics 0 → 51, public.metrics 0 → 0. `workbench.oban_peers` has the node; `public.oban_peers` 0 |
 | 5 | PASS | Tenant build (`_build/dev_tenant`): conn `enforcement_tenant` / `public, app, extensions`; no Oban; repo `default_prefix` `public`. `Ash.read!(Case)` 7,194; marker → …:25 (public). `Agency` create, a forced `Case` update, a raw insert: `ERROR 42501 permission denied for table …`; `select … from workbench.cases`: 42501 |
-| 6 | PASS (Electric); browser ⬜ Jason | `GET /v1/shape?table=cases` (the frontend's unqualified param): 7,194 rows. A live long-poll got the `update` of the marker, `relation: ["public","cases"]`. `scrape_sessions` → 503 (Finding 4). The browser look at `localhost:5174` waits for Jason's dev tabs |
+| 6 | PASS (Electric); browser ⏸️ deferred (Jason, 2026-11-29: 5174 not running) | `GET /v1/shape?table=cases` (the frontend's unqualified param): 7,194 rows. A live long-poll got the `update` of the marker, `relation: ["public","cases"]`. `scrape_sessions` → 503 (Finding 4). The browser look at `localhost:5174` waits for Jason's dev tabs |
 | 7 | PASS | Todo 1: fresh test DB by two passes; admin 1,087 passed, tenant 31 passed; `ReleaseTest` checks the extensions in `extensions`, Oban in both schemas |
 | 8 | PASS | `ReleaseTest` `layout_action/1`: the old layout → `{:error, "…schema move…"}`; and `02-move.sql` refuses an already-moved DB (its own guard) |
 | 9 | PASS | Format clean; no warning in a changed file; credo on the changed lib/test files: no issues (consistency checks off until #19) |
@@ -125,3 +165,30 @@ Dev Electric recreated (`cfbe6db5`): log "Connected to Postgres", status `active
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| — | none | — | The summariser wasn't needed: the test summaries and diffs were short enough to read directly | — | — |
+
+## Outcome
+
+**Success.** The dev DB has the split layout (§4.3) and both images run on it with their own roles. Commits: `899982ff` (two-pass migrations, the prefixes, tests), `1d1f9ee2` (move scripts), `473edc4f` (dev roles, Electric), `e8e4ac54` (docs v1.6), on `main` and pushed.
+
+**Pass rule:**
+1. PASS: workbench row counts = before, all 30 tables (`oban_peers` 0 → 1 is Oban's live peer row).
+2. PASS: workbench and public match in columns, constraints and indexes; only `consent_settings` differs (moved to `app`).
+3. PASS: both passes run 0 on a second run; nothing pending; `ash.codegen --check` clean.
+4. PASS: the admin image reads and writes workbench only, including a lateral-join load; metrics 0 → 51 in workbench, 0 in public.
+5. PASS: the tenant image reads public only; every write is refused with 42501.
+6. PASS for Electric (7,194 rows on the unqualified `cases` shape; a live update tagged `public.cases`). The browser look at `localhost:5174` is **deferred** (Jason, 2026-11-29: the frontend wasn't running).
+7. PASS: a fresh test DB by two passes; admin 1,087 passed, tenant 31 passed.
+8. PASS: the guard refuses the old layout (`ReleaseTest`); `02-move.sql` refuses an already-moved DB.
+9. PASS: format clean, no warning in a changed file, credo clean on the changed lib/test files (consistency checks off until #19). Checks ran at `899982ff`; later commits touched only config, compose, scripts and docs. Frontend checks not run: no frontend file changed.
+
+**Findings:** fixed 1 (literal prefixes in migrations), 2 (AshPostgres lateral-join prefix), 3 (extensions schema on a fresh DB); parked 4 (the admin scrape-sessions Electric shape) to step 5, written into the decision doc §4.7. None contested.
+
+**Docs:** decision doc v1.6 (§0, §4.3, §4.7, §6 row 3); CLAUDE.md "Schemas and roles"; `docs-dev/DEVELOPMENT_WORKFLOW.md` (strip prefixes after codegen); `scripts/maintenance/schema-move/README.md`.
+
+**Cross-repo follow-ups:**
+- The stack, at step 8: the three prod roles, Electric as `enforcement_electric` with `ELECTRIC_MANUAL_TABLE_PUBLISHING=true` and its own stream id, and `deploy-prod.sh --migrate` now running two passes (and refusing an unmoved prod DB until the move).
+- Knowledge: dev-stack — enforcement's dev DB has four schemas (workbench, public, app, extensions) and three roles; dev Electric connects as `enforcement_electric` with `sslmode=disable` and is healthy via `/v1/health`.
+- Knowledge: deploy — enforcement's `Release.migrate` runs two passes and refuses a DB with the old single-schema layout.
+
+**Deferred:** the browser check of the dev frontend on the moved DB (next time the dev tabs run). **Next:** #18 step 3b.
