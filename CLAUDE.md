@@ -98,6 +98,24 @@ The data is in **`workbench`**, not `public` (`docs-dev/architecture/admin-produ
 - Use `:read_archived` to see archived rows, `:unarchive` to restore one, and `:purge` for a real delete (test fixtures only).
 - **Raw SQL doesn't get the filter**: any new `FROM cases` (etc.) must add `archived_at IS NULL` itself.
 
+### Actors and policies (since 2026-11-29)
+
+All the Enforcement, Scraping, Configuration and Events resources have policies (`admin-production-split.md` §4.6). They accept only an `EhsEnforcement.Admin.Actor`:
+- `Actor.admin(login)` for a person;
+- `Actor.system("scrape:hse")`, `system("oban")` and so on for background work.
+
+In the tenant image, a nil actor may also read the 7 published resources.
+
+- **Requests:** the actor comes from the conn: `Ash.PlugHelpers.get_actor(conn)`, never `conn.assigns[:current_user]`. In dev and test, the stand-in sets `admin("dev-admin")` or `admin("test-admin")`.
+- **The admin image is `:when_requested` until step 4c:**
+  - any `actor:` key, **even `actor: nil`**, turns authorisation on, and a nil actor is refused;
+  - so code that may run without an actor passes `Admin.Actor.opts(actor)` (which gives `[]` for nil), never `actor: actor`;
+  - entry points default a missing actor with `Actor.or_system/2` or `Actor.put_default/2`.
+- **Tests:**
+  - pass `Actor.admin("tester")` or `Actor.system("test")`, never `authorize?: false` and never a `User`;
+  - a soft destroy (`Ash.destroy`) always needs an actor;
+  - the tenant run is strict (`:by_default`).
+
 ### ❌ WRONG Database Names (DO NOT USE)
 
 These database names are **INCORRECT** and will cause data loss or confusion:
