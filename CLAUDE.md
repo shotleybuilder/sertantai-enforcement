@@ -91,6 +91,13 @@ The data is in **`workbench`**, not `public` (`docs-dev/architecture/admin-produ
 - **Migrations run twice**, into `workbench` then `public`: `mix ash.migrate` (aliased to `mix ehs.migrate`). After `mix ash.codegen`, **strip `prefix: "public"`** from the new migration's references, or `EhsEnforcement.ReleaseTest` fails.
 - The move scripts and their order: `scripts/maintenance/schema-move/README.md`.
 
+### Deletes archive (since 2026-11-29)
+
+`Case`, `Notice`, `Offender`, `Offence`, `Legislation` and `Agency` use `ash_archival` (`admin-production-split.md` §4.4):
+- `destroy` sets `archived_at`; reads, loads and aggregates hide the row. A parent with live children can't be destroyed.
+- Use `:read_archived` to see archived rows, `:unarchive` to restore one, and `:purge` for a real delete (test fixtures only).
+- **Raw SQL doesn't get the filter**: any new `FROM cases` (etc.) must add `archived_at IS NULL` itself.
+
 ### ❌ WRONG Database Names (DO NOT USE)
 
 These database names are **INCORRECT** and will cause data loss or confusion:

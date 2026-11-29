@@ -44,6 +44,14 @@ defmodule EhsEnforcement.Enforcement.ArchivalTest do
         assert row_in_workbench(table, record.id) == [[true]]
       end
 
+      test "destroy bumps updated_at (step 6's draft rule reads it)" do
+        {record, _table} = leaf(@resource)
+        archive!(record)
+
+        archived = read_archived(@resource, record.id)
+        assert DateTime.compare(archived.updated_at, record.updated_at) == :gt
+      end
+
       test "reads and get hide it" do
         {record, _table} = leaf(@resource)
         archive!(record)

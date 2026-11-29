@@ -1,6 +1,12 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.6, 2026-11-29. **Step 3a is done in dev** (session `2026-11-28-admin-split-schema-move`): the dev DB has the four schemas, each image connects with its own role, and every migration path runs the two passes. 1.6 adds what a fresh database and a real relationship load showed, marked v1.6 in §4.3, §4.7 and §6:
+**Version:** 1.7, 2026-11-29. **Step 3b is done in dev** (session `2026-11-29-admin-split-archival`): destroy on the six shared resources archives the row, and the legacy tables and stale snapshots are gone. 1.7 records what building it decided, marked v1.7 in §4.3, §4.4 and §6:
+- the shared resources are six, not eight: `breaches` and `violations` have no table;
+- a parent with live children can't be archived (as the `NO ACTION` foreign keys refused before), and an archived parent must be unarchived before its child;
+- archived offenders and legislation leave their unique indexes, so find-or-create makes a fresh row; an archived case, notice or offence stays archived when re-scraped;
+- raw SQL that bypasses Ash (metrics, the breaches summaries, the legislation aggregates) filters archived rows itself.
+
+1.6, 2026-11-29. **Step 3a is done in dev** (session `2026-11-28-admin-split-schema-move`): the dev DB has the four schemas, each image connects with its own role, and every migration path runs the two passes. 1.6 adds what a fresh database and a real relationship load showed, marked v1.6 in §4.3, §4.7 and §6:
 - AshPostgres names `public` explicitly in two places that `search_path` doesn't reach: the `references(…, prefix: "public")` that codegen writes (stripped; a test refuses new ones), and the subqueries it builds itself, such as lateral joins (the repo's `default_prefix/0`, now the image's schema);
 - the extensions are created `WITH SCHEMA extensions`, so a fresh DB matches a moved one;
 - the admin scrape-sessions page's Electric shape has no home after the move (§4.7);
@@ -245,7 +251,7 @@ This doc uses **"published"** for the concept and `public` for the schema.
 
 **Tables placed against the dev DB** (2026-11-28, `information_schema.tables`):
 - every table that exists is placed above;
-- `breaches`, `violations`, `ea_case_processing_logs` and `hse_page_processing_logs` have stale resource snapshots but **no table and no resource module**. Step 3 removes their snapshots, with Jason's go, because it's an edit to existing snapshots.
+- `breaches`, `violations`, `ea_case_processing_logs` and `hse_page_processing_logs` have stale resource snapshots but **no table and no resource module**. Step 3 removes their snapshots, with Jason's go, because it's an edit to existing snapshots. *(v1.7: removed in 3b, with the 8 legacy tables' snapshots: 12 dirs. The legacy tables were dropped by `20261129094400_drop_legacy_tables`, which refuses to run while any of them holds a row.)*
 
 **Database roles and search paths:**
 
@@ -321,15 +327,23 @@ This answers "how do we control release of data into production?"
 
 **The lifecycle of a release:** `draft → checking → checks_failed | awaiting_approval → approved → publishing → published | failed`, plus `rolled_back`.
 
-**Deletions are tombstones, not hard deletes.**
-- The shared tables (cases, notices, offenders, offences, breaches, violations, legislation, agencies) get the `ash_archival` extension. It's a new dependency; it isn't in `deps/` today.
-- `destroy` then sets `archived_at` instead of deleting the row, and reads filter archived rows out by default. That covers the existing hard deletes:
-  - the `defaults([:read, :update, :destroy])` in `case.ex:204` and the other resources;
-  - `Ash.destroy` in `duplicates_controller.ex:49`;
+**Deletions are tombstones, not hard deletes.** *(v1.7: built in step 3b, session `2026-11-29-admin-split-archival`.)*
+- The six shared resources (`Case`, `Notice`, `Offender`, `Offence`, `Legislation`, `Agency`) have the `ash_archival` extension, pinned `== 2.0.4`: the newest release that allows Ash 3.7 (2.0.5 needs Ash `~> 3.34`, #12). `breaches` and `violations` have no table, so they aren't in the list.
+- `destroy` sets `archived_at` (and `updated_at`, which step 6's draft rule reads) instead of deleting the row. Reads, `get`, relationship loads and aggregates hide archived rows. That covers the existing hard deletes:
+  - the `defaults([... :destroy])` on each resource;
+  - `Ash.destroy` in `duplicates_controller.ex`;
   - `DELETE /api/agencies/:id`.
-- An `:unarchive` action restores a row, and a `:purge` action really deletes, admin only and for test fixtures.
+- Each resource has:
+  - `:read_archived`, which sees archived rows;
+  - `:unarchive`, which restores a row;
+  - `:purge`, a real delete for test fixtures. It's unguarded until step 4's admin policies, like `destroy` today.
+- **A parent with live children can't be archived**, as the `NO ACTION` foreign keys refused before. The `NoLiveChildren` validation names the children it found, and both delete endpoints report the refusal as they did before. A parent whose children are all archived can be archived. `:unarchive` refuses while a parent is archived (`NoArchivedParents`).
+- **Re-scraping an archived record:**
+  - an archived case, notice or offence keeps its unique index, so the scraper's create fails and the session counts it as an error. A deliberate delete isn't undone by a re-scrape. A quieter "skip archived" path across the scrapers' 21 duplicate handlers is parked;
+  - archived offenders and legislation leave their unique indexes (`… AND archived_at IS NULL`), because both are find-or-create: an archived row would otherwise block every later case or notice that names them. `:unarchive` then fails if a live row has taken the identity.
+- **Raw SQL bypasses the archive filter**, so it filters archived rows itself: `metrics.ex`, the `computed_breaches_summary` fragments in `case.ex` and `notice.ex`, and `mix populate_legislation_aggregates`. The offender merge's `update_all` deliberately doesn't, so it moves archived children too.
 - `public` has the same `archived_at` column, because the same migrations build it. The Publish job never copies an archived row there: it really deletes the row from `public`, so tenants never see it.
-- Step 3 owns this.
+- Step 3 owns this; step 6 owns the Publish side.
 
 **What a release does:**
 
@@ -523,7 +537,7 @@ Each step gets its own plan and session first, with the files, tests and runs li
 |---|---|---|---|---|
 | 1 | Compile-time role: the router, Oban and the supervision children by role; **no tenant browser scope** (v1.3, §4.3); split the mixed controllers into `Api.Admin.*`; CI for both roles (a role matrix) | `config/config.exs`, `role.ex`, `router.ex`, `application.ex`, `controllers/api/*` and `api/admin/*`, `Dockerfile`, `build.sh --role`, `.github/workflows/ci.yml`, `test/test_helper.exs` | Both CI legs pass their tests. The tenant leg shows every admin path from §4.2 unrouted. No new compile warning in a changed file (the full `--warnings-as-errors` is #19) | none (test sandbox only) |
 | 2 | ✅ **Done 2026-11-28, all 9 passed** (session `2026-11-28-admin-split-schema-spike`). **Spike:** the schema move and the per-role search_path, the two migration passes, the Publish pattern, Electric grants; **the MCP and JSON API proof** | throwaway branch: `release.ex`, a move script, two DB roles, an `/mcp` route, `ash_json_api` | The 6 criteria in §4.3 and criteria 7–9 in §4.10 pass. **If any fails, stop and go back to Jason** | **making the copy of the dev DB** (a read of the dev DB into a new scratch DB) |
-| 3 | **3a ✅ done 2026-11-29** (session `2026-11-28-admin-split-schema-move`; scripts in `scripts/maintenance/schema-move/`, which step 8 reuses). The schema move in dev, delivered as two sessions. **3a:** the schemas, the extensions move, the DB roles, two-pass migrations in `release.ex` and CI, and the Electric publication. 3a also takes the spike's fixes (v1.5): `search_path` per pass, the `add_oban.exs` prefix, Oban's `prefix: "workbench"`, and a decision on the 5 drifted `legislation` columns before the move (v1.6: a lost migration, restored in `962a5c57`). **3b:** `ash_archival`, then dropping the legacy tables and the stale snapshots | `release.ex`, `config/*` (DB roles per image), `.github/workflows/ci.yml`, shared resources (`ash_archival`), `priv/repo/migrations`, `priv/resource_snapshots` (stale ones only) | **3a:** spike criteria 1–4 and 6 hold on the dev DB; `ash.codegen --check` is clean; row counts match before and after. **3b:** destroy archives the row; the legacy tables are gone | **3a:** dev DB backup, the move, role creation. **3b:** the archival migration, the drops, the snapshot removal |
+| 3 | **3a ✅ done 2026-11-29** (session `2026-11-28-admin-split-schema-move`; **3b ✅ done 2026-11-29**, session `2026-11-29-admin-split-archival`, v1.7; scripts in `scripts/maintenance/schema-move/`, which step 8 reuses). The schema move in dev, delivered as two sessions. **3a:** the schemas, the extensions move, the DB roles, two-pass migrations in `release.ex` and CI, and the Electric publication. 3a also takes the spike's fixes (v1.5): `search_path` per pass, the `add_oban.exs` prefix, Oban's `prefix: "workbench"`, and a decision on the 5 drifted `legislation` columns before the move (v1.6: a lost migration, restored in `962a5c57`). **3b:** `ash_archival`, then dropping the legacy tables and the stale snapshots | `release.ex`, `config/*` (DB roles per image), `.github/workflows/ci.yml`, shared resources (`ash_archival`), `priv/repo/migrations`, `priv/resource_snapshots` (stale ones only) | **3a:** spike criteria 1–4 and 6 hold on the dev DB; `ash.codegen --check` is clean; row counts match before and after. **3b:** destroy archives the row; the legacy tables are gone | **3a:** dev DB backup, the move, role creation. **3b:** the archival migration, the drops, the snapshot removal |
 | 4 | Admin actor and policies on every admin resource and action; `actor:` on every call; the stand-in plug; **retire the local GitHub login** | `admin/actor.ex`, `plugs/admin_stand_in.ex`, the resources and controllers in §4.6, `accounts/*` (removed), `router.ex` auth routes, `auth_helpers.ex`, `config/*` (`:github_admin`) | Policy tests pass: allowed with the admin actor, forbidden with no actor and with a tenant actor. No `GITHUB_*` config remains. The `/sign-in` and `/auth/*` routes return 404 | **the migration that drops `users`, `tokens` and `user_identities`** |
 | 5 | Frontend split into two builds | `svelte.config.js`, `src/routes-admin/`, `src/lib/admin/`, an ESLint rule | Both builds pass. `check:prerender` passes. The tenant bundle contains no `/admin` code (grep the build) | none |
 | 6 | Releases: resources, the draft that freezes items, the checks, Publish with the metrics recompute, Rollback and holds, `/admin/releases` | `enforcement/releases/*`, `metrics.ex`, `src/routes-admin/releases/` | Named tests: `block_check_stops_release`; `warn_check_holds_for_human`; `all_pass_auto_approves`; `edit_after_draft_not_published`; `rehash_mismatch_refuses_approval`; `publish_is_one_transaction`; `publish_recomputes_metrics`; `rollback_newest_restores_before_images`; `rollback_older_refused`; `rollback_creates_active_holds`; `rescrape_does_not_clear_hold`; `cleared_hold_redrafted_below_watermark` | **the migration run** (`releases`, `release_items`, `release_holds`) |
