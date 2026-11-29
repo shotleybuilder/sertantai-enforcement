@@ -35,7 +35,8 @@ defmodule EhsEnforcement.Enforcement.ArchivalSqlTest do
     offence_for(%{case_id: case_record.id}, leg, 1)
     archive!(offence_for(%{case_id: case_record.id}, leg, 2))
 
-    summary = Ash.load!(case_record, :computed_breaches_summary).computed_breaches_summary
+    summary =
+      Ash.load!(case_record, :computed_breaches_summary, actor: test_actor()).computed_breaches_summary
 
     assert summary =~ "Summary Act"
     refute summary =~ ";"
@@ -48,7 +49,8 @@ defmodule EhsEnforcement.Enforcement.ArchivalSqlTest do
     archived_case = case_for(agency, duplicate, "MERGE-1")
     archive!(archived_case)
 
-    assert {:ok, _} = Enforcement.sync_and_merge_offenders(master.id, [duplicate.id])
+    assert {:ok, _} =
+             Enforcement.sync_and_merge_offenders(master.id, [duplicate.id], actor: test_actor())
 
     assert read_archived(Case, archived_case.id).offender_id == master.id
   end

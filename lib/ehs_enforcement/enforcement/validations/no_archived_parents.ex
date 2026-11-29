@@ -43,6 +43,9 @@ defmodule EhsEnforcement.Enforcement.Validations.NoArchivedParents do
 
   defp archived?(_resource, nil), do: false
 
+  # An integrity check: it must see the parent whoever is unarchiving, so it
+  # skips authorisation (one of the two such calls in lib; session
+  # 2026-11-29-admin-split-actor-sweep)
   defp archived?(resource, id) do
     not (resource
          |> Ash.Query.filter(id == ^id)

@@ -23,7 +23,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         offence_description: "Failed to ensure proper safety measures"
       }
 
-      assert {:ok, %ProcessedNotice{} = processed} = NoticeProcessor.process_notice(basic_notice)
+      assert {:ok, %ProcessedNotice{} = processed} =
+               NoticeProcessor.process_notice(basic_notice, test_actor())
 
       assert processed.regulator_id == "IN2024001"
       assert processed.agency_code == :hse
@@ -43,7 +44,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         offence_description: "Immediate cessation of dangerous work"
       }
 
-      assert {:ok, %ProcessedNotice{} = processed} = NoticeProcessor.process_notice(basic_notice)
+      assert {:ok, %ProcessedNotice{} = processed} =
+               NoticeProcessor.process_notice(basic_notice, test_actor())
 
       assert processed.regulator_id == "PN2024002"
       assert processed.offender_attrs.name == "XYZ Construction"
@@ -64,7 +66,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         offence_description: "Inadequate risk assessment procedures"
       }
 
-      assert {:ok, %ProcessedNotice{} = processed} = NoticeProcessor.process_notice(basic_notice)
+      assert {:ok, %ProcessedNotice{} = processed} =
+               NoticeProcessor.process_notice(basic_notice, test_actor())
 
       assert processed.regulator_id == "CN2024003"
       assert processed.offender_attrs.name == "NHS Trust"
@@ -86,7 +89,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         offence_description: "Safety violations"
       }
 
-      assert {:ok, %ProcessedNotice{} = processed} = NoticeProcessor.process_notice(basic_notice)
+      assert {:ok, %ProcessedNotice{} = processed} =
+               NoticeProcessor.process_notice(basic_notice, test_actor())
 
       assert processed.notice_date == ~D[2024-12-01]
       assert processed.operative_date == ~D[2024-12-01]
@@ -105,7 +109,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         offence_description: nil
       }
 
-      assert {:ok, %ProcessedNotice{} = processed} = NoticeProcessor.process_notice(basic_notice)
+      assert {:ok, %ProcessedNotice{} = processed} =
+               NoticeProcessor.process_notice(basic_notice, test_actor())
 
       assert processed.regulator_id == nil
       # Empty string when no name provided
@@ -132,7 +137,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         ]
       }
 
-      assert {:ok, %ProcessedNotice{} = processed} = NoticeProcessor.process_notice(basic_notice)
+      assert {:ok, %ProcessedNotice{} = processed} =
+               NoticeProcessor.process_notice(basic_notice, test_actor())
 
       # Breaches formatting only happens when enriched from API, so should be nil for basic notice
       assert is_nil(processed.offence_breaches)
@@ -151,7 +157,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         offence_breaches: []
       }
 
-      assert {:ok, %ProcessedNotice{} = processed} = NoticeProcessor.process_notice(basic_notice)
+      assert {:ok, %ProcessedNotice{} = processed} =
+               NoticeProcessor.process_notice(basic_notice, test_actor())
 
       assert is_nil(processed.offence_breaches)
     end
@@ -168,7 +175,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         offence_description: "URL test"
       }
 
-      assert {:ok, %ProcessedNotice{} = processed} = NoticeProcessor.process_notice(basic_notice)
+      assert {:ok, %ProcessedNotice{} = processed} =
+               NoticeProcessor.process_notice(basic_notice, test_actor())
 
       assert processed.regulator_url ==
                "https://resources.hse.gov.uk/notices/notices/notice_details.asp?SF=CN&SV=IN2024007"
@@ -196,7 +204,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
       }
 
       # Call process_and_create_notice which should persist to database
-      assert {:ok, created_notice} = NoticeProcessor.process_and_create_notice(basic_notice, nil)
+      assert {:ok, created_notice} =
+               NoticeProcessor.process_and_create_notice(basic_notice, test_actor())
 
       # Verify notice was actually persisted to database
       assert {:ok, [db_notice]} =
@@ -229,7 +238,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
       }
 
       # Should work even with nil actor (policies may vary)
-      result = NoticeProcessor.process_and_create_notice(basic_notice, nil)
+      result = NoticeProcessor.process_and_create_notice(basic_notice, test_actor())
 
       # Either succeeds or fails with clear error about missing actor
       assert match?({:ok, _}, result) or match?({:error, _}, result)
@@ -260,7 +269,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         }
       ]
 
-      assert {:ok, processed_notices} = NoticeProcessor.process_notices(notices)
+      assert {:ok, processed_notices} = NoticeProcessor.process_notices(notices, test_actor())
 
       assert length(processed_notices) == 2
       assert Enum.all?(processed_notices, &match?(%ProcessedNotice{}, &1))
@@ -294,7 +303,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
         }
       ]
 
-      result = NoticeProcessor.process_notices(notices)
+      result = NoticeProcessor.process_notices(notices, test_actor())
 
       # Should return processed notices successfully
       assert {:ok, processed_notices} = result

@@ -124,16 +124,16 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilder do
   ## Examples
 
       iex> attrs = %{name: "Ford Windows Limited", business_type: :limited_company}
-      iex> OffenderBuilder.match_companies_house_number(attrs)
+      iex> OffenderBuilder.match_companies_house_number(attrs, actor)
       {:ok, %{name: "Ford Windows Limited", business_type: :limited_company,
               company_registration_number: "03353423"}}
 
       iex> attrs = %{name: "John Smith", business_type: :individual}
-      iex> OffenderBuilder.match_companies_house_number(attrs)
+      iex> OffenderBuilder.match_companies_house_number(attrs, actor)
       {:ok, %{name: "John Smith", business_type: :individual}}
       # Skips matching for individuals
   """
-  def match_companies_house_number(offender_attrs) when is_map(offender_attrs) do
+  def match_companies_house_number(offender_attrs, actor) when is_map(offender_attrs) do
     # Skip matching for individuals and sole traders
     case offender_attrs[:business_type] do
       :individual ->
@@ -142,7 +142,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilder do
 
       _other ->
         # Check if offender already has a pending review to avoid duplicate API calls
-        case check_existing_review(offender_attrs) do
+        case check_existing_review(offender_attrs, actor) do
           {:existing_review, _review} ->
             Logger.info(
               "Skipping Companies House API call - review already exists for: #{offender_attrs[:name]}"
@@ -225,7 +225,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilder do
 
   # Companies House Matching Private Functions
 
-  defp check_existing_review(offender_attrs) do
+  defp check_existing_review(offender_attrs, actor) do
     company_name = offender_attrs[:name]
 
     if company_name == nil or company_name == "" do
@@ -236,11 +236,12 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilder do
 
       case EhsEnforcement.Enforcement.get_offender_by_name_and_postcode(
              normalized_name,
-             offender_attrs[:postcode]
+             offender_attrs[:postcode],
+             actor
            ) do
         {:ok, offender} ->
           # Offender exists, check if review record exists
-          check_review_for_offender(offender)
+          check_review_for_offender(offender, actor)
 
         {:error, %Ash.Error.Query.NotFound{}} ->
           # No offender found, so no review either
@@ -253,10 +254,11 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilder do
     end
   end
 
-  defp check_review_for_offender(offender) do
+  defp check_review_for_offender(offender, actor) do
     # Check if a review record exists for this offender
     case Ash.read(EhsEnforcement.Enforcement.OffenderMatchReview,
-           filter: [offender_id: offender.id]
+           filter: [offender_id: offender.id],
+           actor: actor
          ) do
       {:ok, [review | _]} ->
         # Review exists
@@ -367,10 +369,10 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilder do
 
       iex> offender = %Offender{id: "uuid", name: "Example Ltd"}
       iex> candidates = [%{"company_number" => "12345678", ...}, ...]
-      iex> OffenderBuilder.create_medium_confidence_review(offender, candidates)
+      iex> OffenderBuilder.create_medium_confidence_review(offender, candidates, actor)
       {:ok, %OffenderMatchReview{...}}
   """
-  def create_medium_confidence_review(offender, candidates) when is_list(candidates) do
+  def create_medium_confidence_review(offender, candidates, actor) when is_list(candidates) do
     # Calculate confidence score from candidates (use highest similarity)
     confidence_score =
       candidates
@@ -399,7 +401,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilder do
       status: :pending
     }
 
-    case EhsEnforcement.Enforcement.create_review(review_attrs) do
+    case EhsEnforcement.Enforcement.create_review(review_attrs, actor: actor) do
       {:ok, review} ->
         Logger.info(
           "✓ Created review record for offender #{offender.name} (#{offender.id}) " <>

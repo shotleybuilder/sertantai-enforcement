@@ -106,7 +106,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       |> Ash.Query.filter(inserted_at >= ^three_months_ago)
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(3)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ cases
   end
@@ -121,7 +121,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       |> Ash.Query.filter(inserted_at >= ^twelve_months_ago and inserted_at < ^six_months_ago)
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(3)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ cases
   end
@@ -138,7 +138,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       )
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(2)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ cases
   end
@@ -150,7 +150,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       |> Ash.Query.filter(offence_fine < 10_000 and not is_nil(offence_fine))
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(3)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ cases
   end
@@ -162,7 +162,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       |> Ash.Query.filter(offence_fine >= 10_000 and offence_fine <= 100_000)
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(3)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ cases
   end
@@ -174,7 +174,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       |> Ash.Query.filter(offence_fine > 100_000)
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(3)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ cases
   end
@@ -188,7 +188,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       |> Ash.Query.filter(inserted_at >= ^three_months_ago)
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(4)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ notices
   end
@@ -203,7 +203,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       |> Ash.Query.filter(inserted_at >= ^twelve_months_ago and inserted_at < ^six_months_ago)
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(3)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ notices
   end
@@ -220,7 +220,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       )
       |> Ash.Query.sort(inserted_at: :desc)
       |> Ash.Query.limit(3)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor())
 
     acc ++ notices
   end
@@ -393,4 +393,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       Map.update(acc, type, 1, &(&1 + 1))
     end)
   end
+
+  # Run by hand, with no person behind it: a system actor (admin-production-split.md §4.6)
+  defp actor, do: EhsEnforcement.Admin.Actor.system("mix:evaluate.create_test_dataset")
 end

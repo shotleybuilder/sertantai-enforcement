@@ -54,13 +54,16 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
     test "correctly parses and matches HSE breach texts" do
       # Pre-create the legislation we expect to find
       {:ok, hswa} =
-        Enforcement.create_legislation(%{
-          legislation_title: "Health and Safety at Work etc. Act",
-          legislation_year: 1974,
-          legislation_type: :act,
-          legislation_type_code: "ukpga",
-          legislation_number: "37"
-        })
+        Enforcement.create_legislation(
+          %{
+            legislation_title: "Health and Safety at Work etc. Act",
+            legislation_year: 1974,
+            legislation_type: :act,
+            legislation_type_code: "ukpga",
+            legislation_number: "37"
+          },
+          actor: test_actor()
+        )
 
       # Test several variations of HSWA breach text
       hswa_variations = [
@@ -71,7 +74,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
       for breach_text <- hswa_variations do
         assert {:ok, legislation_id} =
-                 LegislationMatcher.find_or_create_from_breach(breach_text)
+                 LegislationMatcher.find_or_create_from_breach(breach_text, actor: test_actor())
 
         assert legislation_id == hswa.id,
                "Failed for breach: #{breach_text}"
@@ -80,13 +83,16 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
     test "correctly parses and matches CDM 2015 variations" do
       {:ok, cdm} =
-        Enforcement.create_legislation(%{
-          legislation_title: "Construction (Design and Management) Regulations",
-          legislation_year: 2015,
-          legislation_type: :regulation,
-          legislation_type_code: "uksi",
-          legislation_number: "51"
-        })
+        Enforcement.create_legislation(
+          %{
+            legislation_title: "Construction (Design and Management) Regulations",
+            legislation_year: 2015,
+            legislation_type: :regulation,
+            legislation_type_code: "uksi",
+            legislation_number: "51"
+          },
+          actor: test_actor()
+        )
 
       cdm_variations = [
         "Construction (Design and Management) Regulations 2015, Regulation 13(2)",
@@ -95,7 +101,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
       for breach_text <- cdm_variations do
         assert {:ok, legislation_id} =
-                 LegislationMatcher.find_or_create_from_breach(breach_text)
+                 LegislationMatcher.find_or_create_from_breach(breach_text, actor: test_actor())
 
         assert legislation_id == cdm.id,
                "Failed for breach: #{breach_text}"
@@ -104,13 +110,16 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
     test "correctly parses EA breach texts" do
       {:ok, epa} =
-        Enforcement.create_legislation(%{
-          legislation_title: "Environmental Protection Act",
-          legislation_year: 1990,
-          legislation_type: :act,
-          legislation_type_code: "ukpga",
-          legislation_number: "43"
-        })
+        Enforcement.create_legislation(
+          %{
+            legislation_title: "Environmental Protection Act",
+            legislation_year: 1990,
+            legislation_type: :act,
+            legislation_type_code: "ukpga",
+            legislation_number: "43"
+          },
+          actor: test_actor()
+        )
 
       epa_variations = [
         "Environmental Protection Act 1990, Section 33(1)(a)",
@@ -119,7 +128,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
       for breach_text <- epa_variations do
         assert {:ok, legislation_id} =
-                 LegislationMatcher.find_or_create_from_breach(breach_text)
+                 LegislationMatcher.find_or_create_from_breach(breach_text, actor: test_actor())
 
         assert legislation_id == epa.id,
                "Failed for breach: #{breach_text}"
@@ -130,7 +139,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
   describe "duplicate prevention" do
     test "does not create duplicates for HSWA from multiple breach texts" do
       # Get initial legislation count
-      {:ok, initial_legislation} = Ash.read(Enforcement.Legislation)
+      {:ok, initial_legislation} = Ash.read(Enforcement.Legislation, actor: test_actor())
       initial_count = length(initial_legislation)
 
       # Process multiple breach texts that should all reference HSWA
@@ -143,7 +152,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
       legislation_ids =
         Enum.map(breach_texts, fn text ->
-          {:ok, id} = LegislationMatcher.find_or_create_from_breach(text)
+          {:ok, id} = LegislationMatcher.find_or_create_from_breach(text, actor: test_actor())
           id
         end)
 
@@ -152,12 +161,12 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
       assert length(unique_ids) == 1, "Expected 1 unique legislation, got #{length(unique_ids)}"
 
       # Should have created exactly 1 new record
-      {:ok, final_legislation} = Ash.read(Enforcement.Legislation)
+      {:ok, final_legislation} = Ash.read(Enforcement.Legislation, actor: test_actor())
       assert length(final_legislation) == initial_count + 1
     end
 
     test "does not create duplicates for CDM 2015 from multiple breach texts" do
-      {:ok, initial_legislation} = Ash.read(Enforcement.Legislation)
+      {:ok, initial_legislation} = Ash.read(Enforcement.Legislation, actor: test_actor())
       initial_count = length(initial_legislation)
 
       breach_texts = [
@@ -168,7 +177,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
       legislation_ids =
         Enum.map(breach_texts, fn text ->
-          {:ok, id} = LegislationMatcher.find_or_create_from_breach(text)
+          {:ok, id} = LegislationMatcher.find_or_create_from_breach(text, actor: test_actor())
           id
         end)
         |> Enum.reject(&is_nil/1)
@@ -177,7 +186,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
       unique_ids = Enum.uniq(legislation_ids)
       assert length(unique_ids) == 1, "Expected 1 unique legislation, got #{length(unique_ids)}"
 
-      {:ok, final_legislation} = Ash.read(Enforcement.Legislation)
+      {:ok, final_legislation} = Ash.read(Enforcement.Legislation, actor: test_actor())
       # Should have created exactly 1 new record (CDM)
       assert length(final_legislation) == initial_count + 1
     end
@@ -186,14 +195,17 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
       breach_1974 = "Health and Safety at Work etc Act 1974, Section 2(1)"
       breach_2015 = "Health and Safety at Work etc Act 2015, Section 2(1)"
 
-      {:ok, id_1974} = LegislationMatcher.find_or_create_from_breach(breach_1974)
-      {:ok, id_2015} = LegislationMatcher.find_or_create_from_breach(breach_2015)
+      {:ok, id_1974} =
+        LegislationMatcher.find_or_create_from_breach(breach_1974, actor: test_actor())
+
+      {:ok, id_2015} =
+        LegislationMatcher.find_or_create_from_breach(breach_2015, actor: test_actor())
 
       # Should be different legislation records
       assert id_1974 != id_2015
 
-      {:ok, leg_1974} = Ash.get(Enforcement.Legislation, id_1974)
-      {:ok, leg_2015} = Ash.get(Enforcement.Legislation, id_2015)
+      {:ok, leg_1974} = Ash.get(Enforcement.Legislation, id_1974, actor: test_actor())
+      {:ok, leg_2015} = Ash.get(Enforcement.Legislation, id_2015, actor: test_actor())
 
       assert leg_1974.legislation_year == 1974
       assert leg_2015.legislation_year == 2015
@@ -203,8 +215,11 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
       breach_hswa = "Health and Safety at Work etc Act 1974, Section 2(1)"
       breach_cpa = "Control of Pollution Act 1974, Section 3"
 
-      {:ok, id_hswa} = LegislationMatcher.find_or_create_from_breach(breach_hswa)
-      {:ok, id_cpa} = LegislationMatcher.find_or_create_from_breach(breach_cpa)
+      {:ok, id_hswa} =
+        LegislationMatcher.find_or_create_from_breach(breach_hswa, actor: test_actor())
+
+      {:ok, id_cpa} =
+        LegislationMatcher.find_or_create_from_breach(breach_cpa, actor: test_actor())
 
       # Should be different legislation records despite same year
       assert id_hswa != id_cpa
@@ -215,20 +230,26 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
     test "Tier 1 match via unique identifier" do
       # Create with full unique identifier
       {:ok, existing} =
-        Enforcement.create_legislation(%{
-          legislation_title: "Health and Safety at Work etc. Act",
-          legislation_year: 1974,
-          legislation_type: :act,
-          legislation_type_code: "ukpga",
-          legislation_number: "37"
-        })
+        Enforcement.create_legislation(
+          %{
+            legislation_title: "Health and Safety at Work etc. Act",
+            legislation_year: 1974,
+            legislation_type: :act,
+            legislation_type_code: "ukpga",
+            legislation_number: "37"
+          },
+          actor: test_actor()
+        )
 
       # Lookup table enrichment should trigger Tier 1 match
       {:ok, found, meta} =
-        TieredMatcher.find_or_create_with_tier(%{
-          title: "Health and Safety at Work etc. Act",
-          year: 1974
-        })
+        TieredMatcher.find_or_create_with_tier(
+          %{
+            title: "Health and Safety at Work etc. Act",
+            year: 1974
+          },
+          actor: test_actor()
+        )
 
       assert found.id == existing.id
       assert Keyword.get(meta, :tier) == 1
@@ -237,18 +258,24 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
     test "Tier 4 match via exact title + year" do
       # Create without type_code/number (simulating legacy data)
       {:ok, existing} =
-        Enforcement.create_legislation(%{
-          legislation_title: "Obscure Safety Measure Act",
-          legislation_year: 2010,
-          legislation_type: :act
-        })
+        Enforcement.create_legislation(
+          %{
+            legislation_title: "Obscure Safety Measure Act",
+            legislation_year: 2010,
+            legislation_type: :act
+          },
+          actor: test_actor()
+        )
 
       # Should match via Tier 4 (exact title + year)
       {:ok, found, meta} =
-        TieredMatcher.find_or_create_with_tier(%{
-          title: "Obscure Safety Measure Act",
-          year: 2010
-        })
+        TieredMatcher.find_or_create_with_tier(
+          %{
+            title: "Obscure Safety Measure Act",
+            year: 2010
+          },
+          actor: test_actor()
+        )
 
       assert found.id == existing.id
       assert Keyword.get(meta, :tier) == 4
@@ -256,18 +283,24 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
     test "Tier 5 fuzzy match for minor title variations" do
       {:ok, existing} =
-        Enforcement.create_legislation(%{
-          legislation_title: "Control of Substances Hazardous to Health Regulations",
-          legislation_year: 2002,
-          legislation_type: :regulation
-        })
+        Enforcement.create_legislation(
+          %{
+            legislation_title: "Control of Substances Hazardous to Health Regulations",
+            legislation_year: 2002,
+            legislation_type: :regulation
+          },
+          actor: test_actor()
+        )
 
       # "COSHH Regulations" is too different, but slight variations should match
       {:ok, found, meta} =
-        TieredMatcher.find_or_create_with_tier(%{
-          title: "Control of Substances Hazardous to Health Regs",
-          year: 2002
-        })
+        TieredMatcher.find_or_create_with_tier(
+          %{
+            title: "Control of Substances Hazardous to Health Regs",
+            year: 2002
+          },
+          actor: test_actor()
+        )
 
       assert found.id == existing.id
       assert Keyword.get(meta, :tier) == 5
@@ -283,7 +316,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
       {time_us, results} =
         :timer.tc(fn ->
           Enum.map(breach_texts, fn text ->
-            LegislationMatcher.find_or_create_from_breach(text)
+            LegislationMatcher.find_or_create_from_breach(text, actor: test_actor())
           end)
         end)
 
@@ -308,7 +341,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
         %{title: "Construction (Design and Management) Regulations", year: 2015}
       ]
 
-      {:ok, results} = TieredMatcher.batch_find_or_create(inputs)
+      {:ok, results} = TieredMatcher.batch_find_or_create(inputs, actor: test_actor())
 
       assert map_size(results) == 4
       assert Map.has_key?(results, "Health and Safety at Work etc. Act")
@@ -325,38 +358,45 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
     test "handles breach text with no legislation reference" do
       breach_text = "Failed to maintain safe workplace. Fine: £10,000"
 
-      assert {:ok, nil} = LegislationMatcher.find_or_create_from_breach(breach_text)
+      assert {:ok, nil} =
+               LegislationMatcher.find_or_create_from_breach(breach_text, actor: test_actor())
     end
 
     test "handles empty breach text" do
-      assert {:ok, nil} = LegislationMatcher.find_or_create_from_breach("")
+      assert {:ok, nil} = LegislationMatcher.find_or_create_from_breach("", actor: test_actor())
     end
 
     test "handles breach text with year but no Act name" do
       breach_text = "Section 2(1) of 1974"
 
       # Parser may or may not find this - verify it doesn't crash
-      result = LegislationMatcher.find_or_create_from_breach(breach_text)
+      result = LegislationMatcher.find_or_create_from_breach(breach_text, actor: test_actor())
       assert match?({:ok, _}, result)
     end
 
     test "handles non-standard regulation abbreviations" do
       # Create the full regulation
       {:ok, coshh} =
-        Enforcement.create_legislation(%{
-          legislation_title: "Control of Substances Hazardous to Health Regulations",
-          legislation_year: 2002,
-          legislation_type: :regulation,
-          legislation_type_code: "uksi",
-          legislation_number: "2677"
-        })
+        Enforcement.create_legislation(
+          %{
+            legislation_title: "Control of Substances Hazardous to Health Regulations",
+            legislation_year: 2002,
+            legislation_type: :regulation,
+            legislation_type_code: "uksi",
+            legislation_number: "2677"
+          },
+          actor: test_actor()
+        )
 
       # Test with full name
       {:ok, found} =
-        TieredMatcher.find_or_create(%{
-          title: "Control of Substances Hazardous to Health Regulations",
-          year: 2002
-        })
+        TieredMatcher.find_or_create(
+          %{
+            title: "Control of Substances Hazardous to Health Regulations",
+            year: 2002
+          },
+          actor: test_actor()
+        )
 
       assert found.id == coshh.id
     end
@@ -385,8 +425,8 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
         year: 2016
       }
 
-      {:ok, scot_leg} = TieredMatcher.find_or_create(scottish)
-      {:ok, welsh_leg} = TieredMatcher.find_or_create(welsh)
+      {:ok, scot_leg} = TieredMatcher.find_or_create(scottish, actor: test_actor())
+      {:ok, welsh_leg} = TieredMatcher.find_or_create(welsh, actor: test_actor())
 
       assert scot_leg.id != welsh_leg.id
       assert scot_leg.legislation_title =~ "Scotland"
@@ -405,7 +445,8 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
       ]
 
       for {title, year, expected_type_code, expected_number} <- known_legislation do
-        {:ok, legislation} = TieredMatcher.find_or_create(%{title: title, year: year})
+        {:ok, legislation} =
+          TieredMatcher.find_or_create(%{title: title, year: year}, actor: test_actor())
 
         assert legislation.legislation_type_code == expected_type_code,
                "Wrong type_code for #{title}: expected #{expected_type_code}, got #{legislation.legislation_type_code}"
@@ -417,10 +458,13 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
     test "unknown legislation does not get enriched" do
       {:ok, legislation} =
-        TieredMatcher.find_or_create(%{
-          title: "Made Up Obscure Regulations",
-          year: 2023
-        })
+        TieredMatcher.find_or_create(
+          %{
+            title: "Made Up Obscure Regulations",
+            year: 2023
+          },
+          actor: test_actor()
+        )
 
       assert legislation.legislation_type_code == nil
       assert legislation.legislation_number == nil
@@ -428,11 +472,14 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
     test "URL enrichment takes precedence over lookup table" do
       {:ok, legislation} =
-        TieredMatcher.find_or_create(%{
-          title: "Health and Safety at Work etc. Act",
-          year: 1974,
-          url: "https://www.legislation.gov.uk/ukpga/1974/99"
-        })
+        TieredMatcher.find_or_create(
+          %{
+            title: "Health and Safety at Work etc. Act",
+            year: 1974,
+            url: "https://www.legislation.gov.uk/ukpga/1974/99"
+          },
+          actor: test_actor()
+        )
 
       # URL says number is 99, not 37 from lookup table
       assert legislation.legislation_number == "99"

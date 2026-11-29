@@ -32,7 +32,12 @@ defmodule EhsEnforcement.Scraping.Ea.DateParameterTest do
       }
 
       # Create and validate form like the LiveView does
-      form = AshPhoenix.Form.for_create(ScrapeRequest, :create, forms: [auto?: false])
+      form =
+        AshPhoenix.Form.for_create(ScrapeRequest, :create,
+          forms: [auto?: false],
+          actor: admin_user
+        )
+
       validated_form = Form.validate(form, form_params)
 
       case Form.submit(validated_form, params: form_params) do

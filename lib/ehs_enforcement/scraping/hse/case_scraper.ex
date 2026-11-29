@@ -141,7 +141,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
 
   Returns {:ok, boolean} or {:error, reason}
   """
-  def case_exists?(regulator_id) do
+  def case_exists?(regulator_id, actor) do
     alias EhsEnforcement.Enforcement.Case
     require Ash.Query
 
@@ -150,7 +150,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
       |> Ash.Query.filter(regulator_id == ^regulator_id)
       |> Ash.Query.limit(1)
 
-    case Ash.read(query) do
+    case Ash.read(query, actor: actor) do
       {:ok, []} -> {:ok, false}
       {:ok, [_case]} -> {:ok, true}
       {:error, reason} -> {:error, reason}
@@ -162,11 +162,11 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
 
   Returns {:ok, %{regulator_id => boolean}} or {:error, reason}
   """
-  def cases_exist?(regulator_ids) when is_list(regulator_ids) do
+  def cases_exist?(regulator_ids, actor) when is_list(regulator_ids) do
     try do
       results =
         Enum.reduce(regulator_ids, %{}, fn regulator_id, acc ->
-          case case_exists?(regulator_id) do
+          case case_exists?(regulator_id, actor) do
             {:ok, exists?} -> Map.put(acc, regulator_id, exists?)
             # Assume doesn't exist on error
             {:error, _} -> Map.put(acc, regulator_id, false)

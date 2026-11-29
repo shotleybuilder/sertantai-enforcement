@@ -259,7 +259,7 @@ defmodule EhsEnforcement.Enforcement.Notice do
             offender_attrs = Ash.Changeset.get_argument(changeset, :offender_attrs)
 
             # Look up agency by code
-            case EhsEnforcement.Enforcement.get_agency_by_code(agency_code) do
+            case EhsEnforcement.Enforcement.get_agency_by_code(agency_code, actor: context.actor) do
               {:ok, agency} when not is_nil(agency) ->
                 # Find or create offender
                 # Extract review candidates if present (from Companies House matching)
@@ -267,14 +267,16 @@ defmodule EhsEnforcement.Enforcement.Notice do
                   Map.pop(offender_attrs, :__review_candidates__)
 
                 case EhsEnforcement.Enforcement.Offender.find_or_create_offender(
-                       clean_offender_attrs || offender_attrs
+                       clean_offender_attrs || offender_attrs,
+                       context.actor
                      ) do
                   {:ok, offender} ->
                     # If we have review candidates, create a review record
                     if review_candidates && is_list(review_candidates) do
                       case EhsEnforcement.Agencies.Hse.OffenderBuilder.create_medium_confidence_review(
                              offender,
-                             review_candidates
+                             review_candidates,
+                             context.actor
                            ) do
                         {:ok, _review} ->
                           # Successfully created review record
@@ -315,8 +317,8 @@ defmodule EhsEnforcement.Enforcement.Notice do
 
       # Automatically update offender's agencies array when notice is created
       change(
-        after_action(fn changeset, notice_record, _context ->
-          update_offender_agencies(notice_record.offender_id)
+        after_action(fn changeset, notice_record, context ->
+          update_offender_agencies(notice_record.offender_id, context.actor)
           {:ok, notice_record}
         end)
       )
@@ -640,7 +642,7 @@ defmodule EhsEnforcement.Enforcement.Notice do
 
   # Helper function to update offender agencies when notices are created/updated
   # In test environment, skip async update to avoid sandbox issues
-  defp update_offender_agencies(offender_id) do
+  defp update_offender_agencies(offender_id, actor) do
     if Application.get_env(:ehs_enforcement, :environment) == :test do
       # Skip in test environment to avoid DB sandbox connection issues
       :ok
@@ -648,13 +650,13 @@ defmodule EhsEnforcement.Enforcement.Notice do
       spawn(fn ->
         try do
           # Get the offender
-          case EhsEnforcement.Enforcement.get_offender(offender_id) do
+          case EhsEnforcement.Enforcement.get_offender(offender_id, actor: actor) do
             {:ok, offender} ->
               # Get all unique agencies from cases and notices for this offender
-              agencies = get_unique_agencies_for_offender(offender_id)
+              agencies = get_unique_agencies_for_offender(offender_id, actor)
 
               # Update the offender's agencies array
-              case Ash.update(offender, %{agencies: agencies}) do
+              case Ash.update(offender, %{agencies: agencies}, actor: actor) do
                 {:ok, _updated_offender} ->
                   require Logger
 
@@ -683,15 +685,15 @@ defmodule EhsEnforcement.Enforcement.Notice do
     end
   end
 
-  defp get_unique_agencies_for_offender(offender_id) do
+  defp get_unique_agencies_for_offender(offender_id, actor) do
     # Get agencies from cases
     case_agencies =
-      case EhsEnforcement.Enforcement.list_cases() do
+      case EhsEnforcement.Enforcement.list_cases(actor: actor) do
         {:ok, cases} ->
           cases
           |> Enum.filter(&(&1.offender_id == offender_id))
           |> Enum.map(fn case_record ->
-            case Ash.load(case_record, :agency) do
+            case Ash.load(case_record, :agency, actor: actor) do
               {:ok, loaded_case} ->
                 if loaded_case.agency, do: loaded_case.agency.name, else: nil
 
@@ -707,12 +709,12 @@ defmodule EhsEnforcement.Enforcement.Notice do
 
     # Get agencies from notices
     notice_agencies =
-      case EhsEnforcement.Enforcement.list_notices() do
+      case EhsEnforcement.Enforcement.list_notices(actor: actor) do
         {:ok, notices} ->
           notices
           |> Enum.filter(&(&1.offender_id == offender_id))
           |> Enum.map(fn notice ->
-            case Ash.load(notice, :agency) do
+            case Ash.load(notice, :agency, actor: actor) do
               {:ok, loaded_notice} ->
                 if loaded_notice.agency, do: loaded_notice.agency.name, else: nil
 

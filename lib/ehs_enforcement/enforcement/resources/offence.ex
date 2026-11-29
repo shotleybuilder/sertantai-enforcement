@@ -245,7 +245,7 @@ defmodule EhsEnforcement.Enforcement.Offence do
       argument(:case_id, :uuid)
       argument(:notice_id, :uuid)
 
-      change(fn changeset, _context ->
+      change(fn changeset, context ->
         offences_data = Ash.Changeset.get_argument(changeset, :offences_data)
         case_id = Ash.Changeset.get_argument(changeset, :case_id)
         notice_id = Ash.Changeset.get_argument(changeset, :notice_id)
@@ -267,7 +267,10 @@ defmodule EhsEnforcement.Enforcement.Offence do
                 |> maybe_add_parent(:case_id, case_id)
                 |> maybe_add_parent(:notice_id, notice_id)
 
-              case Ash.create(__MODULE__, enhanced_data, domain: EhsEnforcement.Enforcement) do
+              case Ash.create(__MODULE__, enhanced_data,
+                     domain: EhsEnforcement.Enforcement,
+                     actor: context.actor
+                   ) do
                 {:ok, _offence} ->
                   %{acc | created: acc.created + 1}
 

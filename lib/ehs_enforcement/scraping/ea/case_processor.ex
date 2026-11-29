@@ -154,7 +154,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
   Handles multi-violation scenarios by creating both Case and Violation resources.
   Returns {:ok, case} or {:error, reason}
   """
-  def process_and_create_case(ea_record_or_transformed, actor \\ nil)
+  def process_and_create_case(ea_record_or_transformed, actor)
 
   def process_and_create_case(%EaDetailRecord{} = ea_record, actor) do
     Logger.debug("🔄 Processing and creating EA case: #{ea_record.ea_record_id}")
@@ -217,7 +217,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
   Behavior implementation: Process and create case with status for UI display.
   """
   @impl EhsEnforcement.Enforcement.CaseProcessorBehaviour
-  def process_and_create_case_with_status(processed_case, actor \\ nil)
+  def process_and_create_case_with_status(processed_case, actor)
 
   def process_and_create_case_with_status(%ProcessedEaCase{} = processed_case, actor) do
     case_attrs = build_case_attrs(processed_case)
@@ -235,7 +235,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
 
   Returns {:ok, case} or {:error, ash_error}
   """
-  def create_ea_case(%ProcessedEaCase{} = processed_case, actor \\ nil) do
+  def create_ea_case(%ProcessedEaCase{} = processed_case, actor) do
     Logger.debug("Creating Ash Case resource for EA case: #{processed_case.regulator_id}")
 
     case_attrs = %{
@@ -263,7 +263,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
     }
 
     # Add actor context if provided
-    create_opts = EhsEnforcement.Admin.Actor.opts(actor)
+    create_opts = [actor: actor]
 
     case Enforcement.create_case(case_attrs, create_opts) do
       {:ok, case_record} ->
@@ -278,10 +278,10 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
           )
 
           # Get agency_id from agency_code for the query
-          {:ok, agency} = Enforcement.get_agency_by_code(processed_case.agency_code)
+          {:ok, agency} = Enforcement.get_agency_by_code(processed_case.agency_code, actor: actor)
 
           # Find the existing case and check if update is needed
-          query_opts = EhsEnforcement.Admin.Actor.opts(actor)
+          query_opts = [actor: actor]
 
           case Enforcement.Case
                |> Ash.Query.filter(
@@ -310,7 +310,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
 
               if needs_update do
                 # Actually update the case
-                update_opts = EhsEnforcement.Admin.Actor.opts(actor)
+                update_opts = [actor: actor]
 
                 case Enforcement.update_case_from_scraping(
                        existing_case,
@@ -371,7 +371,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
 
   Returns {:ok, offences} or {:error, reason}
   """
-  def create_case_violations(case_record, violations_data, actor \\ nil) do
+  def create_case_violations(case_record, violations_data, actor) do
     if is_list(violations_data) and length(violations_data) > 0 do
       Logger.debug(
         "Creating #{length(violations_data)} offences for EA case: #{case_record.regulator_id}"
@@ -450,7 +450,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
         {:ok, []}
       else
         # Bulk create offences with legislation linkage
-        case Ash.bulk_create(offences_data, Enforcement.Offence, :create) do
+        case Ash.bulk_create(offences_data, Enforcement.Offence, :create, actor: actor) do
           %Ash.BulkResult{status: :success} = _bulk_result ->
             Logger.info(
               "Successfully created #{length(offences_data)} offences for EA case: #{case_record.regulator_id}"
@@ -638,7 +638,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
       offence_action_type: transformed_case[:offence_action_type] || "Other"
     }
 
-    create_opts = EhsEnforcement.Admin.Actor.opts(actor)
+    create_opts = [actor: actor]
 
     case Enforcement.create_case(case_attrs, create_opts) do
       {:ok, case_record} ->
@@ -650,7 +650,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
           Logger.debug("EA transformed case already exists, updating: #{case_attrs.regulator_id}")
 
           # Find the existing case and update it
-          query_opts = EhsEnforcement.Admin.Actor.opts(actor)
+          query_opts = [actor: actor]
 
           case Enforcement.Case
                |> Ash.Query.filter(regulator_id == ^case_attrs.regulator_id)
@@ -666,7 +666,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
                 related_cases: case_attrs.related_cases
               }
 
-              update_opts = EhsEnforcement.Admin.Actor.opts(actor)
+              update_opts = [actor: actor]
 
               case Enforcement.update_case_from_scraping(existing_case, update_attrs, update_opts) do
                 {:ok, updated_case} ->

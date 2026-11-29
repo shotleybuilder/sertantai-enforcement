@@ -147,7 +147,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         business_type: :limited_company
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       # original preserved
       assert offender.name == "New Company Ltd"
       # normalized version
@@ -174,7 +174,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         local_authority: "Different Authority"
       }
 
-      assert {:ok, found_offender} = Offender.find_or_create_offender(search_attrs)
+      assert {:ok, found_offender} = Offender.find_or_create_offender(search_attrs, test_actor())
       assert found_offender.id == existing_offender.id
       # Original name preserved
       assert found_offender.name == "Existing Company Ltd"
@@ -197,7 +197,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M3 3CC"
       }
 
-      assert {:ok, new_offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, new_offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert new_offender.postcode == "M3 3CC"
 
       # Should have 2 offenders with same name but different postcodes
@@ -224,7 +224,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M4 4DD"
       }
 
-      assert {:ok, found_offender} = Offender.find_or_create_offender(search_attrs)
+      assert {:ok, found_offender} = Offender.find_or_create_offender(search_attrs, test_actor())
       assert found_offender.id == existing_offender.id
     end
 
@@ -242,7 +242,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M6 6FF"
       }
 
-      assert {:ok, new_offender} = Offender.find_or_create_offender(search_attrs)
+      assert {:ok, new_offender} = Offender.find_or_create_offender(search_attrs, test_actor())
       # Original preserved
       assert new_offender.name == "Totally Unrelated Business Ltd"
       # Normalized version
@@ -276,14 +276,16 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M7 7GG"
       }
 
-      assert {:ok, matched_offender} = Offender.find_or_create_offender(search_attrs)
+      assert {:ok, matched_offender} =
+               Offender.find_or_create_offender(search_attrs, test_actor())
+
       # Should pick the better match
       assert matched_offender.id == offender1.id
     end
 
     test "normalizes company name variations correctly" do
       attrs = %{name: "Company Ltd.", postcode: "TEST"}
-      {:ok, offender} = Offender.find_or_create_offender(attrs)
+      {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       # Original preserved
       assert offender.name == "Company Ltd."
       # Normalized version
@@ -296,7 +298,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         # postcode deliberately omitted
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       # Original preserved
       assert offender.name == "No Postcode Company Ltd"
       # Normalized version
@@ -312,7 +314,8 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
       }
 
       # Should fail validation
-      assert {:error, %Ash.Error.Invalid{}} = Offender.find_or_create_offender(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Offender.find_or_create_offender(attrs, test_actor())
     end
 
     test "finds offender when postcode case differs" do
@@ -329,7 +332,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M10 10JJ"
       }
 
-      assert {:ok, found_offender} = Offender.find_or_create_offender(search_attrs)
+      assert {:ok, found_offender} = Offender.find_or_create_offender(search_attrs, test_actor())
       assert found_offender.id == existing.id
     end
 
@@ -344,7 +347,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
       {:ok, _existing} = Enforcement.create_offender(attrs)
 
       # This should find the existing one instead of failing on constraint
-      assert {:ok, found_offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, found_offender} = Offender.find_or_create_offender(attrs, test_actor())
       # Original name preserved
       assert found_offender.name == "Race Condition Ltd"
     end
@@ -359,7 +362,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         industry: "Software"
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.local_authority == "Test Authority"
       assert offender.main_activity == "Testing"
       assert offender.business_type == :limited_company
@@ -384,7 +387,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
 
       {duration_us, result} =
         :timer.tc(fn ->
-          Offender.find_or_create_offender(attrs)
+          Offender.find_or_create_offender(attrs, test_actor())
         end)
 
       assert {:ok, _offender} = result
@@ -426,7 +429,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M1 1AA"
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.name == attrs.name
     end
 
@@ -436,7 +439,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M2 2BB"
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.name == attrs.name
     end
 
@@ -446,7 +449,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M3 3CC"
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.name == attrs.name
     end
 
@@ -460,7 +463,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         industry: ""
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.name == "Test Company"
       assert offender.postcode == nil
     end
@@ -471,7 +474,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "invalid_postcode_format"
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.postcode == "INVALID_POSTCODE_FORMAT"
     end
 
@@ -482,7 +485,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M4 4DD"
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.name == "AB"
     end
 
@@ -492,7 +495,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M5 5EE"
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.name == "123456 Ltd"
     end
 
@@ -503,10 +506,10 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
       }
 
       # First creation
-      assert {:ok, offender1} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender1} = Offender.find_or_create_offender(attrs, test_actor())
 
       # Second attempt with identical data should find existing
-      assert {:ok, offender2} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender2} = Offender.find_or_create_offender(attrs, test_actor())
 
       assert offender1.id == offender2.id
     end
@@ -519,7 +522,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M7 7GG"
       }
 
-      assert {:ok, offender1} = Offender.find_or_create_offender(attrs1)
+      assert {:ok, offender1} = Offender.find_or_create_offender(attrs1, test_actor())
       assert offender1.business_type == :limited_company
 
       # Test with invalid business type (should be filtered out)
@@ -530,7 +533,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
       }
 
       # Should succeed but invalid business_type should be filtered out
-      assert {:ok, offender2} = Offender.find_or_create_offender(attrs2)
+      assert {:ok, offender2} = Offender.find_or_create_offender(attrs2, test_actor())
       assert offender2.name == "Invalid Type Test"
       # Invalid type filtered out
       assert offender2.business_type == nil
@@ -543,7 +546,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M9 9II"
       }
 
-      assert {:ok, offender1} = Offender.find_or_create_offender(attrs1)
+      assert {:ok, offender1} = Offender.find_or_create_offender(attrs1, test_actor())
 
       # Try to find with different spacing/case
       attrs2 = %{
@@ -551,7 +554,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "M9 9II"
       }
 
-      assert {:ok, offender2} = Offender.find_or_create_offender(attrs2)
+      assert {:ok, offender2} = Offender.find_or_create_offender(attrs2, test_actor())
 
       # Should find the same offender due to normalization
       assert offender1.id == offender2.id
@@ -568,7 +571,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
             postcode: "ST#{i} #{i}XX"
           }
 
-          {:ok, offender} = Offender.find_or_create_offender(attrs)
+          {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
           offender
         end)
 
@@ -582,7 +585,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "NEW 1AA"
       }
 
-      assert {:ok, new_offender} = Offender.find_or_create_offender(search_attrs)
+      assert {:ok, new_offender} = Offender.find_or_create_offender(search_attrs, test_actor())
       refute Enum.any?(offenders, fn o -> o.id == new_offender.id end)
     end
   end
@@ -595,7 +598,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
       }
 
       # Should normalize and truncate appropriately
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert is_binary(offender.postcode)
     end
 
@@ -605,7 +608,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         postcode: "  M10 10JJ  "
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert String.trim(offender.name) == offender.name
       assert String.trim(offender.postcode) == offender.postcode
     end
@@ -617,7 +620,8 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
       }
 
       # Should fail validation
-      assert {:error, %Ash.Error.Invalid{}} = Offender.find_or_create_offender(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Offender.find_or_create_offender(attrs, test_actor())
     end
 
     test "handles map with string keys instead of atom keys" do
@@ -627,7 +631,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
         "local_authority" => "Test Authority"
       }
 
-      assert {:ok, offender} = Offender.find_or_create_offender(attrs)
+      assert {:ok, offender} = Offender.find_or_create_offender(attrs, test_actor())
       assert offender.name == "String Key Test Ltd"
     end
   end

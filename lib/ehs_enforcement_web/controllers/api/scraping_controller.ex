@@ -540,7 +540,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
       end
 
     ScrapeSession
-    |> Ash.Changeset.for_create(:create, attributes)
+    |> Ash.Changeset.for_create(:create, attributes, actor: actor)
     |> Ash.create(actor: actor)
   end
 
@@ -554,7 +554,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
           # Update session to running
           _ =
             session
-            |> Ash.Changeset.for_update(:update, %{status: :running})
+            |> Ash.Changeset.for_update(:update, %{status: :running}, actor: actor)
             |> Ash.update(actor: actor)
 
           # Call coordinator based on agency + database
@@ -693,11 +693,15 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
             {:ok, %{created: created, updated: updated}} ->
               _ =
                 session
-                |> Ash.Changeset.for_update(:update, %{
-                  status: :completed,
-                  cases_created: created,
-                  cases_updated: updated
-                })
+                |> Ash.Changeset.for_update(
+                  :update,
+                  %{
+                    status: :completed,
+                    cases_created: created,
+                    cases_updated: updated
+                  },
+                  actor: actor
+                )
                 |> Ash.update(actor: actor)
 
             {:error, reason} ->
@@ -707,7 +711,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
               _ =
                 session
-                |> Ash.Changeset.for_update(:update, %{status: :failed})
+                |> Ash.Changeset.for_update(:update, %{status: :failed}, actor: actor)
                 |> Ash.update(actor: actor)
           end
         rescue
@@ -716,7 +720,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
             _ =
               session
-              |> Ash.Changeset.for_update(:update, %{status: :failed})
+              |> Ash.Changeset.for_update(:update, %{status: :failed}, actor: actor)
               |> Ash.update(actor: actor)
         end
       end)
@@ -732,7 +736,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
          |> Ash.read(actor: actor) do
       {:ok, [session]} ->
         session
-        |> Ash.Changeset.for_update(:mark_stopped)
+        |> Ash.Changeset.for_update(:mark_stopped, %{}, actor: actor)
         |> Ash.update(actor: actor)
 
       {:ok, []} ->
@@ -751,7 +755,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
          |> Ash.read(actor: actor) do
       {:ok, [session]} ->
         session
-        |> Ash.Changeset.for_update(:update, attrs)
+        |> Ash.Changeset.for_update(:update, attrs, actor: actor)
         |> Ash.update(actor: actor)
 
       {:ok, []} ->

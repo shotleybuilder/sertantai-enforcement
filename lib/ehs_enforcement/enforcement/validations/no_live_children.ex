@@ -50,6 +50,12 @@ defmodule EhsEnforcement.Enforcement.Validations.NoLiveChildren do
   @impl true
   def atomic(changeset, opts, context), do: validate(changeset, opts, context)
 
+  # A record not yet saved (nil id) has no children
+  defp live_children(_resource, _fk, nil), do: 0
+
+  # An integrity check: it must count every live child, whoever is deleting,
+  # so it skips authorisation (one of the two such calls in lib; session
+  # 2026-11-29-admin-split-actor-sweep)
   defp live_children(resource, fk, id) do
     resource
     |> Ash.Query.filter(^Ash.Expr.ref(fk) == ^id)

@@ -46,20 +46,28 @@ defmodule EhsEnforcement.Agencies.Ea.RoofingSpecialistsBugTest do
 
       # Create agencies
       {:ok, _hse_agency} =
-        Ash.create(EhsEnforcement.Enforcement.Agency, %{
-          code: :hse,
-          name: "Health and Safety Executive",
-          base_url: "https://resources.hse.gov.uk",
-          enabled: true
-        })
+        Ash.create(
+          EhsEnforcement.Enforcement.Agency,
+          %{
+            code: :hse,
+            name: "Health and Safety Executive",
+            base_url: "https://resources.hse.gov.uk",
+            enabled: true
+          },
+          actor: test_actor()
+        )
 
       {:ok, _ea_agency} =
-        Ash.create(EhsEnforcement.Enforcement.Agency, %{
-          code: :ea,
-          name: "Environment Agency",
-          base_url: "https://environment.data.gov.uk",
-          enabled: true
-        })
+        Ash.create(
+          EhsEnforcement.Enforcement.Agency,
+          %{
+            code: :ea,
+            name: "Environment Agency",
+            base_url: "https://environment.data.gov.uk",
+            enabled: true
+          },
+          actor: test_actor()
+        )
 
       %{admin_user: admin_user}
     end

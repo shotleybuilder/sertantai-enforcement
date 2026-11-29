@@ -28,7 +28,8 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
         page_number: 1
       }
 
-      assert {:ok, %ProcessedCase{} = processed} = CaseProcessor.process_case(scraped_case)
+      assert {:ok, %ProcessedCase{} = processed} =
+               CaseProcessor.process_case(scraped_case, test_actor())
 
       assert processed.regulator_id == "HSE123"
       assert processed.agency_code == :hse
@@ -61,7 +62,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
         }
       ]
 
-      assert {:ok, processed_cases} = CaseProcessor.process_cases(scraped_cases)
+      assert {:ok, processed_cases} = CaseProcessor.process_cases(scraped_cases, test_actor())
       assert length(processed_cases) == 2
 
       [first, second] = processed_cases
@@ -88,7 +89,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
         regulator_url: "https://hse.gov.uk/case/HSE123"
       }
 
-      assert {:ok, case_record} = CaseProcessor.create_case(processed_case)
+      assert {:ok, case_record} = CaseProcessor.create_case(processed_case, test_actor())
 
       # Verify case was created correctly
       assert case_record.regulator_id == "HSE123"
@@ -125,7 +126,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
         }
       ]
 
-      assert {:ok, results} = CaseProcessor.create_cases(processed_cases)
+      assert {:ok, results} = CaseProcessor.create_cases(processed_cases, test_actor())
 
       assert results.stats.created_count == 2
       assert results.stats.error_count == 0
@@ -147,7 +148,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
       }
 
       # First creation should succeed
-      assert {:ok, first_results} = CaseProcessor.create_cases([initial_case])
+      assert {:ok, first_results} = CaseProcessor.create_cases([initial_case], test_actor())
       assert first_results.stats.created_count == 1
       assert first_results.stats.skipped_count == 0
 
@@ -168,7 +169,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
         offence_action_type: "Court Case"
       }
 
-      assert {:ok, second_results} = CaseProcessor.create_cases([duplicate_case])
+      assert {:ok, second_results} = CaseProcessor.create_cases([duplicate_case], test_actor())
       assert second_results.stats.created_count == 0
       assert second_results.stats.error_count == 1
 
@@ -197,7 +198,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
         offence_action_type: "Court Case"
       }
 
-      assert {:ok, _} = CaseProcessor.create_cases([existing_case])
+      assert {:ok, _} = CaseProcessor.create_cases([existing_case], test_actor())
 
       # Now try to create a batch with mix of new and duplicate cases
       mixed_cases = [
@@ -227,7 +228,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
         }
       ]
 
-      assert {:ok, results} = CaseProcessor.create_cases(mixed_cases)
+      assert {:ok, results} = CaseProcessor.create_cases(mixed_cases, test_actor())
 
       # Should create 2 new cases and have 1 error (duplicate)
       assert results.stats.created_count == 2

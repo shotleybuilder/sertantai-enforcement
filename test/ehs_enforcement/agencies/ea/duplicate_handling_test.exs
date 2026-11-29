@@ -176,10 +176,13 @@ defmodule EhsEnforcement.Agencies.Ea.DuplicateHandlingTest do
         {:error, %Ash.Error.Invalid{errors: errors}} ->
           # Check if this is the duplicate constraint error we're trying to fix
           duplicate_error =
-            Enum.find(errors, fn error ->
-              error.field == :agency_id and
-                String.contains?(error.message, "already been taken")
-            end)
+            Enum.find(
+              errors,
+              fn error ->
+                error.field == :agency_id and
+                  String.contains?(error.message, "already been taken")
+              end
+            )
 
           if duplicate_error do
             flunk(
@@ -232,10 +235,13 @@ defmodule EhsEnforcement.Agencies.Ea.DuplicateHandlingTest do
           {:error, %Ash.Error.Invalid{errors: errors}} ->
             # Check for constraint violation error
             constraint_error =
-              Enum.find(errors, fn error ->
-                error.field == :agency_id and
-                  String.contains?(error.message, "already been taken")
-              end)
+              Enum.find(
+                errors,
+                fn error ->
+                  error.field == :agency_id and
+                    String.contains?(error.message, "already been taken")
+                end
+              )
 
             if constraint_error do
               flunk(

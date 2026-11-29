@@ -79,7 +79,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilderTest do
     test "skips matching for individuals" do
       attrs = %{name: "John Smith", business_type: :individual}
 
-      result = OffenderBuilder.match_companies_house_number(attrs)
+      result = OffenderBuilder.match_companies_house_number(attrs, test_actor())
       assert {:ok, ^attrs} = result
       # Individuals should not get a company_registration_number
       refute Map.has_key?(attrs, :company_registration_number)
@@ -88,7 +88,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilderTest do
     test "returns original attrs when company name is missing" do
       attrs = %{business_type: :limited_company}
 
-      result = OffenderBuilder.match_companies_house_number(attrs)
+      result = OffenderBuilder.match_companies_house_number(attrs, test_actor())
       assert {:ok, ^attrs} = result
     end
 
@@ -103,7 +103,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderBuilderTest do
       attrs = %{name: "Test Company Ltd", business_type: :limited_company}
 
       # With no API key configured, this should return {:error, :missing_api_key}
-      result = OffenderBuilder.match_companies_house_number(attrs)
+      result = OffenderBuilder.match_companies_house_number(attrs, test_actor())
 
       # Should return an error, not crash
       assert {:error, _reason} = result

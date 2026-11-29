@@ -16,11 +16,15 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
   setup do
     # Create SEPA agency for tests
     {:ok, agency} =
-      Ash.create(Agency, %{
-        name: "Scottish Environment Protection Agency",
-        code: :sepa,
-        base_url: "https://beta.sepa.scot"
-      })
+      Ash.create(
+        Agency,
+        %{
+          name: "Scottish Environment Protection Agency",
+          code: :sepa,
+          base_url: "https://beta.sepa.scot"
+        },
+        actor: test_actor()
+      )
 
     %{agency: agency}
   end
@@ -33,13 +37,14 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
           penalty_amount: Decimal.new("600")
         })
 
-      assert {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      assert {:ok, notice} =
+               SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       # Verify notice was persisted
       assert {:ok, [db_notice]} =
                Notice
                |> Ash.Query.filter(id == ^notice.id)
-               |> Ash.read()
+               |> Ash.read(actor: test_actor())
 
       assert db_notice.agency_id == agency.id
       assert db_notice.penalty_amount == Decimal.new("600")
@@ -53,13 +58,14 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
           name_and_address: "New Offender Company, Glasgow, G1 2AB"
         })
 
-      assert {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      assert {:ok, notice} =
+               SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       # Verify offender was created
       assert {:ok, [offender]} =
                Offender
                |> Ash.Query.filter(id == ^notice.offender_id)
-               |> Ash.read()
+               |> Ash.read(actor: test_actor())
 
       assert offender.name == "New Offender Company"
       assert offender.country == "Scotland"
@@ -75,7 +81,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
           penalty_amount: Decimal.new("600")
         })
 
-      {:ok, notice1} = SepaPenaltyProcessor.process_and_create_penalty(scraped1, nil)
+      {:ok, notice1} = SepaPenaltyProcessor.process_and_create_penalty(scraped1, test_actor())
 
       # Create second penalty for same offender (different date)
       scraped2 =
@@ -85,7 +91,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
           penalty_amount: Decimal.new("300")
         })
 
-      {:ok, notice2} = SepaPenaltyProcessor.process_and_create_penalty(scraped2, nil)
+      {:ok, notice2} = SepaPenaltyProcessor.process_and_create_penalty(scraped2, test_actor())
 
       # Should use same offender
       assert notice1.offender_id == notice2.offender_id
@@ -94,7 +100,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
       {:ok, offenders} =
         Offender
         |> Ash.Query.filter(name == "Repeat Offender Ltd")
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(offenders) == 1
     end
@@ -108,10 +114,10 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
         })
 
       # First creation should succeed
-      {:ok, notice1} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      {:ok, notice1} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       # Second creation with same data should fail (duplicate regulator_id)
-      result = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      result = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       # Should get an error due to unique constraint
       assert match?({:error, _}, result)
@@ -120,7 +126,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
       {:ok, notices} =
         Notice
         |> Ash.Query.filter(regulator_id == ^notice1.regulator_id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(notices) == 1
     end
@@ -141,7 +147,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
             penalty_amount: Decimal.new(amount_str)
           })
 
-        {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+        {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
         assert notice.penalty_amount == expected_amount
       end
@@ -161,7 +167,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
         scrape_timestamp: DateTime.utc_now()
       }
 
-      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       assert is_nil(notice.penalty_amount)
       assert notice.offence_action_type == "SEPA Undertaking"
@@ -180,7 +186,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
           offence_details: offence_text
         })
 
-      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       assert notice.notice_body == offence_text
     end
@@ -192,7 +198,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
           documentation_url: "https://example.com/penalty-doc.pdf"
         })
 
-      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       assert notice.url == "https://example.com/penalty-doc.pdf"
     end
@@ -214,12 +220,12 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
             date: "#{10 + index} March 2025"
           })
 
-        {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+        {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
         {:ok, [offender]} =
           Offender
           |> Ash.Query.filter(id == ^notice.offender_id)
-          |> Ash.read()
+          |> Ash.read(actor: test_actor())
 
         assert offender.postcode == expected_postcode,
                "Expected postcode #{expected_postcode} for #{name_address}, got #{offender.postcode}"
@@ -232,12 +238,12 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
           name_and_address: "Scottish Company, Inverness, IV1"
         })
 
-      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       {:ok, [offender]} =
         Offender
         |> Ash.Query.filter(id == ^notice.offender_id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert offender.country == "Scotland"
     end
@@ -250,10 +256,10 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
           name_and_address: "Agency Test Ltd, Edinburgh, EH1"
         })
 
-      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+      {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
       # Load agency relationship
-      {:ok, notice_with_agency} = Ash.load(notice, :agency)
+      {:ok, notice_with_agency} = Ash.load(notice, :agency, actor: test_actor())
 
       assert notice_with_agency.agency.id == agency.id
       assert notice_with_agency.agency.code == :sepa
@@ -277,7 +283,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
             date: date_str
           })
 
-        {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, nil)
+        {:ok, notice} = SepaPenaltyProcessor.process_and_create_penalty(scraped, test_actor())
 
         assert notice.notice_date == expected_date,
                "Expected #{expected_date} for '#{date_str}', got #{notice.notice_date}"

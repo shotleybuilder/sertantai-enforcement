@@ -136,10 +136,13 @@ defmodule EhsEnforcement.Scraping.Caa.CaaProsecutionProcessor do
     Logger.debug("CAA: Creating case from processed data: #{processed.regulator_id}")
 
     # Get CAA agency
-    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code) do
+    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code, actor: actor) do
       {:ok, agency} when not is_nil(agency) ->
         # Find or create offender
-        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(processed.offender_attrs) do
+        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(
+               processed.offender_attrs,
+               actor
+             ) do
           {:ok, offender} ->
             # Create case using Ash
             case_attrs = %{
@@ -158,8 +161,8 @@ defmodule EhsEnforcement.Scraping.Caa.CaaProsecutionProcessor do
             }
 
             case EhsEnforcement.Enforcement.Case
-                 |> Ash.Changeset.for_create(:create, case_attrs)
-                 |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor)) do
+                 |> Ash.Changeset.for_create(:create, case_attrs, actor: actor)
+                 |> Ash.create(actor: actor) do
               {:ok, created_case} ->
                 {:ok, created_case}
 

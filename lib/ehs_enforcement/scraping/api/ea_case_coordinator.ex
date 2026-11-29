@@ -73,7 +73,7 @@ defmodule EhsEnforcement.Scraping.Api.EaCaseCoordinator do
             })
 
           {new_records, updated_records, existing_records} =
-            filter_against_db(summary_records)
+            filter_against_db(summary_records, actor)
 
           to_process = new_records ++ updated_records
 
@@ -179,7 +179,7 @@ defmodule EhsEnforcement.Scraping.Api.EaCaseCoordinator do
   # PHASE 2: Filter Against DB (Single Batch Query)
   # ============================================================================
 
-  defp filter_against_db(summary_records) do
+  defp filter_against_db(summary_records, actor) do
     # Extract all EA record IDs for batch query
     ea_record_ids =
       summary_records
@@ -191,7 +191,7 @@ defmodule EhsEnforcement.Scraping.Api.EaCaseCoordinator do
     existing_map =
       Case
       |> Ash.Query.filter(regulator_id in ^ea_record_ids)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor)
       |> Map.new(&{&1.regulator_id, &1})
 
     # Categorize: new, updated, or existing (no change)

@@ -16,11 +16,14 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
   setup do
     # Create test agency
     {:ok, agency} =
-      Enforcement.create_agency(%{
-        name: "Environment Agency",
-        code: :ea,
-        base_url: "https://environment.data.gov.uk"
-      })
+      Enforcement.create_agency(
+        %{
+          name: "Environment Agency",
+          code: :ea,
+          base_url: "https://environment.data.gov.uk"
+        },
+        actor: test_actor()
+      )
 
     %{agency: agency}
   end
@@ -45,7 +48,8 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
           "https://environment.data.gov.uk/public-register/enforcement-action/registration/EA_NOTICE_001"
       }
 
-      assert {:ok, notice, _status} = NoticeProcessor.process_and_create_notice(ea_detail, nil)
+      assert {:ok, notice, _status} =
+               NoticeProcessor.process_and_create_notice(ea_detail, test_actor())
 
       # Verify notice was created
       assert notice.regulator_id == "EA_NOTICE_001"
@@ -54,7 +58,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       {:ok, offences} =
         Enforcement.Offence
         |> Ash.Query.filter(notice_id == ^notice.id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(offences) == 1, "Expected 1 offence to be created for the notice"
 
@@ -65,7 +69,8 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       # Verify legislation was created
       assert offence.legislation_id != nil, "Expected legislation_id to be set on offence"
 
-      {:ok, legislation} = Ash.get(Enforcement.Legislation, offence.legislation_id)
+      {:ok, legislation} =
+        Ash.get(Enforcement.Legislation, offence.legislation_id, actor: test_actor())
 
       # Title normalized (year stripped)
       assert legislation.legislation_title ==
@@ -91,13 +96,14 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       }
 
       # Get legislation count before
-      {:ok, legislation_before} = Ash.read(Enforcement.Legislation)
+      {:ok, legislation_before} = Ash.read(Enforcement.Legislation, actor: test_actor())
       count_before = length(legislation_before)
 
-      assert {:ok, _notice, _status} = NoticeProcessor.process_and_create_notice(ea_detail, nil)
+      assert {:ok, _notice, _status} =
+               NoticeProcessor.process_and_create_notice(ea_detail, test_actor())
 
       # Verify legislation was created
-      {:ok, legislation_after} = Ash.read(Enforcement.Legislation)
+      {:ok, legislation_after} = Ash.read(Enforcement.Legislation, actor: test_actor())
       count_after = length(legislation_after)
 
       assert count_after > count_before, "Expected legislation table to have new entries"
@@ -106,7 +112,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       {:ok, [legislation]} =
         Enforcement.Legislation
         |> Ash.Query.filter(legislation_title == "Water Resources Act")
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert legislation.legislation_year == 1991
       assert legislation.legislation_type == :act
@@ -126,13 +132,14 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       }
 
       # Get offences count before
-      {:ok, offences_before} = Ash.read(Enforcement.Offence)
+      {:ok, offences_before} = Ash.read(Enforcement.Offence, actor: test_actor())
       count_before = length(offences_before)
 
-      assert {:ok, notice, _status} = NoticeProcessor.process_and_create_notice(ea_detail, nil)
+      assert {:ok, notice, _status} =
+               NoticeProcessor.process_and_create_notice(ea_detail, test_actor())
 
       # Verify offence was created
-      {:ok, offences_after} = Ash.read(Enforcement.Offence)
+      {:ok, offences_after} = Ash.read(Enforcement.Offence, actor: test_actor())
       count_after = length(offences_after)
 
       assert count_after > count_before, "Expected offences table to have new entries"
@@ -141,7 +148,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       {:ok, offences} =
         Enforcement.Offence
         |> Ash.Query.filter(notice_id == ^notice.id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(offences) == 1
       offence = List.first(offences)
@@ -162,14 +169,16 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       }
 
       # Should still create notice successfully
-      assert {:ok, notice, _status} = NoticeProcessor.process_and_create_notice(ea_detail, nil)
+      assert {:ok, notice, _status} =
+               NoticeProcessor.process_and_create_notice(ea_detail, test_actor())
+
       assert notice.regulator_id == "EA_NOTICE_004"
 
       # No offence should be created (no legislation to link)
       {:ok, offences} =
         Enforcement.Offence
         |> Ash.Query.filter(notice_id == ^notice.id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert offences == []
     end
@@ -189,7 +198,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       }
 
       assert {:ok, notice_1, _status} =
-               NoticeProcessor.process_and_create_notice(ea_detail_1, nil)
+               NoticeProcessor.process_and_create_notice(ea_detail_1, test_actor())
 
       # Create second notice with same Act
       ea_detail_2 = %EaDetailRecord{
@@ -205,18 +214,18 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       }
 
       assert {:ok, notice_2, _status} =
-               NoticeProcessor.process_and_create_notice(ea_detail_2, nil)
+               NoticeProcessor.process_and_create_notice(ea_detail_2, test_actor())
 
       # Get offences for both notices
       {:ok, offences_1} =
         Enforcement.Offence
         |> Ash.Query.filter(notice_id == ^notice_1.id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       {:ok, offences_2} =
         Enforcement.Offence
         |> Ash.Query.filter(notice_id == ^notice_2.id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(offences_1) == 1
       assert length(offences_2) == 1
@@ -237,7 +246,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
         |> Ash.Query.filter(
           legislation_title == "Environmental Permitting (England and Wales) Regulations"
         )
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(legislations) == 1
     end
@@ -258,7 +267,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       }
 
       assert {:ok, notice, status} =
-               NoticeProcessor.process_and_create_notice_with_status(ea_detail, nil)
+               NoticeProcessor.process_and_create_notice_with_status(ea_detail, test_actor())
 
       assert status in [:created, :existing, :updated]
       assert notice.regulator_id == "EA_NOTICE_STATUS_001"
@@ -267,7 +276,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       {:ok, offences} =
         Enforcement.Offence
         |> Ash.Query.filter(notice_id == ^notice.id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(offences) == 1, "Expected legislation linking to occur via status wrapper"
 

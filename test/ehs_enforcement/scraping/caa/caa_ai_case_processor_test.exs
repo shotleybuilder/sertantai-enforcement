@@ -98,7 +98,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
           code: :caa,
           name: "Civil Aviation Authority"
         })
-        |> Ash.create()
+        |> Ash.create(actor: test_actor())
 
       %{agency: agency}
     end
@@ -116,7 +116,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
         legislation: ["Air Navigation Order 2016"]
       }
 
-      result = CaaAiCaseProcessor.process_and_create_case(parsed)
+      result = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert {:ok, case_record} = result
       assert case_record.regulator_id == "caa_ai_20212022_test_pilot_ltd_20210915"
@@ -136,10 +136,10 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
       }
 
       # First creation should succeed
-      {:ok, _case_record} = CaaAiCaseProcessor.process_and_create_case(parsed)
+      {:ok, _case_record} = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Second creation should detect duplicate
-      result = CaaAiCaseProcessor.process_and_create_case(parsed)
+      result = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert {:ok, :duplicate} = result
     end
@@ -154,14 +154,14 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
         fine_amount: Decimal.new("1000")
       }
 
-      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed)
+      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Verify offender was created
       assert case_record.offender_id != nil
 
       {:ok, offender} =
         EhsEnforcement.Enforcement.Offender
-        |> Ash.get(case_record.offender_id)
+        |> Ash.get(case_record.offender_id, actor: test_actor())
 
       assert offender.name == "New Offender Test Ltd"
       assert offender.country == "United Kingdom"
@@ -179,7 +179,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
         offence_description: "Reckless endangerment of aircraft"
       }
 
-      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed)
+      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.regulator_id =~ "james_wilson"
       assert case_record.offence_result =~ "Reckless endangerment"
@@ -197,7 +197,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
           code: :caa,
           name: "Civil Aviation Authority"
         })
-        |> Ash.create()
+        |> Ash.create(actor: test_actor())
 
       %{agency: agency}
     end
@@ -218,7 +218,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
         }
       ]
 
-      {:ok, results} = CaaAiCaseProcessor.process_prosecutions(prosecutions)
+      {:ok, results} = CaaAiCaseProcessor.process_prosecutions(prosecutions, test_actor())
 
       assert length(results.created) == 2
       assert length(results.duplicates) == 0
@@ -226,7 +226,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
     end
 
     test "returns empty results for empty list" do
-      {:ok, results} = CaaAiCaseProcessor.process_prosecutions([])
+      {:ok, results} = CaaAiCaseProcessor.process_prosecutions([], test_actor())
 
       assert results.created == []
       assert results.duplicates == []
@@ -242,10 +242,10 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
       }
 
       # Create the first one
-      {:ok, _case} = CaaAiCaseProcessor.process_and_create_case(parsed)
+      {:ok, _case} = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Process batch with the same prosecution
-      {:ok, results} = CaaAiCaseProcessor.process_prosecutions([parsed])
+      {:ok, results} = CaaAiCaseProcessor.process_prosecutions([parsed], test_actor())
 
       assert length(results.created) == 0
       assert length(results.duplicates) == 1
@@ -260,7 +260,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
           code: :caa,
           name: "Civil Aviation Authority"
         })
-        |> Ash.create()
+        |> Ash.create(actor: test_actor())
 
       %{agency: agency}
     end
@@ -274,7 +274,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
         offence_description: "Breach of air navigation regulations"
       }
 
-      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed)
+      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.offence_result =~ "Breach of air navigation regulations"
       assert case_record.offence_result =~ "Fine £7500"
@@ -290,7 +290,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
         offence_description: "Drone offence"
       }
 
-      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed)
+      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.offence_result =~ "Community order 18 months"
       assert case_record.offence_result =~ "200 hours unpaid work"
@@ -305,7 +305,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
         legislation: ["Air Navigation Order 2016", "Civil Aviation Act 1982"]
       }
 
-      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed)
+      {:ok, case_record} = CaaAiCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.offence_breaches =~ "Court: Southwark Crown Court"
       assert case_record.offence_breaches =~ "Legislation: Air Navigation Order 2016"

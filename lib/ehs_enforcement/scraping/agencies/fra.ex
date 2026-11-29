@@ -44,7 +44,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
     status = Keyword.get(opts, :status)
     page_size = Keyword.get(opts, :page_size, @default_page_size)
     max_pages = Keyword.get(opts, :max_pages)
-    actor = Keyword.get(opts, :actor)
+    actor = EhsEnforcement.Admin.Actor.or_system(Keyword.get(opts, :actor), "scrape:fra")
     scrape_type = Keyword.get(opts, :scrape_type, :manual)
 
     # Validate notice_type parameter
@@ -104,7 +104,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
       errors_count: 0
     }
 
-    case Ash.create(ScrapeSession, ash_session_params) do
+    case Ash.create(ScrapeSession, ash_session_params, actor: session_actor()) do
       {:ok, session} ->
         Logger.metadata(session_id: session.session_id, agency: :fra)
         Logger.info("FRA: Created scraping session #{session.session_id}")
@@ -269,7 +269,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
   defp update_session(session, params) do
     validated_params = Map.get(session, :validated_params)
 
-    case Ash.update(session, params) do
+    case Ash.update(session, params, actor: session_actor()) do
       {:ok, updated_session} ->
         if validated_params do
           Map.put(updated_session, :validated_params, validated_params)
@@ -291,7 +291,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
         true -> :completed
       end
 
-    case Ash.update(session, %{status: final_status}) do
+    case Ash.update(session, %{status: final_status}, actor: session_actor()) do
       {:ok, final_session} ->
         Logger.info("FRA: Session finalized",
           session_id: final_session.session_id,
@@ -352,7 +352,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
       scraped_items: item_summary
     }
 
-    case Ash.create(ProcessingLog, log_params) do
+    case Ash.create(ProcessingLog, log_params, actor: session_actor()) do
       {:ok, _log} ->
         Logger.debug("FRA: Created processing log")
 
@@ -360,4 +360,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
         Logger.warning("FRA: Failed to create processing log: #{inspect(reason)}")
     end
   end
+
+  # The scrape session and its processing logs are the system's record of the
+  # run, whoever started it (session 2026-11-29-admin-split-actor-sweep)
+  defp session_actor, do: EhsEnforcement.Admin.Actor.system("scrape:fra")
 end

@@ -94,7 +94,7 @@ defmodule EhsEnforcement.Scraping.Strategies.HSE.NoticeStrategy do
   def process_record(notice_data, _session) do
     # Delegate to existing HSE.NoticeProcessor
     # Returns {:ok, processed_notice} or {:error, reason}
-    NoticeProcessor.process_notice(notice_data)
+    NoticeProcessor.process_notice(notice_data, EhsEnforcement.Admin.Actor.system("scrape:hse"))
   end
 
   @impl true

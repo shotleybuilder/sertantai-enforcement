@@ -98,7 +98,9 @@ defmodule EhsEnforcement.Scraping.RateLimiter do
         config
 
       _ ->
-        case ScrapingConfig.get_active_config(opts) do
+        case ScrapingConfig.get_active_config(
+               EhsEnforcement.Admin.Actor.put_default(opts, "scraping:rate_limiter")
+             ) do
           {:ok, config} ->
             config
 

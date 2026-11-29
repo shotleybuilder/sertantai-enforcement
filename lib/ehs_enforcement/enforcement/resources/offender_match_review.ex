@@ -174,21 +174,21 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
 
       # After approval, update the related offender with the selected company number
       change(
-        after_action(fn changeset, result, _context ->
+        after_action(fn changeset, result, context ->
           offender_id = result.offender_id
           company_number = result.selected_company_number
 
-          case Ash.get(EhsEnforcement.Enforcement.Offender, offender_id) do
+          case Ash.get(EhsEnforcement.Enforcement.Offender, offender_id, actor: context.actor) do
             {:ok, offender} ->
               # :update doesn't accept the number (only :create does), so it's
               # forced, as the merge does with Companies House data
               case offender
-                   |> Ash.Changeset.for_update(:update, %{})
+                   |> Ash.Changeset.for_update(:update, %{}, actor: context.actor)
                    |> Ash.Changeset.force_change_attribute(
                      :company_registration_number,
                      company_number
                    )
-                   |> Ash.update() do
+                   |> Ash.update(actor: context.actor) do
                 {:ok, _updated_offender} ->
                   {:ok, result}
 

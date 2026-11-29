@@ -49,14 +49,14 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
 
   Returns {:ok, %ProcessedCase{}} or {:error, reason}
   """
-  def process_case(%ScrapedCase{} = scraped_case) do
+  def process_case(%ScrapedCase{} = scraped_case, actor) do
     Logger.debug("Processing scraped case: #{scraped_case.regulator_id}")
 
     try do
       processed = %ProcessedCase{
         regulator_id: scraped_case.regulator_id,
         agency_code: @hse_agency_code,
-        offender_attrs: build_offender_attrs(scraped_case),
+        offender_attrs: build_offender_attrs(scraped_case, actor),
         offence_result: scraped_case.offence_result,
         offence_fine: scraped_case.offence_fine,
         offence_costs: scraped_case.offence_costs,
@@ -97,13 +97,13 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
 
   Returns {:ok, [%ProcessedCase{}]} or {:error, reason}
   """
-  def process_cases(scraped_cases) when is_list(scraped_cases) do
+  def process_cases(scraped_cases, actor) when is_list(scraped_cases) do
     Logger.info("Processing #{length(scraped_cases)} scraped cases")
 
     try do
       processed_cases =
         Enum.reduce_while(scraped_cases, [], fn scraped_case, acc ->
-          case process_case(scraped_case) do
+          case process_case(scraped_case, actor) do
             {:ok, processed_case} ->
               {:cont, [processed_case | acc]}
 
@@ -129,13 +129,13 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
   Optimized for real-time scraping where each case should be saved individually.
   Returns {:ok, case} or {:error, reason}
   """
-  def process_and_create_case(%ScrapedCase{} = scraped_case, actor \\ nil) do
+  def process_and_create_case(%ScrapedCase{} = scraped_case, actor) do
     Logger.debug("🔄 Processing and creating case: #{scraped_case.regulator_id}")
 
     with {:ok, processed_case} <-
            (
              Logger.debug("📝 About to process case: #{scraped_case.regulator_id}")
-             result = process_case(scraped_case)
+             result = process_case(scraped_case, actor)
              Logger.debug("📝 Process case result: #{inspect(result)}")
              result
            ),
@@ -174,7 +174,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
   Parses breach text, finds/creates legislation, and creates linked Offence records.
   Returns {:ok, offences} or {:error, reason}
   """
-  def create_case_offences(case_record, breach_data, actor \\ nil)
+  def create_case_offences(case_record, breach_data, actor)
 
   def create_case_offences(_case_record, nil, _actor), do: {:ok, []}
   def create_case_offences(_case_record, "", _actor), do: {:ok, []}
@@ -237,7 +237,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
       {:ok, []}
     else
       # Bulk create offences
-      case Ash.bulk_create(offences_data, Enforcement.Offence, :create) do
+      case Ash.bulk_create(offences_data, Enforcement.Offence, :create, actor: actor) do
         %Ash.BulkResult{status: :success} = _bulk_result ->
           Logger.info(
             "Successfully created #{length(offences_data)} offences for HSE case: #{case_record.regulator_id}"
@@ -266,7 +266,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
 
   Returns {:ok, case} or {:error, ash_error}
   """
-  def create_case(%ProcessedCase{} = processed_case, actor \\ nil) do
+  def create_case(%ProcessedCase{} = processed_case, actor) do
     Logger.debug("Creating Ash case resource for: #{processed_case.regulator_id}")
 
     case_attrs = %{
@@ -286,7 +286,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     }
 
     # Add actor context if provided
-    create_opts = EhsEnforcement.Admin.Actor.opts(actor)
+    create_opts = [actor: actor]
 
     case Enforcement.create_case(case_attrs, create_opts) do
       {:ok, case_record} ->
@@ -312,7 +312,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
 
   Returns {:ok, result} with summary stats or {:error, reason}
   """
-  def create_cases(processed_cases, actor \\ nil) when is_list(processed_cases) do
+  def create_cases(processed_cases, actor) when is_list(processed_cases) do
     Logger.info("📋 Processing #{length(processed_cases)} cases for database creation")
 
     # Convert processed cases to format expected by bulk_create action
@@ -323,8 +323,9 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
 
     case Ash.read(
            Enforcement.Case,
-           [action: :duplicate_detection, regulator_ids: regulator_ids] ++
-             EhsEnforcement.Admin.Actor.opts(actor)
+           action: :duplicate_detection,
+           regulator_ids: regulator_ids,
+           actor: actor
          ) do
       {:ok, existing_cases} ->
         existing_ids = MapSet.new(existing_cases, & &1.regulator_id)
@@ -371,7 +372,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     )
 
     # Find the existing case and update it
-    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
+    query_opts = [actor: actor]
 
     case EhsEnforcement.Enforcement.Case
          |> Ash.Query.filter(regulator_id == ^processed_case.regulator_id)
@@ -416,7 +417,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
       related_cases: case_attrs.related_cases
     }
 
-    update_opts = EhsEnforcement.Admin.Actor.opts(actor)
+    update_opts = [actor: actor]
 
     case Enforcement.update_case_from_scraping(existing_case, update_attrs, update_opts) do
       {:ok, updated_case} ->
@@ -436,11 +437,11 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     end
   end
 
-  defp build_offender_attrs(%ScrapedCase{} = scraped_case) do
+  defp build_offender_attrs(%ScrapedCase{} = scraped_case, actor) do
     base_attrs = OffenderBuilder.build_offender_attrs(scraped_case, :case)
 
     # Attempt to match Companies House registration number
-    case OffenderBuilder.match_companies_house_number(base_attrs) do
+    case OffenderBuilder.match_companies_house_number(base_attrs, actor) do
       {:ok, enhanced_attrs, :needs_review, candidates} ->
         # Medium confidence match - log candidates for manual review
         # TODO: Store review candidates in a separate review table
@@ -523,10 +524,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
   defp create_cases_bulk(cases_data, _processed_cases, actor, skipped_count) do
     Logger.info("Using bulk_create for #{length(cases_data)} cases")
 
-    # Add actor context if provided - bulk_create handles actor internally
-    _bulk_opts = EhsEnforcement.Admin.Actor.opts(actor)
-
-    case Enforcement.Case.bulk_create(cases_data: cases_data, batch_size: 50) do
+    case Enforcement.Case.bulk_create(%{cases_data: cases_data, batch_size: 50}, actor: actor) do
       {:ok, _bulk_result} ->
         Logger.info("Bulk create completed successfully")
 

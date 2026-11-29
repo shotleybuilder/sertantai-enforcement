@@ -16,66 +16,68 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderMatcher do
   3. Fuzzy name matching using pg_trgm (medium confidence)
   4. Create new offender (fallback)
   """
-  def find_or_create_offender(hse_data) when is_map(hse_data) do
+  def find_or_create_offender(hse_data, actor) when is_map(hse_data) do
     normalized_name = normalize_company_name(hse_data.offender_name || hse_data[:offender_name])
     postcode = extract_postcode_from_hse_data(hse_data)
 
     Logger.debug("HSE: Finding/creating offender for #{normalized_name}, postcode: #{postcode}")
 
     # 1. Exact name + postcode match (highest confidence)
-    case find_by_exact_name_and_postcode(normalized_name, postcode) do
+    case find_by_exact_name_and_postcode(normalized_name, postcode, actor) do
       {:ok, offender} ->
         Logger.debug("HSE: Found exact name+postcode match for #{normalized_name}")
-        update_offender_agencies(offender, :hse)
+        update_offender_agencies(offender, :hse, actor)
 
       {:error, :not_found} ->
         # 2. Exact name match (high confidence)
-        case find_by_exact_name(normalized_name) do
+        case find_by_exact_name(normalized_name, actor) do
           {:ok, offender} ->
             Logger.debug("HSE: Found exact name match for #{normalized_name}")
-            update_offender_agencies(offender, :hse)
+            update_offender_agencies(offender, :hse, actor)
 
           {:error, :not_found} ->
             # 3. Fuzzy name matching using pg_trgm (medium confidence)
-            case find_by_fuzzy_name(normalized_name) do
+            case find_by_fuzzy_name(normalized_name, actor) do
               {:ok, offender} ->
                 Logger.debug("HSE: Found fuzzy name match for #{normalized_name}")
-                update_offender_agencies(offender, :hse)
+                update_offender_agencies(offender, :hse, actor)
 
               {:error, :not_found} ->
                 # 4. Create new offender
                 Logger.debug("HSE: Creating new offender for #{normalized_name}")
-                create_hse_offender(hse_data)
+                create_hse_offender(hse_data, actor)
             end
         end
     end
   end
 
-  defp find_by_exact_name_and_postcode(normalized_name, postcode) when is_binary(postcode) do
-    case Enforcement.get_offender_by_name_and_postcode(normalized_name, postcode) do
+  defp find_by_exact_name_and_postcode(normalized_name, postcode, actor)
+       when is_binary(postcode) do
+    case Enforcement.get_offender_by_name_and_postcode(normalized_name, postcode, actor) do
       {:ok, offender} -> {:ok, offender}
       {:error, %Ash.Error.Query.NotFound{}} -> {:error, :not_found}
       {:error, reason} -> {:error, reason}
     end
   end
 
-  defp find_by_exact_name_and_postcode(normalized_name, nil) do
+  defp find_by_exact_name_and_postcode(normalized_name, nil, actor) do
     # No postcode available, skip to name-only matching
-    find_by_exact_name(normalized_name)
+    find_by_exact_name(normalized_name, actor)
   end
 
-  defp find_by_exact_name(normalized_name) do
-    case Enforcement.get_offender_by_name_and_postcode(normalized_name, nil) do
+  defp find_by_exact_name(normalized_name, actor) do
+    case Enforcement.get_offender_by_name_and_postcode(normalized_name, nil, actor) do
       {:ok, offender} -> {:ok, offender}
       {:error, %Ash.Error.Query.NotFound{}} -> {:error, :not_found}
       {:error, reason} -> {:error, reason}
     end
   end
 
-  defp find_by_fuzzy_name(normalized_name, similarity_threshold \\ 0.85) do
+  defp find_by_fuzzy_name(normalized_name, actor, similarity_threshold \\ 0.85) do
     case Enforcement.fuzzy_search_offenders(normalized_name,
            similarity_threshold: similarity_threshold,
-           limit: 1
+           limit: 1,
+           actor: actor
          ) do
       {:ok, [offender | _]} -> {:ok, offender}
       {:ok, []} -> {:error, :not_found}
@@ -83,7 +85,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderMatcher do
     end
   end
 
-  defp create_hse_offender(hse_data) do
+  defp create_hse_offender(hse_data, actor) do
     offender_attrs = %{
       name: hse_data.offender_name || hse_data[:offender_name],
       normalized_name: normalize_company_name(hse_data.offender_name || hse_data[:offender_name]),
@@ -105,7 +107,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderMatcher do
       |> Enum.reject(fn {_k, v} -> is_nil(v) or v == "" end)
       |> Map.new()
 
-    case Enforcement.create_offender(clean_attrs) do
+    case Enforcement.create_offender(clean_attrs, actor: actor) do
       {:ok, offender} ->
         Logger.info("HSE: Created new offender: #{offender.name}")
         {:ok, offender}
@@ -116,7 +118,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderMatcher do
     end
   end
 
-  defp update_offender_agencies(offender, agency) do
+  defp update_offender_agencies(offender, agency, actor) do
     current_agencies = offender.agencies || []
 
     if agency in current_agencies do
@@ -125,7 +127,7 @@ defmodule EhsEnforcement.Agencies.Hse.OffenderMatcher do
     else
       updated_agencies = [agency | current_agencies] |> Enum.uniq()
 
-      case Enforcement.update_offender(offender, %{agencies: updated_agencies}) do
+      case Enforcement.update_offender(offender, %{agencies: updated_agencies}, actor: actor) do
         {:ok, updated_offender} ->
           Logger.debug("HSE: Updated offender agencies for #{offender.name}")
           {:ok, updated_offender}

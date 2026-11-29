@@ -160,7 +160,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessorTest do
           base_url: "https://www.gov.uk/government/organisations/maritime-and-coastguard-agency",
           enabled: true
         })
-        |> Ash.create()
+        |> Ash.create(actor: test_actor())
 
       %{agency: agency}
     end
@@ -170,7 +170,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessorTest do
       scraped = build_scraped_prosecution(%{defendant: defendant})
 
       assert {:ok, case_record} =
-               McaProsecutionProcessor.process_and_create_prosecution(scraped, nil)
+               McaProsecutionProcessor.process_and_create_prosecution(scraped, test_actor())
 
       assert case_record.regulator_id =~ ~r/^mca_2024_test_company/
       assert case_record.offence_action_type == "MCA Prosecution"
@@ -189,10 +189,11 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessorTest do
         })
 
       {:ok, case_record} =
-        McaProsecutionProcessor.process_and_create_prosecution(scraped, nil)
+        McaProsecutionProcessor.process_and_create_prosecution(scraped, test_actor())
 
       # Load the offender
-      {:ok, offender} = Ash.get(EhsEnforcement.Enforcement.Offender, case_record.offender_id)
+      {:ok, offender} =
+        Ash.get(EhsEnforcement.Enforcement.Offender, case_record.offender_id, actor: test_actor())
 
       assert offender.name == defendant
       assert offender.country == "United Kingdom"
@@ -211,13 +212,13 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessorTest do
         })
 
       {:ok, case_record} =
-        McaProsecutionProcessor.process_and_create_prosecution(scraped, nil)
+        McaProsecutionProcessor.process_and_create_prosecution(scraped, test_actor())
 
       # Query for offences linked to this case
       {:ok, offences} =
         EhsEnforcement.Enforcement.Offence
         |> Ash.Query.filter(case_id == ^case_record.id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(offences) == 2
 
@@ -234,11 +235,11 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessorTest do
 
       # First creation should succeed
       assert {:ok, _case1} =
-               McaProsecutionProcessor.process_and_create_prosecution(scraped, nil)
+               McaProsecutionProcessor.process_and_create_prosecution(scraped, test_actor())
 
       # Second creation with same defendant/date should fail (duplicate regulator_id)
       assert {:error, _reason} =
-               McaProsecutionProcessor.process_and_create_prosecution(scraped, nil)
+               McaProsecutionProcessor.process_and_create_prosecution(scraped, test_actor())
     end
   end
 

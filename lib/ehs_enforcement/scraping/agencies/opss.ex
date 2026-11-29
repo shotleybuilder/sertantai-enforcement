@@ -50,7 +50,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
     # OPSS-specific parameters
     periods = Keyword.get(opts, :periods)
     data_type = Keyword.get(opts, :data_type, :all)
-    actor = Keyword.get(opts, :actor)
+    actor = EhsEnforcement.Admin.Actor.or_system(Keyword.get(opts, :actor), "scrape:opss")
     scrape_type = Keyword.get(opts, :scrape_type, :manual)
 
     # Validate data_type parameter
@@ -100,7 +100,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
       errors_count: 0
     }
 
-    case Ash.create(ScrapeSession, ash_session_params) do
+    case Ash.create(ScrapeSession, ash_session_params, actor: session_actor()) do
       {:ok, session} ->
         Logger.metadata(session_id: session.session_id, agency: :opss)
         Logger.info("OPSS: Created scraping session #{session.session_id}")
@@ -334,7 +334,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
   defp update_session(session, params) do
     validated_params = Map.get(session, :validated_params)
 
-    case Ash.update(session, params) do
+    case Ash.update(session, params, actor: session_actor()) do
       {:ok, updated_session} ->
         if validated_params do
           Map.put(updated_session, :validated_params, validated_params)
@@ -360,7 +360,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
     validated_params = Map.get(session, :validated_params, %{})
     periods = validated_params[:periods] || OpssEnforcementScraper.available_periods()
 
-    case Ash.update(session, %{status: final_status, pages_processed: length(periods)}) do
+    case Ash.update(session, %{status: final_status, pages_processed: length(periods)},
+           actor: session_actor()
+         ) do
       {:ok, final_session} ->
         Logger.info("OPSS: Session finalized",
           session_id: final_session.session_id,
@@ -392,4 +394,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
   end
 
   defp duplicate_error?(_), do: false
+
+  # The scrape session and its processing logs are the system's record of the
+  # run, whoever started it (session 2026-11-29-admin-split-actor-sweep)
+  defp session_actor, do: EhsEnforcement.Admin.Actor.system("scrape:opss")
 end

@@ -54,7 +54,7 @@ defmodule Mix.Tasks.PopulateOffenderAgencies do
         end
       end)
 
-    case Ash.read(offenders_query) do
+    case Ash.read(offenders_query, actor: actor()) do
       {:ok, offenders} ->
         total_count = length(offenders)
         # Filter for offenders with empty agencies
@@ -120,12 +120,12 @@ defmodule Mix.Tasks.PopulateOffenderAgencies do
   defp get_offender_agencies(offender_id) do
     # Get agencies from cases
     case_agencies =
-      case Ash.read(EhsEnforcement.Enforcement.Case) do
+      case Ash.read(EhsEnforcement.Enforcement.Case, actor: actor()) do
         {:ok, cases} ->
           cases
           |> Enum.filter(&(&1.offender_id == offender_id))
           |> Enum.map(fn case_record ->
-            case Ash.load(case_record, :agency) do
+            case Ash.load(case_record, :agency, actor: actor()) do
               {:ok, loaded_case} -> loaded_case.agency.name
               _ -> nil
             end
@@ -138,12 +138,12 @@ defmodule Mix.Tasks.PopulateOffenderAgencies do
 
     # Get agencies from notices
     notice_agencies =
-      case Ash.read(EhsEnforcement.Enforcement.Notice) do
+      case Ash.read(EhsEnforcement.Enforcement.Notice, actor: actor()) do
         {:ok, notices} ->
           notices
           |> Enum.filter(&(&1.offender_id == offender_id))
           |> Enum.map(fn notice ->
-            case Ash.load(notice, :agency) do
+            case Ash.load(notice, :agency, actor: actor()) do
               {:ok, loaded_notice} -> loaded_notice.agency.name
               _ -> nil
             end
@@ -161,13 +161,13 @@ defmodule Mix.Tasks.PopulateOffenderAgencies do
   end
 
   defp update_offender_agencies(offender, agencies) do
-    Ash.update(offender, %{agencies: agencies})
+    Ash.update(offender, %{agencies: agencies}, actor: actor())
   end
 
   defp verify_results do
     Logger.info("🔍 Verifying results...")
 
-    case Ash.read(EhsEnforcement.Enforcement.Offender) do
+    case Ash.read(EhsEnforcement.Enforcement.Offender, actor: actor()) do
       {:ok, all_offenders} ->
         with_agencies = Enum.count(all_offenders, &(length(&1.agencies) > 0))
         total = length(all_offenders)
@@ -195,4 +195,7 @@ defmodule Mix.Tasks.PopulateOffenderAgencies do
         Logger.error("❌ Verification failed: #{inspect(error)}")
     end
   end
+
+  # Run by hand, with no person behind it: a system actor (admin-production-split.md §4.6)
+  defp actor, do: EhsEnforcement.Admin.Actor.system("mix:populate_offender_agencies")
 end

@@ -206,7 +206,7 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
         # Deactivate all other profiles first
         case Ash.read(
                EhsEnforcement.Configuration.ScrapingConfig,
-               EhsEnforcement.Admin.Actor.opts(context[:actor])
+               actor: context.actor
              ) do
           {:ok, configs} ->
             Enum.each(configs, fn config ->
@@ -214,7 +214,7 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
                 Ash.update!(
                   config,
                   %{is_active: false},
-                  EhsEnforcement.Admin.Actor.opts(context[:actor])
+                  actor: context.actor
                 )
               end
             end)
@@ -292,7 +292,7 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
   def get_active_config(opts \\ []) do
     actor = Keyword.get(opts, :actor)
 
-    case Ash.read(__MODULE__, [action: :active] ++ EhsEnforcement.Admin.Actor.opts(actor)) do
+    case Ash.read(__MODULE__, action: :active, actor: actor) do
       {:ok, [config]} ->
         {:ok, config}
 
@@ -313,7 +313,9 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
 
     case Ash.read(
            __MODULE__,
-           [action: :by_name, name: name] ++ EhsEnforcement.Admin.Actor.opts(actor)
+           action: :by_name,
+           name: name,
+           actor: actor
          ) do
       {:ok, [config]} -> {:ok, config}
       {:ok, []} -> {:error, :config_not_found}
@@ -345,6 +347,6 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
       weekly_scrape_cron: "0 1 * * 0"
     }
 
-    Ash.create(__MODULE__, params, EhsEnforcement.Admin.Actor.opts(actor))
+    Ash.create(__MODULE__, params, actor: actor)
   end
 end

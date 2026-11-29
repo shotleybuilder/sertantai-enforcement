@@ -180,7 +180,7 @@ defmodule EhsEnforcement.Scraping.HseProgressTest do
     session_attrs = Map.merge(default_attrs, Map.new(attrs))
 
     # Create via Ash
-    Ash.create(ScrapeSession, session_attrs)
+    Ash.create(ScrapeSession, session_attrs, actor: test_actor())
   end
 
   defp calculate_test_progress(session) do

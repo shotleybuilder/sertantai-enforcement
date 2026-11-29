@@ -1,9 +1,10 @@
 defmodule EhsEnforcement.Admin.UnthreadedActorTest do
   @moduledoc """
-  Deep code reached without an actor stays unauthorised in the admin image,
-  as D5 (b) intends, and isn't refused as `actor: nil`. Step 4c threads real
-  actors and flips to `:by_default`. Session 2026-11-29-admin-split-policies,
-  finding 12.
+  Deep calls get a real actor threaded down (step 4c): one with none is
+  refused, and entry points with no person behind them default to a system
+  actor. Session
+  2026-11-29-admin-split-actor-sweep (before it, 2026-11-29-admin-split-policies,
+  finding 12).
   """
   use EhsEnforcement.DataCase, async: true
 
@@ -15,33 +16,33 @@ defmodule EhsEnforcement.Admin.UnthreadedActorTest do
       Ash.create(
         ScrapingConfig,
         %{name: "unthreaded-test", is_active: true, requests_per_minute: 7},
-        actor: Actor.system("test")
+        actor: test_actor()
       )
 
     %{config: config}
   end
 
-  test "get_active_config/1 with no actor reads the config", %{config: config} do
-    assert {:ok, %ScrapingConfig{id: id}} = ScrapingConfig.get_active_config([])
-    assert id == config.id
+  test "get_active_config/1 with no actor is refused" do
+    assert {:error, %Ash.Error.Forbidden{}} = ScrapingConfig.get_active_config([])
   end
 
-  test "the rate limiter loads its config with no actor (the failed dev scrape)" do
+  test "the rate limiter loads its config as the system (the failed dev scrape)" do
     assert %{requests_per_minute: 7} = EhsEnforcement.Scraping.RateLimiter.get_rate_limit_info()
   end
 
-  test "an admin or system actor still reads it" do
+  test "an admin or system actor reads the config", %{config: config} do
     for actor <- [Actor.admin("tester"), Actor.system("test")] do
-      assert {:ok, %ScrapingConfig{}} = ScrapingConfig.get_active_config(actor: actor)
+      assert {:ok, %ScrapingConfig{id: id}} = ScrapingConfig.get_active_config(actor: actor)
+      assert id == config.id
     end
   end
 
-  test "a hub-shaped actor passed through Actor.opts/1 is still forbidden" do
+  test "a hub-shaped actor is forbidden" do
     hub = %{org_id: Ecto.UUID.generate(), role: :member}
 
     assert {:error, %Ash.Error.Forbidden{}} =
-             Ash.read(EhsEnforcement.Enforcement.Case, Actor.opts(hub))
+             Ash.read(EhsEnforcement.Enforcement.Case, actor: hub)
 
-    assert {:error, _forbidden} = ScrapingConfig.get_active_config(actor: hub)
+    assert {:error, %Ash.Error.Forbidden{}} = ScrapingConfig.get_active_config(actor: hub)
   end
 end

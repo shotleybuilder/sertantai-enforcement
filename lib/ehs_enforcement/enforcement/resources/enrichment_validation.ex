@@ -47,7 +47,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
       {:ok, validations} = EnrichmentValidation.by_enrichment!(enrichment_id)
 
       # Calculate validation status
-      validation_percentage = calculate_validation_percentage(enrichment_id)
+      validation_percentage = calculate_validation_percentage(enrichment_id, actor: actor)
   """
 
   use Ash.Resource,
@@ -312,10 +312,11 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
 
   ## Example
 
-      validation_percentage = EnrichmentValidation.calculate_validation_percentage(enrichment_id)
+      validation_percentage =
+        EnrichmentValidation.calculate_validation_percentage(enrichment_id, actor: actor)
       # => 75 (3 out of 4 sections validated)
   """
-  def calculate_validation_percentage(enrichment_id) do
+  def calculate_validation_percentage(enrichment_id, opts) do
     require Ash.Query
 
     # Get count of distinct sections validated
@@ -323,7 +324,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
       __MODULE__
       |> Ash.Query.filter(enrichment_id == ^enrichment_id)
       |> Ash.Query.select([:section])
-      |> Ash.read!()
+      |> Ash.read!(Keyword.take(opts, [:actor]))
       |> Enum.map(& &1.section)
       |> Enum.uniq()
       |> length()
@@ -342,17 +343,17 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
 
   ## Example
 
-      average_rating = EnrichmentValidation.calculate_average_rating(enrichment_id)
+      average_rating = EnrichmentValidation.calculate_average_rating(enrichment_id, actor: actor)
       # => 4.2
   """
-  def calculate_average_rating(enrichment_id) do
+  def calculate_average_rating(enrichment_id, opts) do
     require Ash.Query
 
     validations =
       __MODULE__
       |> Ash.Query.filter(enrichment_id == ^enrichment_id)
       |> Ash.Query.select([:rating])
-      |> Ash.read!()
+      |> Ash.read!(Keyword.take(opts, [:actor]))
 
     if Enum.empty?(validations) do
       nil
@@ -369,10 +370,10 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
 
   ## Example
 
-      reputation_score = EnrichmentValidation.calculate_reputation_score("octocat")
+      reputation_score = EnrichmentValidation.calculate_reputation_score("octocat", actor: actor)
       # => 42
   """
-  def calculate_reputation_score(validated_by_login) do
+  def calculate_reputation_score(validated_by_login, opts) do
     require Ash.Query
 
     __MODULE__
@@ -381,6 +382,6 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
         rating >= 4 and
         validated_at > ago(90, :day)
     )
-    |> Ash.count!()
+    |> Ash.count!(Keyword.take(opts, [:actor]))
   end
 end

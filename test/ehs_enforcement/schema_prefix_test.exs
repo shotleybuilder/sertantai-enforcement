@@ -19,18 +19,25 @@ defmodule EhsEnforcement.SchemaPrefixTest do
   end
 
   test "a relationship load through a lateral join reads workbench" do
-    {:ok, agency} = Enforcement.create_agency(%{code: :hse, name: "Health and Safety Executive"})
+    {:ok, agency} =
+      Enforcement.create_agency(%{code: :hse, name: "Health and Safety Executive"},
+        actor: test_actor()
+      )
 
     offenders =
       for n <- 1..2 do
-        {:ok, offender} = Enforcement.create_offender(%{name: "Lateral Join Test #{n} Ltd"})
+        {:ok, offender} =
+          Enforcement.create_offender(%{name: "Lateral Join Test #{n} Ltd"}, actor: test_actor())
 
         {:ok, _case} =
-          Enforcement.create_case(%{
-            agency_id: agency.id,
-            offender_id: offender.id,
-            regulator_id: "LATERAL-#{n}"
-          })
+          Enforcement.create_case(
+            %{
+              agency_id: agency.id,
+              offender_id: offender.id,
+              regulator_id: "LATERAL-#{n}"
+            },
+            actor: test_actor()
+          )
 
         offender
       end
@@ -40,7 +47,7 @@ defmodule EhsEnforcement.SchemaPrefixTest do
       Offender
       |> Ash.Query.filter(id in ^Enum.map(offenders, & &1.id))
       |> Ash.Query.load(cases: Ash.Query.limit(Case, 1))
-      |> Ash.read!()
+      |> Ash.read!(actor: test_actor())
 
     assert length(loaded) == 2
     assert Enum.all?(loaded, &(length(&1.cases) == 1))

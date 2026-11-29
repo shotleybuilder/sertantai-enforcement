@@ -7,12 +7,12 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcher do
   require Logger
   alias EhsEnforcement.Enforcement
 
-  def find_or_create_offender(ea_case_data) do
+  def find_or_create_offender(ea_case_data, actor) do
     company_number = Map.get(ea_case_data, :company_registration_number)
 
     # 1. Try company registration number first (if available)
     # This is the most authoritative identifier - same number = same legal entity
-    case find_by_company_number(company_number) do
+    case find_by_company_number(company_number, actor) do
       {:ok, offender} ->
         Logger.debug(
           "Found existing offender by company number #{company_number}: #{offender.name}"
@@ -22,44 +22,44 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcher do
 
       {:error, :not_found} ->
         # 2. Fall back to exact name match
-        case find_by_exact_name(ea_case_data.offender_name) do
+        case find_by_exact_name(ea_case_data.offender_name, actor) do
           {:ok, offender} ->
             {:ok, offender}
 
           {:error, :not_found} ->
             # 3. Fall back to fuzzy name matching using pg_trgm
-            case find_by_fuzzy_name(ea_case_data.offender_name) do
+            case find_by_fuzzy_name(ea_case_data.offender_name, actor) do
               {:ok, offender} ->
                 {:ok, offender}
 
               {:error, :not_found} ->
                 # 4. Create new offender with company number
-                create_ea_offender(ea_case_data)
+                create_ea_offender(ea_case_data, actor)
             end
         end
 
       {:error, :invalid_company_number} ->
         # No valid company number, skip to name matching
-        case find_by_exact_name(ea_case_data.offender_name) do
+        case find_by_exact_name(ea_case_data.offender_name, actor) do
           {:ok, offender} ->
             {:ok, offender}
 
           {:error, :not_found} ->
-            case find_by_fuzzy_name(ea_case_data.offender_name) do
+            case find_by_fuzzy_name(ea_case_data.offender_name, actor) do
               {:ok, offender} ->
                 {:ok, offender}
 
               {:error, :not_found} ->
-                create_ea_offender(ea_case_data)
+                create_ea_offender(ea_case_data, actor)
             end
         end
     end
   end
 
-  defp find_by_company_number(nil), do: {:error, :invalid_company_number}
-  defp find_by_company_number(""), do: {:error, :invalid_company_number}
+  defp find_by_company_number(nil, _actor), do: {:error, :invalid_company_number}
+  defp find_by_company_number("", _actor), do: {:error, :invalid_company_number}
 
-  defp find_by_company_number(company_number) when is_binary(company_number) do
+  defp find_by_company_number(company_number, actor) when is_binary(company_number) do
     # Clean the company number first
     alias EhsEnforcement.Integrations.CompaniesHouse
     cleaned_number = CompaniesHouse.clean_company_number(company_number)
@@ -75,7 +75,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcher do
         |> Ash.Query.filter(company_registration_number == ^cleaned_number)
         |> Ash.Query.limit(1)
 
-      case Ash.read(query) do
+      case Ash.read(query, actor: actor) do
         {:ok, [offender | _]} ->
           {:ok, offender}
 
@@ -89,21 +89,22 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcher do
     end
   end
 
-  defp find_by_company_number(_), do: {:error, :invalid_company_number}
+  defp find_by_company_number(_, _actor), do: {:error, :invalid_company_number}
 
-  defp find_by_exact_name(name) do
+  defp find_by_exact_name(name, actor) do
     normalized_name = normalize_company_name(name)
 
-    case Enforcement.get_offender_by_name_and_postcode(normalized_name, nil) do
+    case Enforcement.get_offender_by_name_and_postcode(normalized_name, nil, actor) do
       {:ok, offender} -> {:ok, offender}
       {:error, %Ash.Error.Query.NotFound{}} -> {:error, :not_found}
     end
   end
 
-  defp find_by_fuzzy_name(name, similarity_threshold \\ 0.8) do
+  defp find_by_fuzzy_name(name, actor, similarity_threshold \\ 0.8) do
     case Enforcement.fuzzy_search_offenders(name,
            similarity_threshold: similarity_threshold,
-           limit: 1
+           limit: 1,
+           actor: actor
          ) do
       {:ok, [offender | _]} -> {:ok, offender}
       {:ok, []} -> {:error, :not_found}
@@ -111,7 +112,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcher do
     end
   end
 
-  defp create_ea_offender(ea_case_data) do
+  defp create_ea_offender(ea_case_data, actor) do
     offender_attrs = %{
       name: ea_case_data.offender_name,
       address: ea_case_data.offender_address,
@@ -127,7 +128,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcher do
       local_authority: extract_local_authority(ea_case_data.offender_address)
     }
 
-    case Enforcement.create_offender(offender_attrs) do
+    case Enforcement.create_offender(offender_attrs, actor: actor) do
       {:ok, offender} ->
         Logger.info("Created new EA offender: #{offender.name}")
         {:ok, offender}

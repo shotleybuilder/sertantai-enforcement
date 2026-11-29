@@ -9,7 +9,14 @@ defmodule EhsEnforcement.Enforcement.ArchivalChildrenTest do
   import EhsEnforcement.ArchivalFixtures
 
   alias EhsEnforcement.Enforcement
-  alias EhsEnforcement.Enforcement.{Agency, Case, Legislation, Offence, Offender}
+
+  alias EhsEnforcement.Enforcement.{
+    Agency,
+    Case,
+    Legislation,
+    Offence,
+    Offender
+  }
 
   defp refused(record, child) do
     assert {:error, %Ash.Error.Invalid{} = error} =
@@ -41,12 +48,15 @@ defmodule EhsEnforcement.Enforcement.ArchivalChildrenTest do
       o3 = offender("With Review Ltd")
 
       {:ok, _} =
-        Enforcement.create_review(%{
-          offender_id: o3.id,
-          searched_at: DateTime.utc_now(),
-          confidence_score: 0.5,
-          candidate_companies: []
-        })
+        Enforcement.create_review(
+          %{
+            offender_id: o3.id,
+            searched_at: DateTime.utc_now(),
+            confidence_score: 0.5,
+            candidate_companies: []
+          },
+          actor: test_actor()
+        )
 
       refused(o3, "OffenderMatchReview")
     end
@@ -67,11 +77,14 @@ defmodule EhsEnforcement.Enforcement.ArchivalChildrenTest do
       c2 = case_for(agency, offender, "C-ENR")
 
       {:ok, _} =
-        Enforcement.create_enrichment(%{
-          case_id: c2.id,
-          layperson_summary: "x",
-          model_version: "m"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: c2.id,
+            layperson_summary: "x",
+            model_version: "m"
+          },
+          actor: test_actor()
+        )
 
       refused(c2, "Enrichment")
     end

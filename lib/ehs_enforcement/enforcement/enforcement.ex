@@ -241,7 +241,7 @@ defmodule EhsEnforcement.Enforcement do
 
   # Complex functions that extend beyond basic code interfaces
 
-  def get_offender_by_name_and_postcode(name, postcode) do
+  def get_offender_by_name_and_postcode(name, postcode, actor) do
     # Normalize the search name for matching
     normalized_search_name = EhsEnforcement.Enforcement.Offender.normalize_company_name(name)
 
@@ -254,20 +254,20 @@ defmodule EhsEnforcement.Enforcement do
         |> Ash.Query.filter(normalized_name == ^normalized_search_name and is_nil(postcode))
       end
 
-    case query |> Ash.read_one() do
+    case query |> Ash.read_one(actor: actor) do
       {:ok, nil} -> {:error, %Ash.Error.Query.NotFound{}}
       result -> result
     end
   end
 
-  def change_case_for_scraping(case_record, attrs \\ %{}) do
+  def change_case_for_scraping(case_record, attrs \\ %{}, opts \\ []) do
     case_record
-    |> Ash.Changeset.for_update(:update_from_scraping, attrs)
+    |> Ash.Changeset.for_update(:update_from_scraping, attrs, Keyword.take(opts, [:actor]))
   end
 
-  def change_case_for_airtable_sync(case_record, attrs \\ %{}) do
+  def change_case_for_airtable_sync(case_record, attrs \\ %{}, opts \\ []) do
     case_record
-    |> Ash.Changeset.for_update(:sync_from_airtable, attrs)
+    |> Ash.Changeset.for_update(:sync_from_airtable, attrs, Keyword.take(opts, [:actor]))
   end
 
   def list_cases_with_filters(opts \\ []) do
@@ -315,7 +315,7 @@ defmodule EhsEnforcement.Enforcement do
           |> then(fn q -> if count, do: Ash.Query.page(q, count: true), else: q end)
       end
 
-    Ash.read(query)
+    Ash.read(query, Keyword.take(opts, [:actor]))
   end
 
   # Optimized filter building to leverage composite indexes (agency_id, offence_action_date)
@@ -456,7 +456,7 @@ defmodule EhsEnforcement.Enforcement do
         filters -> build_optimized_case_filter(query, filters)
       end
 
-    case Ash.count(query) do
+    case Ash.count(query, Keyword.take(opts, [:actor])) do
       {:ok, count} -> count
       {:error, error} -> raise error
     end
@@ -501,7 +501,7 @@ defmodule EhsEnforcement.Enforcement do
         offset -> Ash.Query.offset(query, offset)
       end
 
-    case Ash.read(query) do
+    case Ash.read(query, Keyword.take(opts, [:actor])) do
       {:ok, offenders} -> offenders
       {:error, error} -> raise error
     end
@@ -517,7 +517,7 @@ defmodule EhsEnforcement.Enforcement do
         filters -> build_optimized_offender_filter(query, filters)
       end
 
-    case Ash.count(query) do
+    case Ash.count(query, Keyword.take(opts, [:actor])) do
       {:ok, count} -> count
       {:error, error} -> raise error
     end
@@ -533,7 +533,7 @@ defmodule EhsEnforcement.Enforcement do
         filters -> build_optimized_notice_filter(query, filters)
       end
 
-    case Ash.count(query) do
+    case Ash.count(query, Keyword.take(opts, [:actor])) do
       {:ok, count} -> count
       {:error, error} -> raise error
     end
@@ -577,7 +577,7 @@ defmodule EhsEnforcement.Enforcement do
         offset -> Ash.Query.offset(query, offset)
       end
 
-    case Ash.read(query) do
+    case Ash.read(query, Keyword.take(opts, [:actor])) do
       {:ok, notices} -> notices
       {:error, error} -> raise error
     end
@@ -802,7 +802,7 @@ defmodule EhsEnforcement.Enforcement do
         new_count: 1
       }
   """
-  def check_existing_notice_regulator_ids(regulator_ids, agency_code, actor \\ nil)
+  def check_existing_notice_regulator_ids(regulator_ids, agency_code, actor)
       when is_list(regulator_ids) and is_atom(agency_code) do
     # Performance warning for very large batches
     if length(regulator_ids) > 500 do
@@ -813,7 +813,7 @@ defmodule EhsEnforcement.Enforcement do
       )
     end
 
-    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
+    query_opts = [actor: actor]
 
     # Single efficient query to check which regulator_ids exist
     existing_notices =
@@ -896,7 +896,7 @@ defmodule EhsEnforcement.Enforcement do
         do: Ash.Query.load(query, opts[:load]),
         else: Ash.Query.load(query, [:offender])
 
-    Ash.read(query)
+    Ash.read(query, Keyword.take(opts, [:actor]))
   end
 
   # Return empty for short terms
@@ -931,7 +931,7 @@ defmodule EhsEnforcement.Enforcement do
         do: Ash.Query.load(query, opts[:load]),
         else: Ash.Query.load(query, [:offender])
 
-    Ash.read(query)
+    Ash.read(query, Keyword.take(opts, [:actor]))
   end
 
   # Return empty for short terms
@@ -962,7 +962,7 @@ defmodule EhsEnforcement.Enforcement do
     query = if opts[:limit], do: Ash.Query.limit(query, opts[:limit]), else: query
     query = if opts[:offset], do: Ash.Query.offset(query, opts[:offset]), else: query
 
-    Ash.read(query)
+    Ash.read(query, Keyword.take(opts, [:actor]))
   end
 
   # Return empty for short terms
@@ -1108,7 +1108,7 @@ defmodule EhsEnforcement.Enforcement do
         offset -> Ash.Query.offset(query, offset)
       end
 
-    case Ash.read(query) do
+    case Ash.read(query, Keyword.take(opts, [:actor])) do
       {:ok, legislation} -> legislation
       {:error, error} -> raise error
     end
@@ -1124,7 +1124,7 @@ defmodule EhsEnforcement.Enforcement do
         filters -> build_optimized_legislation_filter(query, filters)
       end
 
-    case Ash.count(query) do
+    case Ash.count(query, Keyword.take(opts, [:actor])) do
       {:ok, count} -> count
       {:error, error} -> raise error
     end
@@ -1406,6 +1406,7 @@ defmodule EhsEnforcement.Enforcement do
   - `year` - The year enacted (optional, extracted from title if not provided)
   - `number` - The legislation number (optional)
   - `type` - The legislation type (optional, determined from title if not provided)
+  - `opts` - `:actor`, the `EhsEnforcement.Admin.Actor` for the reads and the create
 
   ## Examples
       iex> find_or_create_legislation("Health and Safety at Work Act 1974", 1974, 37)
@@ -1420,9 +1421,15 @@ defmodule EhsEnforcement.Enforcement do
   a 6-tier matching strategy for maximum reliability. See `TieredMatcher`
   documentation for details.
   """
-  @spec find_or_create_legislation(String.t(), integer() | nil, String.t() | nil, atom() | nil) ::
+  @spec find_or_create_legislation(
+          String.t(),
+          integer() | nil,
+          String.t() | nil,
+          atom() | nil,
+          keyword()
+        ) ::
           {:ok, struct()} | {:error, term()}
-  def find_or_create_legislation(title, year \\ nil, number \\ nil, type \\ nil)
+  def find_or_create_legislation(title, year \\ nil, number \\ nil, type \\ nil, opts \\ [])
       when is_binary(title) do
     alias EhsEnforcement.Legislation.TieredMatcher
 
@@ -1433,7 +1440,7 @@ defmodule EhsEnforcement.Enforcement do
       type: type
     }
 
-    TieredMatcher.find_or_create(input)
+    TieredMatcher.find_or_create(input, Keyword.take(opts, [:actor]))
   end
 
   @doc """
@@ -1442,8 +1449,8 @@ defmodule EhsEnforcement.Enforcement do
   Useful for processing multiple breaches or offences at once.
   Returns a map of original titles to legislation records.
   """
-  @spec batch_find_or_create_legislation([map()]) :: {:ok, map()} | {:error, term()}
-  def batch_find_or_create_legislation(legislation_data_list)
+  @spec batch_find_or_create_legislation([map()], keyword()) :: {:ok, map()} | {:error, term()}
+  def batch_find_or_create_legislation(legislation_data_list, opts \\ [])
       when is_list(legislation_data_list) do
     results =
       Enum.reduce_while(legislation_data_list, %{}, fn data, acc ->
@@ -1452,7 +1459,7 @@ defmodule EhsEnforcement.Enforcement do
         number = data[:number] || data["number"]
         type = data[:type] || data["type"]
 
-        case find_or_create_legislation(title, year, number, type) do
+        case find_or_create_legislation(title, year, number, type, opts) do
           {:ok, legislation} ->
             {:cont, Map.put(acc, title, legislation)}
 
@@ -1472,12 +1479,13 @@ defmodule EhsEnforcement.Enforcement do
 
   Useful for manual deduplication or verification.
   """
-  @spec search_legislation_fuzzy(String.t(), float()) :: {:ok, [struct()]} | {:error, term()}
-  def search_legislation_fuzzy(search_title, similarity_threshold \\ 0.7)
+  @spec search_legislation_fuzzy(String.t(), float(), keyword()) ::
+          {:ok, [struct()]} | {:error, term()}
+  def search_legislation_fuzzy(search_title, similarity_threshold \\ 0.7, opts \\ [])
       when is_binary(search_title) do
     normalized_search = EhsEnforcement.Utility.normalize_legislation_title(search_title)
 
-    case EhsEnforcement.Enforcement.list_legislation() do
+    case EhsEnforcement.Enforcement.list_legislation(Keyword.take(opts, [:actor])) do
       {:ok, all_legislation} ->
         matches =
           all_legislation
@@ -1504,8 +1512,8 @@ defmodule EhsEnforcement.Enforcement do
   @doc """
   Get legislation statistics for monitoring duplicate prevention.
   """
-  def get_legislation_stats do
-    case EhsEnforcement.Enforcement.list_legislation() do
+  def get_legislation_stats(opts \\ []) do
+    case EhsEnforcement.Enforcement.list_legislation(Keyword.take(opts, [:actor])) do
       {:ok, all_legislation} ->
         stats = %{
           total_count: length(all_legislation),
@@ -1639,13 +1647,19 @@ defmodule EhsEnforcement.Enforcement do
         duplicates_info: [%{id: "...", name: "...", location: "...", cases: 2, notices: 1}]
       }}
   """
-  def preview_offender_merge(master_id, duplicate_ids)
+  def preview_offender_merge(master_id, duplicate_ids, opts \\ [])
       when is_binary(master_id) and is_list(duplicate_ids) do
+    actor_opts = Keyword.take(opts, [:actor])
+
     # Load master offender
-    case Ash.get(EhsEnforcement.Enforcement.Offender, master_id, load: [:cases, :notices]) do
+    case Ash.get(
+           EhsEnforcement.Enforcement.Offender,
+           master_id,
+           [load: [:cases, :notices]] ++ actor_opts
+         ) do
       {:ok, master} ->
         # Load duplicate offenders
-        case load_offenders(duplicate_ids) do
+        case load_offenders(duplicate_ids, actor_opts) do
           {:ok, duplicates} ->
             # Validate with Companies House if company number present
             validation_result =
@@ -1710,16 +1724,22 @@ defmodule EhsEnforcement.Enforcement do
       iex> sync_and_merge_offenders(master_id, [duplicate_id1, duplicate_id2])
       {:ok, %Offender{name: "WRG WASTE SERVICES LIMITED", total_cases: 5, ...}}
   """
-  def sync_and_merge_offenders(master_id, duplicate_ids)
+  def sync_and_merge_offenders(master_id, duplicate_ids, opts \\ [])
       when is_binary(master_id) and is_list(duplicate_ids) do
+    actor_opts = Keyword.take(opts, [:actor])
+
     Logger.info("Executing merge: master=#{master_id}, duplicates=#{inspect(duplicate_ids)}")
 
     # Load master offender
-    case Ash.get(EhsEnforcement.Enforcement.Offender, master_id) do
+    case Ash.get(EhsEnforcement.Enforcement.Offender, master_id, actor_opts) do
       {:ok, master} ->
         # Execute the merge action
         master
-        |> Ash.Changeset.for_update(:sync_and_merge_duplicates, %{duplicate_ids: duplicate_ids})
+        |> Ash.Changeset.for_update(
+          :sync_and_merge_duplicates,
+          %{duplicate_ids: duplicate_ids},
+          actor_opts
+        )
         |> Ash.update()
 
       {:error, %Ash.Error.Query.NotFound{}} ->
@@ -1733,10 +1753,14 @@ defmodule EhsEnforcement.Enforcement do
 
   # Private helper functions for offender merge
 
-  defp load_offenders(ids) do
+  defp load_offenders(ids, actor_opts) do
     results =
       Enum.reduce_while(ids, [], fn id, acc ->
-        case Ash.get(EhsEnforcement.Enforcement.Offender, id, load: [:cases, :notices]) do
+        case Ash.get(
+               EhsEnforcement.Enforcement.Offender,
+               id,
+               [load: [:cases, :notices]] ++ actor_opts
+             ) do
           {:ok, offender} -> {:cont, [offender | acc]}
           {:error, error} -> {:halt, {:error, {id, error}}}
         end

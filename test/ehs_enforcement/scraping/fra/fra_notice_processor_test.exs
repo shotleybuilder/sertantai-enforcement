@@ -233,7 +233,7 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessorTest do
           base_url: "https://nfcc.org.uk",
           enabled: true
         })
-        |> Ash.create()
+        |> Ash.create(actor: test_actor())
 
       %{agency: agency}
     end
@@ -244,7 +244,7 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessorTest do
       scraped =
         build_scraped_notice(%{uprn: uprn, notice_type: "ENFORCEMENT", issue_date: "06/11/2025"})
 
-      assert {:ok, notice} = FraNoticeProcessor.process_and_create_notice(scraped, nil)
+      assert {:ok, notice} = FraNoticeProcessor.process_and_create_notice(scraped, test_actor())
 
       # regulator_id format: {UPRN}_{TYPE}_{YYYYMMDD}
       assert notice.regulator_id == "#{uprn}_ENF_20251106"
@@ -264,10 +264,11 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessorTest do
           frs: "Greater Manchester"
         })
 
-      {:ok, notice} = FraNoticeProcessor.process_and_create_notice(scraped, nil)
+      {:ok, notice} = FraNoticeProcessor.process_and_create_notice(scraped, test_actor())
 
       # Load the offender
-      {:ok, offender} = Ash.get(EhsEnforcement.Enforcement.Offender, notice.offender_id)
+      {:ok, offender} =
+        Ash.get(EhsEnforcement.Enforcement.Offender, notice.offender_id, actor: test_actor())
 
       assert offender.name == "Test Fire Safety Ltd"
       assert offender.address == "456 Test Street, Manchester, M1 2CD"
@@ -280,10 +281,11 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessorTest do
       scraped = build_scraped_notice(%{uprn: uprn})
 
       # First creation should succeed
-      assert {:ok, _notice1} = FraNoticeProcessor.process_and_create_notice(scraped, nil)
+      assert {:ok, _notice1} = FraNoticeProcessor.process_and_create_notice(scraped, test_actor())
 
       # Second creation with same UPRN/date/type should fail (duplicate regulator_id)
-      assert {:error, _reason} = FraNoticeProcessor.process_and_create_notice(scraped, nil)
+      assert {:error, _reason} =
+               FraNoticeProcessor.process_and_create_notice(scraped, test_actor())
     end
   end
 

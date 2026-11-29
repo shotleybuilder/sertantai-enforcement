@@ -8,7 +8,15 @@ defmodule EhsEnforcement.Enforcement.ArchivalTest do
   require Ash.Query
   import EhsEnforcement.ArchivalFixtures
 
-  alias EhsEnforcement.Enforcement.{Agency, Case, Legislation, Notice, Offence, Offender}
+  alias EhsEnforcement.Enforcement.{
+    Agency,
+    Case,
+    Legislation,
+    Notice,
+    Offence,
+    Offender
+  }
+
   alias EhsEnforcement.Repo
 
   defp row_in_workbench(table, id) do
@@ -56,8 +64,8 @@ defmodule EhsEnforcement.Enforcement.ArchivalTest do
         {record, _table} = leaf(@resource)
         archive!(record)
 
-        refute Enum.any?(Ash.read!(@resource), &(&1.id == record.id))
-        assert {:error, %Ash.Error.Invalid{}} = Ash.get(@resource, record.id)
+        refute Enum.any?(Ash.read!(@resource, actor: test_actor()), &(&1.id == record.id))
+        assert {:error, %Ash.Error.Invalid{}} = Ash.get(@resource, record.id, actor: test_actor())
         assert read_archived(@resource, record.id).id == record.id
       end
 
@@ -67,12 +75,12 @@ defmodule EhsEnforcement.Enforcement.ArchivalTest do
 
         assert {:ok, restored} = unarchive(@resource, record.id)
         assert is_nil(restored.archived_at)
-        assert {:ok, _} = Ash.get(@resource, record.id)
+        assert {:ok, _} = Ash.get(@resource, record.id, actor: test_actor())
       end
 
       test "purge deletes it" do
         {record, table} = leaf(@resource)
-        :ok = record |> Ash.Changeset.for_destroy(:purge) |> Ash.destroy!()
+        :ok = record |> Ash.Changeset.for_destroy(:purge) |> Ash.destroy!(actor: test_actor())
 
         assert row_in_workbench(table, record.id) == []
       end
@@ -87,13 +95,13 @@ defmodule EhsEnforcement.Enforcement.ArchivalTest do
       gone = case_for(agency, offender, "GONE-1")
       archive!(gone)
 
-      loaded = Ash.load!(agency, [:cases, :total_cases, :total_fines])
+      loaded = Ash.load!(agency, [:cases, :total_cases, :total_fines], actor: test_actor())
 
       assert Enum.map(loaded.cases, & &1.id) == [live.id]
       assert loaded.total_cases == 1
       assert Decimal.equal?(loaded.total_fines, live.offence_fine)
 
-      offender = Ash.load!(offender, [:cases])
+      offender = Ash.load!(offender, [:cases], actor: test_actor())
       assert Enum.map(offender.cases, & &1.id) == [live.id]
     end
   end

@@ -9,18 +9,24 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
   setup do
     # Create test agencies
     {:ok, hse_agency} =
-      Enforcement.create_agency(%{
-        name: "Health and Safety Executive",
-        code: :hse,
-        base_url: "https://resources.hse.gov.uk"
-      })
+      Enforcement.create_agency(
+        %{
+          name: "Health and Safety Executive",
+          code: :hse,
+          base_url: "https://resources.hse.gov.uk"
+        },
+        actor: test_actor()
+      )
 
     {:ok, ea_agency} =
-      Enforcement.create_agency(%{
-        name: "Environment Agency",
-        code: :ea,
-        base_url: "https://environment.data.gov.uk"
-      })
+      Enforcement.create_agency(
+        %{
+          name: "Environment Agency",
+          code: :ea,
+          base_url: "https://environment.data.gov.uk"
+        },
+        actor: test_actor()
+      )
 
     %{hse_agency: hse_agency, ea_agency: ea_agency}
   end
@@ -45,7 +51,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
       {:ok, sessions} =
         ScrapeSession
         |> Ash.Query.filter(session_id == ^session_id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(sessions) == 1
       session = List.first(sessions)
@@ -108,7 +114,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
       {:ok, sessions} =
         ScrapeSession
         |> Ash.Query.filter(session_id == ^session_id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(sessions) == 1
     end
@@ -149,7 +155,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
           date_from: from_date,
           date_to: to_date
         })
-        |> Ash.create()
+        |> Ash.create(actor: test_actor())
 
       conn = get(conn, "/api/scraping/sessions")
 
@@ -178,7 +184,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
           start_page: 1,
           max_pages: 10
         })
-        |> Ash.create()
+        |> Ash.create(actor: test_actor())
 
       conn = get(conn, "/api/scraping/sessions")
 

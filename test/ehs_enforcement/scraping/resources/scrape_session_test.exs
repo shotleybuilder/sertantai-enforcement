@@ -8,14 +8,18 @@ defmodule EhsEnforcement.Scraping.ScrapeSessionTest do
   describe "scrape session lifecycle" do
     test "creates HSE session with running status" do
       {:ok, session} =
-        Ash.create(ScrapeSession, %{
-          session_id: "test-session-#{System.unique_integer([:positive])}",
-          agency: :hse,
-          start_page: 1,
-          max_pages: 10,
-          database: "convictions",
-          status: :running
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "test-session-#{System.unique_integer([:positive])}",
+            agency: :hse,
+            start_page: 1,
+            max_pages: 10,
+            database: "convictions",
+            status: :running
+          },
+          actor: test_actor()
+        )
 
       assert session.status == :running
       assert session.agency == :hse
@@ -25,17 +29,21 @@ defmodule EhsEnforcement.Scraping.ScrapeSessionTest do
 
     test "creates EA session with date parameters" do
       {:ok, session} =
-        Ash.create(ScrapeSession, %{
-          session_id: "ea-test-#{System.unique_integer([:positive])}",
-          agency: :ea,
-          start_page: 1,
-          max_pages: 1,
-          database: "ea_enforcement",
-          date_from: ~D[2024-01-01],
-          date_to: ~D[2024-12-31],
-          action_types: [:court_case, :caution],
-          status: :running
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "ea-test-#{System.unique_integer([:positive])}",
+            agency: :ea,
+            start_page: 1,
+            max_pages: 1,
+            database: "ea_enforcement",
+            date_from: ~D[2024-01-01],
+            date_to: ~D[2024-12-31],
+            action_types: [:court_case, :caution],
+            status: :running
+          },
+          actor: test_actor()
+        )
 
       assert session.agency == :ea
       assert session.date_from == ~D[2024-01-01]
@@ -45,47 +53,59 @@ defmodule EhsEnforcement.Scraping.ScrapeSessionTest do
 
     test "mark_stopped action sets status to stopped" do
       {:ok, session} =
-        Ash.create(ScrapeSession, %{
-          session_id: "test-session-#{System.unique_integer([:positive])}",
-          start_page: 1,
-          max_pages: 10,
-          database: "convictions",
-          status: :running
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "test-session-#{System.unique_integer([:positive])}",
+            start_page: 1,
+            max_pages: 10,
+            database: "convictions",
+            status: :running
+          },
+          actor: test_actor()
+        )
 
       assert session.status == :running
 
-      {:ok, stopped_session} = Ash.update(session, action: :mark_stopped)
+      {:ok, stopped_session} = Ash.update(session, action: :mark_stopped, actor: test_actor())
 
       assert stopped_session.status == :stopped
     end
 
     test "can update session to failed status" do
       {:ok, session} =
-        Ash.create(ScrapeSession, %{
-          session_id: "test-session-#{System.unique_integer([:positive])}",
-          start_page: 1,
-          max_pages: 10,
-          database: "convictions",
-          status: :running
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "test-session-#{System.unique_integer([:positive])}",
+            start_page: 1,
+            max_pages: 10,
+            database: "convictions",
+            status: :running
+          },
+          actor: test_actor()
+        )
 
-      {:ok, failed_session} = Ash.update(session, %{status: :failed})
+      {:ok, failed_session} = Ash.update(session, %{status: :failed}, actor: test_actor())
 
       assert failed_session.status == :failed
     end
 
     test "can update session to completed status" do
       {:ok, session} =
-        Ash.create(ScrapeSession, %{
-          session_id: "test-session-#{System.unique_integer([:positive])}",
-          start_page: 1,
-          max_pages: 10,
-          database: "convictions",
-          status: :running
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "test-session-#{System.unique_integer([:positive])}",
+            start_page: 1,
+            max_pages: 10,
+            database: "convictions",
+            status: :running
+          },
+          actor: test_actor()
+        )
 
-      {:ok, completed_session} = Ash.update(session, %{status: :completed})
+      {:ok, completed_session} = Ash.update(session, %{status: :completed}, actor: test_actor())
 
       assert completed_session.status == :completed
     end
@@ -95,31 +115,43 @@ defmodule EhsEnforcement.Scraping.ScrapeSessionTest do
     setup do
       # Create sessions with different statuses
       {:ok, running} =
-        Ash.create(ScrapeSession, %{
-          session_id: "running-#{System.unique_integer([:positive])}",
-          start_page: 1,
-          max_pages: 10,
-          database: "convictions",
-          status: :running
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "running-#{System.unique_integer([:positive])}",
+            start_page: 1,
+            max_pages: 10,
+            database: "convictions",
+            status: :running
+          },
+          actor: test_actor()
+        )
 
       {:ok, completed} =
-        Ash.create(ScrapeSession, %{
-          session_id: "completed-#{System.unique_integer([:positive])}",
-          start_page: 1,
-          max_pages: 10,
-          database: "convictions",
-          status: :completed
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "completed-#{System.unique_integer([:positive])}",
+            start_page: 1,
+            max_pages: 10,
+            database: "convictions",
+            status: :completed
+          },
+          actor: test_actor()
+        )
 
       {:ok, stopped} =
-        Ash.create(ScrapeSession, %{
-          session_id: "stopped-#{System.unique_integer([:positive])}",
-          start_page: 1,
-          max_pages: 10,
-          database: "convictions",
-          status: :stopped
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "stopped-#{System.unique_integer([:positive])}",
+            start_page: 1,
+            max_pages: 10,
+            database: "convictions",
+            status: :stopped
+          },
+          actor: test_actor()
+        )
 
       %{running: running, completed: completed, stopped: stopped}
     end
@@ -129,7 +161,7 @@ defmodule EhsEnforcement.Scraping.ScrapeSessionTest do
       completed: _completed,
       stopped: _stopped
     } do
-      active_sessions = Ash.read!(ScrapeSession, action: :active)
+      active_sessions = Ash.read!(ScrapeSession, action: :active, actor: test_actor())
 
       session_ids = Enum.map(active_sessions, & &1.session_id)
       assert running.session_id in session_ids
@@ -137,7 +169,7 @@ defmodule EhsEnforcement.Scraping.ScrapeSessionTest do
     end
 
     test "can read all sessions" do
-      all_sessions = Ash.read!(ScrapeSession)
+      all_sessions = Ash.read!(ScrapeSession, actor: test_actor())
       assert length(all_sessions) >= 3
     end
   end
@@ -145,24 +177,32 @@ defmodule EhsEnforcement.Scraping.ScrapeSessionTest do
   describe "session metrics" do
     test "tracks cases_processed and cases_created" do
       {:ok, session} =
-        Ash.create(ScrapeSession, %{
-          session_id: "metrics-#{System.unique_integer([:positive])}",
-          start_page: 1,
-          max_pages: 10,
-          database: "convictions",
-          status: :running,
-          cases_found: 0,
-          cases_processed: 0,
-          cases_created: 0
-        })
+        Ash.create(
+          ScrapeSession,
+          %{
+            session_id: "metrics-#{System.unique_integer([:positive])}",
+            start_page: 1,
+            max_pages: 10,
+            database: "convictions",
+            status: :running,
+            cases_found: 0,
+            cases_processed: 0,
+            cases_created: 0
+          },
+          actor: test_actor()
+        )
 
       # Simulate processing
       {:ok, updated} =
-        Ash.update(session, %{
-          cases_found: 50,
-          cases_processed: 25,
-          cases_created: 15
-        })
+        Ash.update(
+          session,
+          %{
+            cases_found: 50,
+            cases_processed: 25,
+            cases_created: 15
+          },
+          actor: test_actor()
+        )
 
       assert updated.cases_found == 50
       assert updated.cases_processed == 25

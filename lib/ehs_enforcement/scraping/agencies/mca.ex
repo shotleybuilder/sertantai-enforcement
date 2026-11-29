@@ -41,7 +41,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
     # MCA-specific parameters
     years = Keyword.get(opts, :years, McaProsecutionScraper.available_html_years())
     include_pdf = Keyword.get(opts, :include_pdf_years, false)
-    actor = Keyword.get(opts, :actor)
+    actor = EhsEnforcement.Admin.Actor.or_system(Keyword.get(opts, :actor), "scrape:mca")
     scrape_type = Keyword.get(opts, :scrape_type, :manual)
 
     # Validate years are valid
@@ -93,7 +93,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
       errors_count: 0
     }
 
-    case Ash.create(ScrapeSession, ash_session_params) do
+    case Ash.create(ScrapeSession, ash_session_params, actor: session_actor()) do
       {:ok, session} ->
         Logger.metadata(session_id: session.session_id, agency: :mca)
         Logger.info("MCA: Created scraping session #{session.session_id}")
@@ -262,7 +262,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
   defp update_session(session, params) do
     validated_params = Map.get(session, :validated_params)
 
-    case Ash.update(session, params) do
+    case Ash.update(session, params, actor: session_actor()) do
       {:ok, updated_session} ->
         if validated_params do
           Map.put(updated_session, :validated_params, validated_params)
@@ -284,7 +284,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
         true -> :completed
       end
 
-    case Ash.update(session, %{status: final_status}) do
+    case Ash.update(session, %{status: final_status}, actor: session_actor()) do
       {:ok, final_session} ->
         Logger.info("MCA: Session finalized",
           session_id: final_session.session_id,
@@ -345,7 +345,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
       scraped_items: item_summary
     }
 
-    case Ash.create(ProcessingLog, log_params) do
+    case Ash.create(ProcessingLog, log_params, actor: session_actor()) do
       {:ok, _log} ->
         Logger.debug("MCA: Created processing log")
 
@@ -353,4 +353,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
         Logger.warning("MCA: Failed to create processing log: #{inspect(reason)}")
     end
   end
+
+  # The scrape session and its processing logs are the system's record of the
+  # run, whoever started it (session 2026-11-29-admin-split-actor-sweep)
+  defp session_actor, do: EhsEnforcement.Admin.Actor.system("scrape:mca")
 end

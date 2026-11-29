@@ -12,40 +12,52 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
 
     # Create test agency, offender, and case
     {:ok, agency} =
-      Enforcement.create_agency(%{
-        code: :hse,
-        name: "Health and Safety Executive"
-      })
+      Enforcement.create_agency(
+        %{
+          code: :hse,
+          name: "Health and Safety Executive"
+        },
+        actor: test_actor()
+      )
 
     {:ok, offender} =
-      Enforcement.create_offender(%{
-        name: "Test Company Ltd",
-        local_authority: "Manchester"
-      })
+      Enforcement.create_offender(
+        %{
+          name: "Test Company Ltd",
+          local_authority: "Manchester"
+        },
+        actor: test_actor()
+      )
 
     {:ok, test_case} =
-      Enforcement.create_case(%{
-        agency_id: agency.id,
-        offender_id: offender.id,
-        regulator_id: "HSE001",
-        offence_result: "Guilty",
-        offence_fine: Decimal.new("10000.00"),
-        offence_action_date: ~D[2024-01-15],
-        offence_breaches: "Health and Safety at Work etc. Act 1974"
-      })
+      Enforcement.create_case(
+        %{
+          agency_id: agency.id,
+          offender_id: offender.id,
+          regulator_id: "HSE001",
+          offence_result: "Guilty",
+          offence_fine: Decimal.new("10000.00"),
+          offence_action_date: ~D[2024-01-15],
+          offence_breaches: "Health and Safety at Work etc. Act 1974"
+        },
+        actor: test_actor()
+      )
 
     # Create test enrichment
     {:ok, enrichment} =
-      Enforcement.create_enrichment(%{
-        case_id: test_case.id,
-        regulation_links: [
-          %{"act" => "HSE Act 1974", "section" => "Section 2", "relevance_score" => 0.95}
-        ],
-        benchmark_analysis: %{"average_fine" => 15000},
-        layperson_summary: "Test summary",
-        professional_summary: "Professional summary",
-        model_version: "gpt-4-turbo"
-      })
+      Enforcement.create_enrichment(
+        %{
+          case_id: test_case.id,
+          regulation_links: [
+            %{"act" => "HSE Act 1974", "section" => "Section 2", "relevance_score" => 0.95}
+          ],
+          benchmark_analysis: %{"average_fine" => 15000},
+          layperson_summary: "Test summary",
+          professional_summary: "Professional summary",
+          model_version: "gpt-4-turbo"
+        },
+        actor: test_actor()
+      )
 
     %{
       user: user,
@@ -67,7 +79,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         validation_notes: "Verified against official legislation database"
       }
 
-      assert {:ok, validation} = Enforcement.create_validation(attrs)
+      assert {:ok, validation} = Enforcement.create_validation(attrs, actor: test_actor())
 
       assert validation.enrichment_id == enrichment.id
       assert validation.validated_by_login == user.login
@@ -86,7 +98,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         rating: 4
       }
 
-      assert {:ok, validation} = Enforcement.create_validation(attrs)
+      assert {:ok, validation} = Enforcement.create_validation(attrs, actor: test_actor())
 
       assert validation.section == :benchmark_analysis
       assert validation.rating == 4
@@ -112,7 +124,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
           rating: 4
         }
 
-        assert {:ok, validation} = Enforcement.create_validation(attrs)
+        assert {:ok, validation} = Enforcement.create_validation(attrs, actor: test_actor())
         assert validation.section == section
       end
     end
@@ -126,7 +138,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         rating: 5
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_validation(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_validation(attrs, actor: test_actor())
     end
 
     test "requires validated_by_login", %{enrichment: enrichment} do
@@ -136,7 +149,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         rating: 5
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_validation(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_validation(attrs, actor: test_actor())
     end
 
     test "requires section", %{enrichment: enrichment, user: user} do
@@ -146,7 +160,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         rating: 5
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_validation(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_validation(attrs, actor: test_actor())
     end
 
     test "requires rating", %{enrichment: enrichment, user: user} do
@@ -156,7 +171,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         section: :regulation_links
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_validation(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_validation(attrs, actor: test_actor())
     end
 
     test "enforces rating between 1 and 5", %{enrichment: enrichment, user: user} do
@@ -168,7 +184,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         rating: 0
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_validation(attrs_low)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_validation(attrs_low, actor: test_actor())
 
       # Test rating too high
       attrs_high = %{
@@ -178,7 +195,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         rating: 6
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_validation(attrs_high)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_validation(attrs_high, actor: test_actor())
 
       # Test valid ratings
       for rating <- 1..5 do
@@ -201,7 +219,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
 
         attrs = Map.put(attrs, :section, section)
 
-        case Enforcement.create_validation(attrs) do
+        case Enforcement.create_validation(attrs, actor: test_actor()) do
           {:ok, validation} ->
             assert validation.rating == rating
 
@@ -224,10 +242,11 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       }
 
       # First validation succeeds
-      assert {:ok, _validation} = Enforcement.create_validation(attrs)
+      assert {:ok, _validation} = Enforcement.create_validation(attrs, actor: test_actor())
 
       # Second validation for same section by same user should fail
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_validation(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_validation(attrs, actor: test_actor())
     end
 
     test "allows different users to validate same section", %{enrichment: enrichment, user: user} do
@@ -242,7 +261,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         rating: 5
       }
 
-      assert {:ok, _} = Enforcement.create_validation(attrs1)
+      assert {:ok, _} = Enforcement.create_validation(attrs1, actor: test_actor())
 
       # Second user validates same section - should succeed
       attrs2 = %{
@@ -252,28 +271,34 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
         rating: 4
       }
 
-      assert {:ok, validation2} = Enforcement.create_validation(attrs2)
+      assert {:ok, validation2} = Enforcement.create_validation(attrs2, actor: test_actor())
       assert validation2.validated_by_login == user2.login
     end
 
     test "allows same user to validate different sections", %{enrichment: enrichment, user: user} do
       # Validate regulation_links
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       # Validate benchmark_analysis - should succeed
       {:ok, validation2} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 4
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 4
+          },
+          actor: test_actor()
+        )
 
       assert validation2.section == :benchmark_analysis
     end
@@ -283,23 +308,30 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "queries validations by enrichment", %{enrichment: enrichment, user: user} do
       # Create multiple validations for the enrichment
       {:ok, _v1} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       {:ok, _v2} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 4
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 4
+          },
+          actor: test_actor()
+        )
 
       # Query all validations for this enrichment
-      {:ok, validations} = Enforcement.list_validations_by_enrichment(enrichment.id)
+      {:ok, validations} =
+        Enforcement.list_validations_by_enrichment(enrichment.id, actor: test_actor())
 
       assert length(validations) == 2
       assert Enum.all?(validations, fn v -> v.enrichment_id == enrichment.id end)
@@ -312,31 +344,41 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     } do
       # Create another enrichment
       {:ok, enrichment2} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          professional_summary: "Another case enrichment",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            professional_summary: "Another case enrichment",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Create validations by same user on different enrichments
       {:ok, _v1} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       {:ok, _v2} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment2.id,
-          validated_by_login: user.login,
-          section: :professional_summary,
-          rating: 4
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment2.id,
+            validated_by_login: user.login,
+            section: :professional_summary,
+            rating: 4
+          },
+          actor: test_actor()
+        )
 
       # Query all validations by this user
-      {:ok, validations} = Enforcement.list_validations_by_validator(user.login)
+      {:ok, validations} =
+        Enforcement.list_validations_by_validator(user.login, actor: test_actor())
 
       assert length(validations) == 2
       assert Enum.all?(validations, fn v -> v.validated_by_login == user.login end)
@@ -345,23 +387,30 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "queries validations by section", %{enrichment: enrichment, user: user} do
       # Create validations for different sections
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 4
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 4
+          },
+          actor: test_actor()
+        )
 
       # Query by specific section
-      {:ok, reg_validations} = Enforcement.list_validations_by_section(:regulation_links)
+      {:ok, reg_validations} =
+        Enforcement.list_validations_by_section(:regulation_links, actor: test_actor())
 
       assert length(reg_validations) >= 1
       assert Enum.all?(reg_validations, fn v -> v.section == :regulation_links end)
@@ -370,31 +419,40 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "queries high quality validations (4-5 stars)", %{enrichment: enrichment, user: user} do
       # Create mix of ratings
       {:ok, _low} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 2
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 2
+          },
+          actor: test_actor()
+        )
 
       {:ok, _high1} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 4
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 4
+          },
+          actor: test_actor()
+        )
 
       {:ok, _high2} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :pattern_detection,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :pattern_detection,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       # Query high quality validations
-      {:ok, high_quality} = Enforcement.list_high_quality_validations()
+      {:ok, high_quality} = Enforcement.list_high_quality_validations(actor: test_actor())
 
       # Should only include ratings >= 4
       assert Enum.all?(high_quality, fn v -> v.rating >= 4 end)
@@ -406,31 +464,40 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     } do
       # Create mix of ratings
       {:ok, _low1} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 1
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 1
+          },
+          actor: test_actor()
+        )
 
       {:ok, _low2} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 2
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 2
+          },
+          actor: test_actor()
+        )
 
       {:ok, _high} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :pattern_detection,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :pattern_detection,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       # Query validations needing attention
-      {:ok, needs_attention} = Enforcement.list_validations_needing_attention()
+      {:ok, needs_attention} = Enforcement.list_validations_needing_attention(actor: test_actor())
 
       # Should only include ratings <= 2
       assert Enum.all?(needs_attention, fn v -> v.rating <= 2 end)
@@ -438,14 +505,17 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
 
     test "queries recent validations (last 30 days)", %{enrichment: enrichment, user: user} do
       {:ok, validation} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
-      {:ok, recent} = Enforcement.list_recent_validations()
+      {:ok, recent} = Enforcement.list_recent_validations(actor: test_actor())
 
       # Should include our just-created validation
       assert Enum.any?(recent, fn v -> v.id == validation.id end)
@@ -455,20 +525,27 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
   describe "enrichment_validation resource - update and delete" do
     test "updates validation rating and corrections", %{enrichment: enrichment, user: user} do
       {:ok, validation} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 4,
-          corrections: "Original corrections"
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 4,
+            corrections: "Original corrections"
+          },
+          actor: test_actor()
+        )
 
       # Update validation
       {:ok, updated} =
-        Enforcement.update_validation(validation, %{
-          rating: 5,
-          corrections: "Updated corrections after review"
-        })
+        Enforcement.update_validation(
+          validation,
+          %{
+            rating: 5,
+            corrections: "Updated corrections after review"
+          },
+          actor: test_actor()
+        )
 
       assert updated.rating == 5
       assert updated.corrections == "Updated corrections after review"
@@ -481,18 +558,21 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
 
     test "destroys validation", %{enrichment: enrichment, user: user} do
       {:ok, validation} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
-      assert :ok = Enforcement.destroy_validation(validation)
+      assert :ok = Enforcement.destroy_validation(validation, actor: test_actor())
 
       # Should not be found
       assert_raise Ash.Error.Invalid, fn ->
-        Enforcement.get_validation!(validation.id)
+        Enforcement.get_validation!(validation.id, actor: test_actor())
       end
     end
   end
@@ -500,74 +580,110 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
   describe "enrichment_validation resource - calculations" do
     test "is_positive calculation for high ratings", %{enrichment: enrichment, user: user} do
       {:ok, high_rating} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
-      loaded = Enforcement.get_validation!(high_rating.id, load: [:is_positive])
+      loaded =
+        Enforcement.get_validation!(high_rating.id, load: [:is_positive], actor: test_actor())
+
       assert loaded.is_positive == true
 
       {:ok, low_rating} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 2
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 2
+          },
+          actor: test_actor()
+        )
 
-      loaded2 = Enforcement.get_validation!(low_rating.id, load: [:is_positive])
+      loaded2 =
+        Enforcement.get_validation!(low_rating.id, load: [:is_positive], actor: test_actor())
+
       assert loaded2.is_positive == false
     end
 
     test "is_negative calculation for low ratings", %{enrichment: enrichment, user: user} do
       {:ok, low_rating} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 1
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 1
+          },
+          actor: test_actor()
+        )
 
-      loaded = Enforcement.get_validation!(low_rating.id, load: [:is_negative])
+      loaded =
+        Enforcement.get_validation!(low_rating.id, load: [:is_negative], actor: test_actor())
+
       assert loaded.is_negative == true
 
       {:ok, high_rating} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
-      loaded2 = Enforcement.get_validation!(high_rating.id, load: [:is_negative])
+      loaded2 =
+        Enforcement.get_validation!(high_rating.id, load: [:is_negative], actor: test_actor())
+
       assert loaded2.is_negative == false
     end
 
     test "has_corrections calculation", %{enrichment: enrichment, user: user} do
       {:ok, with_corrections} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 4,
-          corrections: "Some corrections here"
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 4,
+            corrections: "Some corrections here"
+          },
+          actor: test_actor()
+        )
 
-      loaded = Enforcement.get_validation!(with_corrections.id, load: [:has_corrections])
+      loaded =
+        Enforcement.get_validation!(with_corrections.id,
+          load: [:has_corrections],
+          actor: test_actor()
+        )
+
       assert loaded.has_corrections == true
 
       {:ok, without_corrections} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
-      loaded2 = Enforcement.get_validation!(without_corrections.id, load: [:has_corrections])
+      loaded2 =
+        Enforcement.get_validation!(without_corrections.id,
+          load: [:has_corrections],
+          actor: test_actor()
+        )
+
       assert loaded2.has_corrections == false
     end
   end
@@ -576,33 +692,43 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "calculates validation percentage for enrichment", %{enrichment: enrichment, user: user} do
       # Create validations for 3 out of 5 main sections
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 4
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 4
+          },
+          actor: test_actor()
+        )
 
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :pattern_detection,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :pattern_detection,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       # Calculate percentage (3 out of 5 sections = 60%)
       percentage =
         EhsEnforcement.Enforcement.EnrichmentValidation.calculate_validation_percentage(
-          enrichment.id
+          enrichment.id,
+          actor: test_actor()
         )
 
       assert percentage == 60
@@ -611,32 +737,43 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     test "calculates average rating for enrichment", %{enrichment: enrichment, user: user} do
       # Create validations with different ratings
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 4
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 4
+          },
+          actor: test_actor()
+        )
 
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :pattern_detection,
-          rating: 3
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :pattern_detection,
+            rating: 3
+          },
+          actor: test_actor()
+        )
 
       # Calculate average (5 + 4 + 3 = 12 / 3 = 4.0)
       average =
-        EhsEnforcement.Enforcement.EnrichmentValidation.calculate_average_rating(enrichment.id)
+        EhsEnforcement.Enforcement.EnrichmentValidation.calculate_average_rating(enrichment.id,
+          actor: test_actor()
+        )
 
       assert average == 4.0
     end
@@ -648,40 +785,54 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
     } do
       # Create multiple high-quality validations (4-5 stars)
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :benchmark_analysis,
-          rating: 4
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :benchmark_analysis,
+            rating: 4
+          },
+          actor: test_actor()
+        )
 
       # Create another enrichment and validation
       {:ok, enrichment2} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          professional_summary: "Another enrichment",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            professional_summary: "Another enrichment",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       {:ok, _} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment2.id,
-          validated_by_login: user.login,
-          section: :professional_summary,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment2.id,
+            validated_by_login: user.login,
+            section: :professional_summary,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
       # Calculate reputation score (should be 3 high-quality validations)
       score =
-        EhsEnforcement.Enforcement.EnrichmentValidation.calculate_reputation_score(user.login)
+        EhsEnforcement.Enforcement.EnrichmentValidation.calculate_reputation_score(user.login,
+          actor: test_actor()
+        )
 
       assert score == 3
     end
@@ -690,14 +841,18 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
   describe "enrichment_validation resource - relationships" do
     test "loads enrichment relationship", %{enrichment: enrichment, user: user} do
       {:ok, validation} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
-      loaded = Enforcement.get_validation!(validation.id, load: [:enrichment])
+      loaded =
+        Enforcement.get_validation!(validation.id, load: [:enrichment], actor: test_actor())
 
       assert loaded.enrichment.id == enrichment.id
       assert loaded.enrichment.model_version == "gpt-4-turbo"
@@ -708,17 +863,21 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       user: user
     } do
       {:ok, validation} =
-        Enforcement.create_validation(%{
-          enrichment_id: enrichment.id,
-          validated_by_login: user.login,
-          section: :regulation_links,
-          rating: 5
-        })
+        Enforcement.create_validation(
+          %{
+            enrichment_id: enrichment.id,
+            validated_by_login: user.login,
+            section: :regulation_links,
+            rating: 5
+          },
+          actor: test_actor()
+        )
 
-      assert Enforcement.get_validation!(validation.id).validated_by_login == user.login
+      assert Enforcement.get_validation!(validation.id, actor: test_actor()).validated_by_login ==
+               user.login
 
       assert_raise Ash.Error.Invalid, ~r/:user is not a valid load/, fn ->
-        Enforcement.get_validation!(validation.id, load: [:user])
+        Enforcement.get_validation!(validation.id, load: [:user], actor: test_actor())
       end
     end
   end

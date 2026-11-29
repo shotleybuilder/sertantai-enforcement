@@ -172,10 +172,13 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
     Logger.debug("OPSS: Creating notice from processed data: #{processed.regulator_id}")
 
     # Get OPSS agency
-    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code) do
+    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code, actor: actor) do
       {:ok, agency} when not is_nil(agency) ->
         # Find or create offender
-        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(processed.offender_attrs) do
+        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(
+               processed.offender_attrs,
+               actor
+             ) do
           {:ok, offender} ->
             # Create notice using Ash
             notice_attrs = %{
@@ -192,8 +195,8 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
             }
 
             case EhsEnforcement.Enforcement.Notice
-                 |> Ash.Changeset.for_create(:create, notice_attrs)
-                 |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor)) do
+                 |> Ash.Changeset.for_create(:create, notice_attrs, actor: actor)
+                 |> Ash.create(actor: actor) do
               {:ok, created_notice} ->
                 {:ok, created_notice}
 

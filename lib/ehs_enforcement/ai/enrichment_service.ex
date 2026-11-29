@@ -13,10 +13,10 @@ defmodule EhsEnforcement.AI.EnrichmentService do
   ## Usage
 
       # Enrich a case
-      {:ok, enrichment_data} = EnrichmentService.enrich_case(case)
+      {:ok, enrichment_data} = EnrichmentService.enrich_case(case, actor: actor)
 
       # Enrich a notice
-      {:ok, enrichment_data} = EnrichmentService.enrich_notice(notice)
+      {:ok, enrichment_data} = EnrichmentService.enrich_notice(notice, actor: actor)
 
   ## Configuration
 
@@ -58,6 +58,7 @@ defmodule EhsEnforcement.AI.EnrichmentService do
   - `case` - An `EhsEnforcement.Enforcement.Case` struct (must have offender loaded)
   - `opts` - Optional parameters:
     - `:save` - Whether to save the enrichment to the database (default: true)
+    - `:actor` - The `EhsEnforcement.Admin.Actor` for the offender load and the save
 
   ## Returns
 
@@ -68,7 +69,7 @@ defmodule EhsEnforcement.AI.EnrichmentService do
   def enrich_case(%Case{} = case_record, opts \\ []) do
     start_time = System.monotonic_time(:millisecond)
 
-    with {:ok, case_with_offender} <- ensure_offender_loaded(case_record),
+    with {:ok, case_with_offender} <- ensure_offender_loaded(case_record, opts),
          {:ok, enrichment_result} <- generate_case_enrichment(case_with_offender) do
       processing_time = System.monotonic_time(:millisecond) - start_time
 
@@ -78,7 +79,7 @@ defmodule EhsEnforcement.AI.EnrichmentService do
         |> Map.put(:case_id, case_record.id)
 
       if Keyword.get(opts, :save, true) do
-        save_enrichment(enrichment_data)
+        save_enrichment(enrichment_data, opts)
       else
         {:ok, enrichment_data}
       end
@@ -95,6 +96,7 @@ defmodule EhsEnforcement.AI.EnrichmentService do
   - `notice` - An `EhsEnforcement.Enforcement.Notice` struct (must have offender loaded)
   - `opts` - Optional parameters:
     - `:save` - Whether to save the enrichment to the database (default: true)
+    - `:actor` - The `EhsEnforcement.Admin.Actor` for the offender load and the save
 
   ## Returns
 
@@ -105,7 +107,7 @@ defmodule EhsEnforcement.AI.EnrichmentService do
   def enrich_notice(%Notice{} = notice, opts \\ []) do
     start_time = System.monotonic_time(:millisecond)
 
-    with {:ok, notice_with_offender} <- ensure_offender_loaded(notice),
+    with {:ok, notice_with_offender} <- ensure_offender_loaded(notice, opts),
          {:ok, enrichment_result} <- generate_notice_enrichment(notice_with_offender) do
       processing_time = System.monotonic_time(:millisecond) - start_time
 
@@ -115,7 +117,7 @@ defmodule EhsEnforcement.AI.EnrichmentService do
         |> Map.put(:notice_id, notice.id)
 
       if Keyword.get(opts, :save, true) do
-        save_enrichment(enrichment_data)
+        save_enrichment(enrichment_data, opts)
       else
         {:ok, enrichment_data}
       end
@@ -127,9 +129,15 @@ defmodule EhsEnforcement.AI.EnrichmentService do
 
   Useful for previewing enrichment or batch processing.
   """
-  @spec generate_enrichment(Case.t() | Notice.t()) :: {:ok, enrichment_data()} | {:error, term()}
-  def generate_enrichment(%Case{} = case_record), do: enrich_case(case_record, save: false)
-  def generate_enrichment(%Notice{} = notice), do: enrich_notice(notice, save: false)
+  @spec generate_enrichment(Case.t() | Notice.t(), keyword()) ::
+          {:ok, enrichment_data()} | {:error, term()}
+  def generate_enrichment(record, opts \\ [])
+
+  def generate_enrichment(%Case{} = case_record, opts),
+    do: enrich_case(case_record, Keyword.put(opts, :save, false))
+
+  def generate_enrichment(%Notice{} = notice, opts),
+    do: enrich_notice(notice, Keyword.put(opts, :save, false))
 
   @doc """
   Check if the AI service is available and properly configured.
@@ -411,8 +419,12 @@ defmodule EhsEnforcement.AI.EnrichmentService do
   defp flatten_regulation_links(links) when is_list(links), do: links
   defp flatten_regulation_links(_), do: nil
 
-  defp save_enrichment(enrichment_data) do
-    case Ash.create(Enrichment, enrichment_data, domain: EhsEnforcement.Enforcement) do
+  defp save_enrichment(enrichment_data, opts) do
+    case Ash.create(
+           Enrichment,
+           enrichment_data,
+           [domain: EhsEnforcement.Enforcement] ++ Keyword.take(opts, [:actor])
+         ) do
       {:ok, enrichment} ->
         Logger.info("Created enrichment #{enrichment.id} for #{enrichment_type(enrichment_data)}")
         {:ok, enrichment}
@@ -427,15 +439,23 @@ defmodule EhsEnforcement.AI.EnrichmentService do
   defp enrichment_type(%{notice_id: id}) when not is_nil(id), do: "notice #{id}"
   defp enrichment_type(_), do: "unknown"
 
-  defp ensure_offender_loaded(%Case{offender: %Ash.NotLoaded{}} = case_record) do
-    Ash.load(case_record, :offender, domain: EhsEnforcement.Enforcement)
+  defp ensure_offender_loaded(%Case{offender: %Ash.NotLoaded{}} = case_record, opts) do
+    Ash.load(
+      case_record,
+      :offender,
+      [domain: EhsEnforcement.Enforcement] ++ Keyword.take(opts, [:actor])
+    )
   end
 
-  defp ensure_offender_loaded(%Notice{offender: %Ash.NotLoaded{}} = notice) do
-    Ash.load(notice, :offender, domain: EhsEnforcement.Enforcement)
+  defp ensure_offender_loaded(%Notice{offender: %Ash.NotLoaded{}} = notice, opts) do
+    Ash.load(
+      notice,
+      :offender,
+      [domain: EhsEnforcement.Enforcement] ++ Keyword.take(opts, [:actor])
+    )
   end
 
-  defp ensure_offender_loaded(record), do: {:ok, record}
+  defp ensure_offender_loaded(record, _opts), do: {:ok, record}
 
   defp get_offender_name(%{offender: %{name: name}}) when is_binary(name), do: name
   defp get_offender_name(_), do: "Unknown"

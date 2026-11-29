@@ -16,11 +16,15 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
   setup do
     # Create NRW agency for tests
     {:ok, agency} =
-      Ash.create(Agency, %{
-        name: "Natural Resources Wales",
-        code: :nrw,
-        base_url: "https://naturalresources.wales"
-      })
+      Ash.create(
+        Agency,
+        %{
+          name: "Natural Resources Wales",
+          code: :nrw,
+          base_url: "https://naturalresources.wales"
+        },
+        actor: test_actor()
+      )
 
     %{agency: agency}
   end
@@ -34,13 +38,13 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           fine_amount: Decimal.new("10000")
         })
 
-      assert {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      assert {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Verify case was persisted
       assert {:ok, [db_case]} =
                Case
                |> Ash.Query.filter(id == ^case_record.id)
-               |> Ash.read()
+               |> Ash.read(actor: test_actor())
 
       assert db_case.agency_id == agency.id
       assert Decimal.equal?(db_case.offence_fine, Decimal.new("10000"))
@@ -54,13 +58,13 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           offender_location: "Swansea, SA1 1AB"
         })
 
-      assert {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      assert {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Verify offender was created
       assert {:ok, [offender]} =
                Offender
                |> Ash.Query.filter(id == ^case_record.offender_id)
-               |> Ash.read()
+               |> Ash.read(actor: test_actor())
 
       assert offender.name == "New Offender Company Ltd"
       assert offender.country == "Wales"
@@ -77,7 +81,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           fine_amount: Decimal.new("5000")
         })
 
-      {:ok, case1} = NrwCaseProcessor.process_and_create_case(parsed1, nil)
+      {:ok, case1} = NrwCaseProcessor.process_and_create_case(parsed1, test_actor())
 
       # Create second case for same offender (different date)
       parsed2 =
@@ -88,7 +92,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           fine_amount: Decimal.new("3000")
         })
 
-      {:ok, case2} = NrwCaseProcessor.process_and_create_case(parsed2, nil)
+      {:ok, case2} = NrwCaseProcessor.process_and_create_case(parsed2, test_actor())
 
       # Should use same offender
       assert case1.offender_id == case2.offender_id
@@ -97,7 +101,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
       {:ok, offenders} =
         Offender
         |> Ash.Query.filter(name == "Repeat Offender Ltd")
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(offenders) == 1
     end
@@ -111,10 +115,10 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
         })
 
       # First creation should succeed
-      {:ok, case1} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case1} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Second creation with same data should fail (duplicate regulator_id)
-      result = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      result = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Should get an error due to unique constraint
       assert match?({:error, _}, result)
@@ -123,7 +127,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
       {:ok, cases} =
         Case
         |> Ash.Query.filter(regulator_id == ^case1.regulator_id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert length(cases) == 1
     end
@@ -144,7 +148,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
             fine_amount: Decimal.new(amount_str)
           })
 
-        {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+        {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
         assert Decimal.equal?(case_record.offence_fine, expected_amount)
       end
@@ -159,7 +163,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           surcharge_amount: Decimal.new("500")
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Costs should be combined
       assert Decimal.equal?(case_record.offence_costs, Decimal.new("3500"))
@@ -184,7 +188,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
         article_date: ~D[2024-06-14]
       }
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert Decimal.equal?(case_record.offence_fine, Decimal.new("78614"))
       assert case_record.offence_action_type == "NRW POCA Confiscation"
@@ -199,7 +203,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           legislation: legislation
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.offence_breaches == legislation
     end
@@ -213,7 +217,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           article_url: article_url
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.url == article_url
     end
@@ -227,12 +231,12 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           offender_location: "Aberystwyth"
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       {:ok, [offender]} =
         Offender
         |> Ash.Query.filter(id == ^case_record.offender_id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert offender.country == "Wales"
     end
@@ -246,12 +250,12 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           offender_location: location
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       {:ok, [offender]} =
         Offender
         |> Ash.Query.filter(id == ^case_record.offender_id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert offender.address == location
     end
@@ -263,12 +267,12 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           offender_location: nil
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       {:ok, [offender]} =
         Offender
         |> Ash.Query.filter(id == ^case_record.offender_id)
-        |> Ash.read()
+        |> Ash.read(actor: test_actor())
 
       assert offender.name == "No Location Company"
       assert is_nil(offender.address)
@@ -282,10 +286,10 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           offender_name: "Agency Test Ltd"
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Load agency relationship
-      {:ok, case_with_agency} = Ash.load(case_record, :agency)
+      {:ok, case_with_agency} = Ash.load(case_record, :agency, actor: test_actor())
 
       assert case_with_agency.agency.id == agency.id
       assert case_with_agency.agency.code == :nrw
@@ -309,7 +313,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
             hearing_date: date
           })
 
-        {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+        {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
         assert case_record.offence_hearing_date == date,
                "Expected #{date}, got #{case_record.offence_hearing_date}"
@@ -331,7 +335,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           article_date: article_date
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.offence_action_date == nil
     end
@@ -345,7 +349,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           fine_amount: Decimal.new("250000")
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.offence_action_type == "NRW Prosecution (Major)"
     end
@@ -357,7 +361,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           fine_amount: Decimal.new("40000")
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.offence_action_type == "NRW Prosecution (Significant)"
     end
@@ -369,7 +373,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           fine_amount: Decimal.new("2000")
         })
 
-      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       assert case_record.offence_action_type == "NRW Prosecution"
     end
@@ -383,7 +387,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
           hearing_date: ~D[2024-03-21]
         })
 
-      {:ok, case1} = NrwCaseProcessor.process_and_create_case(parsed, nil)
+      {:ok, case1} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
       # Same input should produce same regulator_id
       # (second creation will fail due to unique constraint, but we can check format)

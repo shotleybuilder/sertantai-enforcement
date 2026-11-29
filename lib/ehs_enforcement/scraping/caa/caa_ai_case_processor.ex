@@ -36,10 +36,10 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor do
 
   Returns {:ok, case_record}, {:ok, :duplicate}, or {:error, reason}
   """
-  def process_and_create_case(%ParsedProsecution{} = parsed, actor \\ nil) do
+  def process_and_create_case(%ParsedProsecution{} = parsed, actor) do
     Logger.debug("CAA AI Processor: Processing case for #{parsed.defendant_name}")
 
-    case EhsEnforcement.Enforcement.get_agency_by_code(@caa_agency_code) do
+    case EhsEnforcement.Enforcement.get_agency_by_code(@caa_agency_code, actor: actor) do
       {:ok, agency} when not is_nil(agency) ->
         create_case_with_offender(parsed, agency, actor)
 
@@ -58,7 +58,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor do
 
   Returns {:ok, %{created: [...], duplicates: [...], errors: [...]}}
   """
-  def process_prosecutions(parsed_prosecutions, actor \\ nil)
+  def process_prosecutions(parsed_prosecutions, actor)
       when is_list(parsed_prosecutions) do
     Logger.info(
       "CAA AI Processor: Processing #{length(parsed_prosecutions)} AI-parsed prosecutions"
@@ -100,7 +100,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor do
   defp create_case_with_offender(%ParsedProsecution{} = parsed, agency, actor) do
     offender_attrs = build_offender_attrs(parsed)
 
-    case EhsEnforcement.Enforcement.Offender.find_or_create_offender(offender_attrs) do
+    case EhsEnforcement.Enforcement.Offender.find_or_create_offender(offender_attrs, actor) do
       {:ok, offender} ->
         create_case(parsed, agency, offender, actor)
 
@@ -131,8 +131,8 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor do
     }
 
     case EhsEnforcement.Enforcement.Case
-         |> Ash.Changeset.for_create(:create, case_attrs)
-         |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor)) do
+         |> Ash.Changeset.for_create(:create, case_attrs, actor: actor)
+         |> Ash.create(actor: actor) do
       {:ok, created_case} ->
         Logger.info("CAA AI Processor: Created case: #{regulator_id}")
         {:ok, created_case}

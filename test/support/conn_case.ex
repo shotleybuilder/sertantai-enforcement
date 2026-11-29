@@ -28,6 +28,7 @@ defmodule EhsEnforcementWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import EhsEnforcementWeb.ConnCase
+      import EhsEnforcement.TestActor
     end
   end
 

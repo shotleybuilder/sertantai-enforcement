@@ -81,7 +81,9 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillNoticeOffences do
     Logger.debug("BackfillNoticeOffences: Processing notice #{notice.id}")
 
     # Check if notice already has offences
-    case Ash.read(Offence |> Ash.Query.filter(notice_id == ^notice.id) |> Ash.Query.limit(1)) do
+    case Ash.read(Offence |> Ash.Query.filter(notice_id == ^notice.id) |> Ash.Query.limit(1),
+           actor: actor()
+         ) do
       {:ok, [_ | _]} ->
         Logger.debug("BackfillNoticeOffences: Notice #{notice.id} already has offences, skipping")
         :skip
@@ -99,7 +101,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillNoticeOffences do
 
     query = if limit, do: Ash.Query.limit(query, limit), else: query
 
-    Ash.read(query)
+    Ash.read(query, actor: actor())
   end
 
   # Create offence from notice's legal_section field
@@ -237,7 +239,8 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillNoticeOffences do
     case Ash.read(
            Legislation
            |> Ash.Query.filter(contains(legislation_title, ^parsed.act_name))
-           |> Ash.Query.limit(1)
+           |> Ash.Query.limit(1),
+           actor: actor()
          ) do
       {:ok, [existing | _]} ->
         Logger.debug("BackfillNoticeOffences: Found existing legislation: #{existing.id}")
@@ -250,7 +253,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillNoticeOffences do
           legislation_type: :regulation
         }
 
-        case Ash.create(Legislation, attrs) do
+        case Ash.create(Legislation, attrs, actor: actor()) do
           {:ok, legislation} ->
             Logger.debug("BackfillNoticeOffences: Created basic legislation: #{legislation.id}")
             {:ok, legislation}
@@ -271,7 +274,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillNoticeOffences do
       sequence_number: 1
     }
 
-    case Ash.create(Offence, attrs) do
+    case Ash.create(Offence, attrs, actor: actor()) do
       {:ok, offence} ->
         Logger.info(
           "BackfillNoticeOffences: Created offence #{offence.id} for notice #{notice.id}"
@@ -287,4 +290,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillNoticeOffences do
         {:error, reason}
     end
   end
+
+  # Run by hand, with no person behind it: a system actor (admin-production-split.md §4.6)
+  defp actor, do: EhsEnforcement.Admin.Actor.system("backfill:notice_offences")
 end

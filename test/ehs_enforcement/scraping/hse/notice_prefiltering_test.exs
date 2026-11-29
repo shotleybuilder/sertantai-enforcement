@@ -12,11 +12,14 @@ defmodule EhsEnforcement.Scraping.Hse.NoticePrefilteringTest do
     setup do
       # Create HSE agency
       {:ok, hse_agency} =
-        Enforcement.create_agency(%{
-          code: :hse,
-          name: "Health and Safety Executive",
-          enabled: true
-        })
+        Enforcement.create_agency(
+          %{
+            code: :hse,
+            name: "Health and Safety Executive",
+            enabled: true
+          },
+          actor: test_actor()
+        )
 
       # Create admin user for actor context
       admin_user = EhsEnforcement.Admin.Actor.admin("admin")
@@ -153,7 +156,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticePrefilteringTest do
 
     test "empty notice list doesn't cause errors" do
       # Edge case: empty list of notices
-      result = Enforcement.check_existing_notice_regulator_ids([], :hse, nil)
+      result = Enforcement.check_existing_notice_regulator_ids([], :hse, test_actor())
 
       assert result.total == 0
       assert result.existing_count == 0
@@ -167,11 +170,14 @@ defmodule EhsEnforcement.Scraping.Hse.NoticePrefilteringTest do
     setup do
       # Create HSE agency
       {:ok, hse_agency} =
-        Enforcement.create_agency(%{
-          code: :hse,
-          name: "Health and Safety Executive",
-          enabled: true
-        })
+        Enforcement.create_agency(
+          %{
+            code: :hse,
+            name: "Health and Safety Executive",
+            enabled: true
+          },
+          actor: test_actor()
+        )
 
       # Create admin user
       admin_user = EhsEnforcement.Admin.Actor.admin("admin")

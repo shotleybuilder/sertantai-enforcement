@@ -13,11 +13,14 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsControllerTest do
     offender = offender()
 
     {:ok, review} =
-      Enforcement.create_review(%{
-        offender_id: offender.id,
-        confidence_score: 0.8,
-        candidate_companies: [%{"company_number" => "01234567", "name" => "Archival Test Ltd"}]
-      })
+      Enforcement.create_review(
+        %{
+          offender_id: offender.id,
+          confidence_score: 0.8,
+          candidate_companies: [%{"company_number" => "01234567", "name" => "Archival Test Ltd"}]
+        },
+        actor: test_actor()
+      )
 
     %{review: review}
   end
@@ -29,11 +32,11 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsControllerTest do
     assert %{"success" => true} = json_response(conn, 200)
 
     assert {:ok, %{status: :approved, reviewed_by_login: "test-admin"}} =
-             Enforcement.get_review(review.id)
+             Enforcement.get_review(review.id, actor: test_actor())
 
     # ...and gives the offender the chosen company number
     assert {:ok, %{company_registration_number: "01234567"}} =
-             Ash.get(EhsEnforcement.Enforcement.Offender, review.offender_id)
+             Ash.get(EhsEnforcement.Enforcement.Offender, review.offender_id, actor: test_actor())
   end
 
   test "skip records the admin's login", %{conn: conn, review: review} do
@@ -41,7 +44,7 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsControllerTest do
              conn |> post("/api/match-reviews/#{review.id}/skip") |> json_response(200)
 
     assert {:ok, %{status: :skipped, reviewed_by_login: "test-admin"}} =
-             Enforcement.get_review(review.id)
+             Enforcement.get_review(review.id, actor: test_actor())
   end
 
   test "flag records the admin's login", %{conn: conn, review: review} do
@@ -49,7 +52,7 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsControllerTest do
              conn |> post("/api/match-reviews/#{review.id}/flag") |> json_response(200)
 
     assert {:ok, %{status: :needs_review, reviewed_by_login: "test-admin"}} =
-             Enforcement.get_review(review.id)
+             Enforcement.get_review(review.id, actor: test_actor())
   end
 
   test "show gives the reviewer as a login only (step 4b)", %{conn: conn, review: review} do

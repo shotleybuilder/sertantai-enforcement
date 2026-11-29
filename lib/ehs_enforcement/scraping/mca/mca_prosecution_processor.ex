@@ -161,10 +161,13 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
     Logger.debug("MCA: Creating case from processed data: #{processed.regulator_id}")
 
     # Get MCA agency
-    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code) do
+    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code, actor: actor) do
       {:ok, agency} when not is_nil(agency) ->
         # Find or create offender
-        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(processed.offender_attrs) do
+        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(
+               processed.offender_attrs,
+               actor
+             ) do
           {:ok, offender} ->
             # Create case using Ash
             case_attrs = %{
@@ -182,8 +185,8 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
             }
 
             case EhsEnforcement.Enforcement.Case
-                 |> Ash.Changeset.for_create(:create, case_attrs)
-                 |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor)) do
+                 |> Ash.Changeset.for_create(:create, case_attrs, actor: actor)
+                 |> Ash.create(actor: actor) do
               {:ok, created_case} ->
                 # Create offence records for each legislation citation
                 create_offence_records(created_case, processed.offences, actor)
@@ -417,7 +420,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
         case Ash.create(
                EhsEnforcement.Enforcement.Offence,
                offence_attrs,
-               EhsEnforcement.Admin.Actor.opts(actor)
+               actor: actor
              ) do
           {:ok, offence} ->
             Logger.debug("MCA: Created offence #{offence.id} for case #{case_record.id}")
@@ -446,7 +449,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
 
   Returns {:ok, legislation_record} or {:error, reason}
   """
-  def find_or_create_legislation(legislation_str, actor \\ nil) when is_binary(legislation_str) do
+  def find_or_create_legislation(legislation_str, actor) when is_binary(legislation_str) do
     # Parse legislation string to extract components
     year = extract_legislation_year(legislation_str)
     type = if String.contains?(legislation_str, "Regulation"), do: :regulation, else: :act
@@ -454,7 +457,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
     case find_or_create_legislation_record(legislation_str, year, type, actor) do
       {:ok, legislation_id} ->
         # Return the full legislation record
-        Ash.get(EhsEnforcement.Enforcement.Legislation, legislation_id)
+        Ash.get(EhsEnforcement.Enforcement.Legislation, legislation_id, actor: actor)
 
       {:error, reason} ->
         {:error, reason}
@@ -486,7 +489,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
         case Ash.create(
                EhsEnforcement.Enforcement.Legislation,
                attrs,
-               EhsEnforcement.Admin.Actor.opts(actor)
+               actor: actor
              ) do
           {:ok, legislation} -> {:ok, legislation.id}
           {:error, reason} -> {:error, reason}

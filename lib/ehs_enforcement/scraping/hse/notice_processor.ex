@@ -44,7 +44,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
 
   Returns {:ok, %ProcessedNotice{}} or {:error, reason}
   """
-  def process_notice(basic_notice) when is_map(basic_notice) do
+  def process_notice(basic_notice, actor) when is_map(basic_notice) do
     Logger.debug("Processing scraped notice: #{basic_notice.regulator_id}")
 
     try do
@@ -86,7 +86,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
       processed = %ProcessedNotice{
         regulator_id: enriched_notice_with_breaches.regulator_id,
         agency_code: @hse_agency_code,
-        offender_attrs: build_offender_attrs(enriched_notice_with_breaches),
+        offender_attrs: build_offender_attrs(enriched_notice_with_breaches, actor),
         notice_date: parse_date(enriched_notice_with_breaches[:notice_date]),
         operative_date: parse_date(enriched_notice_with_breaches[:operative_date]),
         compliance_date: parse_date(enriched_notice_with_breaches[:offence_compliance_date]),
@@ -113,12 +113,12 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
 
   Returns {:ok, [%ProcessedNotice{}]} or {:error, reason}
   """
-  def process_notices(scraped_notices) when is_list(scraped_notices) do
+  def process_notices(scraped_notices, actor) when is_list(scraped_notices) do
     Logger.info("Processing #{length(scraped_notices)} scraped notices")
 
     results =
       Enum.reduce(scraped_notices, {[], []}, fn notice, {processed, errors} ->
-        case process_notice(notice) do
+        case process_notice(notice, actor) do
           {:ok, processed_notice} -> {[processed_notice | processed], errors}
           {:error, reason} -> {processed, [{notice.regulator_id, reason} | errors]}
         end
@@ -144,7 +144,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
   Returns {:ok, %Notice{}} or {:error, reason}
   """
   def process_and_create_notice(basic_notice, actor) do
-    case process_notice(basic_notice) do
+    case process_notice(basic_notice, actor) do
       {:ok, processed_notice} ->
         create_notice_from_processed(processed_notice, actor)
 
@@ -163,10 +163,13 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
     Logger.debug("Creating notice from processed data: #{processed.regulator_id}")
 
     # Get HSE agency
-    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code) do
+    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code, actor: actor) do
       {:ok, agency} when not is_nil(agency) ->
         # Find or create offender
-        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(processed.offender_attrs) do
+        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(
+               processed.offender_attrs,
+               actor
+             ) do
           {:ok, offender} ->
             # Create notice using Ash
             notice_attrs = %{
@@ -184,8 +187,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
             }
 
             EhsEnforcement.Enforcement.Notice
-            |> Ash.Changeset.for_create(:create, notice_attrs)
-            |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor))
+            |> Ash.Changeset.for_create(:create, notice_attrs, actor: actor)
+            |> Ash.create(actor: actor)
 
           {:error, reason} ->
             Logger.error(
@@ -205,11 +208,11 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
 
   # Private Functions
 
-  defp build_offender_attrs(notice_data) do
+  defp build_offender_attrs(notice_data, actor) do
     base_attrs = OffenderBuilder.build_offender_attrs(notice_data, :notice)
 
     # Attempt to match Companies House registration number
-    case OffenderBuilder.match_companies_house_number(base_attrs) do
+    case OffenderBuilder.match_companies_house_number(base_attrs, actor) do
       {:ok, enhanced_attrs, :needs_review, candidates} ->
         # Medium confidence match - log candidates for manual review
         # TODO: Store review candidates in a separate review table

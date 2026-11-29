@@ -349,7 +349,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
         # 4. Load all duplicate offenders to get their data
         duplicates =
           Enum.map(duplicate_ids, fn id ->
-            case Ash.get(EhsEnforcement.Enforcement.Offender, id) do
+            case Ash.get(EhsEnforcement.Enforcement.Offender, id, actor: context.actor) do
               {:ok, offender} ->
                 offender
 
@@ -397,20 +397,20 @@ defmodule EhsEnforcement.Enforcement.Offender do
         total_cases =
           EhsEnforcement.Enforcement.Case
           |> Ash.Query.filter(offender_id == ^master_id)
-          |> Ash.count!()
+          |> Ash.count!(actor: context.actor)
 
         # Count notices
         total_notices =
           EhsEnforcement.Enforcement.Notice
           |> Ash.Query.filter(offender_id == ^master_id)
-          |> Ash.count!()
+          |> Ash.count!(actor: context.actor)
 
         # Sum fines from cases
         total_fines =
           EhsEnforcement.Enforcement.Case
           |> Ash.Query.filter(offender_id == ^master_id)
           |> Ash.Query.select([:offence_fine])
-          |> Ash.read!()
+          |> Ash.read!(actor: context.actor)
           |> Enum.reduce(Decimal.new(0), fn case_record, acc ->
             Decimal.add(acc, case_record.offence_fine || Decimal.new(0))
           end)
@@ -439,9 +439,8 @@ defmodule EhsEnforcement.Enforcement.Offender do
         |> Ash.Changeset.force_change_attribute(:industry_sectors, all_industry_sectors)
         |> Ash.Changeset.after_action(fn _changeset, result ->
           # 8. Delete ALL duplicate records after successful merge
-          # The merge's own actor archives the duplicates; a merge run with
-          # none (authorisation not requested) uses the system
-          inner = [actor: context.actor || EhsEnforcement.Admin.Actor.system("offender:merge")]
+          # The merge's own actor archives the duplicates
+          inner = [actor: context.actor]
 
           Enum.each(duplicate_ids, fn duplicate_id ->
             case Ash.get(EhsEnforcement.Enforcement.Offender, duplicate_id, inner) do
@@ -482,9 +481,10 @@ defmodule EhsEnforcement.Enforcement.Offender do
   Finds or creates an offender with deduplication logic.
 
   This function handles finding existing offenders by name and postcode,
-  with fuzzy matching fallback to prevent duplicates.
+  with fuzzy matching fallback to prevent duplicates. Every read and write
+  carries `actor` (an `EhsEnforcement.Admin.Actor`).
   """
-  def find_or_create_offender(attrs) do
+  def find_or_create_offender(attrs, actor) do
     # Remove metadata fields that shouldn't be processed
     {_review_candidates, clean_attrs} = Map.pop(attrs, :__review_candidates__)
 
@@ -499,7 +499,8 @@ defmodule EhsEnforcement.Enforcement.Offender do
       # Use Ash to find existing offender by name and postcode
       case EhsEnforcement.Enforcement.get_offender_by_name_and_postcode(
              name,
-             normalized_attrs[:postcode]
+             normalized_attrs[:postcode],
+             actor
            ) do
         {:ok, offender} ->
           {:ok, offender}
@@ -510,10 +511,10 @@ defmodule EhsEnforcement.Enforcement.Offender do
             # Normalize the search query for better matching
             normalized_search = normalize_company_name(name)
 
-            case EhsEnforcement.Enforcement.search_offenders(normalized_search) do
+            case EhsEnforcement.Enforcement.search_offenders(normalized_search, actor: actor) do
               {:ok, []} ->
                 # Create new offender using Ash
-                create_offender_with_retry(Map.put(normalized_attrs, :name, name))
+                create_offender_with_retry(Map.put(normalized_attrs, :name, name), actor)
 
               {:ok, similar_offenders} ->
                 # Return best match or create new
@@ -523,19 +524,19 @@ defmodule EhsEnforcement.Enforcement.Offender do
                 if best_match do
                   {:ok, best_match}
                 else
-                  create_offender_with_retry(Map.put(normalized_attrs, :name, name))
+                  create_offender_with_retry(Map.put(normalized_attrs, :name, name), actor)
                 end
 
               {:error, %Ash.Error.Invalid{}} ->
                 # Handle case where search query is invalid (empty, etc.)
-                create_offender_with_retry(Map.put(normalized_attrs, :name, name))
+                create_offender_with_retry(Map.put(normalized_attrs, :name, name), actor)
 
               error ->
                 error
             end
           else
             # Name too short for fuzzy search, just create
-            create_offender_with_retry(Map.put(normalized_attrs, :name, name))
+            create_offender_with_retry(Map.put(normalized_attrs, :name, name), actor)
           end
 
         error ->
@@ -637,14 +638,14 @@ defmodule EhsEnforcement.Enforcement.Offender do
     postcode |> String.trim() |> String.upcase()
   end
 
-  defp create_offender_with_retry(attrs) do
+  defp create_offender_with_retry(attrs, actor) do
     require Logger
     Logger.info("Creating offender: #{attrs[:name]} (#{attrs[:postcode] || "no postcode"})")
 
     # Remove metadata fields that shouldn't be passed to Ash.create
     {_review_candidates, clean_attrs} = Map.pop(attrs, :__review_candidates__)
 
-    case EhsEnforcement.Enforcement.create_offender(clean_attrs) do
+    case EhsEnforcement.Enforcement.create_offender(clean_attrs, actor: actor) do
       {:ok, offender} ->
         Logger.info("✅ Created offender: #{offender.name} (ID: #{offender.id})")
         {:ok, offender}
@@ -658,7 +659,8 @@ defmodule EhsEnforcement.Enforcement.Offender do
         # First try exact match (name + postcode)
         case EhsEnforcement.Enforcement.get_offender_by_name_and_postcode(
                attrs.name,
-               attrs[:postcode]
+               attrs[:postcode],
+               actor
              ) do
           {:ok, offender} ->
             Logger.info(
@@ -670,7 +672,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
           {:error, %Ash.Error.Query.NotFound{}} ->
             # Postcode mismatch - try finding by normalized name only
             # This handles cases like "Diocese of Leeds" with multiple properties
-            find_offender_by_normalized_name(attrs[:name])
+            find_offender_by_normalized_name(attrs[:name], actor)
 
           error ->
             Logger.error("❌ Failed to find offender after creation error: #{inspect(error)}")
@@ -683,7 +685,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
     end
   end
 
-  defp find_offender_by_normalized_name(name) when is_binary(name) do
+  defp find_offender_by_normalized_name(name, actor) when is_binary(name) do
     require Logger
     require Ash.Query
 
@@ -695,7 +697,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
     EhsEnforcement.Enforcement.Offender
     |> Ash.Query.filter(normalized_name == ^normalized)
     |> Ash.Query.limit(1)
-    |> Ash.read_one()
+    |> Ash.read_one(actor: actor)
     |> case do
       {:ok, nil} ->
         Logger.warning("❌ No offender found with normalized name: #{normalized}")
@@ -714,7 +716,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
     end
   end
 
-  defp find_offender_by_normalized_name(_), do: {:error, %Ash.Error.Query.NotFound{}}
+  defp find_offender_by_normalized_name(_, _actor), do: {:error, %Ash.Error.Query.NotFound{}}
 
   defp find_best_match([], _attrs), do: nil
 

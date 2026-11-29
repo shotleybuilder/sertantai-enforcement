@@ -38,7 +38,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
     date_from = Keyword.get(opts, :date_from)
     date_to = Keyword.get(opts, :date_to)
     action_types = Keyword.get(opts, :action_types, [:court_case])
-    actor = Keyword.get(opts, :actor)
+    actor = EhsEnforcement.Admin.Actor.or_system(Keyword.get(opts, :actor), "scrape:ea")
 
     # Load configuration for technical settings
     config = load_scraping_config(opts)
@@ -112,7 +112,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
       errors_count: 0
     }
 
-    case Ash.create(ScrapeSession, ash_session_params) do
+    case Ash.create(ScrapeSession, ash_session_params, actor: session_actor()) do
       {:ok, session} ->
         # Set logger metadata for this scraping session
         Logger.metadata(
@@ -172,7 +172,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
       batch_size: 50
     }
 
-    case ScrapingConfig.get_active_config(opts) do
+    case ScrapingConfig.get_active_config(
+           EhsEnforcement.Admin.Actor.put_default(opts, "scrape:ea")
+         ) do
       {:ok, config} ->
         Logger.debug("EA: Loaded active scraping configuration: #{config.name}")
         config
@@ -309,7 +311,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
 
         # Update session with FILTERED count (records we'll actually process)
         updated_session =
-          case Ash.update(session, %{cases_found: session.cases_found + length(filtered_records)}) do
+          case Ash.update(session, %{cases_found: session.cases_found + length(filtered_records)},
+                 actor: session_actor()
+               ) do
             {:ok, updated} ->
               updated
 
@@ -603,7 +607,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
           }
       end
 
-    case Ash.update(session, update_params) do
+    case Ash.update(session, update_params, actor: session_actor()) do
       {:ok, updated_session} ->
         Logger.debug(
           "EA: Updated session progress for real-time feedback (#{record_result.record_type})"
@@ -624,7 +628,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
       pages_processed: 1
     }
 
-    case Ash.update(session, update_params) do
+    case Ash.update(session, update_params, actor: session_actor()) do
       {:ok, updated_session} ->
         updated_session
 
@@ -669,7 +673,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
     # Determine final status based on how the session ended
     final_status = determine_final_status(session)
 
-    case Ash.update(session, %{status: final_status}) do
+    case Ash.update(session, %{status: final_status}, actor: session_actor()) do
       {:ok, final_session} ->
         Logger.info("EA: Scraping session finalized",
           session_id: final_session.session_id,
@@ -752,7 +756,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
       scraped_items: case_summary
     }
 
-    case Ash.create(ProcessingLog, log_params) do
+    case Ash.create(ProcessingLog, log_params, actor: session_actor()) do
       {:ok, _log} ->
         Logger.debug(
           "EA: Created unified processing log for #{action_type} in session #{session.session_id}"
@@ -782,4 +786,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
 
     Logger.debug("Broadcast #{topic}: #{record.regulator_id} (status: #{status})")
   end
+
+  # The scrape session and its processing logs are the system's record of the
+  # run, whoever started it (session 2026-11-29-admin-split-actor-sweep)
+  defp session_actor, do: EhsEnforcement.Admin.Actor.system("scrape:ea")
 end

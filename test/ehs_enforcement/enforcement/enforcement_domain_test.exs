@@ -13,25 +13,31 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
   setup do
     # Use predefined agency code (hse is allowed)
     agency =
-      case Ash.get(EhsEnforcement.Enforcement.Agency, code: :hse) do
+      case Ash.get(EhsEnforcement.Enforcement.Agency, code: :hse, actor: test_actor()) do
         {:ok, agency} ->
           agency
 
         {:error, _} ->
           {:ok, agency} =
-            Enforcement.create_agency(%{
-              code: :hse,
-              name: "Health and Safety Executive"
-            })
+            Enforcement.create_agency(
+              %{
+                code: :hse,
+                name: "Health and Safety Executive"
+              },
+              actor: test_actor()
+            )
 
           agency
       end
 
     {:ok, offender} =
-      Enforcement.create_offender(%{
-        name: "Test Company Ltd",
-        local_authority: "Manchester"
-      })
+      Enforcement.create_offender(
+        %{
+          name: "Test Company Ltd",
+          local_authority: "Manchester"
+        },
+        actor: test_actor()
+      )
 
     %{agency: agency, offender: offender}
   end
@@ -39,11 +45,14 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
   describe "domain function interfaces" do
     test "update_case_from_scraping/3 function interface", %{agency: agency, offender: offender} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_id: agency.id,
-          offender_id: offender.id,
-          regulator_id: "HSE001"
-        })
+        Enforcement.create_case(
+          %{
+            agency_id: agency.id,
+            offender_id: offender.id,
+            regulator_id: "HSE001"
+          },
+          actor: test_actor()
+        )
 
       scraping_params = %{
         offence_result: "Guilty",
@@ -56,7 +65,8 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
       assert {:ok, updated_case} =
                Enforcement.update_case_from_scraping(
                  case_record,
-                 scraping_params
+                 scraping_params,
+                 actor: test_actor()
                )
 
       assert updated_case.offence_result == "Guilty"
@@ -68,11 +78,14 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
 
     test "sync_case_from_airtable/3 function interface", %{agency: agency, offender: offender} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_id: agency.id,
-          offender_id: offender.id,
-          regulator_id: "HSE002"
-        })
+        Enforcement.create_case(
+          %{
+            agency_id: agency.id,
+            offender_id: offender.id,
+            regulator_id: "HSE002"
+          },
+          actor: test_actor()
+        )
 
       airtable_params = %{
         offence_result: "Not guilty",
@@ -84,7 +97,8 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
       assert {:ok, synced_case} =
                Enforcement.sync_case_from_airtable(
                  case_record,
-                 airtable_params
+                 airtable_params,
+                 actor: test_actor()
                )
 
       assert synced_case.offence_result == "Not guilty"
@@ -99,11 +113,14 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
       offender: offender
     } do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_id: agency.id,
-          offender_id: offender.id,
-          regulator_id: "HSE003"
-        })
+        Enforcement.create_case(
+          %{
+            agency_id: agency.id,
+            offender_id: offender.id,
+            regulator_id: "HSE003"
+          },
+          actor: test_actor()
+        )
 
       # The admin actor a request carries (Admin.Actor, step 4a)
       mock_actor = EhsEnforcement.Admin.Actor.admin("tester")
@@ -231,11 +248,14 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
       offender: offender
     } do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_id: agency.id,
-          offender_id: offender.id,
-          regulator_id: "HSE_LEGACY_001"
-        })
+        Enforcement.create_case(
+          %{
+            agency_id: agency.id,
+            offender_id: offender.id,
+            regulator_id: "HSE_LEGACY_001"
+          },
+          actor: test_actor()
+        )
 
       # This would be the old sync_case function if it still exists
       # If not, this test documents the migration path
@@ -245,7 +265,9 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
       }
 
       # Test that sync_case_from_airtable is the new preferred method
-      assert {:ok, updated_case} = Enforcement.sync_case_from_airtable(case_record, sync_params)
+      assert {:ok, updated_case} =
+               Enforcement.sync_case_from_airtable(case_record, sync_params, actor: test_actor())
+
       assert updated_case.offence_result == "Guilty"
       assert updated_case.last_synced_at != nil
     end

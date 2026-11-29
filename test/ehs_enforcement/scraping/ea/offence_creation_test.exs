@@ -10,11 +10,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   setup do
     # Create test agency
     {:ok, agency} =
-      Enforcement.create_agency(%{
-        name: "Environment Agency",
-        code: :ea,
-        base_url: "https://environment.data.gov.uk"
-      })
+      Enforcement.create_agency(
+        %{
+          name: "Environment Agency",
+          code: :ea,
+          base_url: "https://environment.data.gov.uk"
+        },
+        actor: test_actor()
+      )
 
     %{agency: agency}
   end
@@ -23,12 +26,15 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
     test "creates offence from EA detail record", %{agency: _agency} do
       # Create case first
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "Test Environmental Company Ltd"},
-          regulator_id: "EA001",
-          offence_action_date: ~D[2023-01-15]
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "Test Environmental Company Ltd"},
+            regulator_id: "EA001",
+            offence_action_date: ~D[2023-01-15]
+          },
+          actor: test_actor()
+        )
 
       violations_data = [
         %{
@@ -43,11 +49,13 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       # Verify offence was created
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       assert length(offences) == 1
 
@@ -59,7 +67,9 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
 
       # Verify legislation was created and linked
       assert offence.legislation_id != nil
-      {:ok, legislation} = Ash.get(Enforcement.Legislation, offence.legislation_id)
+
+      {:ok, legislation} =
+        Ash.get(Enforcement.Legislation, offence.legislation_id, actor: test_actor())
 
       # Note: normalize_legislation_title properly capitalizes words after punctuation
       # and strips year from title (stored separately in legislation_year)
@@ -72,11 +82,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
 
     test "handles EA case with offence description and fine", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "EA Test Company Ltd"},
-          regulator_id: "EA002"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "EA Test Company Ltd"},
+            regulator_id: "EA002"
+          },
+          actor: test_actor()
+        )
 
       violations_data = [
         %{
@@ -88,10 +101,12 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       offence = List.first(offences)
       assert offence.offence_description == "Water Resources Act 1991, Section 85(1)"
@@ -100,11 +115,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
 
     test "creates legislation from legal_act and legal_section fallback", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "EA Test Company Ltd"},
-          regulator_id: "EA003"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "EA Test Company Ltd"},
+            regulator_id: "EA003"
+          },
+          actor: test_actor()
+        )
 
       violations_data = [
         %{
@@ -117,15 +135,19 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       offence = List.first(offences)
       assert offence.legislation_id != nil
 
-      {:ok, legislation} = Ash.get(Enforcement.Legislation, offence.legislation_id)
+      {:ok, legislation} =
+        Ash.get(Enforcement.Legislation, offence.legislation_id, actor: test_actor())
+
       # Title normalized (year stripped)
       assert legislation.legislation_title == "Water Resources Act"
       assert legislation.legislation_year == 1991
@@ -135,32 +157,42 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   describe "create_case_violations/3 with no violations" do
     test "handles empty violations list gracefully", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "EA Test Company Ltd"},
-          regulator_id: "EA004"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "EA Test Company Ltd"},
+            regulator_id: "EA004"
+          },
+          actor: test_actor()
+        )
 
-      assert {:ok, []} = CaseProcessor.create_case_violations(case_record, [])
+      assert {:ok, []} = CaseProcessor.create_case_violations(case_record, [], test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       assert offences == []
     end
 
     test "handles nil violations gracefully", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "EA Test Company Ltd"},
-          regulator_id: "EA005"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "EA Test Company Ltd"},
+            regulator_id: "EA005"
+          },
+          actor: test_actor()
+        )
 
-      assert {:ok, []} = CaseProcessor.create_case_violations(case_record, nil)
+      assert {:ok, []} = CaseProcessor.create_case_violations(case_record, nil, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       assert offences == []
     end
@@ -187,14 +219,16 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
           "https://environment.data.gov.uk/public-register/enforcement-action/registration/EA_INTEGRATION_001"
       }
 
-      assert {:ok, case_record} = CaseProcessor.process_and_create_case(ea_detail)
+      assert {:ok, case_record} = CaseProcessor.process_and_create_case(ea_detail, test_actor())
 
       # Verify case was created
       assert case_record.regulator_id == "EA_INTEGRATION_001"
 
       # Verify offence was created
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       assert length(offences) == 1
 
@@ -204,7 +238,9 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
 
       # Verify legislation was created
       assert offence.legislation_id != nil
-      {:ok, legislation} = Ash.get(Enforcement.Legislation, offence.legislation_id)
+
+      {:ok, legislation} =
+        Ash.get(Enforcement.Legislation, offence.legislation_id, actor: test_actor())
 
       # Note: normalize_legislation_title properly capitalizes words after punctuation
       # and strips year from title (stored separately)
@@ -228,10 +264,12 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
           "https://environment.data.gov.uk/public-register/enforcement-action/registration/EA_INTEGRATION_002"
       }
 
-      assert {:ok, case_record} = CaseProcessor.process_and_create_case(ea_detail)
+      assert {:ok, case_record} = CaseProcessor.process_and_create_case(ea_detail, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       assert length(offences) == 1
 
@@ -256,10 +294,12 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
           "https://environment.data.gov.uk/public-register/enforcement-action/registration/EA_INTEGRATION_003"
       }
 
-      assert {:ok, case_record} = CaseProcessor.process_and_create_case(ea_detail)
+      assert {:ok, case_record} = CaseProcessor.process_and_create_case(ea_detail, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       # Should create case successfully, just with no offences
       assert offences == []
@@ -282,7 +322,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
           "https://environment.data.gov.uk/public-register/enforcement-action/registration/EA_REUSE_001"
       }
 
-      assert {:ok, case_1} = CaseProcessor.process_and_create_case(ea_detail_1)
+      assert {:ok, case_1} = CaseProcessor.process_and_create_case(ea_detail_1, test_actor())
 
       # Create second case with same Act but different section
       ea_detail_2 = %EaDetailRecord{
@@ -298,14 +338,18 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
           "https://environment.data.gov.uk/public-register/enforcement-action/registration/EA_REUSE_002"
       }
 
-      assert {:ok, case_2} = CaseProcessor.process_and_create_case(ea_detail_2)
+      assert {:ok, case_2} = CaseProcessor.process_and_create_case(ea_detail_2, test_actor())
 
       # Get offences for both cases
       {:ok, offences_1} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_1.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_1.id)
+        |> Ash.read(actor: test_actor())
 
       {:ok, offences_2} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_2.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_2.id)
+        |> Ash.read(actor: test_actor())
 
       # Both should have offences
       assert length(offences_1) == 1
@@ -330,7 +374,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
           legislation_title == "Environmental Permitting (England and Wales) Regulations"
         )
 
-      {:ok, legislations} = Ash.read(query)
+      {:ok, legislations} = Ash.read(query, actor: test_actor())
       assert length(legislations) == 1
     end
   end
@@ -338,11 +382,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   describe "edge cases" do
     test "handles EA case with very long offence description", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "EA Test Company Ltd"},
-          regulator_id: "EA006"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "EA Test Company Ltd"},
+            regulator_id: "EA006"
+          },
+          actor: test_actor()
+        )
 
       long_description =
         "The Control of Major Accident Hazards Regulations 2015 (COMAH), Schedule 1, Part 1, Category E1 - Hazardous to the aquatic environment Category Acute 1 or Chronic 1"
@@ -357,10 +404,12 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       offence = List.first(offences)
       assert offence.offence_description == long_description
@@ -368,11 +417,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
 
     test "handles EA case with nil fine", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "EA Test Company Ltd"},
-          regulator_id: "EA007"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "EA Test Company Ltd"},
+            regulator_id: "EA007"
+          },
+          actor: test_actor()
+        )
 
       violations_data = [
         %{
@@ -384,10 +436,12 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       offence = List.first(offences)
       assert offence.fine == nil
@@ -395,11 +449,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
 
     test "handles EA case where legislation cannot be extracted", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "EA Test Company Ltd"},
-          regulator_id: "EA008"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "EA Test Company Ltd"},
+            regulator_id: "EA008"
+          },
+          actor: test_actor()
+        )
 
       violations_data = [
         %{
@@ -411,10 +468,12 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       # Offences without legislation are skipped per resource validation (allow_nil?: false)
       assert offences == []
@@ -424,11 +483,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   describe "different EA legislation types" do
     test "handles Water Resources Act", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "Water Company Ltd"},
-          regulator_id: "EA009"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "Water Company Ltd"},
+            regulator_id: "EA009"
+          },
+          actor: test_actor()
+        )
 
       violations_data = [
         %{
@@ -440,13 +502,17 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       offence = List.first(offences)
-      {:ok, legislation} = Ash.get(Enforcement.Legislation, offence.legislation_id)
+
+      {:ok, legislation} =
+        Ash.get(Enforcement.Legislation, offence.legislation_id, actor: test_actor())
 
       # Title normalized (year stripped)
       assert legislation.legislation_title == "Water Resources Act"
@@ -456,11 +522,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
 
     test "handles Environmental Protection Act", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "Protection Company Ltd"},
-          regulator_id: "EA010"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "Protection Company Ltd"},
+            regulator_id: "EA010"
+          },
+          actor: test_actor()
+        )
 
       violations_data = [
         %{
@@ -472,13 +541,17 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       offence = List.first(offences)
-      {:ok, legislation} = Ash.get(Enforcement.Legislation, offence.legislation_id)
+
+      {:ok, legislation} =
+        Ash.get(Enforcement.Legislation, offence.legislation_id, actor: test_actor())
 
       # Title normalized (year stripped)
       assert legislation.legislation_title == "Environmental Protection Act"
@@ -488,11 +561,14 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
 
     test "handles Waste Regulations", %{agency: _agency} do
       {:ok, case_record} =
-        Enforcement.create_case(%{
-          agency_code: :ea,
-          offender_attrs: %{name: "Waste Company Ltd"},
-          regulator_id: "EA011"
-        })
+        Enforcement.create_case(
+          %{
+            agency_code: :ea,
+            offender_attrs: %{name: "Waste Company Ltd"},
+            regulator_id: "EA011"
+          },
+          actor: test_actor()
+        )
 
       violations_data = [
         %{
@@ -504,13 +580,17 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       ]
 
       assert {:ok, _result} =
-               CaseProcessor.create_case_violations(case_record, violations_data)
+               CaseProcessor.create_case_violations(case_record, violations_data, test_actor())
 
       {:ok, offences} =
-        Enforcement.Offence |> Ash.Query.filter(case_id == ^case_record.id) |> Ash.read()
+        Enforcement.Offence
+        |> Ash.Query.filter(case_id == ^case_record.id)
+        |> Ash.read(actor: test_actor())
 
       offence = List.first(offences)
-      {:ok, legislation} = Ash.get(Enforcement.Legislation, offence.legislation_id)
+
+      {:ok, legislation} =
+        Ash.get(Enforcement.Legislation, offence.legislation_id, actor: test_actor())
 
       # Note: normalize_legislation_title properly capitalizes words after punctuation
       # and strips year from title (stored separately)

@@ -8,41 +8,53 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
   setup do
     # Create test agency
     {:ok, agency} =
-      Enforcement.create_agency(%{
-        code: :hse,
-        name: "Health and Safety Executive"
-      })
+      Enforcement.create_agency(
+        %{
+          code: :hse,
+          name: "Health and Safety Executive"
+        },
+        actor: test_actor()
+      )
 
     # Create test offender
     {:ok, offender} =
-      Enforcement.create_offender(%{
-        name: "Test Company Ltd",
-        local_authority: "Manchester"
-      })
+      Enforcement.create_offender(
+        %{
+          name: "Test Company Ltd",
+          local_authority: "Manchester"
+        },
+        actor: test_actor()
+      )
 
     # Create test case
     {:ok, test_case} =
-      Enforcement.create_case(%{
-        agency_id: agency.id,
-        offender_id: offender.id,
-        regulator_id: "HSE001",
-        offence_result: "Guilty",
-        offence_fine: Decimal.new("10000.00"),
-        offence_action_date: ~D[2024-01-15],
-        offence_breaches: "Health and Safety at Work etc. Act 1974"
-      })
+      Enforcement.create_case(
+        %{
+          agency_id: agency.id,
+          offender_id: offender.id,
+          regulator_id: "HSE001",
+          offence_result: "Guilty",
+          offence_fine: Decimal.new("10000.00"),
+          offence_action_date: ~D[2024-01-15],
+          offence_breaches: "Health and Safety at Work etc. Act 1974"
+        },
+        actor: test_actor()
+      )
 
     # Create test notice
     {:ok, test_notice} =
-      Enforcement.create_notice(%{
-        agency_id: agency.id,
-        offender_id: offender.id,
-        regulator_id: "HSE-NOTICE-001",
-        offence_action_type: "Improvement Notice",
-        offence_action_date: ~D[2024-02-01],
-        notice_date: ~D[2024-02-01],
-        notice_body: "You must comply with regulations"
-      })
+      Enforcement.create_notice(
+        %{
+          agency_id: agency.id,
+          offender_id: offender.id,
+          regulator_id: "HSE-NOTICE-001",
+          offence_action_type: "Improvement Notice",
+          offence_action_date: ~D[2024-02-01],
+          notice_date: ~D[2024-02-01],
+          notice_body: "You must comply with regulations"
+        },
+        actor: test_actor()
+      )
 
     %{
       agency: agency,
@@ -86,7 +98,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         processing_time_ms: 2500
       }
 
-      assert {:ok, enrichment} = Enforcement.create_enrichment(attrs)
+      assert {:ok, enrichment} = Enforcement.create_enrichment(attrs, actor: test_actor())
 
       assert enrichment.case_id == test_case.id
       assert enrichment.notice_id == nil
@@ -106,7 +118,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         model_version: "claude-sonnet-3.5"
       }
 
-      assert {:ok, enrichment} = Enforcement.create_enrichment(attrs)
+      assert {:ok, enrichment} = Enforcement.create_enrichment(attrs, actor: test_actor())
       assert enrichment.case_id == test_case.id
       assert enrichment.model_version == "claude-sonnet-3.5"
     end
@@ -114,29 +126,35 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
     test "queries enrichment by case", %{test_case: test_case} do
       # Create enrichment
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Test summary",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Test summary",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Query by case
-      {:ok, found} = Enforcement.get_enrichment_by_case(test_case.id)
+      {:ok, found} = Enforcement.get_enrichment_by_case(test_case.id, actor: test_actor())
       assert found.id == enrichment.id
       assert found.case_id == test_case.id
     end
 
     test "calculates enrichment_type for case enrichment", %{test_case: test_case} do
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Test",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Test",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Load with calculation
       loaded =
-        Enforcement.get_enrichment!(enrichment.id, load: [:enrichment_type])
+        Enforcement.get_enrichment!(enrichment.id, load: [:enrichment_type], actor: test_actor())
 
       assert loaded.enrichment_type == :case
     end
@@ -162,7 +180,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         model_version: "claude-sonnet-3.5"
       }
 
-      assert {:ok, enrichment} = Enforcement.create_enrichment(attrs)
+      assert {:ok, enrichment} = Enforcement.create_enrichment(attrs, actor: test_actor())
 
       assert enrichment.notice_id == test_notice.id
       assert enrichment.case_id == nil
@@ -172,29 +190,35 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
     test "queries enrichment by notice", %{test_notice: test_notice} do
       # Create enrichment
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          notice_id: test_notice.id,
-          layperson_summary: "Notice summary",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            notice_id: test_notice.id,
+            layperson_summary: "Notice summary",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Query by notice
-      {:ok, found} = Enforcement.get_enrichment_by_notice(test_notice.id)
+      {:ok, found} = Enforcement.get_enrichment_by_notice(test_notice.id, actor: test_actor())
       assert found.id == enrichment.id
       assert found.notice_id == test_notice.id
     end
 
     test "calculates enrichment_type for notice enrichment", %{test_notice: test_notice} do
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          notice_id: test_notice.id,
-          layperson_summary: "Test",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            notice_id: test_notice.id,
+            layperson_summary: "Test",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Load with calculation
       loaded =
-        Enforcement.get_enrichment!(enrichment.id, load: [:enrichment_type])
+        Enforcement.get_enrichment!(enrichment.id, load: [:enrichment_type], actor: test_actor())
 
       assert loaded.enrichment_type == :notice
     end
@@ -207,7 +231,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         # Missing model_version
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_enrichment(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_enrichment(attrs, actor: test_actor())
     end
 
     test "requires either case_id or notice_id" do
@@ -217,7 +242,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         # Missing both case_id and notice_id
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_enrichment(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_enrichment(attrs, actor: test_actor())
     end
 
     test "prevents enrichment with both case_id and notice_id", %{
@@ -231,7 +257,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         model_version: "gpt-4"
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_enrichment(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_enrichment(attrs, actor: test_actor())
     end
 
     test "requires at least one enrichment field", %{test_case: test_case} do
@@ -241,7 +268,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         # No enrichment fields (regulation_links, benchmark_analysis, etc.)
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_enrichment(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_enrichment(attrs, actor: test_actor())
     end
 
     test "enforces processing_time_ms >= 0", %{test_case: test_case} do
@@ -252,7 +280,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         processing_time_ms: -100
       }
 
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_enrichment(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_enrichment(attrs, actor: test_actor())
     end
   end
 
@@ -260,45 +289,61 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
     test "lists enrichments by model version", %{test_case: test_case, test_notice: test_notice} do
       # Create enrichments with different models
       {:ok, _e1} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "GPT summary",
-          model_version: "gpt-4-turbo"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "GPT summary",
+            model_version: "gpt-4-turbo"
+          },
+          actor: test_actor()
+        )
 
       {:ok, _e2} =
-        Enforcement.create_enrichment(%{
-          notice_id: test_notice.id,
-          layperson_summary: "Claude summary",
-          model_version: "claude-sonnet-3.5"
-        })
+        Enforcement.create_enrichment(
+          %{
+            notice_id: test_notice.id,
+            layperson_summary: "Claude summary",
+            model_version: "claude-sonnet-3.5"
+          },
+          actor: test_actor()
+        )
 
       {:ok, _e3} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          professional_summary: "Another GPT",
-          model_version: "gpt-4-turbo"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            professional_summary: "Another GPT",
+            model_version: "gpt-4-turbo"
+          },
+          actor: test_actor()
+        )
 
       # Query by model version
-      {:ok, gpt_enrichments} = Enforcement.list_enrichments_by_model("gpt-4-turbo")
+      {:ok, gpt_enrichments} =
+        Enforcement.list_enrichments_by_model("gpt-4-turbo", actor: test_actor())
+
       assert length(gpt_enrichments) == 2
 
-      {:ok, claude_enrichments} = Enforcement.list_enrichments_by_model("claude-sonnet-3.5")
+      {:ok, claude_enrichments} =
+        Enforcement.list_enrichments_by_model("claude-sonnet-3.5", actor: test_actor())
+
       assert length(claude_enrichments) == 1
     end
 
     test "lists recent enrichments", %{test_case: test_case} do
       # Create enrichment (will have recent generated_at timestamp)
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Recent enrichment",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Recent enrichment",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Query recent enrichments
-      {:ok, recent} = Enforcement.list_recent_enrichments()
+      {:ok, recent} = Enforcement.list_recent_enrichments(actor: test_actor())
 
       # Should include our enrichment
       assert Enum.any?(recent, fn e -> e.id == enrichment.id end)
@@ -306,18 +351,25 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
 
     test "updates enrichment content", %{test_case: test_case} do
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Original summary",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Original summary",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Update enrichment
       {:ok, updated} =
-        Enforcement.update_enrichment(enrichment, %{
-          layperson_summary: "Updated summary",
-          auto_tags: ["new-tag", "another-tag"]
-        })
+        Enforcement.update_enrichment(
+          enrichment,
+          %{
+            layperson_summary: "Updated summary",
+            auto_tags: ["new-tag", "another-tag"]
+          },
+          actor: test_actor()
+        )
 
       assert updated.layperson_summary == "Updated summary"
       assert length(updated.auto_tags) == 2
@@ -329,17 +381,20 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
 
     test "destroys enrichment", %{test_case: test_case} do
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "To be deleted",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "To be deleted",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
-      assert :ok = Enforcement.destroy_enrichment(enrichment)
+      assert :ok = Enforcement.destroy_enrichment(enrichment, actor: test_actor())
 
       # Should not be found
       assert_raise Ash.Error.Invalid, fn ->
-        Enforcement.get_enrichment!(enrichment.id)
+        Enforcement.get_enrichment!(enrichment.id, actor: test_actor())
       end
     end
   end
@@ -347,11 +402,14 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
   describe "enrichment resource - defaults and timestamps" do
     test "sets default values correctly", %{test_case: test_case} do
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Test",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Test",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # auto_tags defaults to empty array
       assert enrichment.auto_tags == []
@@ -366,12 +424,15 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
       explicit_time = DateTime.utc_now() |> DateTime.add(-3600, :second)
 
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Test",
-          model_version: "gpt-4",
-          generated_at: explicit_time
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Test",
+            model_version: "gpt-4",
+            generated_at: explicit_time
+          },
+          actor: test_actor()
+        )
 
       # Should use the explicit time
       assert DateTime.diff(enrichment.generated_at, explicit_time, :second) == 0
@@ -381,14 +442,17 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
   describe "enrichment resource - relationships" do
     test "loads case relationship", %{test_case: test_case} do
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Test",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Test",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Load with case relationship
-      loaded = Enforcement.get_enrichment!(enrichment.id, load: [:case])
+      loaded = Enforcement.get_enrichment!(enrichment.id, load: [:case], actor: test_actor())
 
       assert loaded.case.id == test_case.id
       assert loaded.case.regulator_id == "HSE001"
@@ -396,14 +460,17 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
 
     test "loads notice relationship", %{test_notice: test_notice} do
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          notice_id: test_notice.id,
-          layperson_summary: "Test",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            notice_id: test_notice.id,
+            layperson_summary: "Test",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Load with notice relationship
-      loaded = Enforcement.get_enrichment!(enrichment.id, load: [:notice])
+      loaded = Enforcement.get_enrichment!(enrichment.id, load: [:notice], actor: test_actor())
 
       assert loaded.notice.id == test_notice.id
       assert loaded.notice.regulator_id == "HSE-NOTICE-001"
@@ -412,25 +479,31 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
     test "returns most recent enrichment when multiple exist", %{test_case: test_case} do
       # Create first enrichment
       {:ok, _first} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "First enrichment",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "First enrichment",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Wait a moment to ensure different timestamps
       :timer.sleep(100)
 
       # Create second enrichment for same case
       {:ok, second} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Second enrichment",
-          model_version: "gpt-4-turbo"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Second enrichment",
+            model_version: "gpt-4-turbo"
+          },
+          actor: test_actor()
+        )
 
       # by_case should return most recent (sorted by generated_at desc, limited to 1)
-      {:ok, found} = Enforcement.get_enrichment_by_case(test_case.id)
+      {:ok, found} = Enforcement.get_enrichment_by_case(test_case.id, actor: test_actor())
 
       assert found.id == second.id
       assert found.layperson_summary == "Second enrichment"
@@ -452,27 +525,31 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
       }
 
       # Ash validation should catch this first
-      assert {:error, %Ash.Error.Invalid{}} = Enforcement.create_enrichment(attrs)
+      assert {:error, %Ash.Error.Invalid{}} =
+               Enforcement.create_enrichment(attrs, actor: test_actor())
     end
 
     test "a case with an enrichment can't be deleted", %{test_case: test_case} do
       # Create enrichment
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          layperson_summary: "Test",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            layperson_summary: "Test",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Destroy archives (ash_archival), so the FK no longer fires; the
       # NoLiveChildren validation refuses instead, as the FK did.
-      result = Enforcement.destroy_case(test_case)
+      result = Enforcement.destroy_case(test_case, actor: test_actor())
 
       assert {:error, %Ash.Error.Invalid{} = error} = result
       assert Exception.message(error) =~ "1 live Enrichment record(s) still reference it"
 
       # Enrichment should still exist
-      assert {:ok, loaded} = Enforcement.get_enrichment(enrichment.id)
+      assert {:ok, loaded} = Enforcement.get_enrichment(enrichment.id, actor: test_actor())
       assert loaded.case_id == test_case.id
     end
   end
@@ -497,14 +574,17 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
       ]
 
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          regulation_links: complex_links,
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            regulation_links: complex_links,
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
       # Retrieve and verify
-      found = Enforcement.get_enrichment!(enrichment.id)
+      found = Enforcement.get_enrichment!(enrichment.id, actor: test_actor())
       assert length(found.regulation_links) == 2
       assert found.regulation_links |> List.first() |> Map.get("subsection") == "a"
 
@@ -533,14 +613,17 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
       }
 
       {:ok, enrichment} =
-        Enforcement.create_enrichment(%{
-          case_id: test_case.id,
-          benchmark_analysis: benchmarks,
-          layperson_summary: "Test",
-          model_version: "gpt-4"
-        })
+        Enforcement.create_enrichment(
+          %{
+            case_id: test_case.id,
+            benchmark_analysis: benchmarks,
+            layperson_summary: "Test",
+            model_version: "gpt-4"
+          },
+          actor: test_actor()
+        )
 
-      found = Enforcement.get_enrichment!(enrichment.id)
+      found = Enforcement.get_enrichment!(enrichment.id, actor: test_actor())
       assert found.benchmark_analysis["financial"]["average_fine"] == 15000
       assert found.benchmark_analysis["temporal"]["trend"] == "increasing"
       assert found.benchmark_analysis["comparative"]["regional_average"] == 14500

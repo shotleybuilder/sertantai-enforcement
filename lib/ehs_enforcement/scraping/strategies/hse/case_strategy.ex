@@ -71,7 +71,7 @@ defmodule EhsEnforcement.Scraping.Strategies.HSE.CaseStrategy do
   def process_record(case_data, _session) do
     # Delegate to existing HSE.CaseProcessor
     # Returns {:ok, processed_case} or {:error, reason}
-    CaseProcessor.process_case(case_data)
+    CaseProcessor.process_case(case_data, EhsEnforcement.Admin.Actor.system("scrape:hse"))
   end
 
   @impl true

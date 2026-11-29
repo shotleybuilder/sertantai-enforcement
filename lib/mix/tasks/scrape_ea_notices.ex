@@ -32,8 +32,8 @@ defmodule Mix.Tasks.ScrapeEaNotices do
         IO.puts("Successfully scraped #{length(notices)} EA notices")
         IO.puts("Processing and persisting notices...")
 
-        # Use nil actor for automated scraping
-        actor = nil
+        # A mix task has no person behind it: a system actor
+        actor = EhsEnforcement.Admin.Actor.system("mix:scrape_ea_notices")
 
         results =
           Enum.map(notices, fn notice ->

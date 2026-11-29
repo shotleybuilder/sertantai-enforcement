@@ -58,10 +58,11 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
   setup do
     # Get or create agency - handle both nil and NotFound error cases
     {:ok, agency} =
-      case Enforcement.get_agency_by_code(:hse) do
+      case Enforcement.get_agency_by_code(:hse, actor: test_actor()) do
         {:ok, nil} ->
           Ash.create(Enforcement.Agency, %{code: :hse, name: "Health and Safety Executive"},
-            domain: Enforcement
+            domain: Enforcement,
+            actor: test_actor()
           )
 
         {:ok, agency} ->
@@ -70,7 +71,8 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
         {:error, %Ash.Error.Invalid{}} ->
           # Agency not found, create it
           Ash.create(Enforcement.Agency, %{code: :hse, name: "Health and Safety Executive"},
-            domain: Enforcement
+            domain: Enforcement,
+            actor: test_actor()
           )
       end
 
@@ -84,7 +86,8 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
           name: "Test Company #{unique_id}",
           business_type: :limited_company
         },
-        domain: Enforcement
+        domain: Enforcement,
+        actor: test_actor()
       )
 
     # Create test case
@@ -103,7 +106,8 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
           agency_id: agency.id,
           offender_id: offender.id
         },
-        domain: Enforcement
+        domain: Enforcement,
+        actor: test_actor()
       )
 
     # Create test notice
@@ -121,12 +125,15 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
           agency_id: agency.id,
           offender_id: offender.id
         },
-        domain: Enforcement
+        domain: Enforcement,
+        actor: test_actor()
       )
 
     # Load offender relationship
-    {:ok, test_case} = Ash.load(test_case, :offender, domain: Enforcement)
-    {:ok, test_notice} = Ash.load(test_notice, :offender, domain: Enforcement)
+    {:ok, test_case} = Ash.load(test_case, :offender, domain: Enforcement, actor: test_actor())
+
+    {:ok, test_notice} =
+      Ash.load(test_notice, :offender, domain: Enforcement, actor: test_actor())
 
     %{
       agency: agency,
@@ -147,7 +154,7 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
       # Use custom mock response
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      assert {:ok, enrichment} = EnrichmentService.enrich_case(test_case)
+      assert {:ok, enrichment} = EnrichmentService.enrich_case(test_case, actor: test_actor())
 
       # Verify enrichment was created
       assert enrichment.id != nil
@@ -167,10 +174,10 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "saves enrichment to database by default", %{test_case: test_case} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment} = EnrichmentService.enrich_case(test_case)
+      {:ok, enrichment} = EnrichmentService.enrich_case(test_case, actor: test_actor())
 
       # Verify it's persisted
-      {:ok, found} = Enforcement.get_enrichment_by_case(test_case.id)
+      {:ok, found} = Enforcement.get_enrichment_by_case(test_case.id, actor: test_actor())
       assert found.id == enrichment.id
     after
       Process.delete(:ai_mock_response)
@@ -179,14 +186,15 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "does not save when save: false option provided", %{test_case: test_case} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment_data} = EnrichmentService.enrich_case(test_case, save: false)
+      {:ok, enrichment_data} =
+        EnrichmentService.enrich_case(test_case, save: false, actor: test_actor())
 
       # Should return data but not persist
       assert enrichment_data.case_id == test_case.id
       assert enrichment_data.layperson_summary =~ "company was fined"
 
       # Verify not saved to database (returns error or nil)
-      result = Enforcement.get_enrichment_by_case(test_case.id)
+      result = Enforcement.get_enrichment_by_case(test_case.id, actor: test_actor())
       assert result == {:ok, nil} or match?({:error, %Ash.Error.Invalid{}}, result)
     after
       Process.delete(:ai_mock_response)
@@ -196,7 +204,7 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
       Process.put(:ai_mock_response, {:error, {:http_error, 500, "Server error"}})
 
       assert {:error, {:http_error, 500, "Server error"}} =
-               EnrichmentService.enrich_case(test_case)
+               EnrichmentService.enrich_case(test_case, actor: test_actor())
     after
       Process.delete(:ai_mock_response)
     end
@@ -204,7 +212,7 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "tracks processing time", %{test_case: test_case} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment} = EnrichmentService.enrich_case(test_case)
+      {:ok, enrichment} = EnrichmentService.enrich_case(test_case, actor: test_actor())
 
       # processing_time_ms is tracked (may be 0 with fast mock responses)
       assert enrichment.processing_time_ms >= 0
@@ -217,7 +225,7 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "generates enrichment for a notice", %{test_notice: test_notice} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      assert {:ok, enrichment} = EnrichmentService.enrich_notice(test_notice)
+      assert {:ok, enrichment} = EnrichmentService.enrich_notice(test_notice, actor: test_actor())
 
       # Verify enrichment was created
       assert enrichment.id != nil
@@ -234,10 +242,10 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "saves enrichment to database by default", %{test_notice: test_notice} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment} = EnrichmentService.enrich_notice(test_notice)
+      {:ok, enrichment} = EnrichmentService.enrich_notice(test_notice, actor: test_actor())
 
       # Verify it's persisted
-      {:ok, found} = Enforcement.get_enrichment_by_notice(test_notice.id)
+      {:ok, found} = Enforcement.get_enrichment_by_notice(test_notice.id, actor: test_actor())
       assert found.id == enrichment.id
     after
       Process.delete(:ai_mock_response)
@@ -246,13 +254,14 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "does not save when save: false option provided", %{test_notice: test_notice} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment_data} = EnrichmentService.enrich_notice(test_notice, save: false)
+      {:ok, enrichment_data} =
+        EnrichmentService.enrich_notice(test_notice, save: false, actor: test_actor())
 
       # Should return data but not persist
       assert enrichment_data.notice_id == test_notice.id
 
       # Verify not saved to database (returns error or nil)
-      result = Enforcement.get_enrichment_by_notice(test_notice.id)
+      result = Enforcement.get_enrichment_by_notice(test_notice.id, actor: test_actor())
       assert result == {:ok, nil} or match?({:error, %Ash.Error.Invalid{}}, result)
     after
       Process.delete(:ai_mock_response)
@@ -263,11 +272,12 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "works with Case struct", %{test_case: test_case} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment_data} = EnrichmentService.generate_enrichment(test_case)
+      {:ok, enrichment_data} =
+        EnrichmentService.generate_enrichment(test_case, actor: test_actor())
 
       assert enrichment_data.case_id == test_case.id
       # Should not be saved (generate_enrichment doesn't save)
-      result = Enforcement.get_enrichment_by_case(test_case.id)
+      result = Enforcement.get_enrichment_by_case(test_case.id, actor: test_actor())
       assert result == {:ok, nil} or match?({:error, %Ash.Error.Invalid{}}, result)
     after
       Process.delete(:ai_mock_response)
@@ -276,11 +286,12 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "works with Notice struct", %{test_notice: test_notice} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment_data} = EnrichmentService.generate_enrichment(test_notice)
+      {:ok, enrichment_data} =
+        EnrichmentService.generate_enrichment(test_notice, actor: test_actor())
 
       assert enrichment_data.notice_id == test_notice.id
       # Should not be saved (returns error or nil)
-      result = Enforcement.get_enrichment_by_notice(test_notice.id)
+      result = Enforcement.get_enrichment_by_notice(test_notice.id, actor: test_actor())
       assert result == {:ok, nil} or match?({:error, %Ash.Error.Invalid{}}, result)
     after
       Process.delete(:ai_mock_response)
@@ -300,7 +311,8 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
          }}
       )
 
-      assert {:error, {:json_parse_error, _}} = EnrichmentService.enrich_case(test_case)
+      assert {:error, {:json_parse_error, _}} =
+               EnrichmentService.enrich_case(test_case, actor: test_actor())
     after
       Process.delete(:ai_mock_response)
     end
@@ -310,7 +322,7 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "parses regulation links correctly", %{test_case: test_case} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment} = EnrichmentService.enrich_case(test_case)
+      {:ok, enrichment} = EnrichmentService.enrich_case(test_case, actor: test_actor())
 
       # regulation_links is flattened to array with type field
       assert is_list(enrichment.regulation_links)
@@ -324,7 +336,7 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "parses benchmark analysis correctly", %{test_case: test_case} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment} = EnrichmentService.enrich_case(test_case)
+      {:ok, enrichment} = EnrichmentService.enrich_case(test_case, actor: test_actor())
 
       assert enrichment.benchmark_analysis["fine_percentile"] == 65
       assert enrichment.benchmark_analysis["similar_cases_count"] == 23
@@ -336,7 +348,7 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
     test "parses pattern detection correctly", %{test_case: test_case} do
       Process.put(:ai_mock_response, {:ok, mock_ai_response(@valid_enrichment_json)})
 
-      {:ok, enrichment} = EnrichmentService.enrich_case(test_case)
+      {:ok, enrichment} = EnrichmentService.enrich_case(test_case, actor: test_actor())
 
       assert enrichment.pattern_detection["industry_pattern"] =~ "Construction"
       assert enrichment.pattern_detection["recurring_violation"] =~ "height"

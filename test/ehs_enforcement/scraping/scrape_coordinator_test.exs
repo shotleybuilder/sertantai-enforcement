@@ -22,7 +22,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
         errors_count: 0
       }
 
-      {:ok, session} = Ash.create(ScrapeSession, session_params)
+      {:ok, session} = Ash.create(ScrapeSession, session_params, actor: test_actor())
 
       assert session.session_id == "test_session_123"
       assert session.status == :running
@@ -49,7 +49,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
         errors_count: 0
       }
 
-      {:ok, session} = Ash.create(ScrapeSession, session_params)
+      {:ok, session} = Ash.create(ScrapeSession, session_params, actor: test_actor())
 
       assert session.current_page == 5
       assert session.start_page == 5
@@ -74,7 +74,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
         errors_count: 0
       }
 
-      {:ok, session} = Ash.create(ScrapeSession, session_params)
+      {:ok, session} = Ash.create(ScrapeSession, session_params, actor: test_actor())
 
       # Manually set the inserted_at to simulate duration (this is read-only in Ash)
       # For testing, we'll work with the current time
@@ -107,7 +107,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
         errors_count: 0
       }
 
-      {:ok, session} = Ash.create(ScrapeSession, session_params)
+      {:ok, session} = Ash.create(ScrapeSession, session_params, actor: test_actor())
 
       summary = ScrapeCoordinator.session_summary(session)
       assert summary.success_rate == 80.0
@@ -128,7 +128,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
         errors_count: 0
       }
 
-      {:ok, session} = Ash.create(ScrapeSession, session_params)
+      {:ok, session} = Ash.create(ScrapeSession, session_params, actor: test_actor())
 
       summary = ScrapeCoordinator.session_summary(session)
       assert summary.success_rate == 0.0
@@ -170,7 +170,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
         errors_count: 0
       }
 
-      {:ok, session} = Ash.create(ScrapeSession, session_params)
+      {:ok, session} = Ash.create(ScrapeSession, session_params, actor: test_actor())
 
       # Test that session is within limits
       assert session.pages_processed < session.max_pages
@@ -193,7 +193,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
         errors_count: 0
       }
 
-      {:ok, session} = Ash.create(ScrapeSession, session_params)
+      {:ok, session} = Ash.create(ScrapeSession, session_params, actor: test_actor())
 
       # Simulate updating session after processing a page
       # Note: Don't update database field as it's not expected to change during session
@@ -205,7 +205,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
         cases_exist_total: 2
       }
 
-      {:ok, updated_session} = Ash.update(session, updated_params)
+      {:ok, updated_session} = Ash.update(session, updated_params, actor: test_actor())
 
       assert updated_session.current_page == 2
       assert updated_session.pages_processed == 1

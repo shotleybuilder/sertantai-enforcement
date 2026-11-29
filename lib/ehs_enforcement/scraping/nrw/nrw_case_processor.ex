@@ -144,10 +144,13 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwCaseProcessor do
     Logger.debug("NRW: Creating case from processed data: #{processed.regulator_id}")
 
     # Get NRW agency
-    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code) do
+    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code, actor: actor) do
       {:ok, agency} when not is_nil(agency) ->
         # Find or create offender
-        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(processed.offender_attrs) do
+        case EhsEnforcement.Enforcement.Offender.find_or_create_offender(
+               processed.offender_attrs,
+               actor
+             ) do
           {:ok, offender} ->
             # Create case using Ash
             case_attrs = %{
@@ -166,8 +169,8 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwCaseProcessor do
             }
 
             EhsEnforcement.Enforcement.Case
-            |> Ash.Changeset.for_create(:create, case_attrs)
-            |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor))
+            |> Ash.Changeset.for_create(:create, case_attrs, actor: actor)
+            |> Ash.create(actor: actor)
 
           {:error, reason} ->
             Logger.error("NRW: Failed to find/create offender: #{inspect(reason)}")

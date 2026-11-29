@@ -9,7 +9,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
 
   describe "case_exists?/1" do
     test "returns false when case does not exist" do
-      assert {:ok, false} = CaseScraper.case_exists?("NONEXISTENT123")
+      assert {:ok, false} = CaseScraper.case_exists?("NONEXISTENT123", test_actor())
     end
 
     test "returns true when case exists" do
@@ -18,15 +18,18 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
       offender = create_test_offender()
 
       {:ok, _case_record} =
-        Enforcement.create_case(%{
-          agency_id: agency.id,
-          offender_id: offender.id,
-          regulator_id: "TEST123",
-          offence_action_date: ~D[2023-01-15],
-          offence_action_type: "Court Case"
-        })
+        Enforcement.create_case(
+          %{
+            agency_id: agency.id,
+            offender_id: offender.id,
+            regulator_id: "TEST123",
+            offence_action_date: ~D[2023-01-15],
+            offence_action_type: "Court Case"
+          },
+          actor: test_actor()
+        )
 
-      assert {:ok, true} = CaseScraper.case_exists?("TEST123")
+      assert {:ok, true} = CaseScraper.case_exists?("TEST123", test_actor())
     end
   end
 
@@ -37,17 +40,20 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
       offender = create_test_offender()
 
       {:ok, _case} =
-        Enforcement.create_case(%{
-          agency_id: agency.id,
-          offender_id: offender.id,
-          regulator_id: "EXISTS123",
-          offence_action_date: ~D[2023-01-15],
-          offence_action_type: "Court Case"
-        })
+        Enforcement.create_case(
+          %{
+            agency_id: agency.id,
+            offender_id: offender.id,
+            regulator_id: "EXISTS123",
+            offence_action_date: ~D[2023-01-15],
+            offence_action_type: "Court Case"
+          },
+          actor: test_actor()
+        )
 
       regulator_ids = ["EXISTS123", "NOTEXISTS456", "ALSONOTEXISTS789"]
 
-      assert {:ok, results} = CaseScraper.cases_exist?(regulator_ids)
+      assert {:ok, results} = CaseScraper.cases_exist?(regulator_ids, test_actor())
       assert results["EXISTS123"] == true
       assert results["NOTEXISTS456"] == false
       assert results["ALSONOTEXISTS789"] == false
@@ -482,20 +488,26 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
 
   defp create_test_agency do
     {:ok, agency} =
-      Enforcement.create_agency(%{
-        name: "Health and Safety Executive",
-        code: :hse,
-        base_url: "https://hse.gov.uk"
-      })
+      Enforcement.create_agency(
+        %{
+          name: "Health and Safety Executive",
+          code: :hse,
+          base_url: "https://hse.gov.uk"
+        },
+        actor: test_actor()
+      )
 
     agency
   end
 
   defp create_test_offender do
     {:ok, offender} =
-      Enforcement.create_offender(%{
-        name: "Test Company Limited"
-      })
+      Enforcement.create_offender(
+        %{
+          name: "Test Company Limited"
+        },
+        actor: test_actor()
+      )
 
     offender
   end

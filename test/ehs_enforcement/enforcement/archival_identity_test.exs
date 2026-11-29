@@ -19,15 +19,18 @@ defmodule EhsEnforcement.Enforcement.ArchivalIdentityTest do
     archive!(case_record)
 
     assert {:error, _} =
-             Enforcement.create_case(%{
-               agency_id: agency.id,
-               offender_id: offender.id,
-               regulator_id: "RESCRAPE-1",
-               offence_action_date: Date.utc_today()
-             })
+             Enforcement.create_case(
+               %{
+                 agency_id: agency.id,
+                 offender_id: offender.id,
+                 regulator_id: "RESCRAPE-1",
+                 offence_action_date: Date.utc_today()
+               },
+               actor: test_actor()
+             )
 
     assert read_archived(Case, case_record.id).archived_at
-    assert {:error, _} = Ash.get(Case, case_record.id)
+    assert {:error, _} = Ash.get(Case, case_record.id, actor: test_actor())
   end
 
   test "find-or-create makes a fresh offender after the old one is archived" do
@@ -35,18 +38,27 @@ defmodule EhsEnforcement.Enforcement.ArchivalIdentityTest do
     archive!(old)
 
     assert {:ok, fresh} =
-             Offender.find_or_create_offender(%{name: "Find Or Create Ltd", postcode: nil})
+             Offender.find_or_create_offender(
+               %{name: "Find Or Create Ltd", postcode: nil},
+               test_actor()
+             )
 
     assert fresh.id != old.id
     assert is_nil(fresh.archived_at)
   end
 
   test "find-or-create makes fresh legislation after the old one is archived" do
-    {:ok, old} = TieredMatcher.find_or_create(%{title: "Archived Matcher Act", year: 2003})
+    {:ok, old} =
+      TieredMatcher.find_or_create(%{title: "Archived Matcher Act", year: 2003},
+        actor: test_actor()
+      )
+
     archive!(old)
 
     assert {:ok, fresh} =
-             TieredMatcher.find_or_create(%{title: "Archived Matcher Act", year: 2003})
+             TieredMatcher.find_or_create(%{title: "Archived Matcher Act", year: 2003},
+               actor: test_actor()
+             )
 
     assert fresh.id != old.id
   end

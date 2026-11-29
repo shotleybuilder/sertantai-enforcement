@@ -60,7 +60,7 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
           records_found: length(scraped_records)
         })
 
-      {new_records, updated_records, existing_records} = filter_against_db(scraped_records)
+      {new_records, updated_records, existing_records} = filter_against_db(scraped_records, actor)
 
       to_process = new_records ++ updated_records
 
@@ -130,7 +130,7 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
   # PHASE 2: Filter Against DB (Single Batch Query)
   # ============================================================================
 
-  defp filter_against_db(scraped_records) do
+  defp filter_against_db(scraped_records, actor) do
     # Process all scraped records to get regulator_ids
     processed_with_ids =
       scraped_records
@@ -148,7 +148,7 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
     existing_map =
       Notice
       |> Ash.Query.filter(regulator_id in ^regulator_ids)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor)
       |> Map.new(&{&1.regulator_id, &1})
 
     # Categorize: new, updated, or existing (no change)

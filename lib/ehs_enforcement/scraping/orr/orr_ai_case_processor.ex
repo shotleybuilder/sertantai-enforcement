@@ -31,11 +31,11 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
 
   Returns {:ok, case_record} or {:error, reason}
   """
-  def process_and_create_case(%ParsedCase{} = parsed_case, actor \\ nil) do
+  def process_and_create_case(%ParsedCase{} = parsed_case, actor) do
     Logger.debug("ORR AI: Processing case for #{parsed_case.company_name}")
 
-    with {:ok, agency} <- get_orr_agency(),
-         {:ok, offender} <- find_or_create_offender(parsed_case, agency),
+    with {:ok, agency} <- get_orr_agency(actor),
+         {:ok, offender} <- find_or_create_offender(parsed_case, agency, actor),
          {:ok, case_record} <- create_case(parsed_case, agency, offender, actor),
          {:ok, _offences} <- create_offence_records(case_record, parsed_case.legislation, actor) do
       {:ok, case_record}
@@ -47,7 +47,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
 
   Returns {:ok, results} with created/existing/error counts.
   """
-  def process_cases(parsed_cases, actor \\ nil) when is_list(parsed_cases) do
+  def process_cases(parsed_cases, actor) when is_list(parsed_cases) do
     results =
       Enum.reduce(parsed_cases, %{created: [], existing: [], errors: []}, fn parsed_case, acc ->
         case process_and_create_case(parsed_case, actor) do
@@ -78,7 +78,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
 
   Returns {:ok, results} or {:error, reason}
   """
-  def scrape_and_save_all_pdfs(actor \\ nil) do
+  def scrape_and_save_all_pdfs(actor) do
     alias EhsEnforcement.Scraping.Orr.OrrAiPdfParser
 
     Logger.info("ORR AI: Starting full PDF scrape and save")
@@ -94,7 +94,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
 
   Returns {:ok, results} or {:error, reason}
   """
-  def scrape_and_save_year(year, actor \\ nil) when is_integer(year) do
+  def scrape_and_save_year(year, actor) when is_integer(year) do
     alias EhsEnforcement.Scraping.Orr.OrrAiPdfParser
 
     Logger.info("ORR AI: Scraping and saving PDFs for year #{year}")
@@ -107,30 +107,30 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
 
   # Private functions
 
-  defp get_orr_agency do
-    case Ash.get(Agency, code: "orr") do
+  defp get_orr_agency(actor) do
+    case Ash.get(Agency, [code: "orr"], actor: actor) do
       {:ok, agency} -> {:ok, agency}
       {:error, _} -> {:error, :agency_not_found}
     end
   end
 
-  defp find_or_create_offender(%ParsedCase{} = parsed_case, agency) do
+  defp find_or_create_offender(%ParsedCase{} = parsed_case, agency, actor) do
     name = parsed_case.company_name
 
     # Try to find existing offender by name
-    case find_offender_by_name(name) do
+    case find_offender_by_name(name, actor) do
       {:ok, offender} ->
         # Update agencies list if needed
-        _ = update_offender_agencies(offender, agency)
+        _ = update_offender_agencies(offender, agency, actor)
         {:ok, offender}
 
       {:error, :not_found} ->
         # Create new offender
-        create_offender(parsed_case, agency)
+        create_offender(parsed_case, agency, actor)
     end
   end
 
-  defp find_offender_by_name(name) do
+  defp find_offender_by_name(name, actor) do
     require Ash.Query
 
     query =
@@ -138,14 +138,14 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
       |> Ash.Query.filter(name == ^name)
       |> Ash.Query.limit(1)
 
-    case Ash.read(query) do
+    case Ash.read(query, actor: actor) do
       {:ok, [offender]} -> {:ok, offender}
       {:ok, []} -> {:error, :not_found}
       {:error, reason} -> {:error, reason}
     end
   end
 
-  defp create_offender(%ParsedCase{} = parsed_case, agency) do
+  defp create_offender(%ParsedCase{} = parsed_case, agency, actor) do
     Logger.info("Creating offender: #{parsed_case.company_name}")
 
     offender_params = %{
@@ -155,7 +155,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
       agencies: [agency.name]
     }
 
-    case Ash.create(Offender, offender_params) do
+    case Ash.create(Offender, offender_params, actor: actor) do
       {:ok, offender} ->
         Logger.info("Created offender: #{offender.name} (ID: #{offender.id})")
         {:ok, offender}
@@ -166,13 +166,13 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
     end
   end
 
-  defp update_offender_agencies(offender, agency) do
+  defp update_offender_agencies(offender, agency, actor) do
     current_agencies = offender.agencies || []
 
     unless agency.name in current_agencies do
       updated_agencies = [agency.name | current_agencies]
 
-      case Ash.update(offender, %{agencies: updated_agencies}) do
+      case Ash.update(offender, %{agencies: updated_agencies}, actor: actor) do
         {:ok, updated} ->
           Logger.info(
             "Updated agencies for offender #{offender.name}: #{inspect(updated_agencies)}"
@@ -189,7 +189,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
     end
   end
 
-  defp create_case(%ParsedCase{} = parsed_case, agency, offender, _actor) do
+  defp create_case(%ParsedCase{} = parsed_case, agency, offender, actor) do
     regulator_id = generate_regulator_id(parsed_case)
 
     Logger.debug("ORR AI: Creating case from AI-parsed data: #{regulator_id}")
@@ -207,7 +207,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
       url: parsed_case.source_url || build_source_url()
     }
 
-    case Ash.create(Case, case_params) do
+    case Ash.create(Case, case_params, actor: actor) do
       {:ok, case_record} ->
         Logger.info("ORR AI: Created case: #{regulator_id}")
         {:ok, case_record}
@@ -239,9 +239,9 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
     {:ok, []}
   end
 
-  defp create_single_offence(case_record, legislation_str, _actor)
+  defp create_single_offence(case_record, legislation_str, actor)
        when is_binary(legislation_str) do
-    case find_or_create_legislation(legislation_str) do
+    case find_or_create_legislation(legislation_str, actor) do
       {:ok, legislation} ->
         offence_params = %{
           case_id: case_record.id,
@@ -249,7 +249,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
           offence_description: "Rail safety violation"
         }
 
-        case Ash.create(Offence, offence_params) do
+        case Ash.create(Offence, offence_params, actor: actor) do
           {:ok, offence} ->
             Logger.debug("ORR AI: Created offence #{offence.id} for case #{case_record.id}")
             offence
@@ -275,7 +275,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
 
   Searches for legislation by title match, or creates with "Other Legislation" category.
   """
-  def find_or_create_legislation(legislation_str) when is_binary(legislation_str) do
+  def find_or_create_legislation(legislation_str, actor) when is_binary(legislation_str) do
     alias EhsEnforcement.Enforcement.Legislation
 
     require Ash.Query
@@ -289,20 +289,20 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
       |> Ash.Query.filter(title == ^normalized)
       |> Ash.Query.limit(1)
 
-    case Ash.read(query) do
+    case Ash.read(query, actor: actor) do
       {:ok, [legislation]} ->
         {:ok, legislation}
 
       {:ok, []} ->
         # Try partial match
-        find_by_partial_match(normalized)
+        find_by_partial_match(normalized, actor)
 
       {:error, reason} ->
         {:error, reason}
     end
   end
 
-  defp find_by_partial_match(legislation_str) do
+  defp find_by_partial_match(legislation_str, actor) do
     alias EhsEnforcement.Enforcement.Legislation
 
     require Ash.Query
@@ -333,18 +333,18 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
         |> Ash.Query.filter(title == ^matched_title)
         |> Ash.Query.limit(1)
 
-      case Ash.read(query) do
+      case Ash.read(query, actor: actor) do
         {:ok, [legislation]} -> {:ok, legislation}
-        {:ok, []} -> create_legislation(matched_title)
+        {:ok, []} -> create_legislation(matched_title, actor)
         {:error, reason} -> {:error, reason}
       end
     else
       # Create with original string
-      create_legislation(legislation_str)
+      create_legislation(legislation_str, actor)
     end
   end
 
-  defp create_legislation(title) do
+  defp create_legislation(title, actor) do
     alias EhsEnforcement.Enforcement.Legislation
 
     Logger.info("ORR AI: Creating legislation: #{title}")
@@ -354,7 +354,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
       category: "Other Legislation"
     }
 
-    case Ash.create(Legislation, params) do
+    case Ash.create(Legislation, params, actor: actor) do
       {:ok, legislation} ->
         Logger.info("ORR AI: Created legislation: #{legislation.title}")
         {:ok, legislation}

@@ -228,13 +228,13 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
     )
 
     # Get EA agency
-    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code) do
+    case EhsEnforcement.Enforcement.get_agency_by_code(processed.agency_code, actor: actor) do
       {:ok, agency} when not is_nil(agency) ->
         # Find or create offender using EA offender matcher
-        case OffenderMatcher.find_or_create_offender(processed.offender_attrs) do
+        case OffenderMatcher.find_or_create_offender(processed.offender_attrs, actor) do
           {:ok, offender} ->
             # Check for existing notice to avoid duplicates
-            case check_for_existing_notice(processed.regulator_id, agency.id) do
+            case check_for_existing_notice(processed.regulator_id, agency.id, actor) do
               {:ok, nil} ->
                 # Create new notice
                 create_new_notice(processed, agency.id, offender.id, actor)
@@ -320,7 +320,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
     case process_notice(ea_detail_record) do
       {:ok, processed_notice} ->
         # Extract and process legislation from the EA notice
-        case process_ea_legislation(processed_notice) do
+        case process_ea_legislation(processed_notice, actor) do
           {:ok, legislation_data} ->
             # Create notice and link to legislation
             create_notice_with_legislation_links(processed_notice, legislation_data, actor)
@@ -345,8 +345,9 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
   EA notices include legal framework information that needs to be
   processed into structured legislation records.
   """
-  @spec process_ea_legislation(ProcessedEaNotice.t()) :: {:ok, map() | nil} | {:error, term()}
-  def process_ea_legislation(%ProcessedEaNotice{} = processed_notice) do
+  @spec process_ea_legislation(ProcessedEaNotice.t(), EhsEnforcement.Admin.Actor.t()) ::
+          {:ok, map() | nil} | {:error, term()}
+  def process_ea_legislation(%ProcessedEaNotice{} = processed_notice, actor) do
     if processed_notice.legal_act do
       try do
         # Parse EA legislation components
@@ -362,7 +363,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
         }
 
         # Find or create the legislation record
-        case find_or_create_ea_legislation(components) do
+        case find_or_create_ea_legislation(components, actor) do
           {:ok, legislation} ->
             legislation_data = %{
               legislation: legislation,
@@ -426,10 +427,13 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
   @doc """
   Find or create EA legislation using the new deduplication system.
   """
-  @spec find_or_create_ea_legislation(%{title: binary(), year: nil | integer()}) ::
+  @spec find_or_create_ea_legislation(
+          %{title: binary(), year: nil | integer()},
+          EhsEnforcement.Admin.Actor.t()
+        ) ::
           {:ok, struct()}
           | {:error, binary() | struct()}
-  def find_or_create_ea_legislation(%{title: title, year: year} = components) do
+  def find_or_create_ea_legislation(%{title: title, year: year} = components, actor) do
     Logger.debug("Processing EA legislation: #{title}")
 
     # Determine number from EA context if possible
@@ -441,7 +445,8 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
       year,
       number,
       # Let the utility determine type
-      nil
+      nil,
+      actor: actor
     )
   end
 
@@ -489,7 +494,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
     case create_notice_from_processed(processed_notice, actor) do
       {:ok, notice, status} when legislation_data != nil ->
         # Create offence record linking the notice to legislation
-        case create_ea_notice_offence(notice.id, legislation_data) do
+        case create_ea_notice_offence(notice.id, legislation_data, actor) do
           {:ok, _offence} ->
             Logger.info("Created EA notice #{notice.regulator_id} with legislation link")
             {:ok, notice, status}
@@ -512,7 +517,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
     end
   end
 
-  defp create_ea_notice_offence(notice_id, legislation_data) do
+  defp create_ea_notice_offence(notice_id, legislation_data, actor) do
     offence_attrs = %{
       notice_id: notice_id,
       legislation_id: legislation_data.legislation.id,
@@ -524,7 +529,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
       fine: Decimal.new("0.00")
     }
 
-    EhsEnforcement.Enforcement.create_offence(offence_attrs)
+    EhsEnforcement.Enforcement.create_offence(offence_attrs, actor: actor)
   end
 
   defp parse_operative_date(_ea_detail_record) do
@@ -554,13 +559,13 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
     OffenderBuilder.build_offender_attrs(ea_detail_record, :notice)
   end
 
-  defp check_for_existing_notice(regulator_id, agency_id) do
+  defp check_for_existing_notice(regulator_id, agency_id, actor) do
     import Ash.Query
 
     try do
       case EhsEnforcement.Enforcement.Notice
            |> filter(regulator_id == ^regulator_id and agency_id == ^agency_id)
-           |> Ash.read_one() do
+           |> Ash.read_one(actor: actor) do
         # May be nil if not found
         {:ok, notice} -> {:ok, notice}
         {:error, reason} -> {:error, reason}
@@ -600,7 +605,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
     case Ash.create(
            EhsEnforcement.Enforcement.Notice,
            notice_attrs,
-           EhsEnforcement.Admin.Actor.opts(actor)
+           actor: actor
          ) do
       {:ok, notice} ->
         Logger.info("EA NoticeProcessor: Created new notice: #{notice.regulator_id}")
@@ -617,7 +622,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
     updates = build_notice_updates(existing_notice, processed)
 
     if map_size(updates) > 0 do
-      case Ash.update(existing_notice, updates, EhsEnforcement.Admin.Actor.opts(actor)) do
+      case Ash.update(existing_notice, updates, actor: actor) do
         {:ok, updated_notice} ->
           Logger.info(
             "EA NoticeProcessor: Updated existing notice: #{updated_notice.regulator_id}"

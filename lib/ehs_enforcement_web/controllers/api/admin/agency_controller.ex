@@ -31,7 +31,7 @@ defmodule EhsEnforcementWeb.Api.Admin.AgencyController do
 
     # Use proper Ash changeset pattern
     case Agency
-         |> Ash.Changeset.for_create(:create, attributes)
+         |> Ash.Changeset.for_create(:create, attributes, actor: Ash.PlugHelpers.get_actor(conn))
          |> Ash.create(actor: Ash.PlugHelpers.get_actor(conn)) do
       {:ok, agency} ->
         conn
@@ -105,7 +105,9 @@ defmodule EhsEnforcementWeb.Api.Admin.AgencyController do
           |> maybe_put(:enabled, params["enabled"])
 
         case agency
-             |> Ash.Changeset.for_update(:update, attributes)
+             |> Ash.Changeset.for_update(:update, attributes,
+               actor: Ash.PlugHelpers.get_actor(conn)
+             )
              |> Ash.update(actor: Ash.PlugHelpers.get_actor(conn)) do
           {:ok, updated_agency} ->
             conn

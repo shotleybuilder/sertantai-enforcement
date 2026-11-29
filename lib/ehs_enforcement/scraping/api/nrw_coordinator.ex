@@ -84,7 +84,7 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
             records_found: length(parsed_cases)
           })
 
-        {new_records, existing_records} = filter_against_db(parsed_cases)
+        {new_records, existing_records} = filter_against_db(parsed_cases, actor)
 
         _ =
           broadcast_progress(session_id, %{
@@ -191,7 +191,7 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
   # PHASE 3: Filter Against DB (Single Batch Query)
   # ============================================================================
 
-  defp filter_against_db(parsed_cases) do
+  defp filter_against_db(parsed_cases, actor) do
     # Process all parsed cases to get regulator_ids
     processed_with_ids =
       parsed_cases
@@ -209,7 +209,7 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
     existing_map =
       Case
       |> Ash.Query.filter(regulator_id in ^regulator_ids)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor)
       |> Map.new(&{&1.regulator_id, &1})
 
     # Categorize: new or existing

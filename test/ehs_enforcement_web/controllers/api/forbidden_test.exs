@@ -32,7 +32,9 @@ defmodule EhsEnforcementWeb.Api.ForbiddenTest do
       assert json_response(conn, 403) == %{"success" => false, "error" => "forbidden"}
     end
 
-    assert {:ok, %{name: name}} = Ash.get(EhsEnforcement.Enforcement.Agency, agency.id)
+    assert {:ok, %{name: name}} =
+             Ash.get(EhsEnforcement.Enforcement.Agency, agency.id, actor: test_actor())
+
     assert name == agency.name
   end
 end

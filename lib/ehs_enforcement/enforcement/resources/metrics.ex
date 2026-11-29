@@ -579,7 +579,10 @@ defmodule EhsEnforcement.Enforcement.Metrics do
   # Helper: Calculate per-agency breakdown (GROUP BY agency_id)
   defp calculate_agency_breakdown(cutoff_date, record_type) do
     # First, get all agencies
-    all_agencies = EhsEnforcement.Enforcement.list_agencies!()
+    all_agencies =
+      EhsEnforcement.Enforcement.list_agencies!(
+        actor: EhsEnforcement.Admin.Actor.system("metrics:refresh")
+      )
 
     # Build SQL for agency stats
     record_type_filter =

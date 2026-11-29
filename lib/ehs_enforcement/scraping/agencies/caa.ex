@@ -45,7 +45,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
     # CAA-specific parameters
     data_type = Keyword.get(opts, :data_type, :all)
     years = Keyword.get(opts, :years)
-    actor = Keyword.get(opts, :actor)
+    actor = EhsEnforcement.Admin.Actor.or_system(Keyword.get(opts, :actor), "scrape:caa")
     scrape_type = Keyword.get(opts, :scrape_type, :manual)
     # AI parsing option for legacy format PDFs (2017-2022)
     use_ai_parsing = Keyword.get(opts, :use_ai_parsing, false)
@@ -99,7 +99,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
       errors_count: 0
     }
 
-    case Ash.create(ScrapeSession, ash_session_params) do
+    case Ash.create(ScrapeSession, ash_session_params, actor: session_actor()) do
       {:ok, session} ->
         Logger.metadata(session_id: session.session_id, agency: :caa)
         Logger.info("CAA: Created scraping session #{session.session_id}")
@@ -595,7 +595,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
   defp update_session(session, params) do
     validated_params = Map.get(session, :validated_params)
 
-    case Ash.update(session, params) do
+    case Ash.update(session, params, actor: session_actor()) do
       {:ok, updated_session} ->
         if validated_params do
           Map.put(updated_session, :validated_params, validated_params)
@@ -617,7 +617,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
         true -> :completed
       end
 
-    case Ash.update(session, %{status: final_status}) do
+    case Ash.update(session, %{status: final_status}, actor: session_actor()) do
       {:ok, final_session} ->
         Logger.info("CAA: Session finalized",
           session_id: final_session.session_id,
@@ -687,7 +687,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
       scraped_items: item_summary
     }
 
-    case Ash.create(ProcessingLog, log_params) do
+    case Ash.create(ProcessingLog, log_params, actor: session_actor()) do
       {:ok, _log} ->
         Logger.debug("CAA: Created processing log for #{data_type}")
 
@@ -728,7 +728,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
       scraped_items: item_summary
     }
 
-    case Ash.create(ProcessingLog, log_params) do
+    case Ash.create(ProcessingLog, log_params, actor: session_actor()) do
       {:ok, _log} ->
         Logger.debug("CAA: Created processing log for AI-parsed prosecutions")
 
@@ -736,4 +736,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
         Logger.warning("CAA: Failed to create AI processing log: #{inspect(reason)}")
     end
   end
+
+  # The scrape session and its processing logs are the system's record of the
+  # run, whoever started it (session 2026-11-29-admin-split-actor-sweep)
+  defp session_actor, do: EhsEnforcement.Admin.Actor.system("scrape:caa")
 end

@@ -37,7 +37,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
     start_page = Keyword.get(opts, :start_page, 1)
     max_pages = Keyword.get(opts, :max_pages)
     database = Keyword.get(opts, :database)
-    actor = Keyword.get(opts, :actor)
+    actor = EhsEnforcement.Admin.Actor.or_system(Keyword.get(opts, :actor), "scrape:hse")
     enforcement_type = Keyword.get(opts, :enforcement_type, :case)
 
     # Load configuration for defaults if max_pages or database not provided
@@ -103,7 +103,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
       errors_count: 0
     }
 
-    case Ash.create(ScrapeSession, ash_session_params) do
+    case Ash.create(ScrapeSession, ash_session_params, actor: session_actor()) do
       {:ok, session} ->
         # Set logger metadata for this scraping session
         Logger.metadata(session_id: session.session_id, agency: :hse)
@@ -150,7 +150,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
       batch_size: 50
     }
 
-    case ScrapingConfig.get_active_config(opts) do
+    case ScrapingConfig.get_active_config(
+           EhsEnforcement.Admin.Actor.put_default(opts, "scrape:hse")
+         ) do
       {:ok, config} ->
         Logger.debug("HSE: Loaded active scraping configuration: #{config.name}")
         config
@@ -268,7 +270,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
             # Update session with error using Ash.update
             error_params = %{errors_count: session.errors_count + 1}
 
-            case Ash.update(session, error_params) do
+            case Ash.update(session, error_params, actor: session_actor()) do
               {:ok, updated_session} ->
                 updated_session
 
@@ -340,7 +342,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
             # Update session with error using Ash.update
             error_params = %{errors_count: session.errors_count + 1}
 
-            case Ash.update(session, error_params) do
+            case Ash.update(session, error_params, actor: session_actor()) do
               {:ok, updated_session} ->
                 updated_session
 
@@ -498,7 +500,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
     # Preserve validated_params across updates
     validated_params = Map.get(session, :validated_params)
 
-    case Ash.update(session, update_params) do
+    case Ash.update(session, update_params, actor: session_actor()) do
       {:ok, updated_session} ->
         Logger.info("✅ HSE: Successfully advanced to page #{updated_session.current_page}")
 
@@ -603,7 +605,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
     # Determine final status based on how the session ended
     final_status = determine_final_status(session)
 
-    case Ash.update(session, %{status: final_status}) do
+    case Ash.update(session, %{status: final_status}, actor: session_actor()) do
       {:ok, final_session} ->
         Logger.info("HSE: Scraping session finalized",
           session_id: final_session.session_id,
@@ -716,14 +718,14 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
   defp find_and_update_existing_case(scraped_case, actor) do
     case Ash.read(
            EhsEnforcement.Enforcement.Case,
-           [query: [filter: [regulator_id: scraped_case.regulator_id], limit: 1]] ++
-             EhsEnforcement.Admin.Actor.opts(actor)
+           query: [filter: [regulator_id: scraped_case.regulator_id], limit: 1],
+           actor: actor
          ) do
       {:ok, [existing_case]} ->
         Ash.update(
           existing_case,
           %{last_synced_at: DateTime.utc_now()},
-          EhsEnforcement.Admin.Actor.opts(actor)
+          actor: actor
         )
 
       {:ok, []} ->
@@ -760,7 +762,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
       scraped_items: case_summary
     }
 
-    case Ash.create(ProcessingLog, log_params) do
+    case Ash.create(ProcessingLog, log_params, actor: session_actor()) do
       {:ok, _log} ->
         Logger.debug("HSE: Created unified processing log for page #{session.current_page}")
 
@@ -807,7 +809,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
     # Preserve validated_params
     validated_params = Map.get(session, :validated_params)
 
-    case Ash.update(session, update_params) do
+    case Ash.update(session, update_params, actor: session_actor()) do
       {:ok, updated_session} ->
         Logger.debug(
           "📊 HSE: Updated session incrementally - cases_found: #{updated_session.cases_found}, cases_created: #{updated_session.cases_created}, result: #{result_type}"
@@ -856,7 +858,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
     # Preserve validated_params across updates
     validated_params = Map.get(session, :validated_params)
 
-    case Ash.update(session, update_params) do
+    case Ash.update(session, update_params, actor: session_actor()) do
       {:ok, updated_session} ->
         Logger.info(
           "✅ HSE: Successfully updated session - new cases_processed: #{updated_session.cases_processed}, cases_found: #{updated_session.cases_found}, cases_created: #{updated_session.cases_created}"
@@ -910,4 +912,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
         notices
     end
   end
+
+  # The scrape session and its processing logs are the system's record of the
+  # run, whoever started it (session 2026-11-29-admin-split-actor-sweep)
+  defp session_actor, do: EhsEnforcement.Admin.Actor.system("scrape:hse")
 end

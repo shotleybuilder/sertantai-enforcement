@@ -18,12 +18,16 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
     setup do
       # Create EA agency
       {:ok, _ea_agency} =
-        Ash.create(EhsEnforcement.Enforcement.Agency, %{
-          code: :ea,
-          name: "Environment Agency",
-          base_url: "https://environment.data.gov.uk",
-          enabled: true
-        })
+        Ash.create(
+          EhsEnforcement.Enforcement.Agency,
+          %{
+            code: :ea,
+            name: "Environment Agency",
+            base_url: "https://environment.data.gov.uk",
+            enabled: true
+          },
+          actor: test_actor()
+        )
 
       :ok
     end
@@ -36,7 +40,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
         industry_sector: "Manufacturing"
       }
 
-      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data)
+      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data, test_actor())
       assert offender.name =~ "Complete Company"
       assert offender.postcode == "SW1A1AA"
       assert offender.company_registration_number == "12345678"
@@ -48,7 +52,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
         offender_address: "123 Test St, TE1 1ST"
       }
 
-      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data)
+      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data, test_actor())
       # Should normalize: collapse spaces, standardize LIMITED -> LTD, COMPANY -> CO
       assert offender.name =~ "TEST"
     end
@@ -58,12 +62,16 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
     setup do
       # Create EA agency
       {:ok, _ea_agency} =
-        Ash.create(EhsEnforcement.Enforcement.Agency, %{
-          code: :ea,
-          name: "Environment Agency",
-          base_url: "https://environment.data.gov.uk",
-          enabled: true
-        })
+        Ash.create(
+          EhsEnforcement.Enforcement.Agency,
+          %{
+            code: :ea,
+            name: "Environment Agency",
+            base_url: "https://environment.data.gov.uk",
+            enabled: true
+          },
+          actor: test_actor()
+        )
 
       :ok
     end
@@ -77,7 +85,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
       }
 
       # Should not crash - should create offender with nil postcode
-      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data)
+      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data, test_actor())
       assert offender.name =~ "No Address Company"
       assert offender.postcode == nil
       assert offender.company_registration_number == "87654321"
@@ -90,7 +98,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
         company_registration_number: nil
       }
 
-      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data)
+      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data, test_actor())
       assert offender.name =~ "Empty Address Company"
       # Empty string should result in nil postcode (no match)
       assert offender.postcode == nil
@@ -102,7 +110,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
         offender_address: "   \t\n   "
       }
 
-      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data)
+      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data, test_actor())
       assert offender.name =~ "Whitespace Address Company"
       assert offender.postcode == nil
     end
@@ -113,7 +121,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
         offender_address: "123 High Street, London"
       }
 
-      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data)
+      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data, test_actor())
       assert offender.name =~ "No Postcode Company"
       # Address present but no postcode pattern found
       assert offender.postcode == nil
@@ -123,12 +131,16 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
   describe "find_or_create_offender/1 with valid UK postcodes" do
     setup do
       {:ok, _ea_agency} =
-        Ash.create(EhsEnforcement.Enforcement.Agency, %{
-          code: :ea,
-          name: "Environment Agency",
-          base_url: "https://environment.data.gov.uk",
-          enabled: true
-        })
+        Ash.create(
+          EhsEnforcement.Enforcement.Agency,
+          %{
+            code: :ea,
+            name: "Environment Agency",
+            base_url: "https://environment.data.gov.uk",
+            enabled: true
+          },
+          actor: test_actor()
+        )
 
       :ok
     end
@@ -150,7 +162,8 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
           offender_address: "123 Street, Town, #{address_postcode}"
         }
 
-        assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data)
+        assert {:ok, offender} =
+                 OffenderMatcher.find_or_create_offender(ea_case_data, test_actor())
 
         assert offender.postcode == expected_normalized,
                "Expected postcode #{expected_normalized} but got #{offender.postcode} for input #{address_postcode}"
@@ -161,12 +174,16 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
   describe "find_or_create_offender/1 real-world EA notice pattern (CRASH REGRESSION)" do
     setup do
       {:ok, _ea_agency} =
-        Ash.create(EhsEnforcement.Enforcement.Agency, %{
-          code: :ea,
-          name: "Environment Agency",
-          base_url: "https://environment.data.gov.uk",
-          enabled: true
-        })
+        Ash.create(
+          EhsEnforcement.Enforcement.Agency,
+          %{
+            code: :ea,
+            name: "Environment Agency",
+            base_url: "https://environment.data.gov.uk",
+            enabled: true
+          },
+          actor: test_actor()
+        )
 
       :ok
     end
@@ -181,7 +198,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
       }
 
       # Should NOT crash - this was the actual bug
-      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(notice_data)
+      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(notice_data, test_actor())
       assert offender.name =~ "Environmental Enforcement Notice Recipient"
       assert is_nil(offender.postcode)
       assert is_nil(offender.company_registration_number)
@@ -211,7 +228,7 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
 
       results =
         Enum.map(batch_data, fn data ->
-          OffenderMatcher.find_or_create_offender(data)
+          OffenderMatcher.find_or_create_offender(data, test_actor())
         end)
 
       # All should succeed - none should crash

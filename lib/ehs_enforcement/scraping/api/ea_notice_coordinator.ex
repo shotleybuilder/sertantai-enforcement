@@ -72,7 +72,8 @@ defmodule EhsEnforcement.Scraping.Api.EaNoticeCoordinator do
             records_found: length(aggregated_list)
           })
 
-        {new_notices, updated_notices, existing_notices} = filter_against_db(aggregated_list)
+        {new_notices, updated_notices, existing_notices} =
+          filter_against_db(aggregated_list, actor)
 
         to_process = new_notices ++ updated_notices
 
@@ -142,7 +143,7 @@ defmodule EhsEnforcement.Scraping.Api.EaNoticeCoordinator do
   # PHASE 2: Filter Against DB (Single Batch Query)
   # ============================================================================
 
-  defp filter_against_db(scraped_notices) do
+  defp filter_against_db(scraped_notices, actor) do
     # Extract all EA record IDs for batch query
     # EA uses :ea_record_id, but Notice resource stores it as :regulator_id
     ea_record_ids =
@@ -154,7 +155,7 @@ defmodule EhsEnforcement.Scraping.Api.EaNoticeCoordinator do
     existing_map =
       Notice
       |> Ash.Query.filter(regulator_id in ^ea_record_ids)
-      |> Ash.read!()
+      |> Ash.read!(actor: actor)
       |> Map.new(&{&1.regulator_id, &1})
 
     # Categorize: new, updated, or existing (unchanged)

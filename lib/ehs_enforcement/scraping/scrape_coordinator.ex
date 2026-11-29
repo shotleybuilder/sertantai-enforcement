@@ -65,7 +65,9 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinator do
   Returns the active configuration or falls back to default values if none found.
   """
   def load_scraping_config(opts \\ []) do
-    case ScrapingConfig.get_active_config(opts) do
+    case ScrapingConfig.get_active_config(
+           EhsEnforcement.Admin.Actor.put_default(opts, "scraping:config")
+         ) do
       {:ok, config} ->
         Logger.debug("Loaded active scraping configuration: #{config.name}")
         config

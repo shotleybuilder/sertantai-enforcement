@@ -62,11 +62,6 @@ defmodule EhsEnforcement.Enforcement.LegislationMatcher do
   """
   def find_or_create_legislation(act_name, act_year, _legislation_part \\ nil, opts \\ [])
 
-  # Handle old 4-arg signature where nil actor was passed directly
-  def find_or_create_legislation(act_name, act_year, legislation_part, nil) do
-    find_or_create_legislation(act_name, act_year, legislation_part, [])
-  end
-
   # Handle old 4-arg signature where non-nil actor was passed directly
   def find_or_create_legislation(act_name, act_year, legislation_part, actor)
       when not is_list(actor) do

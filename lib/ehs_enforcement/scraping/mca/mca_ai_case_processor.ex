@@ -32,11 +32,11 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
 
   Returns {:ok, case_record} or {:error, reason}
   """
-  def process_and_create_case(%ParsedCase{} = parsed_case, actor \\ nil) do
+  def process_and_create_case(%ParsedCase{} = parsed_case, actor) do
     Logger.debug("MCA AI: Processing case for #{parsed_case.defendant_name}")
 
-    with {:ok, agency} <- get_mca_agency(),
-         {:ok, offender} <- find_or_create_offender(parsed_case, agency),
+    with {:ok, agency} <- get_mca_agency(actor),
+         {:ok, offender} <- find_or_create_offender(parsed_case, agency, actor),
          {:ok, case_record} <- create_case(parsed_case, agency, offender, actor),
          {:ok, _offences} <- create_offence_records(case_record, parsed_case.legislation, actor) do
       {:ok, case_record}
@@ -48,7 +48,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
 
   Returns {:ok, results} with created/existing/error counts.
   """
-  def process_cases(parsed_cases, actor \\ nil) when is_list(parsed_cases) do
+  def process_cases(parsed_cases, actor) when is_list(parsed_cases) do
     results =
       Enum.reduce(parsed_cases, %{created: [], existing: [], errors: []}, fn parsed_case, acc ->
         case process_and_create_case(parsed_case, actor) do
@@ -74,30 +74,30 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
 
   # Private functions
 
-  defp get_mca_agency do
-    case Ash.get(Agency, code: "mca") do
+  defp get_mca_agency(actor) do
+    case Ash.get(Agency, [code: "mca"], actor: actor) do
       {:ok, agency} -> {:ok, agency}
       {:error, _} -> {:error, :agency_not_found}
     end
   end
 
-  defp find_or_create_offender(%ParsedCase{} = parsed_case, agency) do
+  defp find_or_create_offender(%ParsedCase{} = parsed_case, agency, actor) do
     name = parsed_case.defendant_name
 
     # Try to find existing offender by name
-    case find_offender_by_name(name) do
+    case find_offender_by_name(name, actor) do
       {:ok, offender} ->
         # Update agencies list if needed
-        _ = update_offender_agencies(offender, agency)
+        _ = update_offender_agencies(offender, agency, actor)
         {:ok, offender}
 
       {:error, :not_found} ->
         # Create new offender
-        create_offender(parsed_case, agency)
+        create_offender(parsed_case, agency, actor)
     end
   end
 
-  defp find_offender_by_name(name) do
+  defp find_offender_by_name(name, actor) do
     require Ash.Query
 
     query =
@@ -105,14 +105,14 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
       |> Ash.Query.filter(name == ^name)
       |> Ash.Query.limit(1)
 
-    case Ash.read(query) do
+    case Ash.read(query, actor: actor) do
       {:ok, [offender]} -> {:ok, offender}
       {:ok, []} -> {:error, :not_found}
       {:error, reason} -> {:error, reason}
     end
   end
 
-  defp create_offender(%ParsedCase{} = parsed_case, agency) do
+  defp create_offender(%ParsedCase{} = parsed_case, agency, actor) do
     Logger.info("Creating offender: #{parsed_case.defendant_name} (no postcode)")
 
     offender_params = %{
@@ -122,7 +122,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
       agencies: [agency.name]
     }
 
-    case Ash.create(Offender, offender_params) do
+    case Ash.create(Offender, offender_params, actor: actor) do
       {:ok, offender} ->
         Logger.info("Created offender: #{offender.name} (ID: #{offender.id})")
         {:ok, offender}
@@ -133,13 +133,13 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
     end
   end
 
-  defp update_offender_agencies(offender, agency) do
+  defp update_offender_agencies(offender, agency, actor) do
     current_agencies = offender.agencies || []
 
     unless agency.name in current_agencies do
       updated_agencies = [agency.name | current_agencies]
 
-      case Ash.update(offender, %{agencies: updated_agencies}) do
+      case Ash.update(offender, %{agencies: updated_agencies}, actor: actor) do
         {:ok, updated} ->
           Logger.info(
             "Updated agencies for offender #{offender.name}: #{inspect(updated_agencies)}"
@@ -156,7 +156,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
     end
   end
 
-  defp create_case(%ParsedCase{} = parsed_case, agency, offender, _actor) do
+  defp create_case(%ParsedCase{} = parsed_case, agency, offender, actor) do
     regulator_id = generate_regulator_id(parsed_case)
 
     Logger.debug("MCA AI: Creating case from AI-parsed data: #{regulator_id}")
@@ -174,7 +174,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
       url: build_source_url(parsed_case.year)
     }
 
-    case Ash.create(Case, case_params) do
+    case Ash.create(Case, case_params, actor: actor) do
       {:ok, case_record} ->
         Logger.debug("MCA AI: Created case: #{regulator_id}")
         {:ok, case_record}
@@ -206,10 +206,10 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
     {:ok, []}
   end
 
-  defp create_single_offence(case_record, legislation_str, _actor)
+  defp create_single_offence(case_record, legislation_str, actor)
        when is_binary(legislation_str) do
     # Use the shared legislation matcher from the main processor
-    case McaProsecutionProcessor.find_or_create_legislation(legislation_str) do
+    case McaProsecutionProcessor.find_or_create_legislation(legislation_str, actor) do
       {:ok, legislation} ->
         offence_params = %{
           case_id: case_record.id,
@@ -217,7 +217,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
           offence_description: "Maritime safety violation"
         }
 
-        case Ash.create(Offence, offence_params) do
+        case Ash.create(Offence, offence_params, actor: actor) do
           {:ok, offence} ->
             Logger.debug("MCA AI: Created offence #{offence.id} for case #{case_record.id}")
             offence

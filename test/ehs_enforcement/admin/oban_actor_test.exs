@@ -40,7 +40,8 @@ defmodule EhsEnforcement.Admin.ObanActorTest do
 
       {:ok, _} =
         Ash.update(case_record, %{offence_breaches: "s.2 HSWA 1974"},
-          action: :update_from_scraping
+          action: :update_from_scraping,
+          actor: test_actor()
         )
 
       # :ok only if the authorised Ash.get found the case (a nil actor is refused)

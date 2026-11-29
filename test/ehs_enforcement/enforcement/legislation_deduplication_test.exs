@@ -17,7 +17,9 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
       type = :act
 
       assert {:ok, legislation} =
-               Enforcement.find_or_create_legislation(title, year, number, type)
+               Enforcement.find_or_create_legislation(title, year, number, type,
+                 actor: test_actor()
+               )
 
       assert legislation.legislation_title == "Test Environmental Protection Act"
       assert legislation.legislation_year == year
@@ -42,7 +44,8 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
                  "Test Safety Regulations",
                  2005,
                  456,
-                 :regulation
+                 :regulation,
+                 actor: test_actor()
                )
 
       assert found.id == original.id
@@ -65,7 +68,8 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
                  "HEALTH AND SAFETY AT WORK ACT",
                  1974,
                  37,
-                 :act
+                 :act,
+                 actor: test_actor()
                )
 
       assert found.id == original.id
@@ -75,7 +79,9 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
       title = "CONTROL OF SUBSTANCES HAZARDOUS TO HEALTH REGULATIONS"
 
       assert {:ok, legislation} =
-               Enforcement.find_or_create_legislation(title, 2002, 2677, :regulation)
+               Enforcement.find_or_create_legislation(title, 2002, 2677, :regulation,
+                 actor: test_actor()
+               )
 
       assert legislation.legislation_title ==
                "Control of Substances Hazardous to Health Regulations"
@@ -84,7 +90,8 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
     test "auto-determines type when nil" do
       title = "Test Pollution Regulations"
 
-      assert {:ok, legislation} = Enforcement.find_or_create_legislation(title, 2010, 123, nil)
+      assert {:ok, legislation} =
+               Enforcement.find_or_create_legislation(title, 2010, 123, nil, actor: test_actor())
 
       assert legislation.legislation_type == :regulation
     end
@@ -92,14 +99,16 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
     test "extracts year from title when not provided" do
       title = "Test Climate Change Act 2008"
 
-      assert {:ok, legislation} = Enforcement.find_or_create_legislation(title, nil, nil, nil)
+      assert {:ok, legislation} =
+               Enforcement.find_or_create_legislation(title, nil, nil, nil, actor: test_actor())
 
       assert legislation.legislation_year == 2008
       assert legislation.legislation_type == :act
     end
 
     test "rejects invalid title" do
-      assert {:error, reason} = Enforcement.find_or_create_legislation("", 2020, 123, :act)
+      assert {:error, reason} =
+               Enforcement.find_or_create_legislation("", 2020, 123, :act, actor: test_actor())
 
       assert reason == "Legislation title cannot be empty"
     end
@@ -113,7 +122,7 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
       tasks =
         for _ <- 1..5 do
           Task.async(fn ->
-            Enforcement.find_or_create_legislation(title, year, number, :act)
+            Enforcement.find_or_create_legislation(title, year, number, :act, actor: test_actor())
           end)
         end
 
@@ -139,7 +148,8 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
         %{title: "Batch Test Order 1", year: 2022, number: 3, type: :order}
       ]
 
-      assert {:ok, results} = Enforcement.batch_find_or_create_legislation(legislation_data)
+      assert {:ok, results} =
+               Enforcement.batch_find_or_create_legislation(legislation_data, actor: test_actor())
 
       assert map_size(results) == 3
       assert Map.has_key?(results, "Batch Test Act 1")
@@ -156,7 +166,7 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
       ]
 
       assert {:error, {"", _reason}} =
-               Enforcement.batch_find_or_create_legislation(legislation_data)
+               Enforcement.batch_find_or_create_legislation(legislation_data, actor: test_actor())
     end
   end
 
@@ -294,9 +304,12 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
       assert length(duplicate_groups) >= 1
 
       complete_act_duplicate =
-        Enum.find(duplicate_groups, fn group ->
-          String.contains?(String.downcase(group.normalized_title), "complete act")
-        end)
+        Enum.find(
+          duplicate_groups,
+          fn group ->
+            String.contains?(String.downcase(group.normalized_title), "complete act")
+          end
+        )
 
       assert complete_act_duplicate != nil
       assert complete_act_duplicate.count >= 2
