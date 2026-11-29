@@ -55,7 +55,12 @@ services:
     image: electricsql/electric:latest
     container_name: sertantai_enforcement_electric
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/sertantai_enforcement_dev
+      # A non-owner with REPLICATION and SELECT on the published tables, using the
+      # publication made by scripts/maintenance/schema-move/03-publish.sql
+      # (admin-production-split.md §4.3). sslmode=disable: the dev Postgres has no SSL.
+      DATABASE_URL: postgresql://enforcement_electric:enforcement_electric_dev@postgres:5432/sertantai_enforcement_dev?sslmode=disable
+      ELECTRIC_MANUAL_TABLE_PUBLISHING: "true"
+      ELECTRIC_REPLICATION_STREAM_ID: default
       HTTP_PORT: 3000
       ELECTRIC_INSECURE: "true" # Development only!
       PG_PROXY_PASSWORD: proxy_password
@@ -73,7 +78,7 @@ services:
           "CMD",
           "curl",
           "-f",
-          "http://localhost:3000/v1/shape?table=_electric_metadata&offset=-1",
+          "http://localhost:3000/v1/health",
         ]
       interval: 10s
       timeout: 5s

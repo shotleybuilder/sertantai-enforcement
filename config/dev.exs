@@ -32,9 +32,18 @@ config :ehs_enforcement, auth_url: "http://localhost:4000"
 config :ash, :pub_sub, debug?: true
 
 # Configure your database
+# Each image connects with its own DB role, whose search_path picks its schema
+# (admin-production-split.md §4.3): admin -> workbench, tenant -> public.
+# Created by scripts/maintenance/schema-move/01-roles.sql. For psql as a
+# superuser, use postgres/postgres as before.
+{db_user, db_password} =
+  if System.get_env("ENFORCEMENT_ROLE") == "tenant",
+    do: {"enforcement_tenant", "enforcement_tenant_dev"},
+    else: {"enforcement_admin", "enforcement_admin_dev"}
+
 config :ehs_enforcement, EhsEnforcement.Repo,
-  username: "postgres",
-  password: "postgres",
+  username: db_user,
+  password: db_password,
   hostname: "localhost",
   port: 5434,
   database: "sertantai_enforcement_dev",
