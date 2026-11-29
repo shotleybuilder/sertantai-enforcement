@@ -76,6 +76,21 @@ If you need more control, see additional scripts in `scripts/development/`:
 PGPASSWORD=postgres psql -h localhost -p 5434 -U postgres -d sertantai_enforcement_dev
 ```
 
+### Schemas and roles (admin split, since 2026-11-29)
+
+The data is in **`workbench`**, not `public` (`docs-dev/architecture/admin-production-split.md` §4.3):
+
+| Schema | Holds | Who reads it |
+|---|---|---|
+| `workbench` | the working copy: every table, Oban, `schema_migrations` | the admin image, as `enforcement_admin` |
+| `public` | the published copy (in dev, a one-off copy until step 6's releases) | the tenant image (`enforcement_tenant`), Electric (`enforcement_electric`) |
+| `app` | tenant-owned writes (`consent_settings`) | the tenant image |
+| `extensions` | citext, pg_trgm, uuid-ossp, pg_stat_statements | everyone |
+
+- The app connects with its image's role (`config/dev.exs`); each role's `search_path` picks its schema, so code never names one. psql as `postgres` sees `public` first: write `workbench.cases` for the working copy.
+- **Migrations run twice**, into `workbench` then `public`: `mix ash.migrate` (aliased to `mix ehs.migrate`). After `mix ash.codegen`, **strip `prefix: "public"`** from the new migration's references, or `EhsEnforcement.ReleaseTest` fails.
+- The move scripts and their order: `scripts/maintenance/schema-move/README.md`.
+
 ### ❌ WRONG Database Names (DO NOT USE)
 
 These database names are **INCORRECT** and will cause data loss or confusion:

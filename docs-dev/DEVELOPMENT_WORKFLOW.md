@@ -129,11 +129,17 @@ end
 # 4. Generate migration
 mix ash.codegen
 
-# 5. Review the generated migration in priv/repo/migrations/
+# 5. Review the generated migration in priv/repo/migrations/,
+#    and strip every `prefix: "public"` from its references
 
-# 6. Apply migration
+# 6. Apply migration (runs twice: into workbench, then public)
 mix ash.migrate
 ```
+
+The migrations run once per schema, `workbench` then `public` (`mix ash.migrate` is
+aliased to `mix ehs.migrate`; `docs-dev/architecture/admin-production-split.md` §4.3).
+A migration that names a schema builds the wrong one, so `EhsEnforcement.ReleaseTest`
+fails on any `prefix: "…"` in `priv/repo/migrations/`.
 
 ### Modifying an Existing Ash Resource
 
