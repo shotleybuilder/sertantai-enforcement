@@ -233,6 +233,29 @@ defmodule EhsEnforcement.Enforcement.Offender do
       end)
     end
 
+    # Adds one agency name to `agencies` if it's missing, kept sorted. Atomic in
+    # SQL, so two creates for one offender at once can't drop each other's
+    # agency. Case's and Notice's :create call it (#26). The fragment already
+    # returns text[], so Ash's atomic cast (which can't cast it) is skipped.
+    update :add_agency do
+      accept([])
+      argument(:agency_name, :string, allow_nil?: false)
+
+      change(
+        atomic_update(
+          :agencies,
+          expr(
+            fragment(
+              "ARRAY(SELECT DISTINCT a FROM unnest(array_append(coalesce(?, '{}'::text[]), ?)) AS a ORDER BY a)",
+              agencies,
+              ^arg(:agency_name)
+            )
+          ),
+          cast_atomic?: false
+        )
+      )
+    end
+
     update :update_statistics do
       require_atomic?(false)
       accept([])

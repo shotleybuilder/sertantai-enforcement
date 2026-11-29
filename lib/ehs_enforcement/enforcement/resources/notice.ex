@@ -315,11 +315,10 @@ defmodule EhsEnforcement.Enforcement.Notice do
         end
       end)
 
-      # Automatically update offender's agencies array when notice is created
+      # Adds the notice's agency to the offender's agencies, in this transaction (#26)
       change(
-        after_action(fn changeset, notice_record, context ->
-          update_offender_agencies(notice_record.offender_id, context.actor)
-          {:ok, notice_record}
+        after_action(fn changeset, record, context ->
+          EhsEnforcement.Enforcement.OffenderAgencies.add(record, changeset, context)
         end)
       )
     end
@@ -430,99 +429,5 @@ defmodule EhsEnforcement.Enforcement.Notice do
     define(:scrape_sepa_penalties)
     define(:scrape_caa_undertakings)
     define(:scrape_fra_notices)
-  end
-
-  # Helper function to update offender agencies when notices are created/updated
-  # In test environment, skip async update to avoid sandbox issues
-  defp update_offender_agencies(offender_id, actor) do
-    if Application.get_env(:ehs_enforcement, :environment) == :test do
-      # Skip in test environment to avoid DB sandbox connection issues
-      :ok
-    else
-      spawn(fn ->
-        try do
-          # Get the offender
-          case EhsEnforcement.Enforcement.get_offender(offender_id, actor: actor) do
-            {:ok, offender} ->
-              # Get all unique agencies from cases and notices for this offender
-              agencies = get_unique_agencies_for_offender(offender_id, actor)
-
-              # Update the offender's agencies array
-              case Ash.update(offender, %{agencies: agencies}, actor: actor) do
-                {:ok, _updated_offender} ->
-                  require Logger
-
-                  Logger.info(
-                    "Updated agencies for offender #{offender.name}: #{inspect(agencies)}"
-                  )
-
-                {:error, error} ->
-                  require Logger
-
-                  Logger.warning(
-                    "Failed to update agencies for offender #{offender_id}: #{inspect(error)}"
-                  )
-              end
-
-            {:error, error} ->
-              require Logger
-              Logger.warning("Failed to get offender #{offender_id}: #{inspect(error)}")
-          end
-        rescue
-          error ->
-            require Logger
-            Logger.error("Error updating offender agencies: #{inspect(error)}")
-        end
-      end)
-    end
-  end
-
-  defp get_unique_agencies_for_offender(offender_id, actor) do
-    # Get agencies from cases
-    case_agencies =
-      case EhsEnforcement.Enforcement.list_cases(actor: actor) do
-        {:ok, cases} ->
-          cases
-          |> Enum.filter(&(&1.offender_id == offender_id))
-          |> Enum.map(fn case_record ->
-            case Ash.load(case_record, :agency, actor: actor) do
-              {:ok, loaded_case} ->
-                if loaded_case.agency, do: loaded_case.agency.name, else: nil
-
-              _ ->
-                nil
-            end
-          end)
-          |> Enum.filter(&(&1 != nil))
-
-        _ ->
-          []
-      end
-
-    # Get agencies from notices
-    notice_agencies =
-      case EhsEnforcement.Enforcement.list_notices(actor: actor) do
-        {:ok, notices} ->
-          notices
-          |> Enum.filter(&(&1.offender_id == offender_id))
-          |> Enum.map(fn notice ->
-            case Ash.load(notice, :agency, actor: actor) do
-              {:ok, loaded_notice} ->
-                if loaded_notice.agency, do: loaded_notice.agency.name, else: nil
-
-              _ ->
-                nil
-            end
-          end)
-          |> Enum.filter(&(&1 != nil))
-
-        _ ->
-          []
-      end
-
-    # Combine and deduplicate
-    (case_agencies ++ notice_agencies)
-    |> Enum.uniq()
-    |> Enum.sort()
   end
 end
