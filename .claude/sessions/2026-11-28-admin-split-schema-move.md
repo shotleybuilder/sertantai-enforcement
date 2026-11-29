@@ -20,13 +20,13 @@ Decided with Jason before planning:
 
 ## Todo
 
-- ⬜ Prepare: code changes (runner + guard + mix task + aliases, extension and Oban migration edits, config by role, CI); fresh test DB; both test roles green
-- ⬜ Prepare: the move script and copy script in `scripts/maintenance/schema-move/`; record dev row counts; dev DB backup (Jason's go)
-- ⬜ Run: stop dev Phoenix and Electric; create the 3 roles (Jason's go); the move (Jason's go); the public pass; consent, grants, publication
-- ⬜ Run: populate legislation aggregates (if Jason wants it now), then the one-off copy into `public` (Jason's go)
-- ⬜ Run: dev Electric reconfigured, slot dropped and cache cleared; start the dev environment
-- ⬜ Verify: pass rule 1–8 with evidence in the session doc
-- ⬜ Report: decision doc v1.6, CLAUDE.md DB section, findings
+- ✅ Prepare: code changes (runner + guard + mix task + aliases, extension and Oban migration edits, config by role, CI); fresh test DB; both test roles green
+- ✅ Prepare: the move script and copy script in `scripts/maintenance/schema-move/`; record dev row counts; dev DB backup (Jason's go)
+- ✅ Run: stop dev Phoenix and Electric; create the 3 roles (Jason's go); the move (Jason's go); the public pass; consent, grants, publication
+- ✅ Run: populate legislation aggregates (if Jason wants it now), then the one-off copy into `public` (Jason's go)
+- ✅ Run: dev Electric reconfigured, slot dropped and cache cleared; start the dev environment
+- ✅ Verify: pass rule 1–8 with evidence in the session doc
+- ✅ Report: decision doc v1.6, CLAUDE.md DB section, findings
 - ⬜ Close
 
 ## Pass rule (fixed)
@@ -76,10 +76,50 @@ Decided with Jason before planning:
 
 ## Parking list
 
+- Step 6 (Publish): inside `SET LOCAL search_path = public, extensions`, AshPostgres's own subqueries still use the admin `default_prefix` (`workbench`), so the Publish job must not load relationships or aggregates, or must set the prefix on them (Finding 2). Goes to the decision doc.
+
+## Todo 1: code and tests (done 2026-11-29, `9a9389cc`)
+
+- Test DB dropped and rebuilt by `mix ehs.migrate`: `[workbench] ran 68`, `[public] ran 68`.
+- `mix test` (admin): **1,087 passed**, 272 skipped, 24 excluded, exit 0 (baseline 1,077 + 10 new). Tenant: **31 passed**, 1,352 excluded, exit 0 (23 + 8).
+- `SchemaPrefixTest` with `:repo_default_prefix` set back to `"public"`: both tests fail (the lateral-join load returns no cases), so it catches Finding 2.
+- `mix ash.codegen --check` exit 0 (with the pin; 9 pending files without it). Format clean; no warning in a changed file; credo on the changed lib/test files (consistency checks off, they crash until #19): no issues.
+- Dev DB backup: `~/Backups/sertantai-enforcement/sertantai_enforcement_dev-2026-11-28-pre-schema-move.dump` (24.7 MB, 30 tables' data).
+
+## Todos 2–4: scripts, rehearsal, the move (2026-11-29)
+
+- Scripts in `scripts/maintenance/schema-move/` (`20ceb0d2`): `01-roles.sql`, `02-move.sql`, `03-publish.sql`, `04-copy-dev.sql` (refuses any DB not named `*_dev`: checked), `rowcounts.sql`, README.
+- Jason's go (2026-11-29): rehearse on a scratch restore, then the real move; populate the aggregates before the copy.
+- **Rehearsal** on `enforcement_move_rehearsal` (restored from the backup; counts identical to dev): `02-move` left only the 3 org functions in `public`; `mix ehs.migrate` as `enforcement_admin`: `[workbench] ran 0`, `[public] ran 68`; `03-publish`: 7 tables in `electric_publication_default`, app 1 / public 29 / workbench 30 tables; aggregates populated; copy; workbench counts = before except `oban_peers` 0 → 1; catalog diff clean except `consent_settings` (in `app`). Dropped.
+- **Real run** on `sertantai_enforcement_dev`, dev Electric stopped, 0 other connections: the same outputs at every step. Oban's job states before and after: 13 completed, 63,691 discarded, none available, so booting the app for the aggregates task ran no job.
+- `oban_peers` 0 → 1 is the live peer row of the Oban that `mix populate_legislation_aggregates` booted (as `enforcement_admin`, so in `workbench`): not data.
+- Extensions: citext, pg_stat_statements, pg_trgm, uuid-ossp all in `extensions`. `public.legislation`: 4 rows with `total_offences > 0`, the same as workbench.
+- `electric_slot_default` dropped; dev Electric recreated as `enforcement_electric`, manual publishing, stream id `default`, `sslmode=disable`.
+
+## Todos 5–6: Electric and verification (2026-11-29)
+
+Dev Electric recreated (`cfbe6db5`): log "Connected to Postgres", status `active`, healthy (the old healthcheck asked for an `_electric_metadata` shape, which returns 400; it now uses `/v1/health`). Phoenix and the frontend are started from Jason's terminal tabs (`sert-enf-start` opens desktop tabs), so the checks below use `mix run` scripts (scratchpad `rule4_admin.exs`, `rule5_tenant.exs`, `rule5c.exs`). A marker row, case `0001044e-…`, has `updated_at` one second later in `public` (…:25) than in `workbench` (…:24), so a read shows which schema it came from.
+
+| # | Result | Evidence |
+|---|---|---|
+| 1 | PASS | `rowcounts.sql`: workbench after == public before for all 30 tables, except `oban_peers` 0 → 1 (Oban's live peer row) |
+| 2 | PASS | Catalog diff (columns with types, defaults and NOT NULL; constraints; indexes; schema names stripped) workbench vs public: only `consent_settings` (now in `app`) differs, plus how my psql session prints sequence and enum names |
+| 3 | PASS | `mix ehs.migrate`: `[workbench] ran 0`, `[public] ran 0`; `Release.status/0`: no `✗` in either schema; `mix ash.codegen --check` exit 0 |
+| 4 | PASS | Admin: conn `enforcement_admin` / `workbench, extensions`; Oban prefix and repo `default_prefix` `workbench`. `Ash.get!(Case, marker)` → …:24 (workbench); the lateral-join load `cases: limit(5)` → …:24. `Metrics.refresh_all_metrics/1` (raw SQL + Ash): 51 rows, workbench.metrics 0 → 51, public.metrics 0 → 0. `workbench.oban_peers` has the node; `public.oban_peers` 0 |
+| 5 | PASS | Tenant build (`_build/dev_tenant`): conn `enforcement_tenant` / `public, app, extensions`; no Oban; repo `default_prefix` `public`. `Ash.read!(Case)` 7,194; marker → …:25 (public). `Agency` create, a forced `Case` update, a raw insert: `ERROR 42501 permission denied for table …`; `select … from workbench.cases`: 42501 |
+| 6 | PASS (Electric); browser ⬜ Jason | `GET /v1/shape?table=cases` (the frontend's unqualified param): 7,194 rows. A live long-poll got the `update` of the marker, `relation: ["public","cases"]`. `scrape_sessions` → 503 (Finding 4). The browser look at `localhost:5174` waits for Jason's dev tabs |
+| 7 | PASS | Todo 1: fresh test DB by two passes; admin 1,087 passed, tenant 31 passed; `ReleaseTest` checks the extensions in `extensions`, Oban in both schemas |
+| 8 | PASS | `ReleaseTest` `layout_action/1`: the old layout → `{:error, "…schema move…"}`; and `02-move.sql` refuses an already-moved DB (its own guard) |
+| 9 | PASS | Format clean; no warning in a changed file; credo on the changed lib/test files: no issues (consistency checks off until #19) |
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | `priv/repo/migrations` | AshPostgres codegen writes `prefix: "public"` into every reference (26 in 16 files). On a **fresh** DB the workbench pass then fails (`relation "public.cases" does not exist`); on a moved DB the workbench pass runs nothing, which is why the spike didn't see it. Ecto's references default to the pass's prefix when none is named | Take | stripped; `ReleaseTest` "the migrations name no schema" fails on any new literal |
+| 2 | Major | AshPostgres `set_subquery_prefix` (`deps/ash_postgres/lib/data_layer.ex:1453`) | The subqueries AshPostgres builds itself (lateral joins: a has_many loaded with a limit for several parents, `from_many?`, aggregates) name their schema from the repo's `default_prefix/0`, default `"public"`, not through `search_path`. In the admin image those loads would silently read the **published** copy. The spike didn't load a relationship that way | Take | `Repo.default_prefix/0` from `:repo_default_prefix` (admin `"workbench"`, tenant `"public"`); `SchemaPrefixTest` fails with the old value (checked). Codegen pinned to `"public"` in `mix.exs`, or it drops and re-adds every FK (checked: 9 files) |
+| 4 | Major | `frontend/src/lib/electric/sync.ts:353`, admin `/admin/scrape-sessions` | The admin scrape-sessions page syncs `scrape_sessions` through Electric. After the move it lives in `workbench`, which Electric can't read, and it isn't in the publication (it isn't in today's dev publication either, and dev Electric is down). Admin shapes need their own route: the admin API/SSE, or an Electric on `workbench` | Parked | step 5 (frontend split); decision doc |
+| 3 | Nit | extension migrations | On a fresh DB `CREATE EXTENSION` without a schema lands in the first schema on the path (`workbench`), so the public pass can't see `citext` | Take | `WITH SCHEMA extensions` in the 5 statements; the runner creates the schemas on an empty DB |
 
 ## Agent use
 
