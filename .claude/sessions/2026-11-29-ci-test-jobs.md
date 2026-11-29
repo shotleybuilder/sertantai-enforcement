@@ -1,0 +1,56 @@
+---
+session: CI test jobs
+type: bugfix
+status: active
+opened: 2026-11-29
+plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-29; copied to .claude/plans/ at close
+issue: "#19"
+---
+
+# Session: CI test jobs (ACTIVE)
+
+## Problem
+
+None of the last 40 CI runs on main is green: both test jobs (Elixir 1.18.4 / OTP 27.2) stop at `mix compile --warnings-as-errors`, so CI hasn't run a test. Under 1.18 the only app warnings are in `lib/mix/tasks/diagrams.generate.ex` (`AshDiagram` is dev-only). This is a slice of #19, done before 4c so 4c's sweep has CI running the tests. Hub brief #24 rides along: its file work is already done, so only the proof and the close are left.
+Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
+
+## Todo
+
+- ⬜ Reproduce: the CI compile failure, from run 46282400527 (done in planning) and locally (`MIX_ENV=test mix compile --force --warnings-as-errors`, filtered to the file)
+- ⬜ Fix: guard `diagrams.generate.ex` on `AshDiagram`; both roles' local tests green
+- ⬜ Verify: push (Jason's go), then read both CI test jobs; fix what 1.18 shows next, within the stop
+- ⬜ Verify: #24's refused fake-tenant commit; comment on and close #24 (Jason's go); comment on #19 with what's left
+- ⬜ Close
+
+## Pass rule (fixed)
+
+1. `MIX_ENV=test mix compile --force --warnings-as-errors` gives no warning from `diagrams.generate.ex` locally (1.20), in both roles; `MIX_ENV=dev mix help diagrams.generate` still lists the task.
+2. In CI on the pushed commit, `Test admin` and `Test tenant` both pass every step, including `Run tests`.
+3. Locally, both roles have 0 failures (admin ≥ 1,200, tenant ≥ 37).
+4. #24: a test commit with a fake tenant name (`SERTANTAI_TENANT_NAMES=<scratch file>`) is refused by the hook and leaves no commit; `drift.sh --repo enforcement` LIGHT and CALLS PASS.
+5. Format clean; credo on changed files.
+
+**The stop:** back to Jason if CI's 1.18 run shows more than about 5 files of new warnings or test failures; if a failure isn't reproducible locally and would need more than two push rounds; or if the fix needs a dependency or workflow change.
+
+## Scope
+
+- **In:** `lib/mix/tasks/diagrams.generate.ex`; warnings and failures that only CI's 1.18 test jobs report; #24's proof and close.
+- **Out (stays with #19):** Dialyzer's unused filters (5, plus `.dialyzer_ignore.exs:12` possibly); the frontend format check (`prettier-plugin-svelte`); credo under 1.20; the rest of the 1.20 warnings and the legacy LiveViews.
+- **Image roles:** both (the same compile).
+- **Cross-service:** none. #24's close is reported to the hub (its `/fleet-check` re-runs drift). Drift's INDEX, AGENTS and DEPLOY columns aren't #24's: reported only.
+
+## Dependencies
+
+- ✅ `2026-11-29-admin-split-retire-login` (4b, closed, success)
+
+## Parking list
+
+## Findings
+
+| # | Sev | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
