@@ -1,13 +1,49 @@
 ---
 session: Admin Split, Step 3b (Archival and Legacy Drops)
 type: feature
-status: active
+status: closed
 opened: 2026-11-29
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-29; copied to .claude/plans/ at close
+closed: 2026-11-29
+plan: .claude/plans/2026-11-29-admin-split-archival.md
 issue: "#18"
+outcome: success
+summary: >
+  Destroy on the six shared resources (Case, Notice, Offender, Offence, Legislation,
+  Agency) now archives via ash_archival 2.0.4, hidden from reads, loads and aggregates;
+  the 8 empty legacy tables and 12 stale snapshot dirs are gone, verified on the dev DB
+  in both schemas with every other row count unchanged. Hub brief #24 (light script
+  recopy, docs-only skip) is closed.
+decisions:
+  - what: "Decision 1 — refuse to archive a parent with live children; refuse to unarchive under an archived parent"
+    why: "Fable plan review agreed: an offence has three parents, enrichments and match reviews can't be archived, and the controllers already report a refused delete"
+    result: "NoLiveChildren and NoArchivedParents validations; both delete endpoints keep their response shapes"
+  - what: "Decision 2 — per resource: Case, Notice and Offence stay archived when re-scraped; Offender and Legislation leave their unique indexes"
+    why: "Fable plan review: both are find-or-create, so an archived row would block every later save that names them"
+    result: "Partial unique indexes with archived_at IS NULL; no scraper change; a skip-archived helper parked"
+  - what: "Prove brief #24's hook behaviour on a throwaway GIT_INDEX_FILE instead of test commits"
+    why: "Same proof without writing to the repo, so no test commit or revert was needed"
+    result: "Tenant refusal, docs-only skip and the mixed case all proved; real index and HEAD untouched"
+lessons:
+  - "A plan's 'existing tests' claim needs checking: neither delete endpoint had a controller test."
+  - "Async tests that insert the same unique key (agency code) can deadlock (40P01); the archival tests run async: false."
+  - "mix run --no-start skips PubSub, and Ash.Notifier.PubSub raises after the insert has committed; start Phoenix.PubSub for one-off dev scripts."
+  - "All 16 agency codes are used in dev, so a throwaway agency can't be created; use an offender."
+artifacts:
+  - mix.exs, mix.lock (ash_archival == 2.0.4)
+  - lib/ehs_enforcement/enforcement/resources/{agency,case,legislation,metrics,notice,offence,offender}.ex
+  - lib/ehs_enforcement/enforcement/validations/{no_live_children,no_archived_parents}.ex
+  - lib/mix/tasks/populate_legislation_aggregates.ex
+  - priv/repo/migrations/20261129094344_add_archival.exs, 20261129094400_drop_legacy_tables.exs
+  - priv/resource_snapshots (6 new, 12 stale dirs removed)
+  - test/support/archival_fixtures.ex; test/ehs_enforcement/enforcement/archival_{,children_,identity_,sql_}test.exs; test/ehs_enforcement_web/controllers/api/archival_delete_test.exs
+  - .githooks/{sertantai-light.sh,pre-commit,pre-push,README.md}
+  - docs-dev/architecture/admin-production-split.md (v1.7), CLAUDE.md
+enables:
+  - "#18 step 4 (admin policies, which guard :purge)"
+  - "#18 step 6 (Publish job: real deletes of archived rows in public)"
 ---
 
-# Session: Admin Split, Step 3b (Archival and Legacy Drops) (ACTIVE)
+# Session: Admin Split, Step 3b (Archival and Legacy Drops) (CLOSED)
 
 ## Problem
 
@@ -16,14 +52,14 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29, after a Fab
 
 ## Todo
 
-- ⬜ Build: `ash_archival` 2.0.4; the archival shape on the six resources; the two validations; the Offender and Legislation identity `where`s
-- ⬜ Build: raw SQL archive filters (metrics, breaches summaries, aggregates task)
-- ⬜ Build: the codegen archival migration (prefixes stripped), `drop_legacy_tables` with its row guard, the 12 stale snapshots removed
-- ⬜ Test: the named tests; both roles green on a fresh test DB
-- ⬜ Build: brief #24 (light script recopy, docs-only skip in both hooks) and its proof
-- ⬜ Verify in dev: dev DB backup; both passes on `sertantai_enforcement_dev`; columns, indexes and counts; an archive and unarchive round trip
-- ⬜ Report: decision doc v1.7; findings; close brief #24
-- ⬜ Close
+- ✅ Build: `ash_archival` 2.0.4; the archival shape on the six resources; the two validations; the Offender and Legislation identity `where`s
+- ✅ Build: raw SQL archive filters (metrics, breaches summaries, aggregates task)
+- ✅ Build: the codegen archival migration (prefixes stripped), `drop_legacy_tables` with its row guard, the 12 stale snapshots removed
+- ✅ Test: the named tests; both roles green on a fresh test DB
+- ✅ Build: brief #24 (light script recopy, docs-only skip in both hooks) and its proof
+- ✅ Verify in dev: dev DB backup; both passes on `sertantai_enforcement_dev`; columns, indexes and counts; an archive and unarchive round trip
+- ✅ Report: decision doc v1.7; findings; close brief #24
+- ✅ Close
 
 ## Pass rule (fixed)
 
@@ -150,7 +186,7 @@ Fable agreed with (a), on four grounds:
 
 ## Parking list
 
-- A quieter "skip archived" helper across the 21 `duplicate_error?` paths, if the log noise of re-scraped archived cases matters (Decision 2).
+- ~~A quieter "skip archived" helper across the 21 `duplicate_error?` paths~~ → Findings row 13 (Parked).
 
 ## Plan review (Fable, 2026-11-29)
 
@@ -170,6 +206,40 @@ Fable agreed with (a), on four grounds:
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Info | `mix.exs` | ash_archival 2.0.4 compiles with Ash 3.7.6 and filters reads, `get`, relationship loads and aggregates (`archival_test.exs` "loads and aggregates"), so the stop's first condition didn't apply | Fact | none needed |
+| 2 | Minor | `enrichment_test.exs:459` | "database enforces foreign key constraints" expected the FK's `Ash.Error.Unknown`; with archival the FK no longer fires and `NoLiveChildren` refuses instead | Fixed | Renamed "a case with an enrichment can't be deleted"; asserts the `Invalid` message |
+| 3 | Minor | plan, Tests | The plan named "existing controller tests" for the duplicates and agency deletes; there were none | Fixed | New `test/ehs_enforcement_web/controllers/api/archival_delete_test.exs` (archive and refusal for each) |
+| 4 | Minor | archival tests | Async tests creating the same agency code deadlocked on its unique index (40P01) | Fixed | The archival test modules run `async: false` |
+| 5 | Info | codegen | The archival migration names no other table, so it had no `prefix: "public"` to strip; codegen also dropped and recreated legislation's two custom unique indexes (now `AND archived_at IS NULL`) | Fact | none needed |
+| 6 | Info | test run | Admin 1,131 passed (was 1,087; 44 new), 272 skipped, 24 excluded; tenant 31 passed. Format clean; no new warning or credo issue in a changed file (one of each found in the new validations, fixed) | Fact | none needed |
+| 7 | Info | brief #24 | `sertantai-light.sh` recopied from the hub (identical, `+x`); light check moved first in `pre-commit`; docs-only skip in both hooks (`pre-push` gets a `pushed_files` helper over git's ref lines); `.githooks/README.md` says so. Proof on a throwaway `GIT_INDEX_FILE` (real index and HEAD untouched, so no test commit was needed): a doc naming a fake tenant refused (exit 1); a clean doc skipped the long checks (exit 0); a doc plus `mix.exs` ran them. `drift.sh --repo enforcement`: LIGHT, CALLS, HOOKS PASS | Fixed | this session |
+| 8 | Minor | hub drift | `drift.sh` reports AGENTS `DRIFT:local+pr`: the plugin now ships shared agents, which `.claude/agents/*.md` shadow, and the profile lacks `## Stack`/`## Secrets`. A separate hub change, not brief #24 | Parked | a later session (likely its own hub brief) |
+| 9 | Nit | hub rule | The shared docs-only rule counts `docs/**` but not `docs-dev/**`; enforcement's docs-dev files are `*.md`, so they're covered anyway | Parked | hub, if a non-`.md` file in `docs-dev/` ever matters |
+| 10 | Info | dev DB | Backup `~/Backups/sertantai-enforcement/sertantai_enforcement_dev-2026-11-29-pre-archival.dump` (34.8 MB, 60 table-data entries). Both passes ran 2 migrations each (`schema_migrations` 68 → 70 in both). `archived_at` on the six tables and 8 partial unique indexes `… archived_at IS NULL` in both `workbench` and `public`; the 8 legacy tables (0 rows) gone from both; every other table's row count unchanged (workbench 148,210 rows before). `mix ash.codegen --check` clean | Fact | none needed |
+| 11 | Minor | dev round trip | All 16 agency codes are taken, so the throwaway was an offender ("ZZ Archival Roundtrip Probe 2026-11-29"), not an agency. destroy kept the row with `archived_at` set and hid it from reads; unarchive restored it; purge removed it. The first try (`mix run --no-start` without PubSub) committed the create, then raised in the PubSub notifier, leaving the probe live for a minute; the re-run reused and purged it. Counts back to after-migrate in all three schemas | Fixed | in-session |
+| 12 | Info | `archival_test.exs` | §4.4 said "an archive sets `updated_at` as well as `archived_at`" without a check; a new test ("destroy bumps updated_at") proves it for all six (step 6's draft rule reads it) | Fixed | test added |
+| 13 | Minor | scrapers | A re-scraped archived case, notice or offence logs as a session error (Decision 2, by design). A quieter "skip archived" helper across the 21 `duplicate_error?` paths would cut the noise | Parked | a later scraper session, if the noise matters |
+
+## Outcome
+
+**Success.** Commits `cb72da9f` (code), `86079a7f` (docs v1.7 and the `updated_at` test). Brief #24 is closed with evidence.
+
+Pass rule:
+1. **PASS:** `archival_test.exs`, all six resources (31 tests, including loads, aggregates and `updated_at`).
+2. **PASS:** Decision 1, `archival_children_test.exs` (9).
+3. **PASS:** Decision 2, `archival_identity_test.exs` (3).
+4. **PASS:** raw SQL, `archival_sql_test.exs` (3).
+5. **PASS:** dev DB (finding 10). Both passes added `archived_at` and the 8 partial indexes in `workbench` and `public`, and dropped the 8 legacy tables. Every other row count was unchanged. `ash.codegen --check` is clean, and the 12 snapshot dirs are gone. The round trip also passed (finding 11).
+6. **PASS:** admin 1,137 passed (≥ 1,087), 272 skipped, 24 excluded; tenant 31 passed.
+7. **PASS, with a caveat:** brief #24. `drift.sh` LIGHT, CALLS and HOOKS pass; the script's exit 1 comes from AGENTS (finding 8, parked). The fake-tenant refusal and the docs-only skip were proved on a throwaway index.
+8. **PASS:** format clean. There's no new warning or credo issue in a changed file (one of each was found and fixed); credo is advisory until #19.
+
+Docs: `docs-dev/architecture/admin-production-split.md` v1.7 (§4.3, §4.4, §6 row 3); CLAUDE.md ("Deletes archive"); `.githooks/README.md` (the docs-only skip). No `/api` route or auth change, so there's no hub, auth or infrastructure follow-up.
+
+Parked:
+- 8, the AGENTS drift: a later hub brief.
+- 9, the `docs-dev/**` docs rule: hub, if ever needed.
+- 13, the skip-archived helper.
 
 ## Agent use
 
