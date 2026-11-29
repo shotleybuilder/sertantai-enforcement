@@ -29,10 +29,10 @@ Re-planned on resume: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11
 
 ## Todo
 
-- ⬜ Reproduce: `scheduled_jobs_test.exs` (triggers, the crontab, the Metrics job, the EA/OPSS session agency) fails on HEAD
-- ⬜ Fix: the 12 actions become generic actions under `scheduled_actions`; `handle_scrape_error*` deleted; the HSE keyword opts
-- ⬜ Fix: EA session `agency: :ea`, ScrapeSession accepts `:opss`; the Pruner in `config.exs`
-- ⬜ Verify: both roles green; format, credo and the warnings check; docs
+- ✅ Reproduce: `scheduled_jobs_test.exs` (triggers, the crontab, the Metrics job, the EA/OPSS session agency) fails on HEAD
+- ✅ Fix: the 12 actions become generic actions under `scheduled_actions`; `handle_scrape_error*` deleted; the HSE keyword opts
+- ✅ Fix: EA session `agency: :ea`, ScrapeSession accepts `:opss`; the Pruner in `config.exs`
+- ✅ Verify: both roles green; format, credo and the warnings check; docs
 - ⬜ Verify: push (Jason's go), both CI test jobs green
 - ⬜ Verify in dev: each of the 12 workers once, and the Pruner (Jason's go)
 - ⬜ Close
@@ -84,8 +84,31 @@ Re-planned on resume: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Info | `oban` blocks | AshOban 0.5.1's scheduled actions need `domain` in the resource's `oban` block (the compile fails in `DefineActionWorkers` without it); triggers didn't | Fixed | `domain(EhsEnforcement.Enforcement)` in all three (446f825a) |
+| 2 | Info | the plan | The plan said 11 `handle_*_error` actions; there were 10 (7 on Case, 3 on Notice; Metrics had none) | Fact | all 10 deleted (446f825a) |
+| 3 | Low | `legislation_matcher_test.exs:364` | One full run hit a Postgres deadlock in `Legislation.create` (async tests creating the same title); the next run passed. A flake, not this change | Fact | none |
+| 4 | Info | `case.ex` `:scrape_ea_cases_historical`, `:bulk_create` | They keep the success-as-`add_error` pattern; neither is a scheduled job, so they're out of scope | Fact | none |
 
 ## Detail
+
+- **Reproduce (HEAD 8a195327):** `test/ehs_enforcement/oban/scheduled_jobs_test.exs` fails 7/7:
+  - Case, Notice and Metrics still have triggers, and there are no scheduled actions;
+  - the crontab holds `Scheduler` modules, not workers;
+  - the Metrics trigger worker fails `perform_job(%{})` with `FunctionClauseError` (it wants a record's `primary_key`);
+  - `scheduled_refresh` returns an error even on success;
+  - ScrapeSession refuses `agency: :opss` ("atom must be one of", while `:ea` passes);
+  - `agencies/ea.ex` still writes `agency: :environment_agency`.
+
+- **Fix (446f825a):**
+  - `EhsEnforcement.Enforcement.ScheduledScrapes` holds the 12 job bodies. Each returns `{:ok, %{job:, cases_created:, ...}}` or `{:error, reason}` and passes the job's actor on.
+  - The resources' actions are `action :name, :map` with the same arguments and `run` calling it.
+  - `oban do domain(...); scheduled_actions do schedule :name, "<cron>" ...` keeps the crons, queues, `max_attempts` and worker module names.
+  - Plus the Pruner (`max_age: 604_800`), EA's `agency: :ea`, and `:opss` in ScrapeSession's `one_of`. No migration: `mix ash.codegen --check` is clean.
+- **Checks:**
+  - `scheduled_jobs_test` 7/7; admin 1,207 passed (Finding 3 aside); tenant 37 passed;
+  - format clean; credo on the 6 changed lib files: 0 issues;
+  - warnings in changed files: only the `input/1` ones in `metrics.ex` and `scrape_session.ex`, already in 4c's HEAD list;
+  - `admin-production-split.md` (3 trigger mentions) updated.
 
 ## Agent use
 
