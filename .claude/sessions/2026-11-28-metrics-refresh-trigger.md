@@ -33,8 +33,8 @@ Re-planned on resume: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11
 - ✅ Fix: the 12 actions become generic actions under `scheduled_actions`; `handle_scrape_error*` deleted; the HSE keyword opts
 - ✅ Fix: EA session `agency: :ea`, ScrapeSession accepts `:opss`; the Pruner in `config.exs`
 - ✅ Verify: both roles green; format, credo and the warnings check; docs
-- ⬜ Verify: push (Jason's go), both CI test jobs green
-- ⬜ Verify in dev: each of the 12 workers once, and the Pruner (Jason's go)
+- ✅ Verify: push (Jason's go), both CI test jobs green (run 46310189229 on 7341830c; 6b56e5cb not yet pushed)
+- ✅ Verify in dev: each of the 12 workers once, and the Pruner (Jason's go); OPSS and FRA hit #26
 - ⬜ Close
 
 ## Pass rule (fixed)
@@ -87,6 +87,10 @@ Re-planned on resume: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11
 | 1 | Info | `oban` blocks | AshOban 0.5.1's scheduled actions need `domain` in the resource's `oban` block (the compile fails in `DefineActionWorkers` without it); triggers didn't | Fixed | `domain(EhsEnforcement.Enforcement)` in all three (446f825a) |
 | 2 | Info | the plan | The plan said 11 `handle_*_error` actions; there were 10 (7 on Case, 3 on Notice; Metrics had none) | Fact | all 10 deleted (446f825a) |
 | 3 | Low | `legislation_matcher_test.exs:364` | One full run hit a Postgres deadlock in `Legislation.create` (async tests creating the same title); the next run passed. A flake, not this change | Fact | none |
+| 5 | Medium | `case.ex` HSE jobs | The dev run: both HSE jobs reached the scraper and were refused, "Invalid HSE database: cases. Supported: convictions, notices, appeals". The default `database: "cases"` was never valid; the map bug hid it | Fixed | default `"convictions"` and a test (6b56e5cb) |
+| 6 | Medium | `ScheduledScrapes.summarise/2` | Mine, from 446f825a. It treated `{:ok, session}` as success even when the session ended `:failed`: the rerun HSE jobs and MCA showed `completed` with failed sessions | Fixed | a failed session gives `{:error, {:scrape_failed, job, counts}}` and Oban retries; 3 tests; checked on dev (6b56e5cb) |
+| 7 | Medium | OPSS and FRA jobs (#26) | In the dev run the DB pool ran dry: OPSS failed all 3 attempts ("connection not available"), each re-scraping and leaving a session `running`; FRA failed after 428 s (cancelled after attempt 1). The pool also crashed my status-polling script once. A retry makes it worse: it re-scrapes everything | Parked: #26 (now more urgent) | none here |
+| 8 | Low | MCA | Its session ended `failed`: the 2020 page returns 404 ("Failed to scrape 2020: not_found") and one case was a duplicate. With Finding 6 the MCA job now fails and retries each month until the year list is fixed | Parked: with #26 follow-up or a new issue (Jason) | none here |
 | 4 | Medium | `case.ex` `:bulk_create`, `:scrape_ea_cases_historical` | They keep the success-as-`add_error` pattern. `bulk_create` is live: `hse/case_processor.ex:527` logs "Bulk create failed" and returns an error after a successful insert. `scrape_ea_cases_historical` has no callers. Not scheduled jobs, so out of scope | Parked: #27 | none here |
 
 ## Detail
@@ -109,6 +113,32 @@ Re-planned on resume: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11
   - format clean; credo on the 6 changed lib files: 0 issues;
   - warnings in changed files: only the `input/1` ones in `metrics.ex` and `scrape_session.ex`, already in 4c's HEAD list;
   - `admin-production-split.md` (3 trigger mentions) updated.
+
+- **Dev run (Jason's go, 2026-11-29 21:04–21:50):**
+  - Backup first: `~/Backups/sertantai-enforcement/sertantai_enforcement_dev_20261129_210424_pre22_dev_run.dump` (35 MB, 38 table-data entries, sha256 `a06f8f4de75fff2c…`).
+  - Phoenix was started for the run (`--sname enfdev`) and stopped by its port's PID afterwards.
+  - Each worker was inserted once and the next waited for it: jobs 64111–64124, plus 64125 to check Finding 6.
+  - Results:
+
+    | Job | State | Note |
+    |---|---|---|
+    | EA | completed | |
+    | NRW | completed | |
+    | CAA prosecutions | completed | 7 exist |
+    | ORR | completed | |
+    | MCA | completed | session failed, Finding 8 |
+    | SEPA | completed | |
+    | CAA undertakings | completed | |
+    | Metrics | completed | 6 s |
+    | HSE and HSE deep | discarded on their first run (Finding 5), completed on the rerun (Finding 6) | |
+    | OPSS | discarded | #26, 129 notices written |
+    | FRA | cancelled after attempt 1 | #26, 57 notices written |
+
+  - **0 Forbidden and 0 `for_create` in the log.** There were no per-record jobs: 15 rows for 15 inserts.
+  - **Pruner:** `oban_jobs` 63,704 → 7,201 within minutes. The 7,197 discarded jobs left are under 7 days old (last 2026-11-28) and age out on their own.
+  - Notices +186 (OPSS 129, FRA 57); cases unchanged (7,205).
+  - The 5 sessions left `running` (3 OPSS, 1 FRA, and the cancelled HSE check) were set to `failed` with psql.
+- **After 6b56e5cb:** `scheduled_jobs_test` 11/11, admin 1,211 passed, tenant 37 passed, format clean, credo 0 issues on the changed files.
 
 ## Agent use
 
