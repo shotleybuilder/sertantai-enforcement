@@ -445,7 +445,7 @@ defmodule EhsEnforcement.Enforcement.Case do
 
       argument(:max_pages, :integer, default: 20)
       argument(:start_page, :integer, default: 1)
-      argument(:database, :string, default: "cases")
+      argument(:database, :string, default: "convictions")
 
       run(fn input, context ->
         EhsEnforcement.Enforcement.ScheduledScrapes.hse(:hse, input.arguments, context.actor)
@@ -457,7 +457,7 @@ defmodule EhsEnforcement.Enforcement.Case do
 
       argument(:max_pages, :integer, default: 100)
       argument(:start_page, :integer, default: 1)
-      argument(:database, :string, default: "cases")
+      argument(:database, :string, default: "convictions")
 
       run(fn input, context ->
         EhsEnforcement.Enforcement.ScheduledScrapes.hse(:hse_deep, input.arguments, context.actor)

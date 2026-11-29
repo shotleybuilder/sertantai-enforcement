@@ -70,6 +70,44 @@ defmodule EhsEnforcement.Oban.ScheduledJobsTest do
     end
   end
 
+  describe "a job's result" do
+    alias EhsEnforcement.Enforcement.ScheduledScrapes
+
+    test "is ok with the counts when the scrape succeeds" do
+      assert {:ok, %{job: :ea, cases_created: 3}} =
+               ScheduledScrapes.summarise(
+                 {:ok, %ScrapeSession{status: :completed, cases_created: 3}},
+                 :ea
+               )
+    end
+
+    test "is an error when the session ended :failed, so Oban retries it" do
+      assert {:error, {:scrape_failed, :hse, %{cases_created: 0}}} =
+               ScheduledScrapes.summarise(
+                 {:ok, %ScrapeSession{status: :failed, cases_created: 0}},
+                 :hse
+               )
+    end
+
+    test "passes a coordinator's error on" do
+      assert {:error, :boom} = ScheduledScrapes.summarise({:error, :boom}, :nrw)
+    end
+  end
+
+  describe "the HSE jobs" do
+    test "default to a database the HSE scraper supports" do
+      for action <- [:scrape_hse_cases, :scrape_hse_cases_deep] do
+        database =
+          Case
+          |> Ash.Resource.Info.action(action)
+          |> Map.fetch!(:arguments)
+          |> Enum.find(&(&1.name == :database))
+
+        assert database.default in ["convictions", "notices", "appeals"]
+      end
+    end
+  end
+
   describe "the metrics job" do
     test "its worker runs the refresh as the system and returns :ok" do
       assert :ok =

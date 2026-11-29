@@ -134,13 +134,33 @@ defmodule EhsEnforcement.Enforcement.ScheduledScrapes do
     end
   end
 
-  defp summarise({:ok, result}, job) do
-    counts = result |> to_map() |> Map.take(@count_keys)
-    Logger.info("Scheduled job #{job} completed", Map.to_list(counts))
-    {:ok, Map.put(counts, :job, job)}
+  @doc """
+  The job's result from a coordinator's or agency's return. An `{:ok, session}`
+  whose session ended `:failed` is a failure too, so the job is retried rather
+  than marked completed.
+  """
+  @spec summarise({:ok, term()} | {:error, term()}, atom()) ::
+          {:ok, summary()} | {:error, term()}
+  def summarise({:ok, result}, job) do
+    map = to_map(result)
+    counts = Map.take(map, @count_keys)
+
+    case Map.get(map, :status) do
+      :failed ->
+        Logger.error(
+          "Scheduled job #{job} failed: its session ended :failed",
+          Map.to_list(counts)
+        )
+
+        {:error, {:scrape_failed, job, counts}}
+
+      _ ->
+        Logger.info("Scheduled job #{job} completed", Map.to_list(counts))
+        {:ok, Map.put(counts, :job, job)}
+    end
   end
 
-  defp summarise({:error, reason}, job) do
+  def summarise({:error, reason}, job) do
     Logger.error("Scheduled job #{job} failed: #{inspect(reason)}")
     {:error, reason}
   end
