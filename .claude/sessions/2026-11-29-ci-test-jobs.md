@@ -55,6 +55,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
 | 1 | Major | CI / `config/test.exs:29` | Run 46289413755 (9491b507): both test jobs now pass Compile and Check formatting, then fail at Create database: `config/test.exs` connects to `localhost:5434` (the local dev port, since `206e761d`), but the CI Postgres service maps `5432:5432`. Latent: CI never got past compile before | Take (Jason: map 5434 in CI) | `ci.yml` service port `5434:5432` |
+| 2 | Major | 37 test files | Run 46290562102 (75957ec3): DB and migrations pass; Run tests passes every test (admin 1,502 run, 0 failures; tenant 0 failures) then aborts on ~106 compile warnings in ~37 test files: past the stop's 5 files | Take (Jason: fix them all here) | Unused vars/imports/aliases and unused defaults fixed; tenant route warnings → plain paths; processing_log_test → Info API; 3 dead files deleted (breaches_deduplication, hse_notices, notice_scraping_integration: tested removed code) |
+| 3 | Nit | `no_live_children.ex:55` | 50 Ash runtime warnings "Comparing values with nil" when the record's id is nil; logged, not compile warnings, and a nil id has no children, so the result is right | Parked | With 4c, which reworks this file's `authorize?: false` anyway |
+| 4 | Nit | local (1.20) | Locally `mix test --warnings-as-errors` still aborts: 1.20-only "unused require" in ~24 test files, a type-check in `client_test.exs:167`, and #19's lib warnings. 1.18 (CI) raises none of these | Parked | #19 |
 
 ## Agent use
 
