@@ -1,13 +1,36 @@
 ---
 session: Admin Split, Step 4a (Admin Actor and Policies)
 type: feature
-status: active
+status: closed
 opened: 2026-11-29
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-29; copied to .claude/plans/ at close
+closed: 2026-11-29
+plan: .claude/plans/2026-11-29-admin-split-policies.md
 issue: "#18"
+outcome: success
+summary: >
+  Every admin-image request now carries an Admin.Actor (the dev and test stand-in, then
+  RequireAdminActor's 403); the 16 in-scope resources have policy fragments; background
+  work runs as named system actors, and AshOban jobs as system("oban"). Both roles are
+  green (admin 1,199, tenant 36). In dev, GET and PATCH work with the stand-in and return 403 without it;
+  the HSE scrape's authorised path works, but resources.hse.gov.uk has no DNS (#23).
+decisions:
+  - what: "D1–D4 as written; D5 (b), staged: the tenant image :by_default, the admin image :when_requested until 4c"
+    why: "Fable plan review; the actor-on-every-call sweep is about 855 calls in about 120 files"
+    result: "4a built; 4b and 4c are pending sessions"
+  - what: "RequireAdminActor plug instead of a per-controller Forbidden helper; no separate :admin_api pipeline"
+    why: "About 80 controller error clauses fall through to a 500; §4.6 says any failure is a 403"
+    result: "One 403 shape at the pipeline; policies remain the inner check, tested directly"
+  - what: "Admin.Actor.opts/1 at every deep actor forward, the 20 inline guards included (Jason, after a second Fable review)"
+    why: "Under :when_requested an explicit actor: nil is authorised and refused; the dev HSE scrape failed at ScrapingConfig.active"
+    result: "One idiom at about 45 sites for 4c to grep; the scrape's authorised path works"
+lessons:
+  - "Ash :when_requested keys on Keyword.has_key?(opts, :actor): actor: nil turns authorisation on, and a soft destroy always sets the key."
+  - "Changing tests from nil to a real actor can hide the very path production still takes; the processor tests went back to nil."
+  - "pkill -f 'mix phx.server' also kills the shell whose command line contains it; stop the server by the PID on its port."
 ---
 
-# Session: Admin Split, Step 4a (Admin Actor and Policies) (ACTIVE)
+
+# Session: Admin Split, Step 4a (Admin Actor and Policies) (CLOSED)
 
 ## Problem
 
@@ -16,14 +39,14 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29 after a Fabl
 
 ## Todo
 
-- ⬜ Build: `Admin.Actor`, the checks, both fragments, domain authorisation by role, the stand-in and the `:admin_api` and `:admin_sse` pipelines
-- ⬜ Build: the Forbidden 403 helper and the match-review `reviewed_by_login` (migration)
-- ⬜ Build: actor in every controller (files above)
-- ⬜ Build: background entry points (ScrapingController's task, the coordinators, the AshOban persister, metrics refresh, backfill)
-- ⬜ Build: fragments on the 16 resources. These come **after** the plumbing, so each step stays green
-- ⬜ Test: the named tests; both roles green
-- ⬜ Verify in dev (pass rule 6); Report: decision doc v1.8 (§4.6, D1–D5, the 4b and 4c stubs), CLAUDE.md (the actor rule), the 4b and 4c pending session stubs
-- ⬜ Close
+- ✅ Build: `Admin.Actor`, the checks, both fragments, domain authorisation by role, the stand-in and the `:admin_api` and `:admin_sse` pipelines
+- ✅ Build: the Forbidden 403 helper and the match-review `reviewed_by_login` (migration)
+- ✅ Build: actor in every controller (files above)
+- ✅ Build: background entry points (ScrapingController's task, the coordinators, the AshOban persister, metrics refresh, backfill)
+- ✅ Build: fragments on the 16 resources. These come **after** the plumbing, so each step stays green
+- ✅ Test: the named tests; both roles green
+- ✅ Verify in dev (pass rule 6); Report: decision doc v1.8 (§4.6, D1–D5, the 4b and 4c stubs), CLAUDE.md (the actor rule), the 4b and 4c pending session stubs
+- ✅ Close
 
 ## Pass rule (fixed)
 
@@ -184,8 +207,10 @@ Files: `api/{cases,notices,offenders,offences,agency,unified_data,dashboard}_con
 
 ## Parking list
 
-- 4b: retire the local login (D4).
-- 4c: the actor sweep through 74 lib and 46 test files, and the flip of the admin image to `:by_default` (D5 b).
+- 4b: retire the local login (D4). Now pending session `2026-11-29-admin-split-retire-login`.
+- 4c: the actor sweep through 74 lib and 46 test files, and the flip of the admin image to `:by_default` (D5 b). Now pending session `2026-11-29-admin-split-actor-sweep`.
+- Finding 10 (the Metrics Oban trigger): pending session `2026-11-29-metrics-oban-trigger`.
+- Finding 14 (no DNS for `resources.hse.gov.uk`): already #23 and pending session `2026-11-28-hse-host`.
 
 ## Plan review (Fable, 2026-11-29)
 
@@ -209,6 +234,20 @@ Report: `.claude/reviews/2026-11-29-admin-split-step-4-plan.md`.
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Info | Ash 3.7 | Under `:when_requested`, `Keyword.has_key?(opts, :actor)` decides (`deps/ash/lib/ash/actions/helpers.ex:390`). So an explicit `actor: nil` is still authorised, and refused. That's what makes the no-actor 403 and the policy tests possible in the admin image | Fact | none needed |
+| 2 | Minor | router | Deviation: there's no new `:admin_api` pipeline. The stand-in is compiled into `:api` when the role is admin (`if @admin_image?`), because the shared read scopes use `:api` too. Same effect, less router churn; the tenant image's `:api` is unchanged | Fixed | `router.ex` |
+| 3 | Minor | 403 | Deviation: about 80 controller error clauses fall through to a generic 500, so the 403 isn't a per-controller helper. `Plugs.RequireAdminActor` runs after the stand-in in `:api` (admin image) and `:admin_sse`, and refuses any request without an admin actor: 403 `{"success": false, "error": "forbidden"}`, logged without header values (§4.6 "Any failure is a 403"). Over HTTP only an `Admin.Actor` can be set, so policy refusals can't arise there; policies stay the inner check and are tested directly | Fixed | `plugs/require_admin_actor.ex` |
+| 4 | Minor | match reviews | Deviation: the three `reviewed_by_id` arguments are removed, not made nilable. `Changes.SetReviewer` sets `reviewed_by_login` from the actor, and the code interfaces lose that argument. The response keeps `reviewed_by` as `{id, email}`: the login for new reviews, the User for old ones (its read policy is `always()`). `reviewed_by_login` is added, so the frontend isn't changed; 4b switches the page to the login | Fixed | `offender_match_review.ex`, `set_reviewer.ex`, migration `20261129105823_add_reviewed_by_login` (codegen, no prefix) |
+| 5 | Info | SSE | `ScrapingSSEController` makes no Ash call (PubSub only); its pipeline only sets and requires the actor | Fact | none needed |
+| 6 | Info | entry points | The six positional coordinators default a nil actor with `Admin.Actor.or_system(actor, "scrape:<agency>")`; the five opts coordinators and `ScrapeCoordinator.start_scraping_session/1` (which the 11 scrape triggers call) use `put_default/2`. The ScrapingController task passes the request's admin actor. `refresh_all_metrics` and `BackfillBreachData` run as `system("metrics:refresh")` and `system("oban:backfill")`. Mix tasks are left to 4c: under `:when_requested` they run unauthorised, as today | Fact | `admin/actor.ex`, `scraping/api/*_coordinator.ex`, `scrape_coordinator.ex`, `metrics.ex`, `backfill_breach_data.ex` |
+| 7 | Major | Ash 3.7 | A soft destroy (ash_archival) is always authorised under `:when_requested`: `Destroy.run` calls `for_destroy(..., actor: opts[:actor])` (`deps/ash/lib/ash/actions/destroy/destroy.ex:24`), so the `:actor` key exists even when the caller passed none, and a nil actor is refused. An explicit `actor: nil` behaves the same. Hit: `Offender :sync_and_merge_duplicates` archived its duplicates with no actor | Fixed | `offender.ex`: the merge's inner get and destroy use its own actor, or `system("offender:merge")` |
+| 8 | Minor | tests | 47 admin failures on the first run, all from finding 7 or from a test-made actor: the archival fixtures (`archive!`, one `Ash.destroy`); the EA notice and MCA processor tests passing `nil` (the coordinators now pass a system actor); a local `User` (prefiltering test) and `%{role: :admin}` (domain test) as the actor. Each now passes `Admin.Actor.system("test")` or `admin(..)`, never `authorize?: false`. 2nd run: 1,137 passed, 0 failures | Fixed | `test/support/archival_fixtures.ex` and 5 test files |
+| 9 | Major | match reviews | Bugs from before this session, found by the new controller test; these endpoints had no test. (a) Approve's `after_action` set `company_registration_number` through `Offender :update`, which doesn't accept it (`NoSuchInput`), so approve never succeeded. (b) Approve, skip and flag serialised a review with `:offender` not loaded, so they crashed after the write (500). (c) The approve call passed a keyword list as the positional company number | Fixed | `offender_match_review.ex` (forced attribute, as the merge does); controller: `load: [:offender]`, positional number |
+| 10 | Major | Oban | Bug from before this session: `Metrics :weekly_metrics_refresh` is a record trigger on a **create** action. The worker's authorised read (as `system("oban")`) works, then AshOban fails: "The first argument of `Ash.Changeset.for_create/2-4` must be a resource module". `:scheduled_refresh` also adds an error on success (`metrics.ex`). So the weekly refresh has never run from Oban. Not the actor, so not the stop. The Oban test checks the persister and `BackfillBreachData` instead | Parked: pending session `2026-11-29-metrics-oban-trigger` | none in 4a |
+| 11 | Info | checks | Admin 1,193 passed (1,137 plus 56 new), 0 failures; tenant 36 passed (31 plus 5), 0 failures. `ash.codegen --check` clean; format clean. Compile warnings: 38 at HEAD and 38 in the tree, identical (a HEAD worktree compile, compared). Credo on the 77 changed files, without the `SpaceAroundOperators` check that crashes under 1.20: 1 issue in new code (`actor.ex`, a string sigil), fixed; 21 more in code from before this session | Fact | none needed |
+| 12 | Blocker | dev check | **Stop rule hit.** Dev: backup `sertantai_enforcement_dev_20261129_112347_pre4a.dump` (44 table-data entries, sha256), `mix ash.migrate` (`reviewed_by_login` in workbench and public). GET case and no-op PATCH agency 200. The 1-page HSE scrape (session `9161f1cb…`) went to `failed` before page 1: `RateLimiter` → `ScrapingConfig.get_active_config/1` forwards `actor: Keyword.get(opts, :actor)`, an explicit nil, which `:when_requested` authorises and refuses (finding 1). The pattern is in 32 lib files, 64 sites. Fixing all of them exceeds the ~40-file stop. Options A, B and C are in the addendum; Jason directed a plan-reviewer second opinion | Fixed: option A, narrowed, with the 20 guards converted too (Jason, after the review) | `Admin.Actor.opts/1` (nil gives `[]`); see 13 |
+| 13 | Info | actor | `Admin.Actor.opts/1` replaces the inline `if actor, do: [actor: actor], else: []` at 20 sites (`unified_case_processor`, `enforcement.ex:811`, `tiered_matcher`, the EA and HSE `case_processor`s) and the unguarded forwards at 27 more: `scraping_config.ex` (207, 211, 288, 307, 338), the 12 agency processors' `Ash.create`, the EA notice processor (2), MCA (2), `case.ex:414`, `hse/case_processor` duplicate read, `agencies/hse.ex` (2). Left alone: the agency param maps (not Ash calls), metrics and backfill (always a system actor), the LegislationMatcher keyword pass-through (guarded downstream), a notification struct. One idiom for 4c to grep. The EA notice and MCA processor tests go back to `nil` (HEAD), so 12 tests cover the unthreaded path; `unthreaded_actor_test.exs` and 2 `actor_test` cases are new. Admin 1,199 passed, tenant 36, 0 failures | Fixed | 25 lib files |
+| 14 | Minor | dev check | The rerun (session `90c2565d…`) completed under the admin actor: config read, the session created, set running and completed. But `resources.hse.gov.uk` has **no DNS** (`nxdomain`; `www.hse.gov.uk` and github.com resolve), so 0 pages were fetched. An outside outage, not 4a: before 4a it would fail the same way. With the stand-in nil and Phoenix restarted, `GET /api/cases/:id` and `PATCH /api/agencies/:id` gave 403 `{"success": false, "error": "forbidden"}`, and the agency was unchanged. Config restored; Phoenix stopped (it wasn't running at start) | Parked: already #23 and pending session `2026-11-28-hse-host` (NXDOMAIN since 2026-11-28); 4a's scrape path is covered by the tests | none |
 
 ## Agent use
 
@@ -216,3 +255,23 @@ Report: `.claude/reviews/2026-11-29-admin-split-step-4-plan.md`.
 |---|---|---|---|---|---|
 | 2026-11-29 | Explore ×3 | Opus | Map the current auth, the resources and actors, and the test auth helpers | 207,494 | Facts for the plan |
 | 2026-11-29 | plan-reviewer | Fable | Review the step 4 draft plan, with views on D1–D4 (Jason asked) | 64,960 | 4 Blockers, 6 Majors; all taken; led to D5 |
+| 2026-11-29 | plan-reviewer | Fable | Second opinion on the explicit-nil stop (addendum A, B or C), at Jason's direction | 62,305 | 3 Blockers, 4 Majors, 1 Nit; favours A, narrowed (about 25 sites, not 64); `.claude/reviews/2026-11-29-admin-split-step-4a-explicit-nil.md` |
+
+## Outcome
+
+**Success, with one caveat on pass rule 6** (an outside DNS outage, #23). The code, the docs and this doc are committed separately (see the git log). Decision doc v1.8; CLAUDE.md has the actor rule.
+
+Pass rule:
+1. **PASS:** `actor_test.exs` (8) and `policies_test.exs`: all 16 resources, admin and system allowed; hub-shaped, a hand-built `:tenant` and nil refused; a no-actor `authorize?: true` read forbidden.
+2. **PASS:** `tenant_read_test.exs` (5) in the tenant run.
+3. **PASS:** `admin_stand_in_test.exs`, `forbidden_test.exs`, `oban_actor_test.exs` and `match_reviews_controller_test.exs` (4), plus `unthreaded_actor_test.exs` (4, finding 12). Oban: the persister and `BackfillBreachData`; the Metrics trigger can't run at all (finding 10, parked).
+4. **PASS:** every controller and entry point passes an actor (findings 2–6). Deep code passes `Admin.Actor.opts/1` (finding 13). Bypasses listed: AshEvents' event write, and the archival validations' counts.
+5. **PASS:** admin 1,199 passed (≥ 1,137), 272 skipped, 29 excluded; tenant 36 passed (≥ 31); 0 failures. `ash.codegen --check` clean.
+6. **PASS, with a caveat:** with the stand-in, GET case 200 and no-op PATCH agency 200; with it nil and Phoenix restarted, both gave 403 and the row was unchanged. The 1-page HSE scrape passed its authorised path (the session was created, set running and completed; the config read worked), but fetched 0 pages: `resources.hse.gov.uk` has no DNS (finding 14, #23). The first try failed on the explicit-nil read, which was the stop; option A was taken (finding 12).
+7. **PASS:** format clean. No new compile warning: a HEAD worktree compile gives the same 38. Credo on the changed files found one issue in new code, fixed; the rest are in code from before this session (credo is advisory until #19).
+
+Findings: 12 fixed or facts; 2 parked to pending sessions (10, 14). Dev DB: backup `~/Backups/sertantai-enforcement/sertantai_enforcement_dev_20261129_112347_pre4a.dump` (sha256), and the `reviewed_by_login` migration in both schemas. Two scrape sessions were written (`9161f1cb…` failed, `90c2565d…` completed with 0 pages).
+
+Docs: `docs-dev/architecture/admin-production-split.md` v1.8 (header, §4.6, §6 row 4) and CLAUDE.md "Actors and policies". No `/api` route or response shape changed, except the new 403. The cross-repo follow-up is step 8 (the gate, nginx, oauth2-proxy), already planned.
+
+What's next: 4b (retire the login) or 4c (the actor sweep); either can go first.
