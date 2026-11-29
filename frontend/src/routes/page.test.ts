@@ -431,12 +431,10 @@ describe('Landing Page (+page.svelte)', () => {
 			expect(maxWidthContainer).toBeInTheDocument();
 		});
 
-		it('renders admin login button', () => {
+		it('has no admin login link (the local login was retired in split step 4b)', () => {
 			render(HomePage);
 
-			const adminButton = screen.getByText('Admin Login').closest('a');
-			expect(adminButton).toBeInTheDocument();
-			expect(adminButton).toHaveAttribute('href', 'http://localhost:4002/sign-in');
+			expect(screen.queryByText('Admin Login')).not.toBeInTheDocument();
 		});
 
 		it('displays all 5 dashboard action cards', () => {

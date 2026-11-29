@@ -402,8 +402,8 @@
                   {#if review.reviewed_at}
                     on {formatDate(review.reviewed_at)}
                   {/if}
-                  {#if review.reviewed_by}
-                    by {review.reviewed_by.email}
+                  {#if review.reviewed_by_login}
+                    by {review.reviewed_by_login}
                   {/if}
                 </p>
               </div>

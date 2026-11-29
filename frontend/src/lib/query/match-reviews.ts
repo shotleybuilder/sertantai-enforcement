@@ -39,14 +39,6 @@ export interface ReviewOffender {
 }
 
 /**
- * Reviewer user info
- */
-export interface Reviewer {
-  id: string
-  email: string
-}
-
-/**
  * Match review summary (for list view)
  */
 export interface MatchReviewSummary {
@@ -58,7 +50,8 @@ export interface MatchReviewSummary {
   candidate_count: number
   searched_at: string
   reviewed_at: string | null
-  reviewed_by_id: string | null
+  /** The reviewing admin's GitHub login (split step 4b) */
+  reviewed_by_login: string | null
 }
 
 /**
@@ -75,8 +68,8 @@ export interface MatchReviewDetail {
   review_notes: string | null
   searched_at: string
   reviewed_at: string | null
-  reviewed_by_id: string | null
-  reviewed_by: Reviewer | null
+  /** The reviewing admin's GitHub login (split step 4b) */
+  reviewed_by_login: string | null
   inserted_at: string
   updated_at: string
 }
