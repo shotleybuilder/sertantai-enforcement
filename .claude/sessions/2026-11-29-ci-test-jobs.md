@@ -1,13 +1,38 @@
 ---
 session: CI test jobs
 type: bugfix
-status: active
+status: closed
 opened: 2026-11-29
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-29; copied to .claude/plans/ at close
+closed: 2026-11-29
+plan: .claude/plans/2026-11-29-ci-test-jobs.md
 issue: "#19"
+outcome: success
+summary: >
+  Both CI test jobs (Elixir 1.18.4, admin and tenant) pass on main for the first time in at
+  least 40 runs (run 46291902396). Three causes, each found only once the one before was
+  fixed: the dev-only AshDiagram task, the CI Postgres port, and about 37 test files of
+  compile warnings. Hub brief #24 was already done in the files; proven and closed.
+decisions:
+  - what: "Map the CI Postgres service to 5434 rather than make test.exs read an env var (Jason)"
+    why: "One line; the local Docker port stays the single value"
+    result: "Create database and both migration passes green in CI"
+  - what: "Fix all ~37 test files here, past the stop's 5 (Jason)"
+    why: "CI already passed every test; only the warnings aborted the run, and 4c needs CI as its net"
+    result: "Both test jobs green; 3 dead test files of removed code deleted"
+lessons:
+  - "A red CI step hides every step after it: the compile fix only revealed the DB port, and that only revealed the test warnings. Budget push rounds for a long-red pipeline."
+  - "Elixir's 'default value for the last optional argument is never used' means the lowest-arity call never happens, i.e. the first default is unused, not the last."
+  - "A parser that keeps one location per warning misses repeat sites of an undefined function: verify with a full local run before pushing."
+  - "Local 1.20 and CI 1.18 warn differently (1.20 adds unused require and type checks): judge CI fixes on CI's list."
+artifacts:
+  - lib/mix/tasks/diagrams.generate.ex
+  - .github/workflows/ci.yml
+  - 34 test files changed; 3 deleted (breaches_deduplication_test, hse_notices_test, notice_scraping_integration_test)
+enables:
+  - 2026-11-29-admin-split-actor-sweep
 ---
 
-# Session: CI test jobs (ACTIVE)
+# Session: CI test jobs (CLOSED)
 
 ## Problem
 
@@ -18,9 +43,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 
 - ✅ Reproduce: the CI compile failure, from run 46282400527 (done in planning) and locally (`MIX_ENV=test mix compile --force --warnings-as-errors`, filtered to the file)
 - ✅ Fix: guard `diagrams.generate.ex` on `AshDiagram`; both roles' local tests green
-- ⬜ Verify: push (Jason's go), then read both CI test jobs; fix what 1.18 shows next, within the stop
-- ⬜ Verify: #24's refused fake-tenant commit; comment on and close #24 (Jason's go); comment on #19 with what's left
-- ⬜ Close
+- ✅ Verify: push (Jason's go), then read both CI test jobs; fix what 1.18 shows next, within the stop
+- ✅ Verify: #24's refused fake-tenant commit; comment on and close #24 (Jason's go); comment on #19 with what's left
+- ✅ Close
 
 ## Pass rule (fixed)
 
@@ -50,6 +75,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 - Reproduced locally: `MIX_ENV=test mix compile --force` gave 7 warnings in `diagrams.generate.ex`; after the guard, 0 in both roles, 0 in dev, and `mix help diagrams.generate` still lists the task. Both roles green (admin 1,200, tenant 37, 0 failures); format and credo clean. Commit `fix(ci)` after `f200c61c`.
 - #24 proof: `SERTANTAI_TENANT_NAMES=<scratch file with a fake name>` + `git commit --allow-empty` naming it: refused by commit-msg ("tenant name in the commit message"), rc 1, HEAD unchanged. Drift (planning): LIGHT PASS, CALLS PASS.
 
+- CI run 46291902396 (f2f9c593): `Test admin` and `Test tenant` both pass every step. Admin 1,476 tests, 0 failures (26 excluded, 250 skipped); tenant 0 failures (1,439 excluded, i.e. 37 run). Three push rounds: compile (d2044632), DB port (2b809212), test warnings (4f08a2cd). Still red, out of scope (#19): Frontend Check formatting; Code Quality (Dialyzer).
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
@@ -59,7 +86,23 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 | 3 | Nit | `no_live_children.ex:55` | 50 Ash runtime warnings "Comparing values with nil" when the record's id is nil; logged, not compile warnings, and a nil id has no children, so the result is right | Parked | With 4c, which reworks this file's `authorize?: false` anyway |
 | 4 | Nit | local (1.20) | Locally `mix test --warnings-as-errors` still aborts: 1.20-only "unused require" in ~24 test files, a type-check in `client_test.exs:167`, and #19's lib warnings. 1.18 (CI) raises none of these | Parked | #19 |
 
+## Outcome
+
+**Success.** Commits: f200c61c (opened), d2044632 (diagram task), 9491b507, 2b809212 (CI DB port), 75957ec3, 4f08a2cd (test warnings), f2f9c593, plus this close.
+
+Pass rule:
+1. **PASS:** the test build gives 0 warnings from `diagrams.generate.ex` in both roles; `mix help diagrams.generate` still lists the task in dev.
+2. **PASS:** run 46291902396: `Test admin` and `Test tenant` pass every step (admin 1,476 tests, 0 failures; tenant 0 failures).
+3. **PASS:** locally admin 1,200 passed, tenant 37 passed, 0 failures.
+4. **PASS:** the fake-tenant commit was refused with no commit made; drift LIGHT and CALLS PASS. #24 closed.
+5. **PASS with a note:** format clean; credo on the diagram task clean; on the changed test files credo crashes under 1.20 (#19), so not run.
+
+Issues: #24 closed with the proof; #19 commented (done and left: Dialyzer filters, the frontend prettier plugin, credo under 1.20, the 1.20-only warnings), left open.
+Docs: none changed. No process or contract changed; the CI fixes are in the workflow and the tests.
+Next: 4c (`2026-11-29-admin-split-actor-sweep`), now with CI running the tests. Finding 3 goes with it.
+
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| 2026-11-29 | — | — | No agents used | — | — |
