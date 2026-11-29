@@ -150,7 +150,10 @@ config :ehs_enforcement, Oban,
   prefix: "workbench",
   queues: [default: 10, scraping: 5, metrics: 2, backfill: 3],
   repo: EhsEnforcement.Repo,
-  plugins: [{Oban.Plugins.Cron, []}]
+  # Cron runs the scheduled actions (AshOban adds their crontab). The Pruner
+  # keeps completed, cancelled and discarded jobs for 7 days (session
+  # 2026-11-28-metrics-refresh-trigger, #22).
+  plugins: [{Oban.Plugins.Cron, []}, {Oban.Plugins.Pruner, max_age: 604_800}]
 
 # Hammer rate limiting configuration
 config :hammer,

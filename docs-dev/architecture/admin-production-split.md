@@ -197,7 +197,7 @@ The role is fixed **at compile time**: a Docker build arg `ENFORCEMENT_ROLE` (`t
 
 **Oban and AshOban:**
 - The tenant image doesn't start Oban at all. `application.ex` adds the Oban child only for `:admin`.
-- The AshOban triggers (`case.ex:1083-1179`, `notice.ex:541-577`, `metrics.ex:277`) stay in the resources, but nothing schedules or runs them without Oban.
+- The 12 scheduled jobs (AshOban `scheduled_actions` in `case.ex`, `notice.ex` and `metrics.ex`; cron-only generic actions since #22, session `2026-11-28-metrics-refresh-trigger`) stay in the resources, but nothing schedules or runs them without Oban.
 - The tenant DB role can't write anyway (§4.3), so a stray trigger fails closed.
 
 **Dropped from the tenant image's config:** AI keys, scraper config, `GITHUB_*`, the Companies House key.
@@ -281,7 +281,7 @@ This doc uses **"published"** for the concept and `public` for the schema.
 | `enforcement_electric` | `public` | none | `SELECT` on the shared tables | none | Electric: `REPLICATION`, using a publication created in advance |
 
 **Why this works without touching call sites.** Today no Ash call passes `tenant:` or a schema, out of about 222. Nothing changes in the code, because Postgres resolves every unqualified name through the connecting role's `search_path`:
-- **The admin image:** Ash calls, Oban jobs, AshOban triggers and the existing raw SQL (`metrics.ex:480-786`, `offender.ex:324,331`) all resolve to `workbench`.
+- **The admin image:** Ash calls, Oban jobs (including the AshOban scheduled actions) and the existing raw SQL (`metrics.ex:480-786`, `offender.ex:324,331`) all resolve to `workbench`.
 - **The tenant image:** everything resolves to `public`.
 - **Electric and the frontend:** Electric reads `public`, so the frontend's unqualified shapes (`sync-*.ts`, `sync.ts:77,170,263`) and the gatekeeper's table names stay valid.
 - **Admin-only resources** have no explicit `schema`. That keeps the migrations unqualified, so one migration set builds either schema.
@@ -321,7 +321,7 @@ This doc uses **"published"** for the concept and `public` for the schema.
 **The spike is its own step (step 2), with a stop.** It runs on a **copy of the dev DB with data**, never the dev DB itself. It passes only if all of these hold:
 1. After the move (steps 1–5 above), `pg_dump --schema-only` of `workbench` and of `public` lists the same constraints, indexes and FKs on the shared tables.
 2. `Release.migrate/0` with both prefixes reports nothing pending in either schema. `mix ash.codegen --check` is clean.
-3. With the admin role, an unchanged scrape job, an AshOban trigger and the raw SQL in `metrics.ex` read and write `workbench` only. Row counts in `public` stay put.
+3. With the admin role, an unchanged scrape job, an AshOban scheduled job and the raw SQL in `metrics.ex` read and write `workbench` only. Row counts in `public` stay put.
 4. With the tenant role, the unchanged read actions return `public` rows, and any write is refused.
 5. The Publish pattern (`SET LOCAL`, then an Ash bulk upsert) copies 1,000 rows into `public` in one transaction, and a deliberate error rolls all of them back.
 6. Electric streams a change to `public.cases` under the grants above. The frontend's unqualified shape for `cases` still works.

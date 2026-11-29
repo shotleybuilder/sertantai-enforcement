@@ -249,42 +249,23 @@ defmodule EhsEnforcement.Enforcement.Metrics do
       ])
     end
 
-    create :scheduled_refresh do
-      description "Scheduled refresh of dashboard metrics after weekly scraping completion"
+    action :scheduled_refresh, :map do
+      description("Scheduled refresh of dashboard metrics after weekly scraping completion")
 
-      change(fn changeset, context ->
-        case __MODULE__.refresh_all_metrics(:automation) do
-          {:ok, results} ->
-            # Success - return changeset with success message
-            Ash.Changeset.add_error(changeset,
-              field: :refresh_result,
-              message:
-                "Scheduled metric refresh completed successfully: #{length(results)} periods refreshed"
-            )
-
-          {:error, error} ->
-            # Error during refresh
-            Ash.Changeset.add_error(changeset,
-              field: :refresh_error,
-              message: "Scheduled metric refresh failed: #{inspect(error)}"
-            )
-        end
-      end)
+      run(fn _input, _context -> EhsEnforcement.Enforcement.ScheduledScrapes.metrics() end)
     end
   end
 
   oban do
-    triggers do
-      trigger :weekly_metrics_refresh do
-        action :scheduled_refresh
+    domain(EhsEnforcement.Enforcement)
 
-        # Weekly on Sunday at 4 AM (after the weekly deep scrape at 3 AM)
-        scheduler_cron "0 4 * * 0"
-        max_attempts 3
-        queue :metrics
-        worker_module_name EhsEnforcement.Enforcement.Metrics.AshOban.Worker.WeeklyMetricsRefresh
-
-        scheduler_module_name EhsEnforcement.Enforcement.Metrics.AshOban.Scheduler.WeeklyMetricsRefresh
+    scheduled_actions do
+      # Weekly on Sunday at 4 AM (after the weekly deep scrape at 3 AM)
+      schedule :weekly_metrics_refresh, "0 4 * * 0" do
+        action(:scheduled_refresh)
+        queue(:metrics)
+        max_attempts(3)
+        worker_module_name(EhsEnforcement.Enforcement.Metrics.AshOban.Worker.WeeklyMetricsRefresh)
       end
     end
   end

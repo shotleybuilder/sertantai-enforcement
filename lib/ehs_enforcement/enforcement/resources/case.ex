@@ -440,107 +440,31 @@ defmodule EhsEnforcement.Enforcement.Case do
       )
     end
 
-    create :scrape_hse_cases do
+    action :scrape_hse_cases, :map do
       description("Scheduled scraping of HSE cases - standard daily scrape")
 
       argument(:max_pages, :integer, default: 20)
       argument(:start_page, :integer, default: 1)
       argument(:database, :string, default: "cases")
 
-      change(fn changeset, context ->
-        max_pages = Ash.Changeset.get_argument(changeset, :max_pages)
-        start_page = Ash.Changeset.get_argument(changeset, :start_page)
-        database = Ash.Changeset.get_argument(changeset, :database)
-
-        session_opts = %{
-          max_pages: max_pages,
-          start_page: start_page,
-          database: database
-        }
-
-        case EhsEnforcement.Scraping.ScrapeCoordinator.start_scraping_session(session_opts) do
-          {:ok, session_result} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_result,
-              message:
-                "Scraping completed: #{session_result.cases_created} cases created, #{session_result.cases_updated} updated"
-            )
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_error,
-              message: "Scraping failed: #{inspect(error)}"
-            )
-        end
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.hse(:hse, input.arguments, context.actor)
       end)
     end
 
-    create :scrape_hse_cases_deep do
+    action :scrape_hse_cases_deep, :map do
       description("Deep scheduled scraping of HSE cases - weekly comprehensive scrape")
 
       argument(:max_pages, :integer, default: 100)
       argument(:start_page, :integer, default: 1)
       argument(:database, :string, default: "cases")
 
-      change(fn changeset, context ->
-        max_pages = Ash.Changeset.get_argument(changeset, :max_pages)
-        start_page = Ash.Changeset.get_argument(changeset, :start_page)
-        database = Ash.Changeset.get_argument(changeset, :database)
-
-        session_opts = %{
-          max_pages: max_pages,
-          start_page: start_page,
-          database: database
-        }
-
-        case EhsEnforcement.Scraping.ScrapeCoordinator.start_scraping_session(session_opts) do
-          {:ok, session_result} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_result,
-              message:
-                "Deep scraping completed: #{session_result.cases_created} cases created, #{session_result.cases_updated} updated"
-            )
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_error,
-              message: "Deep scraping failed: #{inspect(error)}"
-            )
-        end
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.hse(:hse_deep, input.arguments, context.actor)
       end)
     end
 
-    create :handle_scrape_error do
-      description("Handle errors from scheduled scraping jobs")
-
-      argument(:error_details, :map)
-      argument(:job_name, :string)
-      argument(:attempt_number, :integer)
-
-      change(fn changeset, context ->
-        error_details = Ash.Changeset.get_argument(changeset, :error_details)
-        job_name = Ash.Changeset.get_argument(changeset, :job_name)
-        attempt_number = Ash.Changeset.get_argument(changeset, :attempt_number)
-
-        # Log the error for monitoring
-        require Logger
-
-        Logger.error("Scheduled scraping job failed", %{
-          job_name: job_name,
-          attempt: attempt_number,
-          error_details: error_details
-        })
-
-        # For now, just record the error - could extend to send notifications
-        Ash.Changeset.add_error(changeset,
-          field: :job_error,
-          message:
-            "Job #{job_name} failed on attempt #{attempt_number}: #{inspect(error_details)}"
-        )
-      end)
-    end
-
-    create :scrape_ea_cases do
+    action :scrape_ea_cases, :map do
       description(
         "Scheduled scraping of EA cases - recent date range with conservative pagination"
       )
@@ -551,37 +475,8 @@ defmodule EhsEnforcement.Enforcement.Case do
       argument(:max_pages, :integer, default: 20)
       argument(:start_page, :integer, default: 1)
 
-      change(fn changeset, context ->
-        date_from = Ash.Changeset.get_argument(changeset, :date_from)
-        date_to = Ash.Changeset.get_argument(changeset, :date_to)
-        action_types = Ash.Changeset.get_argument(changeset, :action_types)
-        max_pages = Ash.Changeset.get_argument(changeset, :max_pages)
-        start_page = Ash.Changeset.get_argument(changeset, :start_page)
-
-        session_opts = [
-          agency: :ea,
-          date_from: date_from,
-          date_to: date_to,
-          action_types: action_types,
-          max_pages: max_pages,
-          start_page: start_page,
-          scrape_type: :scheduled
-        ]
-
-        case EhsEnforcement.Scraping.ScrapeCoordinator.start_scraping_session(session_opts) do
-          {:ok, session_result} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_result,
-              message:
-                "EA scraping completed: #{session_result.cases_created} cases created, #{session_result.cases_updated} updated"
-            )
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_error,
-              message: "EA scraping failed: #{inspect(error)}"
-            )
-        end
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.ea(input.arguments, context.actor)
       end)
     end
 
@@ -631,104 +526,17 @@ defmodule EhsEnforcement.Enforcement.Case do
       end)
     end
 
-    create :handle_scrape_error_ea do
-      description("Handle errors from scheduled EA scraping jobs")
-
-      argument(:error_details, :map)
-      argument(:job_name, :string)
-      argument(:attempt_number, :integer)
-      argument(:date_from, :date)
-      argument(:date_to, :date)
-
-      change(fn changeset, context ->
-        error_details = Ash.Changeset.get_argument(changeset, :error_details)
-        job_name = Ash.Changeset.get_argument(changeset, :job_name)
-        attempt_number = Ash.Changeset.get_argument(changeset, :attempt_number)
-        date_from = Ash.Changeset.get_argument(changeset, :date_from)
-        date_to = Ash.Changeset.get_argument(changeset, :date_to)
-
-        # Log the error for monitoring
-        require Logger
-
-        Logger.error("Scheduled EA scraping job failed", %{
-          job_name: job_name,
-          attempt: attempt_number,
-          date_range: "#{date_from} to #{date_to}",
-          error_details: error_details
-        })
-
-        # For now, just record the error - could extend to send notifications
-        Ash.Changeset.add_error(changeset,
-          field: :job_error,
-          message:
-            "EA job #{job_name} failed on attempt #{attempt_number} for date range #{date_from} to #{date_to}: #{inspect(error_details)}"
-        )
-      end)
-    end
-
     # ============================================================================
     # NRW Scraping Actions
     # ============================================================================
 
-    create :scrape_nrw_cases do
+    action :scrape_nrw_cases, :map do
       description("Scheduled scraping of NRW cases - weekly scrape of news articles")
 
       argument(:limit, :integer, default: 20)
 
-      change(fn changeset, _context ->
-        limit = Ash.Changeset.get_argument(changeset, :limit)
-
-        # Generate a session ID for this scrape
-        session_id = Ecto.UUID.generate()
-
-        # Call the NRW coordinator directly
-        case EhsEnforcement.Scraping.Api.NrwCoordinator.scrape_batch(session_id, limit, nil) do
-          {:ok, result} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_result,
-              message:
-                "NRW scraping completed: #{result.created} cases created, #{result.updated} updated"
-            )
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_error,
-              message: "NRW scraping failed: #{inspect(error)}"
-            )
-        end
-      end)
-    end
-
-    create :handle_scrape_error_nrw do
-      description("Handle errors from scheduled NRW scraping jobs")
-
-      argument(:error_details, :map)
-      argument(:job_name, :string)
-      argument(:attempt_number, :integer)
-      argument(:limit, :integer)
-
-      change(fn changeset, _context ->
-        error_details = Ash.Changeset.get_argument(changeset, :error_details)
-        job_name = Ash.Changeset.get_argument(changeset, :job_name)
-        attempt_number = Ash.Changeset.get_argument(changeset, :attempt_number)
-        limit = Ash.Changeset.get_argument(changeset, :limit)
-
-        # Log the error for monitoring
-        require Logger
-
-        Logger.error("Scheduled NRW scraping job failed", %{
-          job_name: job_name,
-          attempt: attempt_number,
-          limit: limit,
-          error_details: error_details
-        })
-
-        # For now, just record the error - could extend to send notifications
-        Ash.Changeset.add_error(changeset,
-          field: :job_error,
-          message:
-            "NRW job #{job_name} failed on attempt #{attempt_number} with limit #{limit}: #{inspect(error_details)}"
-        )
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.nrw(input.arguments, context.actor)
       end)
     end
 
@@ -736,63 +544,16 @@ defmodule EhsEnforcement.Enforcement.Case do
     # CAA Scraping Actions
     # ============================================================================
 
-    create :scrape_caa_prosecutions do
+    action :scrape_caa_prosecutions, :map do
       description("Scheduled scraping of CAA prosecutions - monthly scrape of PDF reports")
 
       argument(:years, {:array, :string}, default: nil)
 
-      change(fn changeset, _context ->
-        years = Ash.Changeset.get_argument(changeset, :years)
-
-        scrape_opts =
-          if years do
-            [data_type: :prosecutions, years: years]
-          else
-            [data_type: :prosecutions]
-          end
-
-        case EhsEnforcement.Scraping.Agencies.Caa.scrape_prosecutions(scrape_opts) do
-          {:ok, session_result} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_result,
-              message:
-                "CAA prosecutions scraping completed: #{session_result.cases_created} cases created, #{session_result.cases_exist_total} already exist"
-            )
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_error,
-              message: "CAA prosecutions scraping failed: #{inspect(error)}"
-            )
-        end
-      end)
-    end
-
-    create :handle_scrape_error_caa do
-      description("Handle errors from scheduled CAA scraping jobs")
-
-      argument(:error_details, :map)
-      argument(:job_name, :string)
-      argument(:attempt_number, :integer)
-
-      change(fn changeset, _context ->
-        error_details = Ash.Changeset.get_argument(changeset, :error_details)
-        job_name = Ash.Changeset.get_argument(changeset, :job_name)
-        attempt_number = Ash.Changeset.get_argument(changeset, :attempt_number)
-
-        # Log the error for monitoring
-        require Logger
-
-        Logger.error("Scheduled CAA scraping job failed", %{
-          job_name: job_name,
-          attempt: attempt_number,
-          error_details: error_details
-        })
-
-        Ash.Changeset.add_error(changeset,
-          field: :job_error,
-          message:
-            "CAA job #{job_name} failed on attempt #{attempt_number}: #{inspect(error_details)}"
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.caa(
+          :prosecutions,
+          input.arguments,
+          context.actor
         )
       end)
     end
@@ -801,74 +562,15 @@ defmodule EhsEnforcement.Enforcement.Case do
     # OPSS Scraping Actions
     # ============================================================================
 
-    create :scrape_opss_cases do
+    action :scrape_opss_cases, :map do
       description(
         "Scheduled scraping of OPSS enforcement actions - monthly scrape of GOV.UK publications"
       )
 
       argument(:periods, {:array, :string}, default: nil)
 
-      change(fn changeset, _context ->
-        periods = Ash.Changeset.get_argument(changeset, :periods)
-
-        scrape_opts =
-          if periods do
-            [data_type: :all, periods: periods, scrape_type: :scheduled]
-          else
-            [data_type: :all, scrape_type: :scheduled]
-          end
-
-        case EhsEnforcement.Scraping.Agencies.Opss.validate_params(scrape_opts) do
-          {:ok, validated_params} ->
-            case EhsEnforcement.Scraping.Agencies.Opss.start_scraping(validated_params, %{}) do
-              {:ok, session_result} ->
-                Ash.Changeset.add_error(changeset,
-                  field: :scraping_result,
-                  message:
-                    "OPSS scraping completed: #{session_result.cases_created} cases created, #{session_result.cases_exist_total} already exist"
-                )
-
-              {:error, error} ->
-                Ash.Changeset.add_error(changeset,
-                  field: :scraping_error,
-                  message: "OPSS scraping failed: #{inspect(error)}"
-                )
-            end
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :validation_error,
-              message: "OPSS parameter validation failed: #{inspect(error)}"
-            )
-        end
-      end)
-    end
-
-    create :handle_scrape_error_opss do
-      description("Handle errors from scheduled OPSS scraping jobs")
-
-      argument(:error_details, :map)
-      argument(:job_name, :string)
-      argument(:attempt_number, :integer)
-
-      change(fn changeset, _context ->
-        error_details = Ash.Changeset.get_argument(changeset, :error_details)
-        job_name = Ash.Changeset.get_argument(changeset, :job_name)
-        attempt_number = Ash.Changeset.get_argument(changeset, :attempt_number)
-
-        require Logger
-
-        Logger.error("Scheduled OPSS scraping job failed", %{
-          job_name: job_name,
-          attempt: attempt_number,
-          error_details: error_details
-        })
-
-        Ash.Changeset.add_error(changeset,
-          field: :job_error,
-          message:
-            "OPSS job #{job_name} failed on attempt #{attempt_number}: #{inspect(error_details)}"
-        )
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.agency(:opss, input.arguments, context.actor)
       end)
     end
 
@@ -876,74 +578,15 @@ defmodule EhsEnforcement.Enforcement.Case do
     # ORR Scraping Actions
     # ============================================================================
 
-    create :scrape_orr_prosecutions do
+    action :scrape_orr_prosecutions, :map do
       description(
         "Scheduled scraping of ORR prosecutions - monthly scrape of PDF reports and HTML pages"
       )
 
       argument(:years, {:array, :integer}, default: nil)
 
-      change(fn changeset, _context ->
-        years = Ash.Changeset.get_argument(changeset, :years)
-
-        scrape_opts =
-          if years do
-            [data_type: :prosecutions, years: years, scrape_type: :scheduled]
-          else
-            [data_type: :prosecutions, scrape_type: :scheduled]
-          end
-
-        case EhsEnforcement.Scraping.Agencies.Orr.validate_params(scrape_opts) do
-          {:ok, validated_params} ->
-            case EhsEnforcement.Scraping.Agencies.Orr.start_scraping(validated_params, %{}) do
-              {:ok, session_result} ->
-                Ash.Changeset.add_error(changeset,
-                  field: :scraping_result,
-                  message:
-                    "ORR prosecutions scraping completed: #{session_result.cases_created} cases created, #{session_result.cases_exist_total} already exist"
-                )
-
-              {:error, error} ->
-                Ash.Changeset.add_error(changeset,
-                  field: :scraping_error,
-                  message: "ORR prosecutions scraping failed: #{inspect(error)}"
-                )
-            end
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :validation_error,
-              message: "ORR parameter validation failed: #{inspect(error)}"
-            )
-        end
-      end)
-    end
-
-    create :handle_scrape_error_orr do
-      description("Handle errors from scheduled ORR scraping jobs")
-
-      argument(:error_details, :map)
-      argument(:job_name, :string)
-      argument(:attempt_number, :integer)
-
-      change(fn changeset, _context ->
-        error_details = Ash.Changeset.get_argument(changeset, :error_details)
-        job_name = Ash.Changeset.get_argument(changeset, :job_name)
-        attempt_number = Ash.Changeset.get_argument(changeset, :attempt_number)
-
-        require Logger
-
-        Logger.error("Scheduled ORR scraping job failed", %{
-          job_name: job_name,
-          attempt: attempt_number,
-          error_details: error_details
-        })
-
-        Ash.Changeset.add_error(changeset,
-          field: :job_error,
-          message:
-            "ORR job #{job_name} failed on attempt #{attempt_number}: #{inspect(error_details)}"
-        )
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.agency(:orr, input.arguments, context.actor)
       end)
     end
 
@@ -951,74 +594,15 @@ defmodule EhsEnforcement.Enforcement.Case do
     # MCA Scraping Actions
     # ============================================================================
 
-    create :scrape_mca_prosecutions do
+    action :scrape_mca_prosecutions, :map do
       description(
         "Scheduled scraping of MCA prosecutions - monthly scrape of GOV.UK publications"
       )
 
       argument(:years, {:array, :integer}, default: nil)
 
-      change(fn changeset, _context ->
-        years = Ash.Changeset.get_argument(changeset, :years)
-
-        scrape_opts =
-          if years do
-            [years: years, scrape_type: :scheduled]
-          else
-            [scrape_type: :scheduled]
-          end
-
-        case EhsEnforcement.Scraping.Agencies.Mca.validate_params(scrape_opts) do
-          {:ok, validated_params} ->
-            case EhsEnforcement.Scraping.Agencies.Mca.start_scraping(validated_params, %{}) do
-              {:ok, session_result} ->
-                Ash.Changeset.add_error(changeset,
-                  field: :scraping_result,
-                  message:
-                    "MCA prosecutions scraping completed: #{session_result.cases_created} cases created, #{session_result.cases_exist_total} already exist"
-                )
-
-              {:error, error} ->
-                Ash.Changeset.add_error(changeset,
-                  field: :scraping_error,
-                  message: "MCA prosecutions scraping failed: #{inspect(error)}"
-                )
-            end
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :validation_error,
-              message: "MCA parameter validation failed: #{inspect(error)}"
-            )
-        end
-      end)
-    end
-
-    create :handle_scrape_error_mca do
-      description("Handle errors from scheduled MCA scraping jobs")
-
-      argument(:error_details, :map)
-      argument(:job_name, :string)
-      argument(:attempt_number, :integer)
-
-      change(fn changeset, _context ->
-        error_details = Ash.Changeset.get_argument(changeset, :error_details)
-        job_name = Ash.Changeset.get_argument(changeset, :job_name)
-        attempt_number = Ash.Changeset.get_argument(changeset, :attempt_number)
-
-        require Logger
-
-        Logger.error("Scheduled MCA scraping job failed", %{
-          job_name: job_name,
-          attempt: attempt_number,
-          error_details: error_details
-        })
-
-        Ash.Changeset.add_error(changeset,
-          field: :job_error,
-          message:
-            "MCA job #{job_name} failed on attempt #{attempt_number}: #{inspect(error_details)}"
-        )
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.agency(:mca, input.arguments, context.actor)
       end)
     end
 
@@ -1133,110 +717,71 @@ defmodule EhsEnforcement.Enforcement.Case do
   end
 
   oban do
-    triggers do
-      trigger :scheduled_scrape_hse do
+    domain(EhsEnforcement.Enforcement)
+
+    scheduled_actions do
+      # Daily at 2 AM
+      schedule :scheduled_scrape_hse, "0 2 * * *" do
         action(:scrape_hse_cases)
-
-        # Daily at 2 AM
-        scheduler_cron("0 2 * * *")
-        max_attempts(3)
         queue(:scraping)
-        on_error(:handle_scrape_error)
+        max_attempts(3)
         worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.ScheduledScrapeHse)
-
-        scheduler_module_name(
-          EhsEnforcement.Enforcement.Case.AshOban.Scheduler.ScheduledScrapeHse
-        )
       end
 
-      trigger :weekly_scrape_deep do
+      # Weekly on Sunday at 3 AM
+      schedule :weekly_scrape_deep, "0 3 * * 0" do
         action(:scrape_hse_cases_deep)
-
-        # Weekly on Sunday at 3 AM
-        scheduler_cron("0 3 * * 0")
+        queue(:scraping)
         max_attempts(5)
-        queue(:scraping)
-        on_error(:handle_scrape_error)
         worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.WeeklyScrapeDeep)
-        scheduler_module_name(EhsEnforcement.Enforcement.Case.AshOban.Scheduler.WeeklyScrapeDeep)
       end
 
-      trigger :scheduled_scrape_ea do
+      # Weekly on Monday at 4 AM (offset from HSE)
+      schedule :scheduled_scrape_ea, "0 4 * * 1" do
         action(:scrape_ea_cases)
-
-        # Weekly on Monday at 4 AM (offset from HSE scraping)
-        scheduler_cron("0 4 * * 1")
-        max_attempts(3)
         queue(:scraping)
-        on_error(:handle_scrape_error_ea)
+        max_attempts(3)
         worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.ScheduledScrapeEa)
-
-        scheduler_module_name(EhsEnforcement.Enforcement.Case.AshOban.Scheduler.ScheduledScrapeEa)
       end
 
-      trigger :weekly_scrape_nrw do
+      # Weekly on Tuesday at 5 AM
+      schedule :weekly_scrape_nrw, "0 5 * * 2" do
         action(:scrape_nrw_cases)
-
-        # Weekly on Tuesday at 5 AM (offset from HSE/EA scraping)
-        scheduler_cron("0 5 * * 2")
-        max_attempts(3)
         queue(:scraping)
-        on_error(:handle_scrape_error_nrw)
+        max_attempts(3)
         worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.WeeklyScrapeNrw)
-
-        scheduler_module_name(EhsEnforcement.Enforcement.Case.AshOban.Scheduler.WeeklyScrapeNrw)
       end
 
-      trigger :monthly_scrape_caa do
+      # Monthly on the 15th at 6 AM
+      schedule :monthly_scrape_caa, "0 6 15 * *" do
         action(:scrape_caa_prosecutions)
-
-        # Monthly on the 15th at 6 AM (offset from other scraping jobs)
-        scheduler_cron("0 6 15 * *")
-        max_attempts(3)
         queue(:scraping)
-        on_error(:handle_scrape_error_caa)
+        max_attempts(3)
         worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.MonthlyScrapeCAA)
-
-        scheduler_module_name(EhsEnforcement.Enforcement.Case.AshOban.Scheduler.MonthlyScrapeCAA)
       end
 
-      trigger :monthly_scrape_opss do
+      # Monthly on the 1st at 6 AM (after SEPA at 5 AM)
+      schedule :monthly_scrape_opss, "0 6 1 * *" do
         action(:scrape_opss_cases)
-
-        # Monthly on the 1st at 6 AM (offset from SEPA at 5 AM)
-        scheduler_cron("0 6 1 * *")
-        max_attempts(3)
         queue(:scraping)
-        on_error(:handle_scrape_error_opss)
+        max_attempts(3)
         worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.MonthlyScrapeOpss)
-
-        scheduler_module_name(EhsEnforcement.Enforcement.Case.AshOban.Scheduler.MonthlyScrapeOpss)
       end
 
-      trigger :monthly_scrape_orr do
+      # Monthly on the 1st at 7 AM (after OPSS)
+      schedule :monthly_scrape_orr, "0 7 1 * *" do
         action(:scrape_orr_prosecutions)
-
-        # Monthly on the 1st at 7 AM (offset from OPSS at 6 AM)
-        scheduler_cron("0 7 1 * *")
-        max_attempts(3)
         queue(:scraping)
-        on_error(:handle_scrape_error_orr)
+        max_attempts(3)
         worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.MonthlyScrapeOrr)
-
-        scheduler_module_name(EhsEnforcement.Enforcement.Case.AshOban.Scheduler.MonthlyScrapeOrr)
       end
 
-      trigger :monthly_scrape_mca do
+      # Monthly on the 15th at 8 AM (after CAA)
+      schedule :monthly_scrape_mca, "0 8 15 * *" do
         action(:scrape_mca_prosecutions)
-
-        # Monthly on the 15th at 8 AM (offset from CAA at 6/7 AM)
-        scheduler_cron("0 8 15 * *")
-        max_attempts(3)
         queue(:scraping)
-        on_error(:handle_scrape_error_mca)
+        max_attempts(3)
         worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.MonthlyScrapesMca)
-
-        scheduler_module_name(EhsEnforcement.Enforcement.Case.AshOban.Scheduler.MonthlyScrapesMca)
       end
     end
   end

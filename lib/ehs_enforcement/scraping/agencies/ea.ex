@@ -94,7 +94,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
 
     ash_session_params = %{
       session_id: session_id,
-      agency: :environment_agency,
+      agency: :ea,
       start_page: validated_params.start_page,
       max_pages: validated_params.max_pages,
       # EA-specific database identifier
@@ -117,7 +117,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
         # Set logger metadata for this scraping session
         Logger.metadata(
           session_id: session.session_id,
-          agency: :environment_agency,
+          agency: :ea,
           date_from: validated_params.date_from,
           date_to: validated_params.date_to,
           action_types: validated_params.action_types

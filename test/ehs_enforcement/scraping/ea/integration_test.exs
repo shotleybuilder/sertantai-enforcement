@@ -79,7 +79,9 @@ defmodule EhsEnforcement.Scraping.Ea.IntegrationTest do
       # Test the actual Ash action that was failing in production
 
       # This should NOT crash with FunctionClauseError or Keyword.get/3 errors
-      case Ash.create(Case, %{}, action: :scrape_ea_cases, actor: admin_user) do
+      case Ash.run_action(
+             Ash.ActionInput.for_action(Case, :scrape_ea_cases, %{}, actor: admin_user)
+           ) do
         {:ok, _result} ->
           # Unexpected success - but no parameter errors
           assert true
