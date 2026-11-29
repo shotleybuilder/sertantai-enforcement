@@ -87,7 +87,7 @@ Re-planned on resume: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11
 | 1 | Info | `oban` blocks | AshOban 0.5.1's scheduled actions need `domain` in the resource's `oban` block (the compile fails in `DefineActionWorkers` without it); triggers didn't | Fixed | `domain(EhsEnforcement.Enforcement)` in all three (446f825a) |
 | 2 | Info | the plan | The plan said 11 `handle_*_error` actions; there were 10 (7 on Case, 3 on Notice; Metrics had none) | Fact | all 10 deleted (446f825a) |
 | 3 | Low | `legislation_matcher_test.exs:364` | One full run hit a Postgres deadlock in `Legislation.create` (async tests creating the same title); the next run passed. A flake, not this change | Fact | none |
-| 4 | Info | `case.ex` `:scrape_ea_cases_historical`, `:bulk_create` | They keep the success-as-`add_error` pattern; neither is a scheduled job, so they're out of scope | Fact | none |
+| 4 | Medium | `case.ex` `:bulk_create`, `:scrape_ea_cases_historical` | They keep the success-as-`add_error` pattern. `bulk_create` is live: `hse/case_processor.ex:527` logs "Bulk create failed" and returns an error after a successful insert. `scrape_ea_cases_historical` has no callers. Not scheduled jobs, so out of scope | Parked: #27 | none here |
 
 ## Detail
 
