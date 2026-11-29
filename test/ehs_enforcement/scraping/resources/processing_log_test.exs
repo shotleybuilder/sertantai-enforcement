@@ -15,17 +15,14 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
   # Resource needs to be built according to spec in CASE_SCRAPING_REVIEW.md
   @moduletag :skip
 
-  import Phoenix.LiveViewTest
-
   require Ash.Query
-  import Ash.Expr
 
   alias EhsEnforcement.Scraping.ProcessingLog
 
   describe "ProcessingLog resource structure" do
     test "has required attributes per specification" do
       # Test will fail initially but defines expected structure
-      attrs = ProcessingLog.__ash_config__(:attributes)
+      attrs = Ash.Resource.Info.attributes(ProcessingLog)
       attr_names = Enum.map(attrs, & &1.name)
 
       # Required fields per CASE_SCRAPING_REVIEW.md specification
@@ -45,7 +42,7 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
 
     test "session_id is required and string type" do
       session_id_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :session_id))
 
       assert session_id_attr.type == :string
@@ -54,7 +51,7 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
 
     test "agency is required and atom type" do
       agency_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :agency))
 
       assert agency_attr.type == :atom
@@ -63,23 +60,23 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
 
     test "unified integer fields have correct defaults" do
       batch_or_page_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :batch_or_page))
 
       items_found_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :items_found))
 
       items_created_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :items_created))
 
       items_existing_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :items_existing))
 
       items_failed_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :items_failed))
 
       assert batch_or_page_attr.default == 1
@@ -91,11 +88,11 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
 
     test "array fields have correct types and defaults" do
       creation_errors_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :creation_errors))
 
       scraped_items_attr =
-        ProcessingLog.__ash_config__(:attributes)
+        Ash.Resource.Info.attributes(ProcessingLog)
         |> Enum.find(&(&1.name == :scraped_items))
 
       assert creation_errors_attr.type == {:array, :string}
@@ -109,7 +106,7 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
   describe "ProcessingLog actions" do
     test "has create action with correct accept list" do
       create_action =
-        ProcessingLog.__ash_config__(:actions)
+        Ash.Resource.Info.actions(ProcessingLog)
         |> Enum.find(&(&1.name == :create))
 
       expected_accepts = [
@@ -131,7 +128,7 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
 
     test "has for_session read action" do
       for_session_action =
-        ProcessingLog.__ash_config__(:actions)
+        Ash.Resource.Info.actions(ProcessingLog)
         |> Enum.find(&(&1.name == :for_session))
 
       assert for_session_action.type == :read
@@ -143,7 +140,7 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
     end
 
     test "has default CRUD actions" do
-      actions = ProcessingLog.__ash_config__(:actions)
+      actions = Ash.Resource.Info.actions(ProcessingLog)
       action_names = Enum.map(actions, & &1.name)
 
       assert :read in action_names
@@ -153,7 +150,7 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
 
   describe "ProcessingLog validations" do
     test "validates non-negative integer fields" do
-      validations = ProcessingLog.__ash_config__(:validations)
+      validations = Ash.Resource.Info.validations(ProcessingLog)
 
       # Should have validations for non-negative integers
       numeric_fields = [
@@ -183,7 +180,7 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
     end
 
     test "validates agency is supported value" do
-      validations = ProcessingLog.__ash_config__(:validations)
+      validations = Ash.Resource.Info.validations(ProcessingLog)
 
       # Should validate agency is in supported list
       agency_validation_exists =
@@ -204,31 +201,27 @@ defmodule EhsEnforcement.Scraping.ProcessingLogTest do
 
   describe "ProcessingLog database integration" do
     test "uses correct table name" do
-      postgres_config = ProcessingLog.__ash_config__(:postgres)
-      assert postgres_config[:table] == "processing_logs"
+      assert AshPostgres.DataLayer.Info.table(ProcessingLog) == "processing_logs"
     end
 
     test "uses correct repository" do
-      postgres_config = ProcessingLog.__ash_config__(:postgres)
-      assert postgres_config[:repo] == EhsEnforcement.Repo
+      assert AshPostgres.DataLayer.Info.repo(ProcessingLog) == EhsEnforcement.Repo
     end
   end
 
   describe "ProcessingLog PubSub notifications" do
     test "has PubSub notifier configured" do
-      notifiers = ProcessingLog.__ash_config__(:notifiers)
+      notifiers = Ash.Resource.Info.notifiers(ProcessingLog)
       assert Ash.Notifier.PubSub in notifiers
     end
 
     test "publishes create events" do
-      pubsub_config = ProcessingLog.__ash_config__(:pub_sub)
-
-      assert pubsub_config[:module] == EhsEnforcement.PubSub
-      assert pubsub_config[:prefix] == "processing_log"
+      assert Ash.Notifier.PubSub.Info.module(ProcessingLog) == EhsEnforcement.PubSub
+      assert Ash.Notifier.PubSub.Info.prefix(ProcessingLog) == "processing_log"
 
       # Should publish on create
-      publish_configs = pubsub_config[:publish] || []
-      create_publish = Enum.find(publish_configs, fn {action, _} -> action == :create end)
+      publish_configs = Ash.Notifier.PubSub.Info.publications(ProcessingLog)
+      create_publish = Enum.find(publish_configs, &(&1.action == :create))
       assert create_publish, "Should publish on :create action"
     end
   end

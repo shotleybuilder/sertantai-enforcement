@@ -2,7 +2,6 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessorTest do
   use EhsEnforcement.DataCase
 
   require Ash.Query
-  import Ash.Expr
 
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper.ScrapedPenalty
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor

@@ -1,7 +1,6 @@
 defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyScraperTest do
   use ExUnit.Case, async: true
 
-  alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper.ScrapedPenalty
 
   @fixtures_path "test/fixtures/sepa"
@@ -94,7 +93,7 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyScraperTest do
       # Undertakings have 6 columns
       assert length(cells) == 6
 
-      [type, name, date, offence, legislation, _doc] = cells
+      [type, name, date, _offence, legislation, _doc] = cells
 
       assert Floki.text(type) |> String.trim() == "Enforcement undertaking"
       assert Floki.text(name) |> String.trim() == "Undertaking Corp, Inverness, IV1 1GH"

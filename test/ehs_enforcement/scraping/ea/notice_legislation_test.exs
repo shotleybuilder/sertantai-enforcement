@@ -94,7 +94,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
       {:ok, legislation_before} = Ash.read(Enforcement.Legislation)
       count_before = length(legislation_before)
 
-      assert {:ok, notice, _status} = NoticeProcessor.process_and_create_notice(ea_detail, nil)
+      assert {:ok, _notice, _status} = NoticeProcessor.process_and_create_notice(ea_detail, nil)
 
       # Verify legislation was created
       {:ok, legislation_after} = Ash.read(Enforcement.Legislation)

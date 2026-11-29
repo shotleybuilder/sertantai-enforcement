@@ -8,7 +8,6 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
   @moduletag :skip
 
   require Ash.Query
-  import Ash.Expr
 
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Scraping.Hse.CaseProcessor

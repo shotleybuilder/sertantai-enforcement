@@ -2,7 +2,6 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
   use EhsEnforcement.DataCase, async: true
 
   require Ash.Query
-  import Ash.Expr
 
   alias EhsEnforcement.Enforcement
 
@@ -412,7 +411,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
 
     test "returns most recent enrichment when multiple exist", %{test_case: test_case} do
       # Create first enrichment
-      {:ok, first} =
+      {:ok, _first} =
         Enforcement.create_enrichment(%{
           case_id: test_case.id,
           layperson_summary: "First enrichment",

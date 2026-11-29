@@ -2,9 +2,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
   use EhsEnforcement.DataCase
 
   require Ash.Query
-  import Ash.Expr
 
-  alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Scraping.ScrapeCoordinator
   alias EhsEnforcement.Scraping.ScrapeSession
 
@@ -60,7 +58,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
 
   describe "session_summary/1" do
     test "generates summary with correct metrics" do
-      start_time = DateTime.utc_now() |> DateTime.add(-60, :second)
+      _start_time = DateTime.utc_now() |> DateTime.add(-60, :second)
 
       session_params = %{
         session_id: "test123",
@@ -145,7 +143,7 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
       # This test would require mocking the actual scraping
       # For now, we verify the option handling
 
-      opts = [database: "test", actor: :test_actor]
+      _opts = [database: "test", actor: :test_actor]
 
       # We can't easily test the full flow without HTTP mocking,
       # but we can verify that the function exists and accepts parameters
@@ -217,18 +215,5 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
       # Database field should remain unchanged
       assert updated_session.database == "convictions"
     end
-  end
-
-  # Helper functions would go here for setting up test data
-
-  defp create_test_agency do
-    {:ok, agency} =
-      Enforcement.create_agency(%{
-        name: "Health and Safety Executive",
-        code: :hse,
-        base_url: "https://hse.gov.uk"
-      })
-
-    agency
   end
 end

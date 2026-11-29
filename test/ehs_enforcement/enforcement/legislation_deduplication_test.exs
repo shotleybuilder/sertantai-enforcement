@@ -8,7 +8,6 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
   alias EhsEnforcement.Enforcement
 
   require Ash.Query
-  import Ash.Expr
 
   describe "find_or_create_legislation/4" do
     test "creates new legislation when none exists" do

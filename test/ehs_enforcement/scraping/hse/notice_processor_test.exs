@@ -6,8 +6,6 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessorTest do
   @moduletag :skip
 
   require Ash.Query
-  import Ash.Expr
-  import ExUnit.CaptureLog
 
   alias EhsEnforcement.Scraping.Hse.NoticeProcessor
   alias EhsEnforcement.Scraping.Hse.NoticeProcessor.ProcessedNotice

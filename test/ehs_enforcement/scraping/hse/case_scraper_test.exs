@@ -2,7 +2,6 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
   use EhsEnforcement.DataCase
 
   require Ash.Query
-  import Ash.Expr
 
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Scraping.Hse.CaseScraper
@@ -18,7 +17,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
       agency = create_test_agency()
       offender = create_test_offender()
 
-      {:ok, case_record} =
+      {:ok, _case_record} =
         Enforcement.create_case(%{
           agency_id: agency.id,
           offender_id: offender.id,

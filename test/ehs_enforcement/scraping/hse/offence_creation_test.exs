@@ -20,7 +20,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
   end
 
   describe "create_case_offences/3 with single breach" do
-    test "creates offence from single breach text", %{agency: agency} do
+    test "creates offence from single breach text", %{agency: _agency} do
       # Create case first
       {:ok, case_record} =
         Enforcement.create_case(%{
@@ -57,7 +57,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert legislation.legislation_year == 1974
     end
 
-    test "handles breach with fine in text", %{agency: agency} do
+    test "handles breach with fine in text", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,
@@ -77,7 +77,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert Decimal.equal?(offence.fine, Decimal.new("5000"))
     end
 
-    test "reuses existing legislation when matching breach", %{agency: agency} do
+    test "reuses existing legislation when matching breach", %{agency: _agency} do
       # Pre-create legislation (with normalized title - no year)
       {:ok, existing_legislation} =
         Enforcement.create_legislation(%{
@@ -119,7 +119,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
   end
 
   describe "create_case_offences/3 with semicolon-separated breaches" do
-    test "creates multiple offences from semicolon-separated breach text", %{agency: agency} do
+    test "creates multiple offences from semicolon-separated breach text", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,
@@ -159,7 +159,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert second_leg.legislation_year == 2015
     end
 
-    test "handles three breaches with different legislation types", %{agency: agency} do
+    test "handles three breaches with different legislation types", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,
@@ -189,7 +189,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
   end
 
   describe "create_case_offences/3 with list of breaches" do
-    test "creates offences from list of breach texts", %{agency: agency} do
+    test "creates offences from list of breach texts", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,
@@ -218,7 +218,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
   end
 
   describe "create_case_offences/3 edge cases" do
-    test "handles nil breach data gracefully", %{agency: agency} do
+    test "handles nil breach data gracefully", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,
@@ -234,7 +234,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert offences == []
     end
 
-    test "handles empty string breach data", %{agency: agency} do
+    test "handles empty string breach data", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,
@@ -250,7 +250,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert offences == []
     end
 
-    test "handles empty list breach data", %{agency: agency} do
+    test "handles empty list breach data", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,
@@ -266,7 +266,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert offences == []
     end
 
-    test "handles breach without legislation reference", %{agency: agency} do
+    test "handles breach without legislation reference", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,
@@ -291,7 +291,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
   end
 
   describe "process_and_create_case/2 integration" do
-    test "creates case with offences in one operation", %{agency: agency} do
+    test "creates case with offences in one operation", %{agency: _agency} do
       scraped_case = %ScrapedCase{
         regulator_id: "HSE_INTEGRATION_001",
         offender_name: "Integration Test Company Ltd",
@@ -329,7 +329,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert second_leg.legislation_year == 2005
     end
 
-    test "handles case with single breach", %{agency: agency} do
+    test "handles case with single breach", %{agency: _agency} do
       scraped_case = %ScrapedCase{
         regulator_id: "HSE_INTEGRATION_002",
         offender_name: "Single Breach Company Ltd",
@@ -348,7 +348,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert List.first(offences).legislation_part == "Section 3(1)"
     end
 
-    test "handles case with no breach data", %{agency: agency} do
+    test "handles case with no breach data", %{agency: _agency} do
       scraped_case = %ScrapedCase{
         regulator_id: "HSE_INTEGRATION_003",
         offender_name: "No Breach Company Ltd",
@@ -369,7 +369,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
   end
 
   describe "bulk offence creation with same legislation" do
-    test "reuses legislation across multiple offences in same case", %{agency: agency} do
+    test "reuses legislation across multiple offences in same case", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :hse,

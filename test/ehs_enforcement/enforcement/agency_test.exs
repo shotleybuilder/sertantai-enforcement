@@ -2,7 +2,6 @@ defmodule EhsEnforcement.Enforcement.AgencyTest do
   use EhsEnforcement.DataCase, async: true
 
   alias EhsEnforcement.Enforcement
-  alias EhsEnforcement.Enforcement.Agency
 
   describe "agency resource" do
     test "creates an agency with valid attributes" do

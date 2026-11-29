@@ -1,8 +1,6 @@
 defmodule EhsEnforcement.Scraping.Hse.NoticeScraperTest do
   use ExUnit.Case, async: true
 
-  alias EhsEnforcement.Scraping.Hse.NoticeScraper
-
   # TDD: Testing HTML parsing functions directly
   # These tests will reveal if the HTML structure from HSE has changed
 

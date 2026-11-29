@@ -23,7 +23,7 @@ defmodule EhsEnforcement.Scraping.Ea.IntegrationTest do
       %{admin_user: admin_user}
     end
 
-    test "EA CaseScraper functions are called with correct parameters", %{admin_user: admin_user} do
+    test "EA CaseScraper functions are called with correct parameters", %{admin_user: _admin_user} do
       # Test the actual function calls that were breaking
       date_from = ~D[2025-08-01]
       date_to = ~D[2025-08-02]
@@ -100,7 +100,7 @@ defmodule EhsEnforcement.Scraping.Ea.IntegrationTest do
     end
 
     test "EA individual processing functions exist and have correct arity", %{
-      admin_user: admin_user
+      admin_user: _admin_user
     } do
       # Test that the functions we added for individual processing exist
 
@@ -125,7 +125,7 @@ defmodule EhsEnforcement.Scraping.Ea.IntegrationTest do
       end
     end
 
-    test "EA DataTransformer handles nil values without crashing", %{admin_user: admin_user} do
+    test "EA DataTransformer handles nil values without crashing", %{admin_user: _admin_user} do
       alias EhsEnforcement.Agencies.Ea.DataTransformer
 
       # Test data with nil values that should not crash String.trim/1

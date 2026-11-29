@@ -2,7 +2,6 @@ defmodule EhsEnforcement.Enforcement.MetricsTest do
   use EhsEnforcement.DataCase, async: false
 
   require Ash.Query
-  import Ash.Expr
 
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.Metrics

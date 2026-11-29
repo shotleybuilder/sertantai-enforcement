@@ -394,7 +394,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
 
   # Helper function to build a parsed case with defaults
   # Note: article_date (action date) must be <= hearing_date due to DB constraint
-  defp build_parsed_case(overrides \\ %{}) do
+  defp build_parsed_case(overrides) do
     # Get hearing_date from overrides or use default
     hearing_date = Map.get(overrides, :hearing_date, ~D[2024-03-21])
     # Article date defaults to 7 days before hearing (respects constraint)

@@ -162,7 +162,7 @@ defmodule EhsEnforcement.Agencies.Ea.RoofingSpecialistsBugTest do
       Logger.info("✅ TEST PASSED: All 3 cases exist separately with correct fines")
     end
 
-    test "check if regulator_id collision causes the bug", %{admin_user: admin} do
+    test "check if regulator_id collision causes the bug", %{admin_user: _admin} do
       # Test hypothesis: Do EA and HSE cases get same regulator_id?
 
       Logger.info("=== Testing regulator_id generation ===")

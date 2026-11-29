@@ -252,7 +252,7 @@ defmodule EhsEnforcement.Enforcement.WorkflowsIntegrationTest do
 
     test "events are properly namespaced to prevent confusion", %{test_case: test_case} do
       # Set up event collection
-      events = []
+      _events = []
 
       PubSub.subscribe(EhsEnforcement.PubSub, "case:scraped:updated")
       PubSub.subscribe(EhsEnforcement.PubSub, "case:synced")

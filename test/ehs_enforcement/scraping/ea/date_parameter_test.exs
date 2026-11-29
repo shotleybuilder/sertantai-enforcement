@@ -7,11 +7,9 @@ defmodule EhsEnforcement.Scraping.Ea.DateParameterTest do
   """
 
   use EhsEnforcementWeb.ConnCase
-  import Phoenix.LiveViewTest
 
   require Logger
   require Ash.Query
-  import Ash.Expr
 
   alias AshPhoenix.Form
   alias EhsEnforcement.Scraping.Agencies.Ea
@@ -73,7 +71,7 @@ defmodule EhsEnforcement.Scraping.Ea.DateParameterTest do
       end
     end
 
-    test "EA scraping parameters are correctly extracted from form", %{admin_user: admin_user} do
+    test "EA scraping parameters are correctly extracted from form", %{admin_user: _admin_user} do
       # Test just the parameter extraction logic without external calls
       scrape_request = %{
         agency: :ea,

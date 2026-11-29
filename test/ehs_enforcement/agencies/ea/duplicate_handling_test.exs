@@ -10,7 +10,6 @@ defmodule EhsEnforcement.Agencies.Ea.DuplicateHandlingTest do
 
   require Logger
   alias EhsEnforcement.Agencies.Ea.DataTransformer
-  alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Scraping.Ea.CaseProcessor
 
   # BLOCKED: EA duplicate handling requires full implementation
@@ -36,7 +35,7 @@ defmodule EhsEnforcement.Agencies.Ea.DuplicateHandlingTest do
     end
 
     # Helper function to create test EA records
-    defp build_ea_record(regulator_id, company_name \\ "Test Company", fine_amount \\ 1000) do
+    defp build_ea_record(regulator_id, company_name, fine_amount \\ 1000) do
       %{
         ea_record_id: "test_#{:rand.uniform(999_999)}",
         offender_name: company_name,
@@ -124,8 +123,6 @@ defmodule EhsEnforcement.Agencies.Ea.DuplicateHandlingTest do
     } do
       # This test verifies that the EA scraping session correctly counts duplicates
       # for proper UI display (should show "Exists" not "Created")
-
-      alias EhsEnforcement.Scraping.Agencies.Ea
 
       regulator_id = "EA-UI-STATUS-TEST"
       ea_record = build_ea_record(regulator_id, "UI Status Test Company Ltd", 1500)

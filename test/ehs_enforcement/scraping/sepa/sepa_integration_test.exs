@@ -8,9 +8,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
   use EhsEnforcement.DataCase
 
   require Ash.Query
-  import Ash.Expr
 
-  alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.{Notice, Offender, Agency}
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper.ScrapedPenalty
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor
@@ -288,7 +286,7 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
   end
 
   # Helper function to build a scraped penalty with defaults
-  defp build_scraped_penalty(overrides \\ %{}) do
+  defp build_scraped_penalty(overrides) do
     defaults = %{
       penalty_type: "Fixed monetary penalty",
       name_and_address: "Default Company Ltd, Edinburgh, EH1 1AA",

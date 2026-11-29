@@ -11,7 +11,6 @@ defmodule EhsEnforcement.Scraping.HseProgressTest do
 
   use EhsEnforcement.DataCase
 
-  alias EhsEnforcement.Scraping.Agencies.Hse, as: HseAgency
   alias EhsEnforcement.Scraping.ScrapeSession
 
   @fixture_path Path.join([__DIR__, "../..", "fixtures", "hse", "hse_notices.json"])
@@ -30,7 +29,7 @@ defmodule EhsEnforcement.Scraping.HseProgressTest do
 
   describe "HSE scraping progress tracking" do
     test "updates progress incrementally: pages_processed increments at page end", %{
-      fixture_notices: fixtures
+      fixture_notices: _fixtures
     } do
       # Create initial session
       {:ok, session} =
@@ -60,7 +59,7 @@ defmodule EhsEnforcement.Scraping.HseProgressTest do
       assert session.cases_created == expected_states |> Enum.at(0) |> Map.get(:cases_created)
 
       # Track session updates
-      collected_updates = []
+      _collected_updates = []
 
       # TODO: Mock NoticeScraper.get_hse_notices to return fixture data
       # TODO: Mock NoticeProcessor to simulate record processing
@@ -71,7 +70,7 @@ defmodule EhsEnforcement.Scraping.HseProgressTest do
     end
 
     test "updates cases_created incrementally during page processing", %{
-      fixture_notices: fixtures
+      fixture_notices: _fixtures
     } do
       # Expected: cases_created should increment as each record is processed
       # Not just at the end of page processing
@@ -136,7 +135,7 @@ defmodule EhsEnforcement.Scraping.HseProgressTest do
       # - cases_exist_total (cumulative)
       # - errors_count (cumulative)
 
-      results = %{
+      _results = %{
         cases_created: 3,
         cases_existing: 0,
         cases_errors: 0

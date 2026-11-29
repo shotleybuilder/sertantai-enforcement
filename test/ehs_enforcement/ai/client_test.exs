@@ -57,7 +57,7 @@ defmodule EhsEnforcement.AI.ClientTest do
     end
 
     test "complete/2 supports custom function for dynamic responses" do
-      custom_fn = fn messages, opts ->
+      custom_fn = fn _messages, opts ->
         content =
           if Keyword.get(opts, :json_mode) do
             ~s({"result": "json mode enabled"})

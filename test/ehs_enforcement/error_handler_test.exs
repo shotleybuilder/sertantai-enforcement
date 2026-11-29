@@ -1,6 +1,5 @@
 defmodule EhsEnforcement.ErrorHandlerTest do
   use ExUnit.Case, async: true
-  import ExUnit.CaptureLog
 
   alias EhsEnforcement.ErrorHandler
 

@@ -20,7 +20,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   end
 
   describe "create_case_violations/3 with single offence" do
-    test "creates offence from EA detail record", %{agency: agency} do
+    test "creates offence from EA detail record", %{agency: _agency} do
       # Create case first
       {:ok, case_record} =
         Enforcement.create_case(%{
@@ -70,7 +70,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert legislation.legislation_type == :regulation
     end
 
-    test "handles EA case with offence description and fine", %{agency: agency} do
+    test "handles EA case with offence description and fine", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -98,7 +98,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert Decimal.equal?(offence.fine, Decimal.new("5000.00"))
     end
 
-    test "creates legislation from legal_act and legal_section fallback", %{agency: agency} do
+    test "creates legislation from legal_act and legal_section fallback", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -133,7 +133,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   end
 
   describe "create_case_violations/3 with no violations" do
-    test "handles empty violations list gracefully", %{agency: agency} do
+    test "handles empty violations list gracefully", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -149,7 +149,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert offences == []
     end
 
-    test "handles nil violations gracefully", %{agency: agency} do
+    test "handles nil violations gracefully", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -167,7 +167,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   end
 
   describe "process_and_create_case/2 integration" do
-    test "creates case with offence from EA detail record", %{agency: agency} do
+    test "creates case with offence from EA detail record", %{agency: _agency} do
       ea_detail = %EaDetailRecord{
         ea_record_id: "EA_INTEGRATION_001",
         offender_name: "Integration Test Environmental Ltd",
@@ -214,7 +214,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert legislation.legislation_year == 2016
     end
 
-    test "handles EA case with minimal offence information", %{agency: agency} do
+    test "handles EA case with minimal offence information", %{agency: _agency} do
       ea_detail = %EaDetailRecord{
         ea_record_id: "EA_INTEGRATION_002",
         offender_name: "Minimal Info Company Ltd",
@@ -241,7 +241,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert offence.legislation_id != nil
     end
 
-    test "handles EA case without any offence information", %{agency: agency} do
+    test "handles EA case without any offence information", %{agency: _agency} do
       ea_detail = %EaDetailRecord{
         ea_record_id: "EA_INTEGRATION_003",
         offender_name: "No Offence Info Company Ltd",
@@ -267,7 +267,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   end
 
   describe "legislation reuse across multiple EA cases" do
-    test "reuses legislation for multiple cases with same Act", %{agency: agency} do
+    test "reuses legislation for multiple cases with same Act", %{agency: _agency} do
       # Create first case
       ea_detail_1 = %EaDetailRecord{
         ea_record_id: "EA_REUSE_001",
@@ -336,7 +336,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   end
 
   describe "edge cases" do
-    test "handles EA case with very long offence description", %{agency: agency} do
+    test "handles EA case with very long offence description", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -366,7 +366,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert offence.offence_description == long_description
     end
 
-    test "handles EA case with nil fine", %{agency: agency} do
+    test "handles EA case with nil fine", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -393,7 +393,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert offence.fine == nil
     end
 
-    test "handles EA case where legislation cannot be extracted", %{agency: agency} do
+    test "handles EA case where legislation cannot be extracted", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -422,7 +422,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
   end
 
   describe "different EA legislation types" do
-    test "handles Water Resources Act", %{agency: agency} do
+    test "handles Water Resources Act", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -454,7 +454,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert legislation.legislation_type == :act
     end
 
-    test "handles Environmental Protection Act", %{agency: agency} do
+    test "handles Environmental Protection Act", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,
@@ -486,7 +486,7 @@ defmodule EhsEnforcement.Scraping.Ea.OffenceCreationTest do
       assert legislation.legislation_type == :act
     end
 
-    test "handles Waste Regulations", %{agency: agency} do
+    test "handles Waste Regulations", %{agency: _agency} do
       {:ok, case_record} =
         Enforcement.create_case(%{
           agency_code: :ea,

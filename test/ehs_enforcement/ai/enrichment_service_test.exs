@@ -9,12 +9,10 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
   use EhsEnforcement.DataCase, async: true
 
   alias EhsEnforcement.AI.EnrichmentService
-  alias EhsEnforcement.AI.Client.Mock, as: MockClient
   alias EhsEnforcement.Enforcement
-  alias EhsEnforcement.Enforcement.{Case, Notice, Enrichment}
+  alias EhsEnforcement.Enforcement.{Case, Notice}
 
   require Ash.Query
-  import Ash.Expr
 
   # Test fixtures
   @valid_enrichment_json Jason.encode!(%{

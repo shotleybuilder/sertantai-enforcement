@@ -284,7 +284,7 @@ defmodule EhsEnforcement.TelemetryTest do
     end
 
     test "tracks memory usage during operations" do
-      metadata = %{operation: "import_large_dataset"}
+      _metadata = %{operation: "import_large_dataset"}
 
       memory_before = Telemetry.get_memory_usage()
 

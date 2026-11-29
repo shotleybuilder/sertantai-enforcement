@@ -2,7 +2,6 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
   use EhsEnforcement.DataCase, async: true
 
   require Ash.Query
-  import Ash.Expr
 
   alias EhsEnforcement.Enforcement
 

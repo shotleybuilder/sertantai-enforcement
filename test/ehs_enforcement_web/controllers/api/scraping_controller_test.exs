@@ -35,7 +35,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         "country" => "UK"
       }
 
-      conn = post(conn, ~p"/api/scraping/start", params)
+      conn = post(conn, "/api/scraping/start", params)
 
       assert json = json_response(conn, 201)
       assert json["success"] == true
@@ -63,7 +63,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         "country" => "UK"
       }
 
-      conn = post(conn, ~p"/api/scraping/start", params)
+      conn = post(conn, "/api/scraping/start", params)
 
       assert json = json_response(conn, 201)
       assert json["success"] == true
@@ -80,7 +80,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         "to_date" => "2024-12-31"
       }
 
-      conn = post(conn, ~p"/api/scraping/start", params)
+      conn = post(conn, "/api/scraping/start", params)
 
       assert json = json_response(conn, 201)
       assert json["success"] == true
@@ -98,7 +98,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         "country" => "UK"
       }
 
-      conn = post(conn, ~p"/api/scraping/start", params)
+      conn = post(conn, "/api/scraping/start", params)
 
       assert json = json_response(conn, 201)
       assert json["success"] == true
@@ -123,7 +123,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         "to_date" => "2024-12-31"
       }
 
-      conn = post(conn, ~p"/api/scraping/start", params)
+      conn = post(conn, "/api/scraping/start", params)
 
       assert json = json_response(conn, 201)
       assert json["success"] == true
@@ -151,7 +151,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         })
         |> Ash.create()
 
-      conn = get(conn, ~p"/api/scraping/sessions")
+      conn = get(conn, "/api/scraping/sessions")
 
       assert json = json_response(conn, 200)
       assert json["success"] == true
@@ -180,7 +180,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         })
         |> Ash.create()
 
-      conn = get(conn, ~p"/api/scraping/sessions")
+      conn = get(conn, "/api/scraping/sessions")
 
       assert json = json_response(conn, 200)
       assert json["success"] == true
@@ -203,7 +203,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         # Missing database, start_page, etc.
       }
 
-      conn = post(conn, ~p"/api/scraping/start", params)
+      conn = post(conn, "/api/scraping/start", params)
 
       # Should return validation error
       assert conn.status in [400, 422]
@@ -215,7 +215,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingControllerTest do
         "database" => "convictions"
       }
 
-      conn = post(conn, ~p"/api/scraping/start", params)
+      conn = post(conn, "/api/scraping/start", params)
 
       assert conn.status in [400, 422]
     end

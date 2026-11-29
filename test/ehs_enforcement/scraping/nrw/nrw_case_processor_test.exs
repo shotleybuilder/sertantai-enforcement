@@ -461,7 +461,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwCaseProcessorTest do
 
   # Helper to build test cases with defaults
 
-  defp build_test_case(opts \\ []) do
+  defp build_test_case(opts) do
     %ParsedCase{
       offender_name: Keyword.get(opts, :name, "Test Offender"),
       offender_type: Keyword.get(opts, :type, :company),
