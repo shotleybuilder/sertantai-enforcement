@@ -108,7 +108,7 @@ defmodule EhsEnforcement.EnforcementTest do
     end
 
     test "returns empty lists when no regulator_ids provided", %{ea_agency: _ea_agency} do
-      result = Enforcement.check_existing_notice_regulator_ids([], :ea)
+      result = Enforcement.check_existing_notice_regulator_ids([], :ea, test_actor())
 
       assert result == %{
                existing: [],
@@ -122,7 +122,7 @@ defmodule EhsEnforcement.EnforcementTest do
     test "identifies all as new when no notices exist", %{ea_agency: _ea_agency} do
       regulator_ids = ["EA-2024-001", "EA-2024-002", "EA-2024-003"]
 
-      result = Enforcement.check_existing_notice_regulator_ids(regulator_ids, :ea)
+      result = Enforcement.check_existing_notice_regulator_ids(regulator_ids, :ea, test_actor())
 
       assert result.existing == []
       assert result.new == regulator_ids
@@ -155,7 +155,7 @@ defmodule EhsEnforcement.EnforcementTest do
       # Check batch including existing and new
       regulator_ids = ["EA-2024-001", "EA-2024-002", "EA-2024-003", "EA-2024-004"]
 
-      result = Enforcement.check_existing_notice_regulator_ids(regulator_ids, :ea)
+      result = Enforcement.check_existing_notice_regulator_ids(regulator_ids, :ea, test_actor())
 
       assert length(result.existing) == 2
       assert "EA-2024-001" in result.existing
@@ -199,7 +199,7 @@ defmodule EhsEnforcement.EnforcementTest do
       all_ids = existing_ids ++ new_ids
 
       # Should complete quickly with single query
-      result = Enforcement.check_existing_notice_regulator_ids(all_ids, :ea)
+      result = Enforcement.check_existing_notice_regulator_ids(all_ids, :ea, test_actor())
 
       assert result.existing_count == 100
       assert result.new_count == 50
@@ -236,7 +236,8 @@ defmodule EhsEnforcement.EnforcementTest do
       result =
         Enforcement.check_existing_notice_regulator_ids(
           ["EA-2024-001", "HSE-2024-001"],
-          :ea
+          :ea,
+          test_actor()
         )
 
       assert result.existing == ["EA-2024-001"]
