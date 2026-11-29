@@ -22,6 +22,12 @@ defmodule EhsEnforcement.Enforcement do
   # Security: Whitelist allowed business types to prevent DOS via String.to_atom
   @allowed_business_types ~w(limited_company individual partnership plc other)
 
+  # Authorisation by image role: config :ehs_enforcement, :ash_authorize
+  # (config/config.exs; admin-production-split.md §4.6).
+  authorization do
+    authorize(Application.compile_env!(:ehs_enforcement, :ash_authorize))
+  end
+
   resources do
     resource EhsEnforcement.Enforcement.Agency do
       define(:list_agencies, action: :read)
@@ -103,11 +109,11 @@ defmodule EhsEnforcement.Enforcement do
 
       define(:approve_match,
         action: :approve_match,
-        args: [:reviewed_by_id, :selected_company_number]
+        args: [:selected_company_number]
       )
 
-      define(:skip_match, action: :skip_match, args: [:reviewed_by_id])
-      define(:flag_for_later, action: :flag_for_later, args: [:reviewed_by_id])
+      define(:skip_match, action: :skip_match)
+      define(:flag_for_later, action: :flag_for_later)
       define(:pending_reviews, action: :pending_reviews)
       define(:reviews_by_offender, action: :by_offender, args: [:offender_id])
       define(:reviews_by_status, action: :by_status, args: [:status])
@@ -802,7 +808,7 @@ defmodule EhsEnforcement.Enforcement do
       )
     end
 
-    query_opts = if actor, do: [actor: actor], else: []
+    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     # Single efficient query to check which regulator_ids exist
     existing_notices =
@@ -1566,7 +1572,7 @@ defmodule EhsEnforcement.Enforcement do
         %{company_number: "03353423", offenders: [offender3, offender4], count: 2}
       ]}
   """
-  def find_duplicate_offenders_by_company_number do
+  def find_duplicate_offenders_by_company_number(opts \\ []) do
     # Query for all offenders with company registration numbers
     query =
       EhsEnforcement.Enforcement.Offender
@@ -1575,7 +1581,7 @@ defmodule EhsEnforcement.Enforcement do
       )
       |> Ash.Query.load([:cases, :notices])
 
-    case Ash.read(query) do
+    case Ash.read(query, Keyword.take(opts, [:actor])) do
       {:ok, offenders} ->
         # Group by company number and filter for duplicates
         duplicates =

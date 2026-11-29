@@ -15,6 +15,7 @@ defmodule EhsEnforcement.Enforcement.Offence do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.PublishedPolicies],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshEvents.Events, AshArchival.Resource],

@@ -7,6 +7,12 @@ defmodule EhsEnforcement.Events do
   use Ash.Domain,
     validate_config_inclusion?: false
 
+  # Authorisation by image role: config :ehs_enforcement, :ash_authorize
+  # (config/config.exs; admin-production-split.md §4.6).
+  authorization do
+    authorize(Application.compile_env!(:ehs_enforcement, :ash_authorize))
+  end
+
   resources do
     resource(EhsEnforcement.Events.Event)
   end

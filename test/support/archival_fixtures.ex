@@ -67,7 +67,8 @@ defmodule EhsEnforcement.ArchivalFixtures do
   end
 
   @doc "Archives with the default destroy (ash_archival)."
-  def archive!(record), do: :ok = Ash.destroy!(record)
+  def archive!(record),
+    do: :ok = Ash.destroy!(record, actor: EhsEnforcement.Admin.Actor.system("test"))
 
   @doc "Reads one row through :read_archived, which sees archived rows."
   def read_archived(resource, id) do

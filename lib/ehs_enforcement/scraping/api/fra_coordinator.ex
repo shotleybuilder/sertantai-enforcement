@@ -43,6 +43,8 @@ defmodule EhsEnforcement.Scraping.Api.FraCoordinator do
   - `{:error, reason}` - Failed to start or execute scraping
   """
   def start_scraping(opts \\ []) do
+    opts = EhsEnforcement.Admin.Actor.put_default(opts, "scrape:fra")
+
     Logger.info("FRA Coordinator: Starting scraping with options: #{inspect(opts)}")
 
     with {:ok, validated_params} <- Fra.validate_params(opts) do

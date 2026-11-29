@@ -5,6 +5,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.PublishedPolicies],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshArchival.Resource],
@@ -280,7 +281,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
         )
       end
 
-      change(fn changeset, _context ->
+      change(fn changeset, context ->
         require Logger
         master_id = changeset.data.id
         duplicate_ids = Ash.Changeset.get_argument(changeset, :duplicate_ids)
@@ -438,10 +439,14 @@ defmodule EhsEnforcement.Enforcement.Offender do
         |> Ash.Changeset.force_change_attribute(:industry_sectors, all_industry_sectors)
         |> Ash.Changeset.after_action(fn _changeset, result ->
           # 8. Delete ALL duplicate records after successful merge
+          # The merge's own actor archives the duplicates; a merge run with
+          # none (authorisation not requested) uses the system
+          inner = [actor: context.actor || EhsEnforcement.Admin.Actor.system("offender:merge")]
+
           Enum.each(duplicate_ids, fn duplicate_id ->
-            case Ash.get(EhsEnforcement.Enforcement.Offender, duplicate_id) do
+            case Ash.get(EhsEnforcement.Enforcement.Offender, duplicate_id, inner) do
               {:ok, duplicate} ->
-                case Ash.destroy(duplicate) do
+                case Ash.destroy(duplicate, inner) do
                   :ok ->
                     Logger.info("Deleted duplicate offender: #{duplicate_id}")
 

@@ -25,12 +25,12 @@ defmodule EhsEnforcementWeb.Api.Admin.OffencesController do
   }
   """
   def create(conn, params) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    case Ash.create(Offence, params, actor: current_user) do
+    case Ash.create(Offence, params, actor: actor) do
       {:ok, offence_record} ->
         # Load relationships for response
-        case Ash.load(offence_record, [:case, :notice, :legislation]) do
+        case Ash.load(offence_record, [:case, :notice, :legislation], actor: actor) do
           {:ok, loaded_offence} ->
             conn
             |> put_status(:created)
@@ -69,12 +69,13 @@ defmodule EhsEnforcementWeb.Api.Admin.OffencesController do
   Body: %{...update fields...}
   """
   def update(conn, %{"id" => id} = params) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    with {:ok, offence_record} <- Ash.get(Offence, id, actor: current_user),
+    with {:ok, offence_record} <- Ash.get(Offence, id, actor: actor),
          {:ok, updated_offence} <-
-           Ash.update(offence_record, Map.drop(params, ["id"]), actor: current_user),
-         {:ok, loaded_offence} <- Ash.load(updated_offence, [:case, :notice, :legislation]) do
+           Ash.update(offence_record, Map.drop(params, ["id"]), actor: actor),
+         {:ok, loaded_offence} <-
+           Ash.load(updated_offence, [:case, :notice, :legislation], actor: actor) do
       conn
       |> json(%{
         success: true,

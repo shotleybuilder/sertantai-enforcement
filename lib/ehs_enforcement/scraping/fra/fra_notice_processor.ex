@@ -159,7 +159,7 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessor do
 
             EhsEnforcement.Enforcement.Notice
             |> Ash.Changeset.for_create(:create, notice_attrs)
-            |> Ash.create(actor: actor)
+            |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor))
 
           {:error, reason} ->
             Logger.error("FRA: Failed to find/create offender: #{inspect(reason)}")

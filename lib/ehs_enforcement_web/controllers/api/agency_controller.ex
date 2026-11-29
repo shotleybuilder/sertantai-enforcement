@@ -7,7 +7,7 @@ defmodule EhsEnforcementWeb.Api.AgencyController do
   List all agencies via the API.
   """
   def index(conn, _params) do
-    case Ash.read(Agency) do
+    case Ash.read(Agency, actor: Ash.PlugHelpers.get_actor(conn)) do
       {:ok, agencies} ->
         conn
         |> json(%{

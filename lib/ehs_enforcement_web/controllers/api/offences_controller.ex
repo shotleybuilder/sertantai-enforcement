@@ -43,7 +43,7 @@ defmodule EhsEnforcementWeb.Api.OffencesController do
       |> Ash.Query.offset(offset)
       |> apply_sort(order_by, order_direction)
 
-    case Ash.read(query) do
+    case Ash.read(query, actor: Ash.PlugHelpers.get_actor(conn)) do
       {:ok, offences} ->
         conn
         |> json(%{
@@ -73,9 +73,9 @@ defmodule EhsEnforcementWeb.Api.OffencesController do
   GET /api/offences/:id
   """
   def show(conn, %{"id" => id}) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    case Ash.get(Offence, id, actor: current_user, load: [:case, :notice, :legislation]) do
+    case Ash.get(Offence, id, actor: actor, load: [:case, :notice, :legislation]) do
       {:ok, offence_record} ->
         conn
         |> json(%{

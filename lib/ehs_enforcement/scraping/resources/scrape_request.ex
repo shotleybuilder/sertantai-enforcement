@@ -4,6 +4,7 @@ defmodule EhsEnforcement.Scraping.ScrapeRequest do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.Policies],
     domain: EhsEnforcement.Scraping
 
   attributes do

@@ -193,7 +193,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
 
             case EhsEnforcement.Enforcement.Notice
                  |> Ash.Changeset.for_create(:create, notice_attrs)
-                 |> Ash.create(actor: actor) do
+                 |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor)) do
               {:ok, created_notice} ->
                 {:ok, created_notice}
 

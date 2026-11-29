@@ -43,6 +43,7 @@ defmodule EhsEnforcement.Enforcement.Enrichment do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.Policies],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshEvents.Events],

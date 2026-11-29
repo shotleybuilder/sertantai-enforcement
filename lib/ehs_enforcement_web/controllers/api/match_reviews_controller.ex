@@ -9,17 +9,17 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
   GET /api/match-reviews?status=pending
   """
   def index(conn, params) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
     status = params["status"]
 
     result =
       if status do
         # Convert string status to atom
         atom_status = String.to_existing_atom(status)
-        Enforcement.reviews_by_status(atom_status, actor: current_user)
+        Enforcement.reviews_by_status(atom_status, actor: actor)
       else
         # List all reviews (default to pending)
-        Enforcement.pending_reviews(actor: current_user)
+        Enforcement.pending_reviews(actor: actor)
       end
 
     case result do
@@ -47,9 +47,9 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
   GET /api/match-reviews/:id
   """
   def show(conn, %{"id" => id}) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    case Enforcement.get_review(id, actor: current_user, load: [:offender, :reviewed_by]) do
+    case Enforcement.get_review(id, actor: actor, load: [:offender, :reviewed_by]) do
       {:ok, review} ->
         conn
         |> json(%{
@@ -83,15 +83,11 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
   Body: %{"company_number" => "12345678"}
   """
   def approve(conn, %{"id" => id, "company_number" => company_number}) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    with {:ok, review} <- Enforcement.get_review(id, actor: current_user),
+    with {:ok, review} <- Enforcement.get_review(id, actor: actor),
          {:ok, updated_review} <-
-           Enforcement.approve_match(
-             review,
-             [reviewed_by_id: current_user.id, selected_company_number: company_number],
-             actor: current_user
-           ) do
+           Enforcement.approve_match(review, company_number, actor: actor, load: [:offender]) do
       conn
       |> json(%{
         success: true,
@@ -124,11 +120,11 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
   POST /api/match-reviews/:id/skip
   """
   def skip(conn, %{"id" => id}) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    with {:ok, review} <- Enforcement.get_review(id, actor: current_user),
+    with {:ok, review} <- Enforcement.get_review(id, actor: actor),
          {:ok, updated_review} <-
-           Enforcement.skip_match(review, reviewed_by_id: current_user.id) do
+           Enforcement.skip_match(review, actor: actor, load: [:offender]) do
       conn
       |> json(%{
         success: true,
@@ -162,11 +158,11 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
   Body: %{"notes" => "Need to verify company details"}
   """
   def flag(conn, %{"id" => id} = _params) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    with {:ok, review} <- Enforcement.get_review(id, actor: current_user),
+    with {:ok, review} <- Enforcement.get_review(id, actor: actor),
          {:ok, updated_review} <-
-           Enforcement.flag_for_later(review, reviewed_by_id: current_user.id) do
+           Enforcement.flag_for_later(review, actor: actor, load: [:offender]) do
       conn
       |> json(%{
         success: true,
@@ -209,7 +205,8 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
       candidate_count: length(review.candidate_companies || []),
       searched_at: review.searched_at,
       reviewed_at: review.reviewed_at,
-      reviewed_by_id: review.reviewed_by_id
+      reviewed_by_id: review.reviewed_by_id,
+      reviewed_by_login: review.reviewed_by_login
     }
   end
 
@@ -226,7 +223,8 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
       searched_at: review.searched_at,
       reviewed_at: review.reviewed_at,
       reviewed_by_id: review.reviewed_by_id,
-      reviewed_by: serialize_reviewer(review.reviewed_by),
+      reviewed_by_login: review.reviewed_by_login,
+      reviewed_by: serialize_reviewer(review),
       inserted_at: review.inserted_at,
       updated_at: review.updated_at
     }
@@ -245,12 +243,12 @@ defmodule EhsEnforcementWeb.Api.MatchReviewsController do
     }
   end
 
-  defp serialize_reviewer(nil), do: nil
+  # The reviewer as the frontend shows it ("by <email>"). New reviews carry the
+  # admin's GitHub login (reviewed_by_login); reviews from before step 4a still
+  # name a local user. Step 4b drops reviewed_by and shows the login.
+  defp serialize_reviewer(%{reviewed_by_login: login}) when is_binary(login),
+    do: %{id: nil, email: login}
 
-  defp serialize_reviewer(user) do
-    %{
-      id: user.id,
-      email: user.email
-    }
-  end
+  defp serialize_reviewer(%{reviewed_by: %{id: id, email: email}}), do: %{id: id, email: email}
+  defp serialize_reviewer(_review), do: nil
 end

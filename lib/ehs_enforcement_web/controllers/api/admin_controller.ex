@@ -42,8 +42,9 @@ defmodule EhsEnforcementWeb.Api.AdminController do
   def stats(conn, params) do
     time_period = params["period"] || "month"
 
-    stats = load_admin_stats(time_period)
-    agencies = Enforcement.list_agencies!()
+    actor = Ash.PlugHelpers.get_actor(conn)
+    stats = load_admin_stats(time_period, actor)
+    agencies = Enforcement.list_agencies!(actor: actor)
 
     conn
     |> json(%{
@@ -70,7 +71,7 @@ defmodule EhsEnforcementWeb.Api.AdminController do
   # Private Helpers (copied from DashboardLive for consistency)
   # ============================================================================
 
-  defp load_admin_stats(time_period) do
+  defp load_admin_stats(time_period, actor) do
     # Convert string time period to atom for matching
     period_atom =
       case time_period do
@@ -82,7 +83,7 @@ defmodule EhsEnforcementWeb.Api.AdminController do
 
     try do
       # Load cached metrics for the admin dashboard
-      case Enforcement.get_current_metrics() do
+      case Enforcement.get_current_metrics(actor: actor) do
         {:ok, metrics} ->
           case Enum.find(metrics, fn metric -> metric.period == period_atom end) do
             %EhsEnforcement.Enforcement.Metrics{} = metric ->
@@ -102,16 +103,16 @@ defmodule EhsEnforcementWeb.Api.AdminController do
               }
 
             nil ->
-              fallback_calculate_admin_stats(time_period)
+              fallback_calculate_admin_stats(time_period, actor)
           end
 
         {:error, _error} ->
-          fallback_calculate_admin_stats(time_period)
+          fallback_calculate_admin_stats(time_period, actor)
       end
     rescue
       error ->
         Logger.error("Failed to load admin metrics: #{inspect(error)}")
-        fallback_calculate_admin_stats(time_period)
+        fallback_calculate_admin_stats(time_period, actor)
     end
   end
 
@@ -123,8 +124,8 @@ defmodule EhsEnforcementWeb.Api.AdminController do
 
   defp convert_agency_stats_to_list(_), do: []
 
-  defp fallback_calculate_admin_stats(_time_period) do
-    agencies = Enforcement.list_agencies!()
+  defp fallback_calculate_admin_stats(_time_period, actor) do
+    agencies = Enforcement.list_agencies!(actor: actor)
 
     %{
       recent_cases: 0,

@@ -80,7 +80,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
         query
       end
 
-    case Ash.read(query) do
+    case Ash.read(query, actor: Ash.PlugHelpers.get_actor(conn)) do
       {:ok, sessions} ->
         conn
         |> put_status(:ok)
@@ -129,8 +129,9 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
     Logger.info("Starting scraping session", params: params)
 
     with {:ok, validated_params} <- validate_params(params),
-         {:ok, session} <- create_session(validated_params),
-         :ok <- start_background_scraping(session, validated_params) do
+         actor = Ash.PlugHelpers.get_actor(conn),
+         {:ok, session} <- create_session(validated_params, actor),
+         :ok <- start_background_scraping(session, validated_params, actor) do
       conn
       |> put_status(:created)
       |> json(%{
@@ -187,7 +188,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
   def stop_scraping(conn, %{"session_id" => session_id}) do
     Logger.info("Stopping scraping session", session_id: session_id)
 
-    case find_and_stop_session(session_id) do
+    case find_and_stop_session(session_id, Ash.PlugHelpers.get_actor(conn)) do
       {:ok, _session} ->
         # Broadcast stop signal via PubSub
         _ =
@@ -250,7 +251,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
       cases_updated: params["records_updated"] || 0
     }
 
-    case find_and_update_session(session_id, update_attrs) do
+    case find_and_update_session(session_id, update_attrs, Ash.PlugHelpers.get_actor(conn)) do
       {:ok, session} ->
         conn
         |> json(%{
@@ -459,7 +460,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
     end
   end
 
-  defp create_session(params) do
+  defp create_session(params, actor) do
     session_id = Ecto.UUID.generate()
 
     # Build attributes based on agency type
@@ -540,10 +541,12 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
     ScrapeSession
     |> Ash.Changeset.for_create(:create, attributes)
-    |> Ash.create()
+    |> Ash.create(actor: actor)
   end
 
-  defp start_background_scraping(session, params) do
+  # The request's admin actor runs the whole scrape (the task outlives the
+  # request, so it's captured here).
+  defp start_background_scraping(session, params, actor) do
     # Start async task for scraping
     _ =
       Task.start(fn ->
@@ -552,7 +555,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
           _ =
             session
             |> Ash.Changeset.for_update(:update, %{status: :running})
-            |> Ash.update()
+            |> Ash.update(actor: actor)
 
           # Call coordinator based on agency + database
           result =
@@ -563,7 +566,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
                   params.start_page,
                   params.max_pages,
                   params.country,
-                  nil
+                  actor
                 )
 
               {:hse, "convictions"} ->
@@ -572,7 +575,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
                   params.start_page,
                   params.max_pages,
                   params.database,
-                  nil
+                  actor
                 )
 
               {:hse, "appeals"} ->
@@ -581,7 +584,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
                   params.start_page,
                   params.max_pages,
                   params.database,
-                  nil
+                  actor
                 )
 
               {:ea, "notices"} ->
@@ -591,7 +594,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
                   session.session_id,
                   params.from_date,
                   params.to_date,
-                  nil
+                  actor
                 )
 
               {:ea, "cases"} ->
@@ -600,7 +603,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
                   params.from_date,
                   params.to_date,
                   nil,
-                  nil
+                  actor
                 )
 
               {:ea, "convictions"} ->
@@ -610,7 +613,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
                   params.from_date,
                   params.to_date,
                   [:court_case, :caution],
-                  nil
+                  actor
                 )
 
               {:ea, "appeals"} ->
@@ -622,18 +625,19 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
                 SepaCoordinator.scrape_batch(
                   session.session_id,
                   params.section,
-                  nil
+                  actor
                 )
 
               {:nrw, "cases"} ->
                 NrwCoordinator.scrape_batch(
                   session.session_id,
                   params.limit,
-                  nil
+                  actor
                 )
 
               {:caa, _database} ->
                 opts = [
+                  actor: actor,
                   data_type: params.data_type,
                   years: params.years,
                   use_ai_parsing: params.use_ai_parsing
@@ -643,6 +647,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
               {:opss, _database} ->
                 opts = [
+                  actor: actor,
                   data_type: params.data_type,
                   periods: params.periods
                 ]
@@ -651,6 +656,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
               {:orr, _database} ->
                 opts = [
+                  actor: actor,
                   data_type: params.data_type,
                   years: params.years,
                   notice_type: params.notice_type
@@ -660,6 +666,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
               {:fra, "notices"} ->
                 opts = [
+                  actor: actor,
                   notice_type: params.notice_type,
                   frs: params.frs,
                   max_pages: params.max_pages,
@@ -670,6 +677,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
               {:mca, _database} ->
                 opts = [
+                  actor: actor,
                   years: params.years,
                   include_pdf_years: params.include_pdf_years
                 ]
@@ -690,7 +698,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
                   cases_created: created,
                   cases_updated: updated
                 })
-                |> Ash.update()
+                |> Ash.update(actor: actor)
 
             {:error, reason} ->
               Logger.error(
@@ -700,7 +708,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
               _ =
                 session
                 |> Ash.Changeset.for_update(:update, %{status: :failed})
-                |> Ash.update()
+                |> Ash.update(actor: actor)
           end
         rescue
           error ->
@@ -709,23 +717,23 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
             _ =
               session
               |> Ash.Changeset.for_update(:update, %{status: :failed})
-              |> Ash.update()
+              |> Ash.update(actor: actor)
         end
       end)
 
     :ok
   end
 
-  defp find_and_stop_session(session_id) do
+  defp find_and_stop_session(session_id, actor) do
     require Ash.Query
 
     case ScrapeSession
          |> Ash.Query.filter(session_id == ^session_id)
-         |> Ash.read() do
+         |> Ash.read(actor: actor) do
       {:ok, [session]} ->
         session
         |> Ash.Changeset.for_update(:mark_stopped)
-        |> Ash.update()
+        |> Ash.update(actor: actor)
 
       {:ok, []} ->
         {:error, :not_found}
@@ -735,16 +743,16 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
     end
   end
 
-  defp find_and_update_session(session_id, attrs) do
+  defp find_and_update_session(session_id, attrs, actor) do
     require Ash.Query
 
     case ScrapeSession
          |> Ash.Query.filter(session_id == ^session_id)
-         |> Ash.read() do
+         |> Ash.read(actor: actor) do
       {:ok, [session]} ->
         session
         |> Ash.Changeset.for_update(:update, attrs)
-        |> Ash.update()
+        |> Ash.update(actor: actor)
 
       {:ok, []} ->
         {:error, :not_found}

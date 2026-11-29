@@ -1,5 +1,9 @@
 import Config
 
+# The admin gate's dev stand-in (EhsEnforcementWeb.Plugs.AdminStandIn): every
+# admin request acts as this login. Never set in prod (step 8's admin_gate.ex).
+config :ehs_enforcement, :admin_stand_in_login, "dev-admin"
+
 # Set the environment
 config :ehs_enforcement, :environment, :dev
 

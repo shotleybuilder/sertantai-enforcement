@@ -9,9 +9,9 @@ defmodule EhsEnforcementWeb.Api.CasesController do
   GET /api/cases/:id
   """
   def show(conn, %{"id" => id}) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    case Ash.get(Case, id, actor: current_user, load: [:agency, :offender]) do
+    case Ash.get(Case, id, actor: actor, load: [:agency, :offender]) do
       {:ok, case_record} ->
         conn
         |> json(%{

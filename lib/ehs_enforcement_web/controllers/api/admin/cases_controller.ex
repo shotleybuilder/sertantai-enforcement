@@ -16,11 +16,11 @@ defmodule EhsEnforcementWeb.Api.Admin.CasesController do
   Body: %{...update fields...}
   """
   def update(conn, %{"id" => id} = params) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    with {:ok, case_record} <- Ash.get(Case, id, actor: current_user),
+    with {:ok, case_record} <- Ash.get(Case, id, actor: actor),
          {:ok, updated_case} <-
-           Ash.update(case_record, Map.drop(params, ["id"]), actor: current_user) do
+           Ash.update(case_record, Map.drop(params, ["id"]), actor: actor) do
       conn
       |> json(%{
         success: true,

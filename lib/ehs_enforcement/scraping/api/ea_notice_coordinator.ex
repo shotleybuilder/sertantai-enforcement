@@ -35,6 +35,8 @@ defmodule EhsEnforcement.Scraping.Api.EaNoticeCoordinator do
     - {:error, reason}
   """
   def scrape_batch(session_id, from_date, to_date, actor \\ nil) do
+    actor = EhsEnforcement.Admin.Actor.or_system(actor, "scrape:ea")
+
     # Convert string dates to Date structs if needed
     with {:ok, from_date} <- parse_date(from_date),
          {:ok, to_date} <- parse_date(to_date) do

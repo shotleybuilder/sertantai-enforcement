@@ -35,6 +35,8 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
     - {:error, reason}
   """
   def scrape_batch(session_id, limit \\ 20, actor \\ nil) do
+    actor = EhsEnforcement.Admin.Actor.or_system(actor, "scrape:nrw")
+
     Logger.info("Starting NRW case scraping",
       session_id: session_id,
       limit: limit

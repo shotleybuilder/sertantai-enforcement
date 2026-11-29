@@ -597,7 +597,11 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
       offender_id: offender_id
     }
 
-    case Ash.create(EhsEnforcement.Enforcement.Notice, notice_attrs, actor: actor) do
+    case Ash.create(
+           EhsEnforcement.Enforcement.Notice,
+           notice_attrs,
+           EhsEnforcement.Admin.Actor.opts(actor)
+         ) do
       {:ok, notice} ->
         Logger.info("EA NoticeProcessor: Created new notice: #{notice.regulator_id}")
         {:ok, notice, :created}
@@ -613,7 +617,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeProcessor do
     updates = build_notice_updates(existing_notice, processed)
 
     if map_size(updates) > 0 do
-      case Ash.update(existing_notice, updates, actor: actor) do
+      case Ash.update(existing_notice, updates, EhsEnforcement.Admin.Actor.opts(actor)) do
         {:ok, updated_notice} ->
           Logger.info(
             "EA NoticeProcessor: Updated existing notice: #{updated_notice.regulator_id}"

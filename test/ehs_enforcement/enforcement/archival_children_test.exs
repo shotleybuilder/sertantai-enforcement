@@ -12,7 +12,9 @@ defmodule EhsEnforcement.Enforcement.ArchivalChildrenTest do
   alias EhsEnforcement.Enforcement.{Agency, Case, Legislation, Offence, Offender}
 
   defp refused(record, child) do
-    assert {:error, %Ash.Error.Invalid{} = error} = Ash.destroy(record)
+    assert {:error, %Ash.Error.Invalid{} = error} =
+             Ash.destroy(record, actor: EhsEnforcement.Admin.Actor.system("test"))
+
     assert Exception.message(error) =~ "live #{child} record(s) still reference it"
   end
 

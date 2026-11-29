@@ -263,7 +263,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
     }
 
     # Add actor context if provided
-    create_opts = if actor, do: [actor: actor], else: []
+    create_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Enforcement.create_case(case_attrs, create_opts) do
       {:ok, case_record} ->
@@ -281,7 +281,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
           {:ok, agency} = Enforcement.get_agency_by_code(processed_case.agency_code)
 
           # Find the existing case and check if update is needed
-          query_opts = if actor, do: [actor: actor], else: []
+          query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
           case Enforcement.Case
                |> Ash.Query.filter(
@@ -310,7 +310,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
 
               if needs_update do
                 # Actually update the case
-                update_opts = if actor, do: [actor: actor], else: []
+                update_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
                 case Enforcement.update_case_from_scraping(
                        existing_case,
@@ -638,7 +638,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
       offence_action_type: transformed_case[:offence_action_type] || "Other"
     }
 
-    create_opts = if actor, do: [actor: actor], else: []
+    create_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Enforcement.create_case(case_attrs, create_opts) do
       {:ok, case_record} ->
@@ -650,7 +650,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
           Logger.debug("EA transformed case already exists, updating: #{case_attrs.regulator_id}")
 
           # Find the existing case and update it
-          query_opts = if actor, do: [actor: actor], else: []
+          query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
           case Enforcement.Case
                |> Ash.Query.filter(regulator_id == ^case_attrs.regulator_id)
@@ -666,7 +666,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
                 related_cases: case_attrs.related_cases
               }
 
-              update_opts = if actor, do: [actor: actor], else: []
+              update_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
               case Enforcement.update_case_from_scraping(existing_case, update_attrs, update_opts) do
                 {:ok, updated_case} ->

@@ -45,6 +45,8 @@ defmodule EhsEnforcement.Scraping.Api.McaCoordinator do
   - `{:error, reason}` - Failed to start or execute scraping
   """
   def start_scraping(opts \\ []) do
+    opts = EhsEnforcement.Admin.Actor.put_default(opts, "scrape:mca")
+
     Logger.info("MCA Coordinator: Starting scraping with options: #{inspect(opts)}")
 
     with {:ok, validated_params} <- Mca.validate_params(opts) do

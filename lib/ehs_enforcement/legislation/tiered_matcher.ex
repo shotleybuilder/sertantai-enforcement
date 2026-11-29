@@ -223,7 +223,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
           legislation_number == ^number
       )
 
-    query_opts = if actor, do: [actor: actor], else: []
+    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Ash.read_one(query, query_opts) do
       {:ok, nil} -> {:not_found, enriched}
@@ -245,7 +245,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
           legislation_number == ^number
       )
 
-    query_opts = if actor, do: [actor: actor], else: []
+    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Ash.read_one(query, query_opts) do
       {:ok, nil} -> {:not_found, enriched}
@@ -267,7 +267,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
           legislation_type_code == ^type_code
       )
 
-    query_opts = if actor, do: [actor: actor], else: []
+    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Ash.read_one(query, query_opts) do
       {:ok, nil} -> {:not_found, enriched}
@@ -287,7 +287,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
         legislation_title_normalized == ^title_normalized and legislation_year == ^year
       )
 
-    query_opts = if actor, do: [actor: actor], else: []
+    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Ash.read_one(query, query_opts) do
       {:ok, nil} ->
@@ -323,7 +323,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
       Legislation
       |> Ash.Query.filter(legislation_year == ^year)
 
-    query_opts = if actor, do: [actor: actor], else: []
+    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Ash.read(query, query_opts) do
       {:ok, []} ->
@@ -369,7 +369,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
       legislation_url: enriched.url
     }
 
-    create_opts = if actor, do: [actor: actor], else: []
+    create_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     Logger.warning(
       "TieredMatcher: Creating new legislation record - please review: " <>

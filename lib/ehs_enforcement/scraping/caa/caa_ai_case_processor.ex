@@ -132,7 +132,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor do
 
     case EhsEnforcement.Enforcement.Case
          |> Ash.Changeset.for_create(:create, case_attrs)
-         |> Ash.create(actor: actor) do
+         |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor)) do
       {:ok, created_case} ->
         Logger.info("CAA AI Processor: Created case: #{regulator_id}")
         {:ok, created_case}

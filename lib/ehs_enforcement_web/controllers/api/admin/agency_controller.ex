@@ -32,7 +32,7 @@ defmodule EhsEnforcementWeb.Api.Admin.AgencyController do
     # Use proper Ash changeset pattern
     case Agency
          |> Ash.Changeset.for_create(:create, attributes)
-         |> Ash.create() do
+         |> Ash.create(actor: Ash.PlugHelpers.get_actor(conn)) do
       {:ok, agency} ->
         conn
         |> put_status(:created)
@@ -95,7 +95,7 @@ defmodule EhsEnforcementWeb.Api.Admin.AgencyController do
 
     case Agency
          |> Ash.Query.filter(id == ^id)
-         |> Ash.read() do
+         |> Ash.read(actor: Ash.PlugHelpers.get_actor(conn)) do
       {:ok, [agency]} ->
         # Build attributes for update (only include provided fields)
         attributes =
@@ -106,7 +106,7 @@ defmodule EhsEnforcementWeb.Api.Admin.AgencyController do
 
         case agency
              |> Ash.Changeset.for_update(:update, attributes)
-             |> Ash.update() do
+             |> Ash.update(actor: Ash.PlugHelpers.get_actor(conn)) do
           {:ok, updated_agency} ->
             conn
             |> json(%{
@@ -170,9 +170,9 @@ defmodule EhsEnforcementWeb.Api.Admin.AgencyController do
 
     case Agency
          |> Ash.Query.filter(id == ^id)
-         |> Ash.read() do
+         |> Ash.read(actor: Ash.PlugHelpers.get_actor(conn)) do
       {:ok, [agency]} ->
-        case Ash.destroy(agency) do
+        case Ash.destroy(agency, actor: Ash.PlugHelpers.get_actor(conn)) do
           :ok ->
             conn
             |> json(%{

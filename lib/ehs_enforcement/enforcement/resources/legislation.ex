@@ -13,6 +13,7 @@ defmodule EhsEnforcement.Enforcement.Legislation do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.PublishedPolicies],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshArchival.Resource]

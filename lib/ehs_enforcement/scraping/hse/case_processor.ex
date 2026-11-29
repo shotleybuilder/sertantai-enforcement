@@ -286,7 +286,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     }
 
     # Add actor context if provided
-    create_opts = if actor, do: [actor: actor], else: []
+    create_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Enforcement.create_case(case_attrs, create_opts) do
       {:ok, case_record} ->
@@ -321,10 +321,10 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     # Filter out cases that already exist using efficient duplicate detection
     regulator_ids = Enum.map(processed_cases, & &1.regulator_id)
 
-    case Ash.read(Enforcement.Case,
-           actor: actor,
-           action: :duplicate_detection,
-           regulator_ids: regulator_ids
+    case Ash.read(
+           Enforcement.Case,
+           [action: :duplicate_detection, regulator_ids: regulator_ids] ++
+             EhsEnforcement.Admin.Actor.opts(actor)
          ) do
       {:ok, existing_cases} ->
         existing_ids = MapSet.new(existing_cases, & &1.regulator_id)
@@ -371,7 +371,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     )
 
     # Find the existing case and update it
-    query_opts = if actor, do: [actor: actor], else: []
+    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case EhsEnforcement.Enforcement.Case
          |> Ash.Query.filter(regulator_id == ^processed_case.regulator_id)
@@ -416,7 +416,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
       related_cases: case_attrs.related_cases
     }
 
-    update_opts = if actor, do: [actor: actor], else: []
+    update_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Enforcement.update_case_from_scraping(existing_case, update_attrs, update_opts) do
       {:ok, updated_case} ->
@@ -524,7 +524,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     Logger.info("Using bulk_create for #{length(cases_data)} cases")
 
     # Add actor context if provided - bulk_create handles actor internally
-    _bulk_opts = if actor, do: [actor: actor], else: []
+    _bulk_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Enforcement.Case.bulk_create(cases_data: cases_data, batch_size: 50) do
       {:ok, _bulk_result} ->

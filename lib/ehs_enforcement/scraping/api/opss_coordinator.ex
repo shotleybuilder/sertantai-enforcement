@@ -40,6 +40,8 @@ defmodule EhsEnforcement.Scraping.Api.OpssCoordinator do
   - `{:error, reason}` - Failed to start or execute scraping
   """
   def start_scraping(opts \\ []) do
+    opts = EhsEnforcement.Admin.Actor.put_default(opts, "scrape:opss")
+
     Logger.info("OPSS Coordinator: Starting scraping with options: #{inspect(opts)}")
 
     with {:ok, validated_params} <- Opss.validate_params(opts) do

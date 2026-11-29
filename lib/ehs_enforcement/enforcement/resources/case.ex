@@ -4,6 +4,7 @@ defmodule EhsEnforcement.Enforcement.Case do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.PublishedPolicies],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshOban, AshEvents.Events, AshArchival.Resource],
@@ -410,7 +411,7 @@ defmodule EhsEnforcement.Enforcement.Case do
     ## Usage
 
         # During Airtable migration
-        {:ok, synced_case} = Ash.update(case, airtable_data, action: :sync_from_airtable, actor: actor)
+        {:ok, synced_case} = Ash.update(case, airtable_data, [action: :sync_from_airtable] ++ EhsEnforcement.Admin.Actor.opts(actor))
     """
     update :sync_from_airtable do
       accept([

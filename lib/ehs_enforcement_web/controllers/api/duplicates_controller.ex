@@ -10,9 +10,9 @@ defmodule EhsEnforcementWeb.Api.DuplicatesController do
   GET /api/duplicates?type=cases
   """
   def index(conn, %{"type" => type}) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
 
-    case detect_duplicates(type, current_user) do
+    case detect_duplicates(type, actor) do
       {:ok, duplicates} ->
         conn
         |> json(%{
@@ -39,14 +39,14 @@ defmodule EhsEnforcementWeb.Api.DuplicatesController do
   Body: %{"type" => "cases", "ids" => ["id1", "id2"]}
   """
   def delete_selected(conn, %{"type" => type, "ids" => ids}) when is_list(ids) do
-    current_user = conn.assigns[:current_user]
+    actor = Ash.PlugHelpers.get_actor(conn)
     resource = get_resource_for_type(type)
 
     results =
       Enum.map(ids, fn id ->
-        case Ash.get(resource, id, actor: current_user) do
+        case Ash.get(resource, id, actor: actor) do
           {:ok, record} ->
-            case Ash.destroy(record, actor: current_user) do
+            case Ash.destroy(record, actor: actor) do
               :ok -> {:ok, id}
               {:error, error} -> {:error, {id, error}}
             end
@@ -70,23 +70,23 @@ defmodule EhsEnforcementWeb.Api.DuplicatesController do
 
   # Private functions
 
-  defp detect_duplicates("cases", current_user) do
-    DuplicateDetector.find_duplicate_cases(current_user)
+  defp detect_duplicates("cases", actor) do
+    DuplicateDetector.find_duplicate_cases(actor)
   end
 
-  defp detect_duplicates("notices", current_user) do
-    DuplicateDetector.find_duplicate_notices(current_user)
+  defp detect_duplicates("notices", actor) do
+    DuplicateDetector.find_duplicate_notices(actor)
   end
 
-  defp detect_duplicates("offenders", _current_user) do
+  defp detect_duplicates("offenders", actor) do
     # Use company number duplicates for now (more reliable than fuzzy name matching)
-    case EhsEnforcement.Enforcement.find_duplicate_offenders_by_company_number() do
+    case EhsEnforcement.Enforcement.find_duplicate_offenders_by_company_number(actor: actor) do
       {:ok, duplicates} -> {:ok, duplicates}
       error -> error
     end
   end
 
-  defp detect_duplicates(_type, _current_user) do
+  defp detect_duplicates(_type, _actor) do
     {:error, :invalid_type}
   end
 

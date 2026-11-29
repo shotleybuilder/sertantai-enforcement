@@ -167,7 +167,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwCaseProcessor do
 
             EhsEnforcement.Enforcement.Case
             |> Ash.Changeset.for_create(:create, case_attrs)
-            |> Ash.create(actor: actor)
+            |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor))
 
           {:error, reason} ->
             Logger.error("NRW: Failed to find/create offender: #{inspect(reason)}")

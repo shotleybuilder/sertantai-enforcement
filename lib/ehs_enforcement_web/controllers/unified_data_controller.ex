@@ -91,8 +91,9 @@ defmodule EhsEnforcementWeb.UnifiedDataController do
     notices_query = build_notices_query(record_type_filter, date_from, date_to, agency_id)
 
     # Execute queries
-    {:ok, cases} = Ash.read(cases_query)
-    {:ok, notices} = Ash.read(notices_query)
+    actor = Ash.PlugHelpers.get_actor(conn)
+    {:ok, cases} = Ash.read(cases_query, actor: actor)
+    {:ok, notices} = Ash.read(notices_query, actor: actor)
 
     # Transform to unified format
     unified_cases = Enum.map(cases, &transform_case_to_unified/1)

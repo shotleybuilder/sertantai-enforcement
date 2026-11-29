@@ -22,7 +22,7 @@ defmodule EhsEnforcement.Enforcement.UnifiedCaseProcessor do
   - Identical existing cases get :existing status (no timestamp change)
   """
   def process_and_create_case_with_status(case_attrs, actor \\ nil) do
-    create_opts = if actor, do: [actor: actor], else: []
+    create_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Enforcement.create_case(case_attrs, create_opts) do
       {:ok, case_record} ->
@@ -44,7 +44,7 @@ defmodule EhsEnforcement.Enforcement.UnifiedCaseProcessor do
     Logger.debug("Case already exists, checking if update needed: #{case_attrs.regulator_id}")
 
     # Find the existing case
-    query_opts = if actor, do: [actor: actor], else: []
+    query_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
     case Enforcement.Case
          |> Ash.Query.filter(regulator_id == ^case_attrs.regulator_id)
@@ -55,7 +55,7 @@ defmodule EhsEnforcement.Enforcement.UnifiedCaseProcessor do
 
         if needs_update?(existing_case, update_attrs) do
           # Actually update the case with changed data
-          update_opts = if actor, do: [actor: actor], else: []
+          update_opts = EhsEnforcement.Admin.Actor.opts(actor)
 
           case Enforcement.update_case_from_scraping(existing_case, update_attrs, update_opts) do
             {:ok, updated_case} ->

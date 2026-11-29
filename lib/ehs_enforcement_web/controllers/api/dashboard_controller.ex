@@ -60,7 +60,7 @@ defmodule EhsEnforcementWeb.Api.DashboardController do
     agency_id = params["agency_id"]
 
     # Load metrics for the specified combination
-    case load_metrics(period, agency_id) do
+    case load_metrics(period, agency_id, Ash.PlugHelpers.get_actor(conn)) do
       {:ok, metrics} ->
         # Format response
         response = %{
@@ -101,7 +101,7 @@ defmodule EhsEnforcementWeb.Api.DashboardController do
   defp parse_period("year"), do: :year
   defp parse_period(_), do: :month
 
-  defp load_metrics(period, agency_id) do
+  defp load_metrics(period, agency_id, actor) do
     # Build query for specific filter combination
     query =
       Metrics
@@ -118,7 +118,7 @@ defmodule EhsEnforcementWeb.Api.DashboardController do
         Ash.Query.filter(query, is_nil(agency_id))
       end
 
-    case Ash.read(query) do
+    case Ash.read(query, actor: actor) do
       {:ok, [metric]} ->
         {:ok, metric}
 

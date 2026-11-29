@@ -161,7 +161,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillBreachData do
   # Private functions
 
   defp get_case(case_id) do
-    case Ash.get(Enforcement.Case, case_id) do
+    case Ash.get(Enforcement.Case, case_id, actor: actor()) do
       {:ok, nil} -> {:error, :case_not_found}
       {:ok, case} -> {:ok, case}
       {:error, reason} -> {:error, reason}
@@ -174,7 +174,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillBreachData do
       Enforcement.Agency
       |> Ash.Query.filter(name == "Health and Safety Executive")
 
-    case Ash.read_one(hse_query) do
+    case Ash.read_one(hse_query, actor: actor()) do
       {:ok, nil} ->
         {:error, :hse_agency_not_found}
 
@@ -196,7 +196,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillBreachData do
             n when is_integer(n) -> Ash.Query.limit(query, n)
           end
 
-        Ash.read(query)
+        Ash.read(query, actor: actor())
 
       {:error, reason} ->
         {:error, reason}
@@ -294,7 +294,10 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillBreachData do
   defp maybe_append_mode(text, mode), do: "#{text} (#{mode})"
 
   defp update_case_breaches(case, breach_text) do
-    Ash.update(case, %{offence_breaches: breach_text}, action: :update_from_scraping)
+    Ash.update(case, %{offence_breaches: breach_text},
+      action: :update_from_scraping,
+      actor: actor()
+    )
   end
 
   defp create_offences_from_breaches(case, breach_text) do
@@ -381,7 +384,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillBreachData do
           sequence_number: sequence
         }
 
-        case Ash.create(Enforcement.Offence, offence_attrs) do
+        case Ash.create(Enforcement.Offence, offence_attrs, actor: actor()) do
           {:ok, offence} ->
             {:ok, offence}
 
@@ -401,4 +404,7 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillBreachData do
         {:error, reason}
     end
   end
+
+  # Backfill jobs run as the system (session 2026-11-29-admin-split-policies, D2)
+  defp actor, do: EhsEnforcement.Admin.Actor.system("oban:backfill")
 end

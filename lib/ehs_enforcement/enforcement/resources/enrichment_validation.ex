@@ -51,6 +51,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.Policies],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
     notifiers: [Ash.Notifier.PubSub]

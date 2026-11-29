@@ -714,12 +714,17 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
   defp duplicate_error?(_), do: false
 
   defp find_and_update_existing_case(scraped_case, actor) do
-    case Ash.read(EhsEnforcement.Enforcement.Case,
-           actor: actor,
-           query: [filter: [regulator_id: scraped_case.regulator_id], limit: 1]
+    case Ash.read(
+           EhsEnforcement.Enforcement.Case,
+           [query: [filter: [regulator_id: scraped_case.regulator_id], limit: 1]] ++
+             EhsEnforcement.Admin.Actor.opts(actor)
          ) do
       {:ok, [existing_case]} ->
-        Ash.update(existing_case, %{last_synced_at: DateTime.utc_now()}, actor: actor)
+        Ash.update(
+          existing_case,
+          %{last_synced_at: DateTime.utc_now()},
+          EhsEnforcement.Admin.Actor.opts(actor)
+        )
 
       {:ok, []} ->
         {:error, :not_found}

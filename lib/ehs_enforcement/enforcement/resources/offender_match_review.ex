@@ -40,6 +40,7 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.Policies],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer
 
@@ -94,6 +95,13 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
       allow_nil?(false)
       default(:pending)
       constraints(one_of: [:pending, :approved, :skipped, :needs_review])
+    end
+
+    # Who reviewed it: the acting admin's GitHub login (SetReviewer). Replaces
+    # reviewed_by_id, which goes with the local users table in step 4b.
+    attribute :reviewed_by_login, :string do
+      allow_nil?(true)
+      public?(true)
     end
 
     # Review results
@@ -163,22 +171,11 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
         :review_notes
       ])
 
-      argument :reviewed_by_id, :uuid do
-        allow_nil?(false)
-      end
-
       validate(present(:selected_company_number),
         message: "Company number required when approving match"
       )
 
-      change(fn changeset, _context ->
-        reviewed_by_id = Ash.Changeset.get_argument(changeset, :reviewed_by_id)
-
-        changeset
-        |> Ash.Changeset.force_change_attribute(:status, :approved)
-        |> Ash.Changeset.force_change_attribute(:reviewed_at, DateTime.utc_now())
-        |> Ash.Changeset.force_change_attribute(:reviewed_by_id, reviewed_by_id)
-      end)
+      change({EhsEnforcement.Enforcement.Changes.SetReviewer, status: :approved})
 
       # After approval, update the related offender with the selected company number
       change(
@@ -188,7 +185,15 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
 
           case Ash.get(EhsEnforcement.Enforcement.Offender, offender_id) do
             {:ok, offender} ->
-              case Ash.update(offender, %{company_registration_number: company_number}) do
+              # :update doesn't accept the number (only :create does), so it's
+              # forced, as the merge does with Companies House data
+              case offender
+                   |> Ash.Changeset.for_update(:update, %{})
+                   |> Ash.Changeset.force_change_attribute(
+                     :company_registration_number,
+                     company_number
+                   )
+                   |> Ash.update() do
                 {:ok, _updated_offender} ->
                   {:ok, result}
 
@@ -207,36 +212,14 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
       require_atomic?(false)
       accept([:review_notes])
 
-      argument :reviewed_by_id, :uuid do
-        allow_nil?(false)
-      end
-
-      change(fn changeset, _context ->
-        reviewed_by_id = Ash.Changeset.get_argument(changeset, :reviewed_by_id)
-
-        changeset
-        |> Ash.Changeset.force_change_attribute(:status, :skipped)
-        |> Ash.Changeset.force_change_attribute(:reviewed_at, DateTime.utc_now())
-        |> Ash.Changeset.force_change_attribute(:reviewed_by_id, reviewed_by_id)
-      end)
+      change({EhsEnforcement.Enforcement.Changes.SetReviewer, status: :skipped})
     end
 
     update :flag_for_later do
       require_atomic?(false)
       accept([:review_notes])
 
-      argument :reviewed_by_id, :uuid do
-        allow_nil?(false)
-      end
-
-      change(fn changeset, _context ->
-        reviewed_by_id = Ash.Changeset.get_argument(changeset, :reviewed_by_id)
-
-        changeset
-        |> Ash.Changeset.force_change_attribute(:status, :needs_review)
-        |> Ash.Changeset.force_change_attribute(:reviewed_at, DateTime.utc_now())
-        |> Ash.Changeset.force_change_attribute(:reviewed_by_id, reviewed_by_id)
-      end)
+      change({EhsEnforcement.Enforcement.Changes.SetReviewer, status: :needs_review})
     end
 
     read :pending_reviews do
@@ -282,9 +265,9 @@ defmodule EhsEnforcement.Enforcement.OffenderMatchReview do
 
   code_interface do
     define(:create)
-    define(:approve_match, args: [:reviewed_by_id, :selected_company_number])
-    define(:skip_match, args: [:reviewed_by_id])
-    define(:flag_for_later, args: [:reviewed_by_id])
+    define(:approve_match, args: [:selected_company_number])
+    define(:skip_match)
+    define(:flag_for_later)
     define(:pending_reviews)
     define(:by_offender, args: [:offender_id])
     define(:by_status, args: [:status])

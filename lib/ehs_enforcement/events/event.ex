@@ -5,6 +5,7 @@ defmodule EhsEnforcement.Events.Event do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.Policies],
     domain: EhsEnforcement.Events,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshEvents.EventLog]

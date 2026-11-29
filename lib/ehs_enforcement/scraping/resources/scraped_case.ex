@@ -6,6 +6,7 @@ defmodule EhsEnforcement.Scraping.ScrapedCase do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.Policies],
     domain: EhsEnforcement.Scraping,
     data_layer: AshPostgres.DataLayer,
     notifiers: [Ash.Notifier.PubSub]

@@ -183,7 +183,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
 
             case EhsEnforcement.Enforcement.Case
                  |> Ash.Changeset.for_create(:create, case_attrs)
-                 |> Ash.create(actor: actor) do
+                 |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor)) do
               {:ok, created_case} ->
                 # Create offence records for each legislation citation
                 create_offence_records(created_case, processed.offences, actor)
@@ -414,7 +414,11 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
           sequence_number: sequence
         }
 
-        case Ash.create(EhsEnforcement.Enforcement.Offence, offence_attrs, actor: actor) do
+        case Ash.create(
+               EhsEnforcement.Enforcement.Offence,
+               offence_attrs,
+               EhsEnforcement.Admin.Actor.opts(actor)
+             ) do
           {:ok, offence} ->
             Logger.debug("MCA: Created offence #{offence.id} for case #{case_record.id}")
 
@@ -479,7 +483,11 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
           legislation_url: build_legislation_url(type_code, year, title)
         }
 
-        case Ash.create(EhsEnforcement.Enforcement.Legislation, attrs, actor: actor) do
+        case Ash.create(
+               EhsEnforcement.Enforcement.Legislation,
+               attrs,
+               EhsEnforcement.Admin.Actor.opts(actor)
+             ) do
           {:ok, legislation} -> {:ok, legislation.id}
           {:error, reason} -> {:error, reason}
         end

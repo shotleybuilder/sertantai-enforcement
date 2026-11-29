@@ -34,6 +34,8 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
     - {:error, reason}
   """
   def scrape_batch(session_id, start_page, max_pages, database, actor \\ nil) do
+    actor = EhsEnforcement.Admin.Actor.or_system(actor, "scrape:hse")
+
     Logger.info("Starting HSE case batch scraping",
       session_id: session_id,
       pages: "#{start_page}-#{max_pages}",

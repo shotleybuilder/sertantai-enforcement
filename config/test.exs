@@ -1,5 +1,8 @@
 import Config
 
+# The admin gate's test stand-in (EhsEnforcementWeb.Plugs.AdminStandIn).
+config :ehs_enforcement, :admin_stand_in_login, "test-admin"
+
 config :ehs_enforcement, Oban,
   testing: :manual,
   # Disable all plugins including Cron in test environment

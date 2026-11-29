@@ -134,6 +134,9 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinator do
   Returns {:ok, session_results} or {:error, reason}
   """
   def start_scraping_session(opts \\ []) do
+    opts =
+      EhsEnforcement.Admin.Actor.put_default(opts, "scrape:#{Keyword.get(opts, :agency, :hse)}")
+
     # Detect agency from options (default to HSE for backwards compatibility)
     agency = Keyword.get(opts, :agency, :hse)
 

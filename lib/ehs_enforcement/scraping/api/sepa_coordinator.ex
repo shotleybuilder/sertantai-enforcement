@@ -32,6 +32,8 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
     - {:error, reason}
   """
   def scrape_batch(session_id, section \\ "all", actor \\ nil) do
+    actor = EhsEnforcement.Admin.Actor.or_system(actor, "scrape:sepa")
+
     section_atom = parse_section(section)
 
     Logger.info("Starting SEPA penalty scraping",

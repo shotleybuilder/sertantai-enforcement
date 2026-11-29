@@ -38,6 +38,8 @@ defmodule EhsEnforcement.Scraping.Api.EaCaseCoordinator do
     - {:error, reason}
   """
   def scrape_batch(session_id, date_from, date_to, action_types \\ nil, actor \\ nil) do
+    actor = EhsEnforcement.Admin.Actor.or_system(actor, "scrape:ea")
+
     # Default to all action types if not specified
     action_types = action_types || [:court_case, :caution, :enforcement_notice]
 

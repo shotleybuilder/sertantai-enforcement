@@ -12,6 +12,7 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
   require Logger
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.Policies],
     domain: EhsEnforcement.Configuration,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshJsonApi.Resource]
@@ -203,11 +204,18 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
 
       change(fn changeset, context ->
         # Deactivate all other profiles first
-        case Ash.read(EhsEnforcement.Configuration.ScrapingConfig, actor: context[:actor]) do
+        case Ash.read(
+               EhsEnforcement.Configuration.ScrapingConfig,
+               EhsEnforcement.Admin.Actor.opts(context[:actor])
+             ) do
           {:ok, configs} ->
             Enum.each(configs, fn config ->
               if config.id != Ash.Changeset.get_attribute(changeset, :id) do
-                Ash.update!(config, %{is_active: false}, actor: context[:actor])
+                Ash.update!(
+                  config,
+                  %{is_active: false},
+                  EhsEnforcement.Admin.Actor.opts(context[:actor])
+                )
               end
             end)
 
@@ -284,7 +292,7 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
   def get_active_config(opts \\ []) do
     actor = Keyword.get(opts, :actor)
 
-    case Ash.read(__MODULE__, action: :active, actor: actor) do
+    case Ash.read(__MODULE__, [action: :active] ++ EhsEnforcement.Admin.Actor.opts(actor)) do
       {:ok, [config]} ->
         {:ok, config}
 
@@ -303,7 +311,10 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
   def get_config_by_name(name, opts \\ []) do
     actor = Keyword.get(opts, :actor)
 
-    case Ash.read(__MODULE__, action: :by_name, name: name, actor: actor) do
+    case Ash.read(
+           __MODULE__,
+           [action: :by_name, name: name] ++ EhsEnforcement.Admin.Actor.opts(actor)
+         ) do
       {:ok, [config]} -> {:ok, config}
       {:ok, []} -> {:error, :config_not_found}
       {:error, error} -> {:error, error}
@@ -334,6 +345,6 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
       weekly_scrape_cron: "0 1 * * 0"
     }
 
-    Ash.create(__MODULE__, params, actor: actor)
+    Ash.create(__MODULE__, params, EhsEnforcement.Admin.Actor.opts(actor))
   end
 end

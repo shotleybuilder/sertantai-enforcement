@@ -4,6 +4,8 @@ defmodule EhsEnforcementWeb.Router do
 
   import EhsEnforcementWeb.Plugs.AuthHelpers, only: [load_current_user: 2]
 
+  @admin_image? Application.compile_env!(:ehs_enforcement, :role) == :admin
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -34,6 +36,19 @@ defmodule EhsEnforcementWeb.Router do
   pipeline :api do
     plug :accepts, ["json"]
     plug :load_from_bearer
+
+    # Admin image only: the actor for every request (§4.6). In dev and test the
+    # stand-in builds it; in prod it's unset until step 8's admin_gate.ex.
+    if @admin_image? do
+      plug EhsEnforcementWeb.Plugs.AdminStandIn
+      plug EhsEnforcementWeb.Plugs.RequireAdminActor
+    end
+  end
+
+  # Server-sent events (admin image only): no accepts, the actor as for :api
+  pipeline :admin_sse do
+    plug EhsEnforcementWeb.Plugs.AdminStandIn
+    plug EhsEnforcementWeb.Plugs.RequireAdminActor
   end
 
   pipeline :api_jwt_authenticated do
@@ -58,10 +73,10 @@ defmodule EhsEnforcementWeb.Router do
 
   # ===========================================================================
   # Routes by image role (docs-dev/architecture/admin-production-split.md §4.2).
-  # `@admin_image?` is fixed at compile time from ENFORCEMENT_ROLE, so a tenant
-  # build has no admin route compiled in at all: they 404, not 403.
+  # `@admin_image?` (set above the pipelines) is fixed at compile time from
+  # ENFORCEMENT_ROLE, so a tenant build has no admin route compiled in at all:
+  # they 404, not 403.
   # ===========================================================================
-  @admin_image? Application.compile_env!(:ehs_enforcement, :role) == :admin
 
   # --- Both images ------------------------------------------------------------
 
@@ -184,7 +199,10 @@ defmodule EhsEnforcementWeb.Router do
 
     # Server-Sent Events (SSE) for real-time scraping progress
     scope "/api/scraping", EhsEnforcementWeb do
-      # No pipeline - SSE controller handles its own response headers
+      # The SSE controller handles its own response headers; the pipeline only
+      # sets the admin actor
+      pipe_through :admin_sse
+
       get "/subscribe/:session_id", ScrapingSSEController, :subscribe
     end
 

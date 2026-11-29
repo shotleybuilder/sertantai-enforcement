@@ -7,6 +7,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
   """
 
   use Ash.Resource,
+    fragments: [EhsEnforcement.Admin.PublishedPolicies],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshOban],
@@ -318,11 +319,14 @@ defmodule EhsEnforcement.Enforcement.Metrics do
     require Logger
     Logger.info("Starting metrics refresh (calculated_by: #{calculated_by})")
 
+    # The refresh runs as the system, from a request or from Oban alike
+    actor = EhsEnforcement.Admin.Actor.system("metrics:refresh")
+
     # Delete existing metrics to avoid duplicates
     __MODULE__
-    |> Ash.Query.for_read(:read)
+    |> Ash.Query.for_read(:read, %{}, actor: actor)
     |> Ash.read!()
-    |> Enum.each(&Ash.destroy!(&1))
+    |> Enum.each(&Ash.destroy!(&1, actor: actor))
 
     Logger.info("Cleared existing metrics")
 
@@ -340,7 +344,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
       end
 
     # Tier 2: Per-agency (N × 3 rows for N agencies)
-    agencies = EhsEnforcement.Enforcement.list_agencies!()
+    agencies = EhsEnforcement.Enforcement.list_agencies!(actor: actor)
     Logger.info("Found #{length(agencies)} agencies for Tier 2")
 
     tier2_results =
@@ -455,7 +459,9 @@ defmodule EhsEnforcement.Enforcement.Metrics do
     Logger.debug("Creating metrics record with #{length(recent_activity)} recent activities")
 
     __MODULE__
-    |> Ash.Changeset.for_create(:refresh, attrs)
+    |> Ash.Changeset.for_create(:refresh, attrs,
+      actor: EhsEnforcement.Admin.Actor.system("metrics:refresh")
+    )
     |> Ash.create!()
   end
 

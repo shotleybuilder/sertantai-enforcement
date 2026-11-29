@@ -19,40 +19,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticePrefilteringTest do
         })
 
       # Create admin user for actor context
-      admin_user_info = %{
-        "email" => "admin@test.com",
-        "name" => "Admin User",
-        "login" => "admin",
-        "id" => 12_347,
-        "avatar_url" => "https://github.com/images/avatars/admin",
-        "html_url" => "https://github.com/admin"
-      }
-
-      admin_oauth_tokens = %{
-        "access_token" => "test_admin_access_token",
-        "token_type" => "Bearer"
-      }
-
-      {:ok, admin_user_base} =
-        Ash.create(
-          EhsEnforcement.Accounts.User,
-          %{
-            user_info: admin_user_info,
-            oauth_tokens: admin_oauth_tokens
-          },
-          action: :register_with_github
-        )
-
-      {:ok, admin_user} =
-        Ash.update(
-          admin_user_base,
-          %{
-            is_admin: true,
-            admin_checked_at: DateTime.utc_now()
-          },
-          action: :update_admin_status,
-          actor: admin_user_base
-        )
+      admin_user = EhsEnforcement.Admin.Actor.admin("admin")
 
       # Create some existing notices in the database
       existing_offender =
@@ -207,40 +174,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticePrefilteringTest do
         })
 
       # Create admin user
-      admin_user_info = %{
-        "email" => "perf@test.com",
-        "name" => "Perf Test User",
-        "login" => "perftest",
-        "id" => 99_999,
-        "avatar_url" => "https://github.com/images/avatars/perftest",
-        "html_url" => "https://github.com/perftest"
-      }
-
-      admin_oauth_tokens = %{
-        "access_token" => "test_perf_access_token",
-        "token_type" => "Bearer"
-      }
-
-      {:ok, admin_user_base} =
-        Ash.create(
-          EhsEnforcement.Accounts.User,
-          %{
-            user_info: admin_user_info,
-            oauth_tokens: admin_oauth_tokens
-          },
-          action: :register_with_github
-        )
-
-      {:ok, admin_user} =
-        Ash.update(
-          admin_user_base,
-          %{
-            is_admin: true,
-            admin_checked_at: DateTime.utc_now()
-          },
-          action: :update_admin_status,
-          actor: admin_user_base
-        )
+      admin_user = EhsEnforcement.Admin.Actor.admin("admin")
 
       # Create offender for notices
       offender =

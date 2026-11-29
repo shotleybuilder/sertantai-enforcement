@@ -159,7 +159,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaProsecutionProcessor do
 
             case EhsEnforcement.Enforcement.Case
                  |> Ash.Changeset.for_create(:create, case_attrs)
-                 |> Ash.create(actor: actor) do
+                 |> Ash.create(EhsEnforcement.Admin.Actor.opts(actor)) do
               {:ok, created_case} ->
                 {:ok, created_case}
 

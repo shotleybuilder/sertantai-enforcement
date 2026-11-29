@@ -105,8 +105,8 @@ defmodule EhsEnforcement.Enforcement.DomainTest do
           regulator_id: "HSE003"
         })
 
-      # Create a mock actor (would be current_user in real usage)
-      mock_actor = %{id: 1, role: :admin}
+      # The admin actor a request carries (Admin.Actor, step 4a)
+      mock_actor = EhsEnforcement.Admin.Actor.admin("tester")
 
       scraping_params = %{offence_result: "Guilty"}
 

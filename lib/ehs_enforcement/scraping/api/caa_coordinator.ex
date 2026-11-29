@@ -44,6 +44,8 @@ defmodule EhsEnforcement.Scraping.Api.CaaCoordinator do
   - `{:error, reason}` - Failed to start or execute scraping
   """
   def start_scraping(opts \\ []) do
+    opts = EhsEnforcement.Admin.Actor.put_default(opts, "scrape:caa")
+
     Logger.info("CAA Coordinator: Starting scraping with options: #{inspect(opts)}")
 
     with {:ok, validated_params} <- Caa.validate_params(opts) do
