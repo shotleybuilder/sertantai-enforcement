@@ -422,7 +422,6 @@
 		{/if}
 	</div>
 
-
 	<!-- SSR or Loading State -->
 	{#if !casesQuery || $casesQuery.isLoading || loading}
 		<div class="flex items-center justify-center py-12">

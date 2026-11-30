@@ -5,7 +5,11 @@
 	// links into the data, which needs a hub sign-in.
 	const entryPoints = [
 		{ href: '/cases', text: 'Court cases', description: 'Prosecutions and their fines' },
-		{ href: '/notices', text: 'Enforcement notices', description: 'Improvement and prohibition notices' },
+		{
+			href: '/notices',
+			text: 'Enforcement notices',
+			description: 'Improvement and prohibition notices'
+		},
 		{ href: '/offenders', text: 'Offenders', description: 'Organisations and their records' },
 		{ href: '/data', text: 'All enforcement data', description: 'Cases and notices together' }
 	];
@@ -53,8 +57,8 @@
 					UK enforcement data<br />in one place
 				</h2>
 				<p class="text-lg text-gray-600 max-w-2xl mx-auto">
-					Browse, filter and sort UK enforcement cases and notices from the regulators. Sign in
-					with your Sertantai account to open the data.
+					Browse, filter and sort UK enforcement cases and notices from the regulators. Sign in with
+					your Sertantai account to open the data.
 				</p>
 			</div>
 
@@ -65,7 +69,9 @@
 						href={entry.href}
 						class="group text-left p-4 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all"
 					>
-						<p class="text-sm font-medium text-gray-900 group-hover:text-indigo-600 transition-colors">
+						<p
+							class="text-sm font-medium text-gray-900 group-hover:text-indigo-600 transition-colors"
+						>
 							{entry.text}
 						</p>
 						<p class="text-xs text-gray-500 mt-1">{entry.description}</p>

@@ -289,7 +289,6 @@
 		</p>
 	</div>
 
-
 	<!-- Sync Status Banner -->
 	{#if $offendersSyncProgress.searchInProgress}
 		<div class="mb-6 p-4 rounded-lg bg-blue-50 border border-blue-200">

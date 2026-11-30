@@ -422,7 +422,6 @@
 		</p>
 	</div>
 
-
 	{#if !browser || $unifiedData?.isLoading}
 		<div class="px-4 py-12 text-center bg-white rounded-lg border border-gray-200">
 			<div
