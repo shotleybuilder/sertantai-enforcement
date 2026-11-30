@@ -20,4 +20,6 @@ Releases need a person's view: the counts, the check results, and a 50-row sampl
 - ⬜ `/admin/releases` in `src/routes-admin` (Svelte 4, TanStack query in `src/lib/admin/query/releases.ts`)
 - ⬜ The duplicates check inherits `find_duplicate_offenders`' 500-row cap: widen it or batch-scope it (6a Finding 5)
 - ⬜ The full draft's memory (about 1.1 GB peak, 227 MB of items): stream the reads if the VPS needs it (6a Finding 9)
+- ⬜ Time the first full Publish: before-images are written one item at a time (6b Finding 1); batch them if it's slow
+- ⬜ The metrics refresh inside Publish logs Ash "missed notifications" warnings (6b Finding 2): quiet them in `metrics.ex` or accept them
 - ⬜ The first full release in dev, end to end, with Electric seeing the change (Jason's go)

@@ -23,13 +23,13 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30. It was resu
 
 ## Todo
 
-- ⬜ Build: `:publish` upsert on the six resources + `ApplyFrozenRow`; test the published row matches its frozen copy
-- ⬜ Build: guarded lifecycle actions (replace `:transition`), new release columns, the one-open partial index; codegen (Jason's go), strip prefix; migrate dev (Jason's go)
-- ⬜ Build: `Releases.Publish`, before-images, purge of tombstones, the metrics recompute, holds marked released; tests `publish_is_one_transaction`, `publish_recomputes_metrics`
-- ⬜ Build: `Releases.Rollback` and holds; tests `rollback_newest_restores_before_images`, `rollback_older_refused`, `rollback_creates_active_holds`, `rescrape_does_not_clear_hold`
-- ⬜ Build: `PublishRelease` and `RollbackRelease` Oban workers, the `releases` queue; approval enqueues Publish
-- ⬜ Verify: both roles' `mix test`, compile, format, credo; `ash.codegen --check`; grants
-- ⬜ Docs: §4.4 "as built" for 6b (v1.13), §6 row 6, CLAUDE.md; push (Jason's go), CI
+- ✅ Build: `:publish` upsert on the six resources + `ApplyFrozenRow`; test the published row matches its frozen copy
+- ✅ Build: guarded lifecycle actions (replace `:transition`), new release columns, the one-open partial index; codegen (Jason's go), strip prefix; migrate dev (Jason's go)
+- ✅ Build: `Releases.Publish`, before-images, purge of tombstones, the metrics recompute, holds marked released; tests `publish_is_one_transaction`, `publish_recomputes_metrics`
+- ✅ Build: `Releases.Rollback` and holds; tests `rollback_newest_restores_before_images`, `rollback_older_refused`, `rollback_creates_active_holds`, `rescrape_does_not_clear_hold`
+- ✅ Build: `PublishRelease` and `RollbackRelease` Oban workers, the `releases` queue; approval enqueues Publish
+- ✅ Verify: both roles' `mix test`, compile, format, credo; `ash.codegen --check`; grants
+- ✅ Docs: §4.4 "as built" for 6b (v1.13), §6 row 6, CLAUDE.md; push (Jason's go), CI
 - ⬜ Close (#18 comment — Jason's go)
 
 ## Pass rule (fixed)
@@ -86,10 +86,36 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30. It was resu
 
 ## Parking list
 
+- 6c: before-images are written one item at a time; time it on the full dev release (Finding 1). → pending `2026-11-30-admin-split-releases-ui`
+- 6c: `Metrics.refresh_all_metrics/1` inside Publish logs Ash "missed notifications" warnings (Finding 2). → pending `2026-11-30-admin-split-releases-ui`
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Minor | `Publish.store_before_image!/3` | Each before-image is a separate `Ash.update` on its item. The first full release replaces about 89k published rows, so it may be slow | Parked | pending `…-releases-ui`: time it on the dev release; batch it if needed |
+| 2 | Nit | `Metrics.refresh_all_metrics/1` inside Publish and Rollback | Its per-row destroy and create run inside the release transaction, so Ash logs "missed notifications" warnings. They're noise only, and `metrics.ex` is out of scope | Parked | pending `…-releases-ui` |
+| 3 | Minor | `Published.with_published/1` | When the function raised, the `after` that restores `search_path` ran on an aborted transaction and raised `25P02`, which hid the real error (a failed release's `error` said "transaction aborted") | Take | 3255c2ea: restore only on success; the rollback undoes `SET LOCAL` |
+| 4 | Minor | `Releases.Publish` | Approval re-hashes, but an item could change between approval and the job. Publish didn't re-verify | Take | 3255c2ea: Publish re-verifies first; test "refuses a batch that changed after approval" |
+| 5 | Fact | `offence.ex`, `offender.ex` | `credo --strict` reports 3 issues there (nesting depth, a number literal) in lines this session didn't touch; HEAD has the same 3 | Fact: not this change | — |
+
+## Build (todos 1–6)
+
+- **`:publish`** comes from a Spark fragment, `Releases.PublishAction`, added to the six shared resources; `ApplyFrozenRow` force-sets every attribute from the frozen JSON. The published row equals its frozen copy for all six (`publish_action_test.exs`). The shared resources' only global validations are `on: [:destroy]`, so nothing else fires.
+- **The lifecycle:** `:transition` is replaced by `:start_publishing`, `:mark_published`, `:mark_failed` and `:mark_rolled_back` (admin only). `:record_checks` accepts only `checks_failed`, `awaiting_approval` or `approved`. New columns: `published_at`, `error`, `rolled_back_at` and `rolled_back_by_login`. `:latest_published` sorts by `published_at`.
+- **The migration** `20261130144538_add_release_publish` (Jason's go) changes only `releases` (4 columns and `releases_one_open`, a partial unique index on `(true)` over the open statuses). Migrated into dev `workbench` and `public`; `ash.codegen --check` is clean.
+- **Publish** (`Releases.Publish`) and **Rollback** (`Releases.Rollback`) write `public` through `Releases.Apply` (`upsert!`, `purge!`, `refresh_metrics!`). They're tested in the sandbox; no dev data was published.
+- **The jobs:** `Workers.PublishRelease` and `Workers.RollbackRelease`, on the `releases: 1` queue, with `max_attempts: 1` and unique on `release_id`. Approval, automatic or by a person, enqueues Publish. `request_rollback/2` takes an admin and enqueues the rollback, which runs as that admin.
+- **A rollback decision:** once the newest release is rolled back, the one before it becomes the newest published and can be rolled back in turn (tested).
+- **Tests:** 61 release tests (6a's 40 plus 21), including the six named. Admin 1,281 passed (+21); tenant 38 passed.
+- **Static checks:** `mix format --check-formatted` is clean. `credo --strict` on the changed files is clean, apart from Finding 5's 3 issues, which HEAD already has. The only compile warnings are 6a Finding 1's `input/1` class.
+- **Grants:** 0 of 24 privileges for tenant or Electric on the release tables, and the tenant still reads the six shared tables.
+- **Commit:** 3255c2ea.
+
+## Docs (todo 7)
+
+- `admin-production-split.md` v1.13: the header; §4.4 "As built (v1.13, step 6b)"; §6 row 6, with 6b done and its six tests marked passing.
+- CLAUDE.md: the Releases line now covers Publish and Rollback, and says only `Releases.Apply` writes `public`.
 
 ## Agent use
 
