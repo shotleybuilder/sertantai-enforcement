@@ -5,7 +5,8 @@ The written standards a reviewer checks work against. Each standard covers one a
 | Standard | Used by | Use on | The one rule that fails it |
 |---|---|---|---|
 | [code](code.md) | `code-reviewer` | A backend or frontend diff before it is committed or merged | A change that lets a request be authenticated or authorised wrongly, bypasses Ash, or exposes a token, session or secret |
-| [plan](plan.md) | `plan-reviewer` | A plan or session Todo before building | Leaves a design choice to whoever builds it |
+| [plan](plan.md) | `plan-reviewer`, `reviewer` | A plan or session Todo before building | Leaves a design choice to whoever builds it |
+| [design](design.md) | `reviewer` | A design doc, or a plan's Decisions section, before building (adopted from sertantai-legal, 2026-11-30) | Proposes one path without the rejected alternatives and why |
 
 Reviews run **only when Jason directs one**.
 

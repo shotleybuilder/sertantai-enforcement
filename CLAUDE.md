@@ -191,6 +191,7 @@ The main session (Opus 5.5) does the coding by default. It plans, writes and fix
 | `clerk` | Sonnet | Automatically, for **large** paperwork only | Writes or restructures a long session doc or report from dictated content. Never decides, commits or pushes. **Not for commits or small edits**: the main session does those by path. |
 | `code-reviewer` | Fable | **Only when Jason directs** | A fresh-context review of one diff against `.claude/review-standards/code.md`. |
 | `plan-reviewer` | Fable | **Only when Jason directs** | A fresh-context review of one plan against `.claude/review-standards/plan.md`. |
+| `reviewer` | Fable | **Only when Jason directs** | sertantai-legal's reviewer (adopted 2026-11-30): a fresh-context review of one document against named standards (`plan`, `design`). Use it when a plan carries design decisions. |
 | `debugger` | Fable | **Only when Jason directs** | Takes one intractable bug: reproduces it with a failing test (ExUnit or Vitest), finds the cause, fixes it, and reports the reach. |
 
 Rules:
