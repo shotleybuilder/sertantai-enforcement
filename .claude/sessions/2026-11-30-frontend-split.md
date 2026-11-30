@@ -74,7 +74,11 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Parking list
 
-- The hub's `dev-stack.md` port table needs "enforcement admin, frontend 5179". The hub session (`deploy-gates-workflow`) was messaged on 2026-11-30, with Jason's go; no answer yet.
+- ✅ The hub's `dev-stack.md` port table needs "enforcement admin, frontend 5179". Done 2026-11-30 by the hub session (`dev-origin-5179-fix`):
+  - hub 0497520 (pushed) adds the port to `dev-stack.md` and the README;
+  - the hub on :4006 accepts Origin `http://localhost:5179` for `/api/auth/refresh` and logout (stack a1bbb92, `SERVICE_ORIGINS`; preflight 200);
+  - the hub run from source accepts it too (hub 2ec67df, `config/dev.exs`; it goes up with the hub session's push).
+- **For step 8:** the hub's prod `SERVICE_ORIGINS` doesn't include the admin app. Once the admin app's prod origin is known, tell the hub, and stack adds it to `SERTANTAI_HUB_SERVICE_ORIGINS`.
 
 ## Findings
 
