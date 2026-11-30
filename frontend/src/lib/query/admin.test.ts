@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
-import type { AdminStats } from './admin';
+import { fetchAdminStats, type AdminStats } from './admin';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
@@ -48,6 +48,9 @@ const mockAdminStats: AdminStats = {
 	]
 };
 
+// GET /api/admin/stats wraps its payload in a success/data envelope (#13)
+const mockAdminStatsResponse = { success: true, data: mockAdminStats };
+
 // Setup MSW server
 const server = setupServer();
 
@@ -90,15 +93,13 @@ describe('Admin Query - API Integration', () => {
 					http.get('http://localhost:4002/api/admin/stats', ({ request }) => {
 						const url = new URL(request.url);
 						capturedPeriod = url.searchParams.get('period') || '';
-						return HttpResponse.json(mockAdminStats);
+						return HttpResponse.json(mockAdminStatsResponse);
 					})
 				);
 
-				const response = await fetch('http://localhost:4002/api/admin/stats?period=week');
-				const data = await response.json();
+				const data = await fetchAdminStats('week');
 
 				expect(capturedPeriod).toBe('week');
-				expect(response.ok).toBe(true);
 				expect(data).toEqual(mockAdminStats);
 			});
 
@@ -109,12 +110,11 @@ describe('Admin Query - API Integration', () => {
 					http.get('http://localhost:4002/api/admin/stats', ({ request }) => {
 						const url = new URL(request.url);
 						capturedPeriod = url.searchParams.get('period') || '';
-						return HttpResponse.json(mockAdminStats);
+						return HttpResponse.json(mockAdminStatsResponse);
 					})
 				);
 
-				const response = await fetch('http://localhost:4002/api/admin/stats?period=month');
-				const data = await response.json();
+				const data = await fetchAdminStats('month');
 
 				expect(capturedPeriod).toBe('month');
 				expect(data).toEqual(mockAdminStats);
@@ -127,12 +127,11 @@ describe('Admin Query - API Integration', () => {
 					http.get('http://localhost:4002/api/admin/stats', ({ request }) => {
 						const url = new URL(request.url);
 						capturedPeriod = url.searchParams.get('period') || '';
-						return HttpResponse.json(mockAdminStats);
+						return HttpResponse.json(mockAdminStatsResponse);
 					})
 				);
 
-				const response = await fetch('http://localhost:4002/api/admin/stats?period=year');
-				const data = await response.json();
+				const data = await fetchAdminStats('year');
 
 				expect(capturedPeriod).toBe('year');
 				expect(data).toEqual(mockAdminStats);
@@ -141,7 +140,7 @@ describe('Admin Query - API Integration', () => {
 			it('returns correct data structure', async () => {
 				server.use(
 					http.get('http://localhost:4002/api/admin/stats', () => {
-						return HttpResponse.json(mockAdminStats);
+						return HttpResponse.json(mockAdminStatsResponse);
 					})
 				);
 
@@ -164,7 +163,7 @@ describe('Admin Query - API Integration', () => {
 			it('returns correct agencies array', async () => {
 				server.use(
 					http.get('http://localhost:4002/api/admin/stats', () => {
-						return HttpResponse.json(mockAdminStats);
+						return HttpResponse.json(mockAdminStatsResponse);
 					})
 				);
 
@@ -280,7 +279,7 @@ describe('Admin Query - API Integration', () => {
 			server.use(
 				http.get('http://localhost:4002/api/admin/stats', ({ request }) => {
 					capturedUrl = request.url;
-					return HttpResponse.json(mockAdminStats);
+					return HttpResponse.json(mockAdminStatsResponse);
 				})
 			);
 
@@ -296,7 +295,7 @@ describe('Admin Query - API Integration', () => {
 			server.use(
 				http.get('http://localhost:4002/api/admin/stats', ({ request }) => {
 					capturedUrl = request.url;
-					return HttpResponse.json(mockAdminStats);
+					return HttpResponse.json(mockAdminStatsResponse);
 				})
 			);
 

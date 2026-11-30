@@ -22,14 +22,17 @@ export interface AdminStats {
 /**
  * Fetch admin statistics for a given time period
  */
-async function fetchAdminStats(period: 'week' | 'month' | 'year'): Promise<AdminStats> {
+export async function fetchAdminStats(period: 'week' | 'month' | 'year'): Promise<AdminStats> {
 	const response = await fetch(`${PUBLIC_API_URL}/api/admin/stats?period=${period}`);
 
 	if (!response.ok) {
 		throw new Error(`Failed to fetch admin stats: ${response.statusText}`);
 	}
 
-	return response.json();
+	// The API wraps its payload: { success: true, data: { stats, agencies } } (#13)
+	// The API wraps its payload: { success: true, data: { stats, agencies } } (#13)
+	const body: { data: AdminStats } = await response.json();
+	return body.data;
 }
 
 /**
