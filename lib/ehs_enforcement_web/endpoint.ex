@@ -66,7 +66,11 @@ defmodule EhsEnforcementWeb.Endpoint do
   # credentials: true is required for session cookies to work cross-origin
   plug CORSPlug,
     origin: ["http://localhost:5174", "http://localhost:5179"],
-    credentials: true
+    credentials: true,
+    # The Electric client reads these from shape responses (step 7's proxy);
+    # cross-origin, the browser hides them unless they're exposed.
+    expose:
+      ~w(electric-cursor electric-handle electric-offset electric-schema electric-up-to-date)
 
   plug Plug.Session, @session_options
   plug EhsEnforcementWeb.Router

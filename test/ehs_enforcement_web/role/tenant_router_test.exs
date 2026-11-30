@@ -29,8 +29,13 @@ defmodule EhsEnforcementWeb.Role.TenantRouterTest do
     assert routed == []
   end
 
-  test "every shared route is routed to its read controller" do
-    for {method, path, controller, action} <- RoleRoutes.shared() do
+  test "NL Query and the shape gatekeeper are unrouted (split step 7)" do
+    routed = Enum.filter(RoleRoutes.retired_step7(), fn {m, p} -> RoleRoutes.routed?(m, p) end)
+    assert routed == []
+  end
+
+  test "every shared and tenant-only route is routed to its controller" do
+    for {method, path, controller, action} <- RoleRoutes.shared() ++ RoleRoutes.tenant_only() do
       assert %{plug: ^controller, plug_opts: ^action} =
                Phoenix.Router.route_info(EhsEnforcementWeb.Router, method, path, "localhost"),
              "#{method} #{path}"

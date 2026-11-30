@@ -3,6 +3,10 @@ defmodule EhsEnforcementWeb.Router do
 
   @admin_image? Application.compile_env!(:ehs_enforcement, :role) == :admin
 
+  # The read routes both images serve: the admin actor in the admin image, a
+  # signed-in tenant in the tenant image.
+  @read_pipeline if @admin_image?, do: :api, else: :tenant_api
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -47,10 +51,14 @@ defmodule EhsEnforcementWeb.Router do
     plug EhsEnforcementWeb.Plugs.RequireAdminActor
   end
 
-  pipeline :api_jwt_authenticated do
+  # Tenant image: every API read needs a verified hub session (step 7, #15).
+  # The cookie (or an Authorization header) is checked by JwtAuth, which sets
+  # the Tenant.Actor; RequireOrigin guards unsafe methods on the cookie.
+  pipeline :tenant_api do
     plug :accepts, ["json"]
     plug EhsEnforcementWeb.LoadFromCookie
     plug EhsEnforcementWeb.Plugs.JwtAuth
+    plug EhsEnforcementWeb.Plugs.RequireOrigin
   end
 
   # Health check pipeline - no authentication required
@@ -74,9 +82,9 @@ defmodule EhsEnforcementWeb.Router do
     get "/health", HealthController, :check
   end
 
-  # Read API (tenant reads; sign-in is required from split step 7 / #15)
+  # Read API (tenant reads need a hub session since split step 7 / #15)
   scope "/api", EhsEnforcementWeb.Api do
-    pipe_through :api
+    pipe_through @read_pipeline
 
     get "/public/dashboard/stats", DashboardController, :stats
 
@@ -89,17 +97,30 @@ defmodule EhsEnforcementWeb.Router do
   end
 
   scope "/api", EhsEnforcementWeb do
-    pipe_through :api
+    pipe_through @read_pipeline
 
     # Unified data endpoint - combines Cases and Notices
     get "/unified-data", UnifiedDataController, :index
   end
 
-  # Electric SQL Gatekeeper - JWT authenticated
-  scope "/api/gatekeeper", EhsEnforcementWeb do
-    pipe_through :api_jwt_authenticated
+  # --- Tenant image only ------------------------------------------------------
 
-    post "/authorize_shape", GatekeeperController, :authorize_shape
+  unless @admin_image? do
+    # The signed-in user's verified claims, for the UI (auth's session contract)
+    scope "/api", EhsEnforcementWeb.Api do
+      pipe_through :tenant_api
+
+      get "/session", SessionController, :show
+    end
+  end
+
+  # Electric shapes, through the authenticated proxy (step 7, D1/D2). It
+  # replaces the shape gatekeeper; Electric itself is reachable only with the
+  # secret the proxy holds.
+  scope "/api/electric", EhsEnforcementWeb.Api do
+    pipe_through @read_pipeline
+
+    get "/v1/shape", ElectricProxyController, :shape
   end
 
   # --- Admin image only -------------------------------------------------------
@@ -115,14 +136,6 @@ defmodule EhsEnforcementWeb.Router do
 
       # Cookie consent, posted by the root layout's consent modal
       post "/consent", ConsentController, :create
-    end
-
-    # Natural Language Query Translation (retired in split step 7)
-    scope "/api", EhsEnforcementWeb do
-      pipe_through :api
-
-      post "/nl-query", NLQueryController, :translate
-      post "/nl-query/test", NLQueryController, :test
     end
 
     # Admin API endpoints

@@ -1,105 +1,184 @@
 defmodule EhsEnforcement.Auth.JwksClient do
   @moduledoc """
-  Fetches and caches the EdDSA public key from sertantai-auth's JWKS endpoint.
+  Fetches and caches sertantai-auth's signing keys from its JWKS endpoint
+  (`<auth_url>/.well-known/jwks.json`), keyed by `kid`
+  (admin-production-split.md step 7, #15).
+
+  - `key_for/1` returns the key for a token's `kid`. On a miss it refetches the
+    JWKS once, synchronously, at most once per `@refetch_floor`. Calls are
+    serialised through this process, so the refetch is single-flight. A kid
+    that is still unknown is `{:error, :unknown_kid}`.
+  - The JWKS is also refreshed every hour, on one timer (a new schedule
+    cancels the previous one). A failed fetch keeps the keys already held.
+  - With no keys at all (auth unreachable since boot), every lookup fails, so
+    `JwtAuth` refuses every token: it fails closed.
+
+  Auth serves one Ed25519 key today (kid = the first 8 characters of the
+  base64url SHA-256 of its `x`). Rotation isn't planned, but a kid map with a
+  bounded refetch is the consumer behaviour auth expects if it comes.
   """
   use GenServer
   require Logger
 
   @refresh_interval :timer.hours(1)
   @retry_interval :timer.seconds(30)
+  @refetch_floor :timer.seconds(60)
+  @call_timeout :timer.seconds(5)
+  @fetch_timeout :timer.seconds(4)
 
   # Client API
 
-  def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
+  def start_link(opts \\ []) do
+    name = Keyword.get(opts, :name, __MODULE__)
+    GenServer.start_link(__MODULE__, opts, name: name)
+  end
 
-  @spec public_key() :: {:ok, JOSE.JWK.t()} | {:error, :no_key}
-  def public_key, do: GenServer.call(__MODULE__, :public_key)
+  @doc "The verification key for `kid`, refetching the JWKS once on a miss."
+  @spec key_for(String.t(), GenServer.server()) ::
+          {:ok, JOSE.JWK.t()} | {:error, :unknown_kid | :no_keys | :unavailable}
+  def key_for(kid, server \\ __MODULE__) when is_binary(kid) do
+    GenServer.call(server, {:key_for, kid}, @call_timeout)
+  catch
+    :exit, _ -> {:error, :unavailable}
+  end
 
-  @spec refresh() :: :ok
-  def refresh, do: GenServer.cast(__MODULE__, :refresh)
+  @doc "Refetches the JWKS now (and reschedules the hourly refresh)."
+  @spec refresh(GenServer.server()) :: :ok
+  def refresh(server \\ __MODULE__), do: GenServer.call(server, :refresh, @call_timeout)
 
-  @spec set_test_key(JOSE.JWK.t() | nil) :: :ok
-  def set_test_key(jwk), do: GenServer.call(__MODULE__, {:set_test_key, jwk})
+  @doc """
+  Test only: replaces the held keys with `jwk` under the kid auth would give it
+  (nil clears them). See `set_test_keys/2`.
+  """
+  @spec set_test_key(JOSE.JWK.t() | nil, GenServer.server()) :: :ok
+  def set_test_key(jwk, server \\ __MODULE__)
+  def set_test_key(nil, server), do: set_test_keys(%{}, server)
+  def set_test_key(jwk, server), do: set_test_keys(%{kid_for(jwk) => jwk}, server)
+
+  @doc "Test only: replaces the held keys with a `%{kid => jwk}` map."
+  @spec set_test_keys(%{String.t() => JOSE.JWK.t()}, GenServer.server()) :: :ok
+  def set_test_keys(keys, server \\ __MODULE__) when is_map(keys),
+    do: GenServer.call(server, {:set_keys, keys})
+
+  @doc "The kid sertantai-auth gives an Ed25519 key (`KeyManager.key_id/1`)."
+  @spec kid_for(JOSE.JWK.t()) :: String.t()
+  def kid_for(jwk) do
+    {_, %{"x" => x}} = jwk |> JOSE.JWK.to_public() |> JOSE.JWK.to_map()
+    :crypto.hash(:sha256, x) |> Base.url_encode64(padding: false) |> String.slice(0, 8)
+  end
 
   # Server callbacks
 
   @impl true
-  def init(_opts) do
-    if Application.get_env(:ehs_enforcement, :test_mode, false) do
-      Logger.info("JWKS Client started in test mode (no HTTP fetch)")
-      {:ok, %{key: nil}}
+  def init(opts) do
+    state = %{
+      keys: %{},
+      last_fetch: nil,
+      timer: nil,
+      auth_url: Keyword.get(opts, :auth_url),
+      req_plug: Keyword.get(opts, :req_plug)
+    }
+
+    if Application.get_env(:ehs_enforcement, :test_mode, false) and
+         not Keyword.get(opts, :fetch_on_start, false) do
+      {:ok, state}
     else
-      send(self(), :fetch)
-      {:ok, %{key: nil}}
+      {:ok, state, {:continue, :fetch}}
     end
   end
 
   @impl true
-  def handle_call(:public_key, _from, state) do
-    case state.key do
-      nil -> {:reply, {:error, :no_key}, state}
-      jwk -> {:reply, {:ok, jwk}, state}
-    end
-  end
-
-  def handle_call({:set_test_key, jwk}, _from, state) do
-    {:reply, :ok, %{state | key: jwk}}
-  end
+  def handle_continue(:fetch, state), do: {:noreply, fetch_and_schedule(state)}
 
   @impl true
-  def handle_cast(:refresh, state) do
-    case fetch_jwks() do
+  def handle_call({:key_for, kid}, _from, state) do
+    case Map.fetch(state.keys, kid) do
       {:ok, jwk} ->
-        schedule_refresh(@refresh_interval)
-        {:noreply, %{state | key: jwk}}
+        {:reply, {:ok, jwk}, state}
+
+      :error ->
+        state = if refetch_allowed?(state), do: fetch_and_schedule(state), else: state
+        {:reply, lookup(state, kid), state}
+    end
+  end
+
+  def handle_call(:refresh, _from, state), do: {:reply, :ok, fetch_and_schedule(state)}
+
+  def handle_call({:set_keys, keys}, _from, state),
+    do: {:reply, :ok, %{state | keys: keys, last_fetch: nil}}
+
+  @impl true
+  def handle_info(:fetch, state), do: {:noreply, fetch_and_schedule(%{state | timer: nil})}
+
+  # Internals
+
+  defp lookup(state, kid) do
+    case Map.fetch(state.keys, kid) do
+      {:ok, jwk} -> {:ok, jwk}
+      :error when state.keys == %{} -> {:error, :no_keys}
+      :error -> {:error, :unknown_kid}
+    end
+  end
+
+  defp refetch_allowed?(%{last_fetch: nil}), do: true
+
+  defp refetch_allowed?(%{last_fetch: at}),
+    do: System.monotonic_time(:millisecond) - at >= @refetch_floor
+
+  defp fetch_and_schedule(state) do
+    state = %{state | last_fetch: System.monotonic_time(:millisecond)}
+
+    case fetch_jwks(state) do
+      {:ok, keys} ->
+        Logger.info("JWKS fetched: #{map_size(keys)} key(s)")
+        schedule(%{state | keys: keys}, @refresh_interval)
 
       {:error, reason} ->
-        Logger.warning("JWKS refresh failed: #{inspect(reason)}, keeping existing key")
-        schedule_refresh(@retry_interval)
-        {:noreply, state}
+        Logger.warning("JWKS fetch failed (#{inspect(reason)}); keeping the keys held")
+        schedule(state, @retry_interval)
     end
   end
 
-  @impl true
-  def handle_info(:fetch, state) do
-    case fetch_jwks() do
-      {:ok, jwk} ->
-        Logger.info("JWKS public key fetched successfully")
-        schedule_refresh(@refresh_interval)
-        {:noreply, %{state | key: jwk}}
+  # One timer chain: a new schedule cancels the previous one.
+  defp schedule(%{timer: timer} = state, interval) do
+    if timer, do: Process.cancel_timer(timer)
+    %{state | timer: Process.send_after(self(), :fetch, interval)}
+  end
 
-      {:error, reason} ->
-        Logger.warning("JWKS fetch failed: #{inspect(reason)}, retrying in 30s")
-        schedule_refresh(@retry_interval)
-        {:noreply, state}
+  defp fetch_jwks(state) do
+    case state.auth_url || Application.get_env(:ehs_enforcement, :auth_url) do
+      nil -> {:error, :auth_url_not_configured}
+      auth_url -> request("#{auth_url}/.well-known/jwks.json", state)
     end
   end
 
-  defp fetch_jwks do
-    auth_url = Application.get_env(:ehs_enforcement, :auth_url)
-    unless auth_url, do: raise("auth_url not configured")
+  defp request(url, state) do
+    plug = state.req_plug || Application.get_env(:ehs_enforcement, :jwks_req_plug)
 
-    url = "#{auth_url}/.well-known/jwks.json"
-
-    case Req.get(url, receive_timeout: 10_000, retry: false, plug: req_plug()) do
-      {:ok, %Req.Response{status: 200, body: %{"keys" => [key | _]}}} ->
-        {:ok, JOSE.JWK.from_map(key)}
-
-      {:ok, %Req.Response{status: 200, body: %{"keys" => []}}} ->
-        {:error, :no_keys_in_jwks}
+    case Req.get(url, receive_timeout: @fetch_timeout, retry: false, plug: plug) do
+      {:ok, %Req.Response{status: 200, body: %{"keys" => keys}}} when is_list(keys) ->
+        parse_keys(keys)
 
       {:ok, %Req.Response{status: status}} ->
         {:error, {:unexpected_status, status}}
 
-      {:error, %Req.TransportError{reason: reason}} ->
-        {:error, {:transport, reason}}
-
       {:error, reason} ->
         {:error, reason}
     end
+  rescue
+    # A misconfigured or absent test stub raises inside Req; never crash the cache.
+    error -> {:error, {:exception, error.__struct__}}
   end
 
-  defp schedule_refresh(interval), do: Process.send_after(self(), :fetch, interval)
+  # Only Ed25519 signing keys that carry a kid.
+  defp parse_keys(keys) do
+    parsed =
+      for %{"kid" => kid, "kty" => "OKP", "crv" => "Ed25519"} = key <- keys,
+          is_binary(kid),
+          Map.get(key, "use", "sig") == "sig",
+          into: %{},
+          do: {kid, JOSE.JWK.from_map(key)}
 
-  defp req_plug, do: Application.get_env(:ehs_enforcement, :jwks_req_plug)
+    if parsed == %{}, do: {:error, :no_usable_keys}, else: {:ok, parsed}
+  end
 end

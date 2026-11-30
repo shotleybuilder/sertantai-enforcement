@@ -48,6 +48,14 @@ config :ash_oban, pro?: false
 # threads down (step 4c, session 2026-11-29-admin-split-actor-sweep).
 config :ehs_enforcement, :ash_authorize, :by_default
 
+# Tenant session tokens (step 7, #15; Plugs.JwtAuth). sertantai-auth's iss is
+# "AshAuthentication v<version>": only the prefix is stable. :jwt_audience is
+# nil until auth#23 gives services their own audience (aud is a version range
+# today); when set, aud must equal it.
+config :ehs_enforcement,
+  jwt_issuer_prefix: "AshAuthentication",
+  jwt_audience: nil
+
 # AshOban jobs carry the admin actor; scheduler jobs (no stored actor) run as
 # Admin.Actor.system("oban").
 config :ash_oban, :actor_persister, EhsEnforcement.Admin.ActorPersister

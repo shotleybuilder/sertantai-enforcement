@@ -62,7 +62,9 @@ services:
       ELECTRIC_MANUAL_TABLE_PUBLISHING: "true"
       ELECTRIC_REPLICATION_STREAM_ID: default
       HTTP_PORT: 3000
-      ELECTRIC_INSECURE: "true" # Development only!
+      # Step 7 (#15): Electric needs this secret, which only Phoenix's shape proxy
+      # holds (config/dev.exs :electric_secret). The browser never calls :3001.
+      ELECTRIC_SECRET: dev-electric-secret
       PG_PROXY_PASSWORD: proxy_password
     ports:
       - "3001:3000" # HTTP API for Shape-based sync

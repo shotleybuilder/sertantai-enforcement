@@ -60,7 +60,8 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/sertantai_enforcement_dev
       HTTP_PORT: 3000
-      ELECTRIC_INSECURE: "true" # Development only! Use ELECTRIC_SECRET in production
+      # Step 7 (#15): only Phoenix's shape proxy holds the secret.
+      ELECTRIC_SECRET: ${ELECTRIC_SECRET:-dev-electric-secret}
       PG_PROXY_PASSWORD: proxy_password # Secure in production!
     ports:
       - "3001:3000" # HTTP API for Shape-based sync
@@ -123,6 +124,7 @@ services:
 
       # ElectricSQL sync service URL (for backend reference)
       ELECTRIC_URL: http://electric:3000
+      ELECTRIC_SECRET: ${ELECTRIC_SECRET:-dev-electric-secret}
 
       # CORS configuration for frontend
       FRONTEND_URL: http://localhost:5174

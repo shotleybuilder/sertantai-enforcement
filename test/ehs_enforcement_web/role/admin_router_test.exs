@@ -35,6 +35,18 @@ defmodule EhsEnforcementWeb.Role.AdminRouterTest do
     assert routed == []
   end
 
+  test "the tenant-only routes are unrouted (split step 7)" do
+    routed =
+      Enum.filter(RoleRoutes.tenant_only(), fn {m, p, _, _} -> RoleRoutes.routed?(m, p) end)
+
+    assert routed == []
+  end
+
+  test "NL Query and the shape gatekeeper are unrouted (split step 7)" do
+    routed = Enum.filter(RoleRoutes.retired_step7(), fn {m, p} -> RoleRoutes.routed?(m, p) end)
+    assert routed == []
+  end
+
   test "Oban is started" do
     assert is_pid(Oban.whereis(Oban))
   end

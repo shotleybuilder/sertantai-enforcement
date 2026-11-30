@@ -1,162 +1,126 @@
 defmodule EhsEnforcementWeb.Plugs.JwtAuth do
   @moduledoc """
-  Plug to verify EdDSA JWT tokens from sertantai-auth and set up request context.
+  Verifies a sertantai-auth session token and sets the tenant actor
+  (admin-production-split.md step 7, #15; auth's "Session contract"). Runs
+  after `EhsEnforcementWeb.LoadFromCookie`, in the tenant image's `:tenant_api`
+  pipeline. Every failure is a 401 `{"success": false, "error": "unauthorized"}`,
+  logged with its reason only, never the token: it fails closed.
 
-  Uses JOSE to verify EdDSA (Ed25519) JWT signature against the public key
-  fetched from sertantai-auth's JWKS endpoint via `EhsEnforcement.Auth.JwksClient`.
+  The checks, in order:
+  - an `Authorization: Bearer <token>` header (anything else is refused);
+  - a `kid` in the protected header, whose key `JwksClient.key_for/1` holds
+    or finds in one bounded refetch;
+  - an EdDSA signature by that key (`verify_strict`, so `none` and HS256 fail);
+  - `exp` an integer and in the future, with no leeway;
+  - `nbf`, when present, an integer no more than 60 s in the future;
+  - `iss` starting with `:jwt_issuer_prefix` ("AshAuthentication"; the version
+    after it changes with the library, so it's never compared exactly);
+  - no `act` and no `purpose` claim (magic-link, confirmation and socket
+    tokens carry them; session tokens never do);
+  - `aud` equal to `:jwt_audience`, only when that is set. It's nil until
+    auth#23: today `aud` is the library's version range, not an audience;
+  - `sub`, `org_id` and `role` valid (`EhsEnforcement.Tenant.Actor.from_claims/1`).
 
-  Extracts user_id from 'sub' claim, org_id and role from custom claims.
-  Sets up tenant context for Row-Level Security (RLS).
-
-  ## Usage
-
-  Add to pipeline in router:
-  ```elixir
-  pipeline :api_authenticated do
-    plug :accepts, ["json"]
-    plug EhsEnforcementWeb.LoadFromCookie
-    plug EhsEnforcementWeb.Plugs.JwtAuth
-  end
-  ```
-
-  ## Assigns
-
-  On successful verification, assigns the following to conn:
-  - `:current_jwt_user_id` - The user's UUID from JWT
-  - `:current_org_id` - The user's organization UUID
-  - `:current_role` - The user's role atom (:owner, :admin, :member, :viewer)
-
-  ## Token Format
-
-  Expected JWT claims:
-  - `sub`: "user?id=<uuid>" (the subject format sertantai-auth issues) or bare UUID
-  - `org_id`: "<uuid>" (organization identifier)
-  - `role`: "owner" | "admin" | "member" | "viewer"
+  On success: the Ash actor is the `Tenant.Actor`, and the assigns
+  `:current_tenant_sub` and `:session_claims` (for `GET /api/session`) are set.
   """
 
   import Plug.Conn
   require Logger
 
+  alias EhsEnforcement.Auth.JwksClient
+  alias EhsEnforcement.Tenant.Actor
+
+  @nbf_leeway 60
+  @session_fields ~w(sub org_id role name email org_name)
+
   def init(opts), do: opts
 
   def call(conn, _opts) do
-    case get_req_header(conn, "authorization") do
-      ["Bearer " <> token] ->
-        verify_token_and_set_context(conn, token)
-
-      _ ->
-        conn
-        |> put_status(:unauthorized)
-        |> Phoenix.Controller.json(%{error: "Missing or invalid authorization header"})
-        |> halt()
-    end
-  end
-
-  defp verify_token_and_set_context(conn, token) do
-    case verify_token(token) do
-      {:ok, claims} ->
-        set_context(conn, claims)
-
-      {:error, reason} ->
-        Logger.warning("JWT verification failed: #{reason}")
-
-        conn
-        |> put_status(:unauthorized)
-        |> Phoenix.Controller.json(%{error: reason})
-        |> halt()
-    end
-  end
-
-  defp verify_token(token) do
-    with {:ok, jwk} <- EhsEnforcement.Auth.JwksClient.public_key() do
-      case JOSE.JWT.verify_strict(jwk, ["EdDSA"], token) do
-        {true, %JOSE.JWT{fields: claims}, _jws} ->
-          validate_claims(claims)
-
-        {false, _, _} ->
-          {:error, "Invalid token signature"}
-      end
+    with {:ok, token} <- bearer(conn),
+         {:ok, claims} <- verify(token),
+         {:ok, actor} <- Actor.from_claims(claims) do
+      conn
+      |> Ash.PlugHelpers.set_actor(actor)
+      |> assign(:current_tenant_sub, actor.sub)
+      |> assign(:session_claims, session_claims(claims, actor))
     else
-      {:error, :no_key} ->
-        {:error, "Auth service unavailable (no signing key)"}
+      {:error, reason} ->
+        Logger.warning("Tenant token refused: #{inspect(reason)}")
+
+        conn
+        |> put_resp_content_type("application/json")
+        |> send_resp(401, Jason.encode!(%{success: false, error: "unauthorized"}))
+        |> halt()
+    end
+  end
+
+  defp bearer(conn) do
+    case get_req_header(conn, "authorization") do
+      ["Bearer " <> token] when token != "" -> {:ok, token}
+      [] -> {:error, :no_token}
+      _ -> {:error, :bad_authorization_header}
+    end
+  end
+
+  defp verify(token) do
+    with {:ok, kid} <- kid(token),
+         {:ok, jwk} <- JwksClient.key_for(kid),
+         {:ok, claims} <- verify_signature(jwk, token) do
+      validate(claims, System.system_time(:second))
+    end
+  end
+
+  defp kid(token) do
+    case JOSE.JWT.peek_protected(token) do
+      %JOSE.JWS{fields: %{"kid" => kid}} when is_binary(kid) and kid != "" -> {:ok, kid}
+      _ -> {:error, :no_kid}
     end
   rescue
-    _ -> {:error, "Malformed token"}
+    _ -> {:error, :malformed}
   end
 
-  defp validate_claims(claims) do
-    now = System.system_time(:second)
+  defp verify_signature(jwk, token) do
+    case JOSE.JWT.verify_strict(jwk, ["EdDSA"], token) do
+      {true, %JOSE.JWT{fields: claims}, _jws} -> {:ok, claims}
+      _ -> {:error, :bad_signature}
+    end
+  rescue
+    _ -> {:error, :malformed}
+  end
 
+  defp validate(claims, now) do
     cond do
-      not is_integer(claims["exp"]) -> {:error, "Token missing expiry"}
-      claims["exp"] < now -> {:error, "Token expired"}
+      not is_integer(claims["exp"]) -> {:error, :no_exp}
+      claims["exp"] <= now -> {:error, :expired}
+      not nbf_ok?(claims["nbf"], now) -> {:error, :not_yet_valid}
+      not issuer_ok?(claims["iss"]) -> {:error, :bad_issuer}
+      Map.has_key?(claims, "act") -> {:error, :not_a_session_token}
+      Map.has_key?(claims, "purpose") -> {:error, :not_a_session_token}
+      not audience_ok?(claims["aud"]) -> {:error, :bad_audience}
       true -> {:ok, claims}
     end
   end
 
-  defp set_context(conn, claims) do
-    with {:ok, user_id} <- extract_user_id(claims),
-         {:ok, org_id} <- extract_org_id(claims["org_id"]),
-         {:ok, role} <- extract_role(claims["role"]),
-         :ok <- set_tenant_context(org_id) do
-      Logger.debug("JWT verified - User: #{user_id}, Org: #{org_id}, Role: #{inspect(role)}")
+  defp nbf_ok?(nil, _now), do: true
+  defp nbf_ok?(nbf, now) when is_integer(nbf), do: nbf <= now + @nbf_leeway
+  defp nbf_ok?(_nbf, _now), do: false
 
-      conn
-      |> assign(:current_jwt_user_id, user_id)
-      |> assign(:current_org_id, org_id)
-      |> assign(:current_role, role)
-    else
-      {:error, reason} ->
-        Logger.warning("Token claims invalid: #{inspect(reason)}")
+  defp issuer_ok?(iss) when is_binary(iss),
+    do: String.starts_with?(iss, Application.get_env(:ehs_enforcement, :jwt_issuer_prefix))
 
-        conn
-        |> put_status(:unauthorized)
-        |> Phoenix.Controller.json(%{error: "Invalid token: #{reason}"})
-        |> halt()
+  defp issuer_ok?(_iss), do: false
+
+  defp audience_ok?(aud) do
+    case Application.get_env(:ehs_enforcement, :jwt_audience) do
+      nil -> true
+      expected -> aud == expected
     end
   end
 
-  # Parse sertantai-auth's "user?id=<uuid>" subject or a bare UUID
-  defp extract_user_id(%{"sub" => "user?id=" <> user_id}), do: {:ok, user_id}
-  defp extract_user_id(%{"sub" => sub}) when is_binary(sub), do: {:ok, sub}
-
-  defp extract_user_id(_claims) do
-    Logger.warning("Missing or invalid sub claim")
-    {:error, "invalid_user_id"}
-  end
-
-  defp extract_org_id(org_id) when is_binary(org_id), do: {:ok, org_id}
-  defp extract_org_id(nil), do: {:error, "missing_org_id"}
-  defp extract_org_id(_), do: {:error, "invalid_org_id"}
-
-  # Ensure role atoms exist at compile time for String.to_existing_atom/1
-  @valid_roles %{
-    "owner" => :owner,
-    "admin" => :admin,
-    "member" => :member,
-    "viewer" => :viewer
-  }
-
-  defp extract_role(role) when is_map_key(@valid_roles, role),
-    do: {:ok, @valid_roles[role]}
-
-  defp extract_role(nil), do: {:error, "missing_role"}
-  defp extract_role(_), do: {:error, "invalid_role"}
-
-  # Set tenant context in database session for RLS policies
-  defp set_tenant_context(org_id) when is_binary(org_id) do
-    with {:ok, uuid_binary} <- Ecto.UUID.dump(org_id),
-         query = "SELECT set_current_org_id($1::uuid)",
-         {:ok, _result} <- Ecto.Adapters.SQL.query(EhsEnforcement.Repo, query, [uuid_binary]) do
-      :ok
-    else
-      :error ->
-        Logger.error("Invalid UUID format: #{org_id}")
-        {:error, "invalid_uuid_format"}
-
-      {:error, error} ->
-        Logger.error("Failed to set tenant context: #{inspect(error)}")
-        {:error, "failed_to_set_tenant_context"}
-    end
+  defp session_claims(claims, actor) do
+    claims
+    |> Map.take(@session_fields)
+    |> Map.merge(%{"sub" => actor.sub, "org_id" => actor.org_id})
   end
 end

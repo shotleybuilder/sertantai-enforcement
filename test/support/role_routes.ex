@@ -17,16 +17,20 @@ defmodule EhsEnforcementWeb.RoleRoutes do
       {"GET", "/api/offences", EhsEnforcementWeb.Api.OffencesController, :index},
       {"GET", "/api/offences/1", EhsEnforcementWeb.Api.OffencesController, :show},
       {"GET", "/api/unified-data", EhsEnforcementWeb.UnifiedDataController, :index},
-      {"POST", "/api/gatekeeper/authorize_shape", EhsEnforcementWeb.GatekeeperController,
-       :authorize_shape}
+      {"GET", "/api/electric/v1/shape", EhsEnforcementWeb.Api.ElectricProxyController, :shape}
+    ]
+  end
+
+  @doc "Routes compiled into the tenant image only (step 7)."
+  def tenant_only do
+    [
+      {"GET", "/api/session", EhsEnforcementWeb.Api.SessionController, :show}
     ]
   end
 
   @doc "API routes compiled into the admin image only."
   def admin_api do
     [
-      {"POST", "/api/nl-query", EhsEnforcementWeb.NLQueryController, :translate},
-      {"POST", "/api/nl-query/test", EhsEnforcementWeb.NLQueryController, :test},
       {"GET", "/api/admin/stats", EhsEnforcementWeb.Api.AdminController, :stats},
       {"POST", "/api/agencies", EhsEnforcementWeb.Api.Admin.AgencyController, :create},
       {"PATCH", "/api/agencies/1", EhsEnforcementWeb.Api.Admin.AgencyController, :update},
@@ -109,6 +113,18 @@ defmodule EhsEnforcementWeb.RoleRoutes do
       {"GET", "/auth/user/github"},
       {"GET", "/auth/user/github/callback"},
       {"GET", "/api/user"}
+    ]
+  end
+
+  @doc """
+  Retired in split step 7 (#15): NL Query (§4.10) and the shape gatekeeper,
+  which the authenticated Electric proxy replaces. Unrouted in both images.
+  """
+  def retired_step7 do
+    [
+      {"POST", "/api/nl-query"},
+      {"POST", "/api/nl-query/test"},
+      {"POST", "/api/gatekeeper/authorize_shape"}
     ]
   end
 
