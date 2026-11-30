@@ -160,6 +160,13 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
   - **after:** the live counts in `public` equal `workbench` for all six tables (agencies 16, offenders 33,057, legislation 2,452, cases 7,185, notices 48,045, offences 956), and 0 undated live cases are published;
   - **Electric:** a fresh shape read of a case the backfill dated returns `2019-09-26` from `public`. That was a snapshot, not a live subscription held in the tenant UI.
 
+- **Verify:**
+  - `mix test`: admin 1,314 passed (0 failures), tenant 38 passed;
+  - format and `ash.codegen --check` are clean; credo is clean on the changed files;
+  - no new compile warning in a changed file (the warning at `opss_notice_processor.ex:398` is an untouched clause, #19);
+  - svelte-check 361 and vitest 59 failures, both the baseline;
+  - docs v1.14: 689bcf94.
+
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
