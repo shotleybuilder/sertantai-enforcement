@@ -1,14 +1,50 @@
 ---
 session: Admin split step 6b (releases, Publish, rollback and holds)
 type: feature
-status: active          # active | pending | suspended | closed
+status: closed
 opened: 2026-11-30
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-30; copied to .claude/plans/ at close
+closed: 2026-11-30
+plan: .claude/plans/2026-11-30-admin-split-releases-publish.md   # approved 2026-11-30
 issue: "#18"
 depends_on: 2026-11-30-admin-split-releases-draft
+outcome: success
+summary: >
+  An approved release now publishes into public in one transaction (hashes
+  re-verified, before-images stored, the published metrics rebuilt), and the
+  newest published release can be rolled back by a person, leaving every row
+  held. The lifecycle is guarded and the database allows one open release.
+  Verified in the test sandbox; no dev data was published (6c).
+decisions:
+  - what: ":publish comes from one Spark fragment (Releases.PublishAction), an upsert on id that force-sets the frozen row"
+    why: the same action on six resources; the published row must equal its frozen copy, timestamps included
+    result: publish_action_test passes for all six resources
+  - what: Publish re-verifies the hashes, not only approval
+    why: an item could change between the approval and the job
+    result: a changed batch fails the release; test "refuses a batch that changed after approval"
+  - what: once the newest release is rolled back, the one before it can be rolled back
+    why: the design allows rollback of the newest published release; after a rollback, that's the previous one
+    result: tested in rollback_older_refused
+  - what: the rollback job runs as the admin who asked, not a system actor
+    why: rollback is a person's decision; mark_rolled_back is admin-only
+    result: "request_rollback/2 stores the login; RollbackRelease uses Actor.admin(login)"
+lessons:
+  - Don't restore session settings in an after block of a transaction function; on a raise the transaction is aborted, the restore raises 25P02 and hides the real error. Rolling back the savepoint undoes SET LOCAL anyway.
+  - The 6a fixture that set a status directly hid nothing, but replacing it with a real publish made the draft tests exercise Publish too.
+artifacts:
+  - lib/ehs_enforcement/enforcement/releases/ (publish_action, apply, publish, rollback, workers/*, changes; release, release_item, release_hold, draft, published edited)
+  - lib/ehs_enforcement/enforcement/releases.ex
+  - lib/ehs_enforcement/enforcement/resources/ (agency, offender, legislation, case, notice, offence; the fragment)
+  - config/config.exs (the releases queue)
+  - priv/repo/migrations/20261130144538_add_release_publish.exs and its snapshot
+  - test/ehs_enforcement/enforcement/releases/ (publish_action, publish, rollback; draft updated), test/support/release_fixtures.ex
+  - docs-dev/architecture/admin-production-split.md (v1.13)
+  - CLAUDE.md
+  - .claude/plans/2026-11-30-admin-split-releases-publish.md
+enables:
+  - admin split step 6c (2026-11-30-admin-split-releases-ui)
 ---
 
-# Session: Admin split step 6b, releases: Publish, rollback and holds (ACTIVE)
+# Session: Admin split step 6b, releases: Publish, rollback and holds (CLOSED)
 
 ## Problem
 
@@ -30,7 +66,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30. It was resu
 - ✅ Build: `PublishRelease` and `RollbackRelease` Oban workers, the `releases` queue; approval enqueues Publish
 - ✅ Verify: both roles' `mix test`, compile, format, credo; `ash.codegen --check`; grants
 - ✅ Docs: §4.4 "as built" for 6b (v1.13), §6 row 6, CLAUDE.md; push (Jason's go), CI
-- ⬜ Close (#18 comment — Jason's go)
+- ✅ Close (#18 comment — Jason's go)
 
 ## Pass rule (fixed)
 
@@ -121,3 +157,25 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30. It was resu
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| — | none | — | — | — | — |
+
+## Outcome
+
+**Success.** The pass rule, line by line:
+
+| # | Line | Result |
+|---|---|---|
+| 1 | The six named tests, plus: the published row equals its frozen copy; `:transition` gone and out-of-order steps refused; one open release; approval enqueues Publish | PASS: 61 release tests |
+| 2 | Both suites green, the 6a tests included | PASS: admin 1,281 and tenant 38 |
+| 3 | The migration changes only `releases`; `ash.codegen --check` clean; no prefix | PASS |
+| 4 | Warnings, format, credo | PASS: only 6a Finding 1's `input/1` class. Format is clean; credo is clean on the new code (Finding 5's 3 issues predate this session) |
+| 5 | Grants | PASS: 0 of 24 on the release tables, and the tenant reads the six shared tables |
+| 6 | CI's test legs green | PASS: run 46445078402, Test admin and Test tenant succeeded. Dialyzer (#19) and ESLint (#36) failed as before |
+
+- **Findings:**
+  - fixed: 3 and 4 (3255c2ea);
+  - parked to the pending 6c stub: 1 and 2;
+  - fact: 5.
+- **Docs:** `admin-production-split.md` v1.13 and CLAUDE.md. No `/api` route, auth contract or public page changed.
+- **Knowledge:** none. Releases are internal to this app.
+- **#18:** commented on 2026-11-30 (step 6b).
