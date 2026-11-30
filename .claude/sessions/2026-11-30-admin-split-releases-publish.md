@@ -1,24 +1,97 @@
 ---
 session: Admin split step 6b (releases, Publish, rollback and holds)
 type: feature
-status: pending
+status: active          # active | pending | suspended | closed
 opened: 2026-11-30
+plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-30; copied to .claude/plans/ at close
 issue: "#18"
 depends_on: 2026-11-30-admin-split-releases-draft
 ---
 
-# Session: Admin split step 6b, releases: Publish, rollback and holds (PENDING)
+# Session: Admin split step 6b, releases: Publish, rollback and holds (ACTIVE)
 
 ## Problem
 
-6a (`2026-11-30-admin-split-releases-draft`) drafts, checks and approves a release, but nothing reaches `public` yet. 6b applies an approved release to `public`: in one transaction, with before-images, and the metrics recomputed. Rollback of the newest release creates active holds (`admin-production-split.md` §4.4, steps 4–5).
+6a (`2026-11-30-admin-split-releases-draft`) drafts, checks and approves a release, but nothing reaches `public` yet. 6b applies an approved release to `public` (`admin-production-split.md` §4.4, steps 4–5):
+- in one transaction;
+- storing each row's before-image;
+- recomputing the published metrics.
 
-## Draft todo
+Rolling back the newest release writes active holds. 6b has no publish against dev data: 6c does the first one, after deciding on the 327 undated rows.
 
-- ⬜ `:publish` upsert-on-id actions on the six shared resources (the spike's Finding 11: a `row` argument, `force_change_attribute`, parents first); real deletes for tombstones
-- ⬜ A `PublishRelease` job: before-images on items, one transaction through `Published.with_published/1`, the metrics recompute with `search_path = public`; `released_in_id` set on cleared holds
-- ⬜ A `RollbackRelease` job: newest published release only; restores before-images; writes an active hold per row
-- ⬜ Lifecycle guards on `Release :transition`, replacing the free status setter (6a Finding 3)
-- ⬜ One open release as a database guarantee (a partial unique index, or a unique Oban job) (6a Finding 2)
-- ⬜ Tests: `publish_is_one_transaction`, `publish_recomputes_metrics`, `rollback_newest_restores_before_images`, `rollback_older_refused`, `rollback_creates_active_holds`, `rescrape_does_not_clear_hold`
-- ⬜ Runs that write: any migration; a publish in dev (Jason's go each)
+Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30. It was resumed from the pending stub, whose draft todos are folded into it.
+
+## Todo
+
+- ⬜ Build: `:publish` upsert on the six resources + `ApplyFrozenRow`; test the published row matches its frozen copy
+- ⬜ Build: guarded lifecycle actions (replace `:transition`), new release columns, the one-open partial index; codegen (Jason's go), strip prefix; migrate dev (Jason's go)
+- ⬜ Build: `Releases.Publish`, before-images, purge of tombstones, the metrics recompute, holds marked released; tests `publish_is_one_transaction`, `publish_recomputes_metrics`
+- ⬜ Build: `Releases.Rollback` and holds; tests `rollback_newest_restores_before_images`, `rollback_older_refused`, `rollback_creates_active_holds`, `rescrape_does_not_clear_hold`
+- ⬜ Build: `PublishRelease` and `RollbackRelease` Oban workers, the `releases` queue; approval enqueues Publish
+- ⬜ Verify: both roles' `mix test`, compile, format, credo; `ash.codegen --check`; grants
+- ⬜ Docs: §4.4 "as built" for 6b (v1.13), §6 row 6, CLAUDE.md; push (Jason's go), CI
+- ⬜ Close (#18 comment — Jason's go)
+
+## Pass rule (fixed)
+
+1. **The named tests pass:**
+   - `publish_is_one_transaction` (a deliberate FK error leaves `public` and the items untouched, and the release `failed`);
+   - `publish_recomputes_metrics`;
+   - `rollback_newest_restores_before_images` (a changed row is reverted, a deleted row restored, a new row removed);
+   - `rollback_older_refused`;
+   - `rollback_creates_active_holds`;
+   - `rescrape_does_not_clear_hold`.
+
+   Plus:
+   - a published row matches its frozen copy, `id` and timestamps included;
+   - `:transition` is gone, and an out-of-order step is refused;
+   - the partial index refuses a second open release;
+   - approval enqueues `PublishRelease`.
+2. **The suites stay green:** `mix test` passes for the admin and tenant roles. The 6a release tests still pass.
+3. **The migration:** `mix ash.codegen --check` is clean after it. The migration changes only `releases`: 4 columns and the index. No `prefix: "public"`.
+4. **Static checks:** no new compile warning in a changed file, beyond 6a Finding 1's Ash `input/1` class. `mix format --check-formatted` is clean, and `mix credo --strict` is clean on the changed files.
+5. **Grants:** the tenant and Electric roles still have no privilege on the release tables. The tenant still reads the six shared tables.
+6. **CI is green** for both test legs after the push (Jason's go).
+
+**The stop:** go back to Jason if:
+- the `:publish` upsert can't keep the frozen timestamps or `id`;
+- a shared resource's global changes or validations fire on `:publish` and alter the row;
+- the metrics refresh can't run inside `with_published` without touching `metrics.ex`;
+- codegen wants to change any table but `releases`;
+- the work runs past the time box.
+
+## Scope
+
+- **In:**
+  - `lib/ehs_enforcement/enforcement/releases/**` (new `publish.ex`, `rollback.ex`, `workers/*`, changes; edits to `release.ex`, `release_item.ex`, `release_hold.ex`, `draft.ex`, `releases.ex`);
+  - a `:publish` action added to the six shared resources (`agency.ex`, `offender.ex`, `legislation.ex`, `case.ex`, `notice.ex`, `offence.ex`);
+  - `config/config.exs` (the Oban `releases` queue);
+  - one migration and its snapshots;
+  - tests in `test/ehs_enforcement/enforcement/releases/`, plus updated 6a fixtures (`set_status!` walks the guarded actions);
+  - docs.
+- **Out:**
+  - the API, the routes and the `/admin/releases` page (6c);
+  - a real publish of dev data (6c);
+  - the 327 undated rows (6c);
+  - changing any existing action of the shared resources;
+  - `metrics.ex` itself (it's only called);
+  - Electric configuration.
+- **Image role:** admin. Publish and rollback run only there. The tenant image sees the result as ordinary `public` writes. The tenant role's grants don't change.
+- **Cross-service:** none. Electric streams the publish transaction like any other write; that's verified in 6c's dev release.
+
+## Dependencies
+
+- ✅ 6a, `2026-11-30-admin-split-releases-draft` (closed, success)
+- ✅ The spike `2026-11-28-admin-split-schema-spike` (its Finding 11: the `:publish` pattern)
+
+## Parking list
+
+## Findings
+
+| # | Sev | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
