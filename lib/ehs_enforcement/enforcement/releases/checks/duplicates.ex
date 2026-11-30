@@ -3,8 +3,9 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Duplicates do
   `DuplicateDetector` finds no duplicate group that touches the batch's cases,
   notices or offenders. A group that does, or a detector error, blocks.
 
-  The detector scans `workbench` (offenders capped at 500 rows), so a group
-  is reported when any of its members is in the batch.
+  Cases and notices: the detector scans `workbench`, and a group is reported
+  when any of its members is in the batch. Offenders (check set v2): the
+  same-name groups that include a batch offender, across the whole table.
   """
   @behaviour EhsEnforcement.Enforcement.Releases.Checks
 
@@ -14,7 +15,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Duplicates do
   @detectors [
     {"cases", :find_duplicate_cases},
     {"notices", :find_duplicate_notices},
-    {"offenders", :find_duplicate_offenders}
+    {"offenders", :find_duplicate_offenders_among}
   ]
 
   @impl true
@@ -25,7 +26,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Duplicates do
     results =
       Enum.map(@detectors, fn {table, finder} ->
         batch = by_table |> Map.fetch!(table) |> Map.fetch!(:upsert) |> MapSet.new(& &1.row_id)
-        {table, groups_touching(apply(DuplicateDetector, finder, [actor]), batch)}
+        {table, groups_touching(detect(finder, batch, actor), batch)}
       end)
 
     errors = for {table, {:error, error}} <- results, do: "#{table}: #{inspect(error)}"
@@ -41,6 +42,11 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Duplicates do
        "errors" => errors
      }}
   end
+
+  defp detect(:find_duplicate_offenders_among, batch, actor),
+    do: DuplicateDetector.find_duplicate_offenders_among(MapSet.to_list(batch), actor)
+
+  defp detect(finder, _batch, actor), do: apply(DuplicateDetector, finder, [actor])
 
   defp groups_touching({:ok, groups}, batch) do
     {:ok,

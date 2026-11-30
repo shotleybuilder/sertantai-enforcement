@@ -102,6 +102,47 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   @doc """
   Find duplicate offenders using multiple strategies.
   """
+  @doc """
+  Same-name offender groups (case-insensitive, trimmed) that include at least
+  one of `ids`, searched across the whole table: no row cap. For a release's
+  batch (Releases.Checks.Duplicates).
+  """
+  @spec find_duplicate_offenders_among([Ecto.UUID.t()], term()) ::
+          {:ok, [[Offender.t()]]} | {:error, term()}
+  def find_duplicate_offenders_among(ids, actor) do
+    with {:ok, names} <- read_chunked(ids, &Ash.Query.filter(Offender, id in ^&1), actor),
+         keys = names |> Enum.map(&name_key(&1.name)) |> Enum.reject(&(&1 == "")) |> Enum.uniq(),
+         {:ok, matches} <-
+           read_chunked(
+             keys,
+             &Ash.Query.filter(Offender, fragment("lower(trim(?))", name) in ^&1),
+             actor
+           ) do
+      {:ok,
+       matches
+       |> Enum.uniq_by(& &1.id)
+       |> Enum.group_by(&name_key(&1.name))
+       |> Map.values()
+       |> Enum.filter(&match?([_, _ | _], &1))}
+    end
+  end
+
+  @chunk 1_000
+
+  defp read_chunked(values, query_for, actor) do
+    values
+    |> Enum.chunk_every(@chunk)
+    |> Enum.reduce_while({:ok, []}, fn chunk, {:ok, acc} ->
+      case chunk |> query_for.() |> Ash.read(actor: actor) do
+        {:ok, rows} -> {:cont, {:ok, rows ++ acc}}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp name_key(nil), do: ""
+  defp name_key(name), do: name |> String.trim() |> String.downcase()
+
   def find_duplicate_offenders(actor) do
     try do
       # Use a more efficient query with limit and timeout

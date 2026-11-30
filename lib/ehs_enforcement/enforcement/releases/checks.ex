@@ -27,7 +27,8 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks do
     Validity
   }
 
-  @version 1
+  # v2 (2026-11-30): duplicates reads every offender, not the first 500.
+  @version 2
   @checks [Counts, Validity, Integrity, Duplicates, ReviewQueues, Ai, Regressions]
 
   @callback name() :: String.t()

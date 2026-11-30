@@ -184,6 +184,45 @@ defmodule EhsEnforcement.Enforcement.Releases.ChecksTest do
     end
   end
 
+  describe "duplicates, offenders" do
+    # A twin as normalisation drift made them: the same name, but a
+    # normalized_name stored under an older rule ("ltd" vs "limited"), so the
+    # unique index didn't stop it. Renamed in SQL, as the drift wrote it.
+    defp twin_of!(name) do
+      {:ok, twin} = Enforcement.create_offender(%{name: "Twin Placeholder"}, actor: test_actor())
+
+      Repo.query!("UPDATE offenders SET name = $1 WHERE id = $2", [name, Ecto.UUID.dump!(twin.id)])
+
+      twin
+    end
+
+    test "finds a same-name pair beyond the first 500 offenders", ctx do
+      # 500 others first, so a cap of 500 rows would miss the pair.
+      %Ash.BulkResult{status: :success} =
+        Ash.bulk_create(
+          for(i <- 1..500, do: %{name: "Filler #{i} Ltd"}),
+          Enforcement.Offender,
+          :create,
+          actor: test_actor()
+        )
+
+      twin = twin_of!("  " <> String.upcase(ctx.offender.name))
+
+      {level, detail} = run(Duplicates, batch(ctx))
+
+      assert level == :block
+      assert [%{"table" => "offenders", "ids" => ids}] = detail["examples"]
+      assert Enum.sort(ids) == Enum.sort([ctx.offender.id, twin.id])
+    end
+
+    test "a same-name pair with no member in the batch passes", ctx do
+      {:ok, other} = Enforcement.create_offender(%{name: "Elsewhere Ltd"}, actor: test_actor())
+      twin_of!(other.name)
+
+      assert level(Duplicates, batch(ctx)) == :pass
+    end
+  end
+
   describe "review queues" do
     test "passes with no unfinished review", ctx do
       assert level(ReviewQueues, batch(ctx)) == :pass
@@ -250,7 +289,7 @@ defmodule EhsEnforcement.Enforcement.Releases.ChecksTest do
              Enum.sort(Enum.map(Checks.checks(), & &1.name()))
 
     assert Enum.all?(results, fn {_, %{"result" => r}} -> r == "pass" end)
-    assert Checks.version() == 1
+    assert Checks.version() == 2
   end
 
   defp review!(offender) do
