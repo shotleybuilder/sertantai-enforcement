@@ -1,6 +1,13 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.13, 2026-11-30. **Step 6b is done in dev** (session `2026-11-30-admin-split-releases-publish`): an approved release publishes into `public` in one transaction, and the newest published release can be rolled back. 1.13 records what building it decided, marked v1.13 in §4.4:
+**Version:** 1.14, 2026-11-30. **Step 6c is done in dev** (session `2026-11-30-admin-split-releases-ui`): the first full release is published into dev `public`, and a person can run releases from `/admin/releases`. 1.14 records what building it decided, marked v1.14 in §4.4:
+- the 327 undated rows were dated from their sources (`mix ehs.backfill_dates`, through `:correct_dates`), or archived after review; the scrapers no longer leave them undated;
+- 553 same-name offender twins (normalisation drift) were archived or merged; the duplicates check reads every offender (check set v2);
+- integrity no longer strands a child the batch re-points (v3);
+- Publish stores before-images in bulk;
+- the first full release: draft 32 s, checks 36 s, Publish 121 s; peak memory 4.3 GB in one VM.
+
+1.13, 2026-11-30. **Step 6b is done in dev** (session `2026-11-30-admin-split-releases-publish`): an approved release publishes into `public` in one transaction, and the newest published release can be rolled back. 1.13 records what building it decided, marked v1.13 in §4.4:
 - `:publish` is an upsert on `id` that writes the frozen row exactly;
 - Publish re-verifies the hashes;
 - the lifecycle has guarded actions, and the database allows one open release;
@@ -257,7 +264,7 @@ Router line references are from HEAD at 4aad2069.
 | `PATCH` cases, notices, offenders, offences; `POST`/`PATCH`/`DELETE` agencies; `POST /api/offences` | api | ❌ | ✅ |
 | `/api/admin/stats`, `/api/scraping/*`, `/api/duplicates`, `/api/match-reviews/*` | api | ❌ | ✅ |
 | `/api/scraping/subscribe/:id` (SSE) | none | ❌ | ✅ behind the gate |
-| `/api/releases/*` (new, §4.4) | — | ❌ | ✅ |
+| `/api/admin/releases/*`, `/api/admin/release-holds/*` (§4.4, v1.14) | api | ❌ | ✅ |
 | `/dev/*` | dev only | — | dev only |
 
 **Mixed controllers** (cases, notices, offenders, offences, agencies) get split. The read actions stay in `EhsEnforcementWeb.Api.*`. The write actions move to `EhsEnforcementWeb.Api.Admin.*`, which only the admin router mounts. Paths and response shapes are unchanged (built in step 1).
@@ -480,6 +487,30 @@ This answers "how do we control release of data into production?"
   - the first full Publish writes before-images one item at a time, so time it;
   - the metrics refresh logs Ash "missed notifications" warnings inside the transaction.
 
+**As built (v1.14, step 6c; session `2026-11-30-admin-split-releases-ui`):**
+- **The admin API** (`Api.Admin.ReleasesController`, admin image only, refused without an admin actor):
+  - `GET /api/admin/releases` (the newest 50), `POST /api/admin/releases` (draft);
+  - `GET /api/admin/releases/:id`, with `Releases.sample/3`: up to 50 items per table, the same ones every time (ordered by md5 of the row id and `sample_seed`), each beside the published row it replaces (the `before_image` once published, else the live published copy);
+  - `POST …/:id/checks`, `/approve`, `/reject`, `/rollback` (a job);
+  - `GET /api/admin/release-holds` and `POST /api/admin/release-holds/:id/clear`.
+
+  Draft and checks run inside the request, about 30 s each on the full data.
+- **The page** `/admin/releases` (the admin app): the history, the active holds, and a release's checks, item counts, sample diff and the actions its status allows, with an inline confirm. It polls while checks or Publish run.
+- **Dates:** a case's action date falls back to its hearing date (NRW, ORR, MCA, as CAA and OPSS already did). The OPSS, NRW, CAA and MCA parsers read the dates they missed. Existing rows were fixed in place by `mix ehs.backfill_dates` (dry run by default; `--apply`, `--archive FILE`), never by a re-scrape, because NRW and OPSS ids embed the date.
+- **The check set:**
+  - **v2:** duplicates finds every same-name offender of the batch, not the first 500;
+  - **v3:** integrity judges a published child the batch upserts by its own row, so an offender merge passes.
+- **Before-images** go in as one bulk upsert per 500 items (`ReleaseItem :store_before_image`, which can change only `before_image`).
+- **The first full release in dev** (`d0f800b1`):
+  - 92,287 items;
+  - counts and regressions warned, so a person approved it;
+  - Publish took 121 s;
+  - `public`'s live counts equal `workbench`'s for all six tables, and Electric serves the published rows.
+- **Open:**
+  - peak memory: draft 1.8 GB, checks 2.6 GB, and 4.3 GB with Publish in the same VM. The reads would need streaming before the admin container gets a memory limit (step 8);
+  - the offender normaliser's drift (`ltd` / `limited`) can still mint a twin. The duplicates check now blocks it;
+  - Publish's metrics refresh logs 51 "missed notifications" warnings. Nothing subscribes to them, so they're accepted.
+
 **Metrics** are derived, not curated. The refresh deletes and rebuilds every row (`metrics.ex:322-325`). So metrics never go through `release_items`:
 - the Publish job **recomputes them inside its own transaction**, after the upserts, with `search_path = public`, so the published metrics always match the published data;
 - the weekly cron keeps refreshing the workbench metrics for the admin dashboard.
@@ -652,7 +683,7 @@ Each step gets its own plan and session first, with the files, tests and runs li
 | 3 | **3a ✅ done 2026-11-29** (session `2026-11-28-admin-split-schema-move`; **3b ✅ done 2026-11-29**, session `2026-11-29-admin-split-archival`, v1.7; scripts in `scripts/maintenance/schema-move/`, which step 8 reuses). The schema move in dev, delivered as two sessions. **3a:** the schemas, the extensions move, the DB roles, two-pass migrations in `release.ex` and CI, and the Electric publication. 3a also takes the spike's fixes (v1.5): `search_path` per pass, the `add_oban.exs` prefix, Oban's `prefix: "workbench"`, and a decision on the 5 drifted `legislation` columns before the move (v1.6: a lost migration, restored in `962a5c57`). **3b:** `ash_archival`, then dropping the legacy tables and the stale snapshots | `release.ex`, `config/*` (DB roles per image), `.github/workflows/ci.yml`, shared resources (`ash_archival`), `priv/repo/migrations`, `priv/resource_snapshots` (stale ones only) | **3a:** spike criteria 1–4 and 6 hold on the dev DB; `ash.codegen --check` is clean; row counts match before and after. **3b:** destroy archives the row; the legacy tables are gone | **3a:** dev DB backup, the move, role creation. **3b:** the archival migration, the drops, the snapshot removal |
 | 4 | **4a ✅ done 2026-11-29** (session `2026-11-29-admin-split-policies`, v1.8): the actor, the policies on the 16 resources, the stand-in and `RequireAdminActor`, the system actors, `reviewed_by_login`. **4b ✅ done 2026-11-29** (session `2026-11-29-admin-split-retire-login`, v1.9): the local login retired, the user foreign keys now logins, the three tables dropped; `/sign-in`, `/sign-out`, `/auth/*` and `/api/user` are 404 in both images. **4c ✅ done 2026-11-29** (session `2026-11-29-admin-split-actor-sweep`, v1.10): the actor threaded through every lib file and test; both images `:by_default`. Admin actor and policies on every admin resource and action; `actor:` on every call; the stand-in plug; **retire the local GitHub login** | `admin/actor.ex`, `plugs/admin_stand_in.ex`, the resources and controllers in §4.6, `accounts/*` (removed), `router.ex` auth routes, `auth_helpers.ex`, `config/*` (`:github_admin`) | Policy tests pass: allowed with the admin actor, forbidden with no actor and with a tenant actor. No `GITHUB_*` config remains. The `/sign-in` and `/auth/*` routes return 404 | **the migration that drops `users`, `tokens` and `user_identities`** |
 | 5 | Frontend split into two builds | `svelte.config.js`, `src/routes-admin/`, `src/lib/admin/`, an ESLint rule | Both builds pass. `check:prerender` passes. The tenant bundle contains no `/admin` code (grep the build) | none |
-| 6 | Releases, in three sessions (Jason, 2026-11-30): **6a ✅ done 2026-11-30** (session `2026-11-30-admin-split-releases-draft`, v1.12): the resources, the draft that freezes items, the checks, approval; **6b ✅ done 2026-11-30** (session `2026-11-30-admin-split-releases-publish`, v1.13): Publish with the metrics recompute, Rollback and holds; **6c:** the admin API, `/admin/releases`, the first full release in dev | `enforcement/releases/*`, `metrics.ex`, `src/routes-admin/releases/` | Named tests: `block_check_stops_release`; `warn_check_holds_for_human`; `all_pass_auto_approves`; `edit_after_draft_not_published`; `rehash_mismatch_refuses_approval`; `cleared_hold_redrafted_below_watermark` (these six pass, 6a); `publish_is_one_transaction`; `publish_recomputes_metrics`; `rollback_newest_restores_before_images`; `rollback_older_refused`; `rollback_creates_active_holds`; `rescrape_does_not_clear_hold` (these six pass, 6b) | **the migration run** (`releases`, `release_items`, `release_holds`) |
+| 6 | Releases, in three sessions (Jason, 2026-11-30): **6a ✅ done 2026-11-30** (session `2026-11-30-admin-split-releases-draft`, v1.12): the resources, the draft that freezes items, the checks, approval; **6b ✅ done 2026-11-30** (session `2026-11-30-admin-split-releases-publish`, v1.13): Publish with the metrics recompute, Rollback and holds; **6c ✅ done 2026-11-30** (session `2026-11-30-admin-split-releases-ui`, v1.14): the dates, the admin API, `/admin/releases`, the first full release in dev | `enforcement/releases/*`, `metrics.ex`, `src/routes-admin/releases/` | Named tests: `block_check_stops_release`; `warn_check_holds_for_human`; `all_pass_auto_approves`; `edit_after_draft_not_published`; `rehash_mismatch_refuses_approval`; `cleared_hold_redrafted_below_watermark` (these six pass, 6a); `publish_is_one_transaction`; `publish_recomputes_metrics`; `rollback_newest_restores_before_images`; `rollback_older_refused`; `rollback_creates_active_holds`; `rescrape_does_not_clear_hold` (these six pass, 6b) | **the migration run** (`releases`, `release_items`, `release_holds`) |
 | 7 | The smaller #15 (tenant auth), backend then frontend; `:current_tenant_sub` from the JWT for consent; add `offences` to the gatekeeper allowlist (`gatekeeper_controller.ex:81`); drop `set_current_org_id`; retire NL Query | `plugs/*`, `gatekeeper_controller.ex`, `consent/*`, `nl_query_controller.ex` (removed), a migration, `frontend/src/lib/stores/auth.ts` | #15's pass rule, including the negative token tests | **the migration run** (dropping the function, the consent key) |
 | 8 | Prod: the oauth2-proxy gate (§4.6), backups, a test scrape, cutover | stack compose (oauth2-proxy, the internal network) and nginx (`auth_request`, header stripping), `scripts/deployment/deploy-prod.sh` (two containers), `plugs/admin_gate.ex` | A restore test passes. Each regulator returns at least one page at the normal rate (no 403s or 429s, no captcha), from a scratch DB. `frontend/scripts/check-crawlable.sh` passes. A tenant reads published data. Admin is unreachable without the gate | **each prod write, itemised:** (a) a full pre-cutover `pg_dump` of the prod DB; (b) point-in-time-recovery setup; (c) the test scrape into a scratch DB; (d) creating the prod roles; (e) the prod schema move (§4.3, steps 1–5) and both migration passes; (f) the first full release; (g) deploying both images, oauth2-proxy, the GitHub OAuth app and the admin DNS record; (h) gating the hub tile. **Rollback:** redeploy the previous single image and restore dump (a) |
 

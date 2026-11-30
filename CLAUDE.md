@@ -83,14 +83,14 @@ The data is in **`workbench`**, not `public` (`docs-dev/architecture/admin-produ
 | Schema | Holds | Who reads it |
 |---|---|---|
 | `workbench` | the working copy: every table, Oban, `schema_migrations` | the admin image, as `enforcement_admin` |
-| `public` | the published copy (in dev, a one-off copy until step 6's releases) | the tenant image (`enforcement_tenant`), Electric (`enforcement_electric`) |
+| `public` | the published copy, written only by releases (the first full release went into dev on 2026-11-30) | the tenant image (`enforcement_tenant`), Electric (`enforcement_electric`) |
 | `app` | tenant-owned writes (`consent_settings`) | the tenant image |
 | `extensions` | citext, pg_trgm, uuid-ossp, pg_stat_statements | everyone |
 
 - The app connects with its image's role (`config/dev.exs`); each role's `search_path` picks its schema, so code never names one. psql as `postgres` sees `public` first: write `workbench.cases` for the working copy.
 - **Migrations run twice**, into `workbench` then `public`: `mix ash.migrate` (aliased to `mix ehs.migrate`). After `mix ash.codegen`, **strip `prefix: "public"`** from the new migration's references, or `EhsEnforcement.ReleaseTest` fails.
 - The move scripts and their order: `scripts/maintenance/schema-move/README.md`.
-- **Releases** (`EhsEnforcement.Enforcement.Releases`, step 6; §4.4) are the only path from `workbench` to `public`. 6a built the draft, the checks and approval; 6b Publish (an approval enqueues `Workers.PublishRelease`) and Rollback. Code that reads or writes `public` from the admin image goes through `Releases.Published.with_published/1`, never a schema-qualified query; only `Releases.Apply` writes there.
+- **Releases** (`EhsEnforcement.Enforcement.Releases`, step 6; §4.4) are the only path from `workbench` to `public`. 6a built the draft, the checks and approval; 6b Publish (an approval enqueues `Workers.PublishRelease`) and Rollback. 6c: run them from `/admin/releases` (API `/api/admin/releases`). Code that reads or writes `public` from the admin image goes through `Releases.Published.with_published/1`, never a schema-qualified query; only `Releases.Apply` writes there.
 
 ### Deletes archive (since 2026-11-29)
 
