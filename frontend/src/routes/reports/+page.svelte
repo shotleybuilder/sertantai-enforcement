@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { browser } from '$app/environment'
-	import { goto } from '$app/navigation'
-	import LineChart from '$lib/components/reports/charts/LineChart.svelte'
-	import BarChart from '$lib/components/reports/charts/BarChart.svelte'
-	import PieChart from '$lib/components/reports/charts/PieChart.svelte'
+	import { browser } from '$app/environment';
+	import { goto } from '$app/navigation';
+	import LineChart from '$lib/components/reports/charts/LineChart.svelte';
+	import BarChart from '$lib/components/reports/charts/BarChart.svelte';
+	import PieChart from '$lib/components/reports/charts/PieChart.svelte';
 	import {
 		groupCasesByTime,
 		groupByAndSum,
@@ -12,34 +12,34 @@
 		calculateStats,
 		formatCurrency,
 		formatNumber
-	} from '$lib/reports/aggregations'
-	import { useCasesQuery } from '$lib/query/cases'
-	import type { TimePeriod } from '$lib/reports/aggregations'
+	} from '$lib/reports/aggregations';
+	import { useCasesQuery } from '$lib/query/cases';
+	import type { TimePeriod } from '$lib/reports/aggregations';
 
 	// Query cases data (only in browser, not SSR)
-	const casesQuery = browser ? useCasesQuery() : null
+	const casesQuery = browser ? useCasesQuery() : null;
 
 	// Reactive data access using $derived
-	let cases = $derived(casesQuery ? $casesQuery.data || [] : [])
-	let isLoading = $derived(casesQuery ? $casesQuery.isLoading : true)
-	let error = $derived(casesQuery ? $casesQuery.error : null)
+	let cases = $derived(casesQuery ? $casesQuery.data || [] : []);
+	let isLoading = $derived(casesQuery ? $casesQuery.isLoading : true);
+	let error = $derived(casesQuery ? $casesQuery.error : null);
 
 	// Filter state
-	let period: TimePeriod = $state('month')
-	let selectedAgency: string = $state('all')
-	let selectedResult: string = $state('all')
-	let dateRange = $state({ start: '', end: '' })
+	let period: TimePeriod = $state('month');
+	let selectedAgency: string = $state('all');
+	let selectedResult: string = $state('all');
+	let dateRange = $state({ start: '', end: '' });
 
 	// Filtered cases using $derived
 	let filteredCases = $derived(
 		cases.filter((c) => {
-			if (selectedAgency !== 'all' && c.agency_id !== selectedAgency) return false
-			if (selectedResult !== 'all' && c.offence_result !== selectedResult) return false
-			if (dateRange.start && c.offence_action_date < dateRange.start) return false
-			if (dateRange.end && c.offence_action_date > dateRange.end) return false
-			return true
+			if (selectedAgency !== 'all' && c.agency_id !== selectedAgency) return false;
+			if (selectedResult !== 'all' && c.offence_result !== selectedResult) return false;
+			if (dateRange.start && c.offence_action_date < dateRange.start) return false;
+			if (dateRange.end && c.offence_action_date > dateRange.end) return false;
+			return true;
 		})
-	)
+	);
 
 	// Chart 1.1: Cases Over Time using $derived
 	let casesOverTime = $derived(
@@ -47,22 +47,22 @@
 			date: d.date,
 			value: d.count
 		}))
-	)
+	);
 
 	// Chart 1.2: Top 10 Offenders by Fine Amount using $derived
 	let topOffenders = $derived.by(() => {
-		const byOffender = groupByAndSum(filteredCases, 'offender_name', 'offence_fine')
+		const byOffender = groupByAndSum(filteredCases, 'offender_name', 'offence_fine');
 		return byOffender
 			.sort((a, b) => b.value - a.value)
 			.slice(0, 10)
 			.map((d) => ({
 				name: d.name.slice(0, 40) + (d.name.length > 40 ? '...' : ''),
 				value: d.value
-			}))
-	})
+			}));
+	});
 
 	// Chart 1.3: Enforcement by Agency using $derived
-	let byAgency = $derived(groupByAndCount(filteredCases, 'agency_name'))
+	let byAgency = $derived(groupByAndCount(filteredCases, 'agency_name'));
 
 	// Chart 1.4: Fine Distribution using $derived
 	let fineDistribution = $derived(
@@ -77,36 +77,36 @@
 			name: d.label,
 			value: d.count
 		}))
-	)
+	);
 
 	// Summary stats using $derived
-	let stats = $derived(calculateStats(filteredCases, 'offence_fine'))
+	let stats = $derived(calculateStats(filteredCases, 'offence_fine'));
 
 	// Handle chart click - drill down to cases
 	function handleCasesOverTimeClick(params: any) {
-		const month = params.name
-		goto(`/cases?date=${month}`)
+		const month = params.name;
+		goto(`/cases?date=${month}`);
 	}
 
 	function handleOffenderClick(params: any) {
 		// Would need offender ID here - for now just navigate to offenders
-		goto(`/offenders`)
+		goto(`/offenders`);
 	}
 
 	function handleAgencyClick(params: any) {
 		// Would filter by agency
-		selectedAgency = params.name
+		selectedAgency = params.name;
 	}
 
 	// Export functionality
 	function exportToPNG() {
 		// TODO: Implement chart export
-		alert('Export to PNG - Coming soon!')
+		alert('Export to PNG - Coming soon!');
 	}
 
 	function exportToCSV() {
 		// TODO: Implement CSV export
-		alert('Export to CSV - Coming soon!')
+		alert('Export to CSV - Coming soon!');
 	}
 </script>
 
@@ -205,7 +205,9 @@
 			<div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-6">
 				<div class="bg-white rounded-lg shadow p-6">
 					<div class="text-sm font-medium text-gray-600">Total Cases</div>
-					<div class="mt-2 text-3xl font-bold text-gray-900">{formatNumber(filteredCases.length)}</div>
+					<div class="mt-2 text-3xl font-bold text-gray-900">
+						{formatNumber(filteredCases.length)}
+					</div>
 				</div>
 
 				<div class="bg-white rounded-lg shadow p-6">

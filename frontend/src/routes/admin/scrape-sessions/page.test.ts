@@ -492,9 +492,7 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 
 			// The component doesn't show filter message by default (filterStatus='all')
 			// But shows the alternative message
-			expect(
-				screen.getByText('Start a scraping session to see results here.')
-			).toBeInTheDocument();
+			expect(screen.getByText('Start a scraping session to see results here.')).toBeInTheDocument();
 		});
 	});
 
@@ -537,10 +535,9 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 			render(ScrapeSessionsPage);
 
 			// Wait for sync to initialize and stop button to appear
-			const stopButton = await waitFor(
-				() => screen.getByRole('button', { name: /Stop/i }),
-				{ timeout: 1000 }
-			);
+			const stopButton = await waitFor(() => screen.getByRole('button', { name: /Stop/i }), {
+				timeout: 1000
+			});
 
 			await fireEvent.click(stopButton);
 
@@ -555,10 +552,9 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 			render(ScrapeSessionsPage);
 
 			// Wait for sync to initialize and stop button to appear
-			const stopButton = await waitFor(
-				() => screen.getByRole('button', { name: /Stop/i }),
-				{ timeout: 1000 }
-			);
+			const stopButton = await waitFor(() => screen.getByRole('button', { name: /Stop/i }), {
+				timeout: 1000
+			});
 
 			await fireEvent.click(stopButton);
 
@@ -576,17 +572,13 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 			render(ScrapeSessionsPage);
 
 			// Wait for sync to initialize and stop button to appear
-			const stopButton = await waitFor(
-				() => screen.getByRole('button', { name: /Stop/i }),
-				{ timeout: 1000 }
-			);
+			const stopButton = await waitFor(() => screen.getByRole('button', { name: /Stop/i }), {
+				timeout: 1000
+			});
 
 			await fireEvent.click(stopButton);
 
-			expect(mockStopMutation.mutate).toHaveBeenCalledWith(
-				'def45678-9012',
-				expect.any(Object)
-			);
+			expect(mockStopMutation.mutate).toHaveBeenCalledWith('def45678-9012', expect.any(Object));
 		});
 
 		it('refetches sessions after successful stop', async () => {
@@ -599,10 +591,9 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 			render(ScrapeSessionsPage);
 
 			// Wait for sync to initialize and stop button to appear
-			const stopButton = await waitFor(
-				() => screen.getByRole('button', { name: /Stop/i }),
-				{ timeout: 1000 }
-			);
+			const stopButton = await waitFor(() => screen.getByRole('button', { name: /Stop/i }), {
+				timeout: 1000
+			});
 
 			await fireEvent.click(stopButton);
 
@@ -626,10 +617,9 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 			render(ScrapeSessionsPage);
 
 			// Wait for sync to initialize and stop button to appear
-			const stopButton = await waitFor(
-				() => screen.getByRole('button', { name: /Stop/i }),
-				{ timeout: 1000 }
-			);
+			const stopButton = await waitFor(() => screen.getByRole('button', { name: /Stop/i }), {
+				timeout: 1000
+			});
 
 			await fireEvent.click(stopButton);
 
@@ -649,10 +639,9 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 			render(ScrapeSessionsPage);
 
 			// Wait for sync to initialize and stop button to appear
-			const stopButton = await waitFor(
-				() => screen.getByRole('button', { name: /Stop/i }),
-				{ timeout: 1000 }
-			);
+			const stopButton = await waitFor(() => screen.getByRole('button', { name: /Stop/i }), {
+				timeout: 1000
+			});
 
 			await fireEvent.click(stopButton);
 

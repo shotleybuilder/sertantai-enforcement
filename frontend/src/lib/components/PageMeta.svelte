@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { PUBLIC_PAGES, SITE_NAME, SITE_URL, type PublicPath } from '$lib/seo'
+	import { PUBLIC_PAGES, SITE_NAME, SITE_URL, type PublicPath } from '$lib/seo';
 
-	export let path: PublicPath
+	export let path: PublicPath;
 
-	$: meta = PUBLIC_PAGES[path]
-	$: url = `${SITE_URL}${path}`
+	$: meta = PUBLIC_PAGES[path];
+	$: url = `${SITE_URL}${path}`;
 </script>
 
 <svelte:head>

@@ -1,25 +1,25 @@
 <script lang="ts">
-	import { onMount } from 'svelte'
-	import PageMeta from '$lib/components/PageMeta.svelte'
+	import { onMount } from 'svelte';
+	import PageMeta from '$lib/components/PageMeta.svelte';
 
 	let formData = {
 		name: '',
 		email: '',
 		subject: '',
 		message: ''
-	}
+	};
 
-	let formStatus: 'idle' | 'submitting' | 'success' | 'error' = 'idle'
-	let formMessage = ''
+	let formStatus: 'idle' | 'submitting' | 'success' | 'error' = 'idle';
+	let formMessage = '';
 
 	function handleSubmit(event: Event) {
-		event.preventDefault()
-		formStatus = 'submitting'
+		event.preventDefault();
+		formStatus = 'submitting';
 
 		// Simulate form submission (in real app, this would send to backend)
 		setTimeout(() => {
-			formStatus = 'success'
-			formMessage = 'Thank you for your message. We\'ll get back to you soon!'
+			formStatus = 'success';
+			formMessage = "Thank you for your message. We'll get back to you soon!";
 
 			// Reset form
 			formData = {
@@ -27,8 +27,8 @@
 				email: '',
 				subject: '',
 				message: ''
-			}
-		}, 1000)
+			};
+		}, 1000);
 	}
 </script>
 
@@ -150,7 +150,11 @@
 
 					<div class="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
 						<p class="text-sm text-yellow-700 flex items-start">
-							<svg class="inline h-4 w-4 mr-1 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+							<svg
+								class="inline h-4 w-4 mr-1 mt-0.5 flex-shrink-0"
+								fill="currentColor"
+								viewBox="0 0 20 20"
+							>
 								<path
 									fill-rule="evenodd"
 									d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
@@ -286,7 +290,9 @@
 	<footer class="bg-white border-t border-gray-200 mt-16">
 		<div class="container mx-auto px-4 py-8">
 			<div class="flex justify-between items-center text-sm text-gray-600">
-				<p>&copy; {new Date().getFullYear()} Spongl Ltd. Sertantai is run by Spongl Ltd, a not-for-profit.</p>
+				<p>
+					&copy; {new Date().getFullYear()} Spongl Ltd. Sertantai is run by Spongl Ltd, a not-for-profit.
+				</p>
 				<div class="flex gap-6">
 					<a href="/about" class="hover:text-gray-900">About</a>
 					<a href="/privacy" class="hover:text-gray-900">Privacy</a>

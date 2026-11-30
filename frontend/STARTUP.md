@@ -33,6 +33,7 @@ docker-compose -f docker-compose.dev.yml ps
 ```
 
 Expected output:
+
 - `postgres` - running on port 5434
 - `electric` - running on port 3000
 
@@ -94,6 +95,7 @@ cat .env
 ```
 
 Expected values:
+
 ```
 PUBLIC_API_URL=http://localhost:4002
 PUBLIC_ELECTRIC_URL=http://localhost:3000
@@ -127,6 +129,7 @@ The server will start on http://localhost:5173
      - Agency and offender IDs
 
 3. **Check Browser Console**:
+
    ```
    [TanStack DB] Database initialized successfully
    [Cases Page] Database initialized
@@ -136,6 +139,7 @@ The server will start on http://localhost:5173
    ```
 
 4. **Test Real-time Sync**:
+
    ```bash
    # In another terminal, insert a test case
    PGPASSWORD=postgres psql -h localhost -p 5434 -U postgres -d sertantai_enforcement_dev
@@ -166,6 +170,7 @@ The server will start on http://localhost:5173
 **Symptom**: Yellow "Offline Mode" banner on cases page
 
 **Check**:
+
 ```bash
 # Is Electric running?
 docker-compose -f docker-compose.dev.yml ps electric
@@ -175,6 +180,7 @@ docker-compose -f docker-compose.dev.yml logs electric
 ```
 
 **Fix**:
+
 ```bash
 # Restart Electric
 docker-compose -f docker-compose.dev.yml restart electric
@@ -188,12 +194,15 @@ docker-compose -f docker-compose.dev.yml up -d --force-recreate electric
 **Symptom**: Empty state "No Cases Found" even after sync
 
 **Check**:
+
 1. Does database have cases?
+
    ```sql
    SELECT COUNT(*) FROM cases;
    ```
 
 2. Is logical replication enabled?
+
    ```sql
    SHOW wal_level;  -- Should be 'logical'
    ```
@@ -201,6 +210,7 @@ docker-compose -f docker-compose.dev.yml up -d --force-recreate electric
 3. Check Electric sync logs in browser console
 
 **Fix**:
+
 ```bash
 # Ensure PostgreSQL has correct replication settings
 docker-compose -f docker-compose.dev.yml down
@@ -215,6 +225,7 @@ PGPASSWORD=postgres psql -h localhost -p 5434 -U postgres -d sertantai_enforceme
 **Symptom**: Console error about IndexedDB
 
 **Fix**:
+
 1. Clear browser IndexedDB:
    - Open DevTools → Application → Storage → IndexedDB
    - Delete `ehs_enforcement_db`
@@ -227,6 +238,7 @@ PGPASSWORD=postgres psql -h localhost -p 5434 -U postgres -d sertantai_enforceme
 **Symptom**: Services fail to start
 
 **Fix**:
+
 ```bash
 # Check what's using ports
 lsof -i :3000  # ElectricSQL
@@ -243,6 +255,7 @@ lsof -i :5173  # Vite dev server
 If you modify the Ash resource schema:
 
 1. Update backend schema:
+
    ```bash
    cd .. # back to project root
    mix ash.codegen
@@ -250,6 +263,7 @@ If you modify the Ash resource schema:
    ```
 
 2. Update frontend schema:
+
    ```bash
    cd frontend
    # Edit src/lib/db/schema.ts to match new fields
@@ -279,6 +293,7 @@ docker-compose -f docker-compose.dev.yml logs -f postgres
 ## Next Steps
 
 Once POC is validated:
+
 1. Test offline mode (stop Electric, verify cached data works)
 2. Test sync reconnection (restart Electric, verify sync resumes)
 3. Add write operations (mutations through TanStack DB)

@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { onMount } from 'svelte'
-	import * as echarts from 'echarts/core'
-	import { LineChart as ELineChart } from 'echarts/charts'
+	import { onMount } from 'svelte';
+	import * as echarts from 'echarts/core';
+	import { LineChart as ELineChart } from 'echarts/charts';
 	import {
 		TitleComponent,
 		TooltipComponent,
 		GridComponent,
 		LegendComponent,
 		DataZoomComponent
-	} from 'echarts/components'
-	import { CanvasRenderer } from 'echarts/renderers'
-	import type { EChartsOption } from 'echarts'
+	} from 'echarts/components';
+	import { CanvasRenderer } from 'echarts/renderers';
+	import type { EChartsOption } from 'echarts';
 
 	// Register only what we need (tree-shaking)
 	echarts.use([
@@ -21,37 +21,37 @@
 		LegendComponent,
 		DataZoomComponent,
 		CanvasRenderer
-	])
+	]);
 
 	interface Props {
-		title: string
-		data: { date: string; value: number; series?: string }[]
-		height?: string
-		onChartClick?: (params: any) => void
-		seriesName?: string
+		title: string;
+		data: { date: string; value: number; series?: string }[];
+		height?: string;
+		onChartClick?: (params: any) => void;
+		seriesName?: string;
 	}
 
-	let { title, data, height = '400px', onChartClick, seriesName = 'Count' }: Props = $props()
+	let { title, data, height = '400px', onChartClick, seriesName = 'Count' }: Props = $props();
 
-	let chartContainer: HTMLDivElement
-	let chart: echarts.ECharts | null = $state(null)
+	let chartContainer: HTMLDivElement;
+	let chart: echarts.ECharts | null = $state(null);
 
 	onMount(() => {
-		chart = echarts.init(chartContainer)
+		chart = echarts.init(chartContainer);
 
 		// Handle window resize
-		const handleResize = () => chart?.resize()
-		window.addEventListener('resize', handleResize)
+		const handleResize = () => chart?.resize();
+		window.addEventListener('resize', handleResize);
 
 		// Cleanup
 		return () => {
-			window.removeEventListener('resize', handleResize)
-			chart?.dispose()
-		}
-	})
+			window.removeEventListener('resize', handleResize);
+			chart?.dispose();
+		};
+	});
 
 	$effect(() => {
-		if (!chart || !data) return
+		if (!chart || !data) return;
 
 		const option: EChartsOption = {
 			title: {
@@ -117,15 +117,15 @@
 					end: 100
 				}
 			]
-		}
+		};
 
-		chart.setOption(option)
+		chart.setOption(option);
 
 		// Handle click events
 		if (onChartClick) {
-			chart.on('click', onChartClick)
+			chart.on('click', onChartClick);
 		}
-	})
+	});
 </script>
 
 <div bind:this={chartContainer} style="height: {height}; width: 100%;"></div>

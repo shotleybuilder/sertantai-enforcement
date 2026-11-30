@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { browser } from '$app/environment'
-	import { useDashboardStats } from '$lib/query/dashboard'
-	import RecentActivityTable from '$lib/components/RecentActivityTable.svelte'
+	import { browser } from '$app/environment';
+	import { useDashboardStats } from '$lib/query/dashboard';
+	import RecentActivityTable from '$lib/components/RecentActivityTable.svelte';
 
 	// Selected time period
-	let selectedPeriod: 'week' | 'month' | 'year' = 'month'
+	let selectedPeriod: 'week' | 'month' | 'year' = 'month';
 
 	// Fetch dashboard stats based on selected period
-	$: dashboardStats = browser ? useDashboardStats(selectedPeriod) : null
+	$: dashboardStats = browser ? useDashboardStats(selectedPeriod) : null;
 
 	// Recent activity data (filtering now handled by TanStack Table)
-	$: recentActivity = $dashboardStats?.data?.recent_activity || []
+	$: recentActivity = $dashboardStats?.data?.recent_activity || [];
 </script>
 
 <svelte:head>
@@ -56,12 +56,7 @@
 			<div class="rounded-md bg-red-50 p-4">
 				<div class="flex">
 					<div class="flex-shrink-0">
-						<svg
-							class="h-5 w-5 text-red-400"
-							fill="none"
-							stroke="currentColor"
-							viewBox="0 0 24 24"
-						>
+						<svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -248,7 +243,9 @@
 			<!-- Dashboard Action Cards -->
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-6 mb-8">
 				<!-- Enforcement Cases -->
-				<div class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-blue-400 hover:shadow-lg transition-shadow">
+				<div
+					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-blue-400 hover:shadow-lg transition-shadow"
+				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
@@ -320,7 +317,9 @@
 				</div>
 
 				<!-- Enforcement Notices -->
-				<div class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-yellow-400 hover:shadow-lg transition-shadow">
+				<div
+					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-yellow-400 hover:shadow-lg transition-shadow"
+				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
@@ -390,7 +389,9 @@
 				</div>
 
 				<!-- Offender Database -->
-				<div class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-purple-400 hover:shadow-lg transition-shadow">
+				<div
+					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-purple-400 hover:shadow-lg transition-shadow"
+				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
@@ -460,7 +461,9 @@
 				</div>
 
 				<!-- Legislation Database -->
-				<div class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-amber-400 hover:shadow-lg transition-shadow">
+				<div
+					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-amber-400 hover:shadow-lg transition-shadow"
+				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
@@ -531,7 +534,9 @@
 				</div>
 
 				<!-- Reports & Analytics -->
-				<div class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-green-400 hover:shadow-lg transition-shadow">
+				<div
+					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-green-400 hover:shadow-lg transition-shadow"
+				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
@@ -578,7 +583,9 @@
 				</div>
 
 				<!-- Unified Data View -->
-				<div class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-cyan-400 hover:shadow-lg transition-shadow">
+				<div
+					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-cyan-400 hover:shadow-lg transition-shadow"
+				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">

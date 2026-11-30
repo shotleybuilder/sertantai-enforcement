@@ -132,11 +132,17 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 			expect(agencySelect).toBeInTheDocument();
 
 			// Check all agencies are available as options
-			expect(screen.getByRole('option', { name: /HSE \(Health & Safety Executive\)/i })).toBeInTheDocument();
-			expect(screen.getByRole('option', { name: /Environment Agency \(EA\)/i })).toBeInTheDocument();
+			expect(
+				screen.getByRole('option', { name: /HSE \(Health & Safety Executive\)/i })
+			).toBeInTheDocument();
+			expect(
+				screen.getByRole('option', { name: /Environment Agency \(EA\)/i })
+			).toBeInTheDocument();
 			expect(screen.getByRole('option', { name: /SEPA/i })).toBeInTheDocument();
 			expect(screen.getByRole('option', { name: /NRW/i })).toBeInTheDocument();
-			expect(screen.getByRole('option', { name: /CAA \(Civil Aviation Authority\)/i })).toBeInTheDocument();
+			expect(
+				screen.getByRole('option', { name: /CAA \(Civil Aviation Authority\)/i })
+			).toBeInTheDocument();
 			expect(screen.getByRole('option', { name: /OPSS/i })).toBeInTheDocument();
 			expect(screen.getByRole('option', { name: /ORR/i })).toBeInTheDocument();
 			expect(screen.getByRole('option', { name: /FRA/i })).toBeInTheDocument();
@@ -451,10 +457,7 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 			const stopButton = screen.getByRole('button', { name: /Stop Scraping/i });
 			await fireEvent.click(stopButton);
 
-			expect(mockStopMutation.mutate).toHaveBeenCalledWith(
-				'test-session-123',
-				expect.any(Object)
-			);
+			expect(mockStopMutation.mutate).toHaveBeenCalledWith('test-session-123', expect.any(Object));
 			expect(mockSSEMethods.disconnect).toHaveBeenCalled();
 		});
 

@@ -1,10 +1,10 @@
 <script lang="ts">
 	// Offender Analytics Report. Ported from the retired Phoenix LiveView
 	// ReportsLive.Offenders (session 2026-11-28-retire-legacy-liveviews).
-	import { onMount } from 'svelte'
-	import { initOffendersSync, cachedOffenders } from '$lib/electric/sync-offenders'
-	import { checkElectricHealth } from '$lib/electric/sync'
-	import { formatCurrency, formatNumber } from '$lib/reports/aggregations'
+	import { onMount } from 'svelte';
+	import { initOffendersSync, cachedOffenders } from '$lib/electric/sync-offenders';
+	import { checkElectricHealth } from '$lib/electric/sync';
+	import { formatCurrency, formatNumber } from '$lib/reports/aggregations';
 	import {
 		industryStats,
 		topOffenders,
@@ -12,43 +12,43 @@
 		isRepeatOffender,
 		analyticsCsv,
 		REPEAT_THRESHOLD
-	} from '$lib/reports/offender-analytics'
+	} from '$lib/reports/offender-analytics';
 
-	let loading = true
-	let offline = false
-	let loadError: string | null = null
+	let loading = true;
+	let offline = false;
+	let loadError: string | null = null;
 
 	// Svelte 4 (the installed version, 4.2.20): reactive statements, not runes.
-	$: offenders = $cachedOffenders
-	$: industries = industryStats(offenders)
-	$: top = topOffenders(offenders, 10)
-	$: repeatPercentage = repeatOffenderPercentage(offenders)
-	$: repeatCount = offenders.filter(isRepeatOffender).length
-	$: totalFines = industries.reduce((sum, s) => sum + s.totalFines, 0)
+	$: offenders = $cachedOffenders;
+	$: industries = industryStats(offenders);
+	$: top = topOffenders(offenders, 10);
+	$: repeatPercentage = repeatOffenderPercentage(offenders);
+	$: repeatCount = offenders.filter(isRepeatOffender).length;
+	$: totalFines = industries.reduce((sum, s) => sum + s.totalFines, 0);
 
 	onMount(async () => {
 		try {
 			if (!(await checkElectricHealth())) {
-				offline = true
-				return
+				offline = true;
+				return;
 			}
-			await initOffendersSync()
+			await initOffendersSync();
 		} catch (err) {
-			loadError = err instanceof Error ? err.message : String(err)
+			loadError = err instanceof Error ? err.message : String(err);
 		} finally {
-			loading = false
+			loading = false;
 		}
-	})
+	});
 
 	function exportCsv() {
-		const today = new Date().toISOString().slice(0, 10)
-		const blob = new Blob([analyticsCsv(offenders, today)], { type: 'text/csv;charset=utf-8' })
-		const url = URL.createObjectURL(blob)
-		const link = document.createElement('a')
-		link.href = url
-		link.download = `offender_analytics_${today}.csv`
-		link.click()
-		URL.revokeObjectURL(url)
+		const today = new Date().toISOString().slice(0, 10);
+		const blob = new Blob([analyticsCsv(offenders, today)], { type: 'text/csv;charset=utf-8' });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `offender_analytics_${today}.csv`;
+		link.click();
+		URL.revokeObjectURL(url);
 	}
 </script>
 
@@ -152,7 +152,9 @@
 								<tr>
 									<td class="px-4 py-2 text-gray-500">{i + 1}</td>
 									<td class="px-4 py-2">
-										<a href="/offenders" class="text-blue-600 hover:text-blue-800">{offender.name}</a>
+										<a href="/offenders" class="text-blue-600 hover:text-blue-800"
+											>{offender.name}</a
+										>
 									</td>
 									<td class="px-4 py-2 text-gray-600">{offender.industry ?? 'Unknown'}</td>
 									<td class="px-4 py-2 text-right font-medium text-gray-900">

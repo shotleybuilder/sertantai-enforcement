@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/stores'
-	import PageMeta from '$lib/components/PageMeta.svelte'
-	import { isPrerenderedPath } from '$lib/seo'
+	import { page } from '$app/stores';
+	import PageMeta from '$lib/components/PageMeta.svelte';
+	import { isPrerenderedPath } from '$lib/seo';
 
 	// mdsvex passes frontmatter as props; head tags come from $lib/seo instead
 	// so every public page's title and description live in one place.
-	export let title = 'Sertantai Enforcement'
-	export let description = ''
+	export let title = 'Sertantai Enforcement';
+	export let description = '';
 </script>
 
 {#if isPrerenderedPath($page.url.pathname)}
@@ -49,7 +49,9 @@
 	<footer class="bg-white border-t border-gray-200 mt-16">
 		<div class="container mx-auto px-4 py-8">
 			<div class="flex justify-between items-center text-sm text-gray-600">
-				<p>&copy; {new Date().getFullYear()} Spongl Ltd. Sertantai is run by Spongl Ltd, a not-for-profit.</p>
+				<p>
+					&copy; {new Date().getFullYear()} Spongl Ltd. Sertantai is run by Spongl Ltd, a not-for-profit.
+				</p>
 				<div class="flex gap-6">
 					<a href="/about" class="hover:text-gray-900">About</a>
 					<a href="/privacy" class="hover:text-gray-900">Privacy</a>
@@ -60,4 +62,3 @@
 		</div>
 	</footer>
 </div>
-

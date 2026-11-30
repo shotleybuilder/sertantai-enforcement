@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { onMount } from 'svelte'
-	import * as echarts from 'echarts/core'
-	import { BarChart as EBarChart } from 'echarts/charts'
+	import { onMount } from 'svelte';
+	import * as echarts from 'echarts/core';
+	import { BarChart as EBarChart } from 'echarts/charts';
 	import {
 		TitleComponent,
 		TooltipComponent,
 		GridComponent,
 		LegendComponent
-	} from 'echarts/components'
-	import { CanvasRenderer } from 'echarts/renderers'
-	import type { EChartsOption } from 'echarts'
+	} from 'echarts/components';
+	import { CanvasRenderer } from 'echarts/renderers';
+	import type { EChartsOption } from 'echarts';
 
 	echarts.use([
 		EBarChart,
@@ -18,15 +18,15 @@
 		GridComponent,
 		LegendComponent,
 		CanvasRenderer
-	])
+	]);
 
 	interface Props {
-		title: string
-		data: { name: string; value: number }[]
-		height?: string
-		horizontal?: boolean
-		onChartClick?: (params: any) => void
-		seriesName?: string
+		title: string;
+		data: { name: string; value: number }[];
+		height?: string;
+		horizontal?: boolean;
+		onChartClick?: (params: any) => void;
+		seriesName?: string;
 	}
 
 	let {
@@ -36,25 +36,25 @@
 		horizontal = false,
 		onChartClick,
 		seriesName = 'Value'
-	}: Props = $props()
+	}: Props = $props();
 
-	let chartContainer: HTMLDivElement
-	let chart: echarts.ECharts | null = $state(null)
+	let chartContainer: HTMLDivElement;
+	let chart: echarts.ECharts | null = $state(null);
 
 	onMount(() => {
-		chart = echarts.init(chartContainer)
+		chart = echarts.init(chartContainer);
 
-		const handleResize = () => chart?.resize()
-		window.addEventListener('resize', handleResize)
+		const handleResize = () => chart?.resize();
+		window.addEventListener('resize', handleResize);
 
 		return () => {
-			window.removeEventListener('resize', handleResize)
-			chart?.dispose()
-		}
-	})
+			window.removeEventListener('resize', handleResize);
+			chart?.dispose();
+		};
+	});
 
 	$effect(() => {
-		if (!chart || !data) return
+		if (!chart || !data) return;
 
 		const option: EChartsOption = horizontal
 			? {
@@ -149,14 +149,14 @@
 							}
 						}
 					]
-				}
+				};
 
-		chart.setOption(option)
+		chart.setOption(option);
 
 		if (onChartClick) {
-			chart.on('click', onChartClick)
+			chart.on('click', onChartClick);
 		}
-	})
+	});
 </script>
 
 <div bind:this={chartContainer} style="height: {height}; width: 100%;"></div>

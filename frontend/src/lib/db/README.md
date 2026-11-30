@@ -5,6 +5,7 @@ This directory contains the TanStack DB configuration for the local-first databa
 ## Overview
 
 TanStack DB provides:
+
 - **Reactive queries**: Automatically update when data changes
 - **Local storage**: Data persists in IndexedDB
 - **Normalized storage**: Efficient data organization
@@ -22,29 +23,29 @@ TanStack DB provides:
 ```typescript
 // db/schema.ts
 export const schema = {
-  cases: {
-    id: 'string',
-    organization_id: 'string',
-    title: 'string',
-    status: 'string',
-    created_at: 'timestamp'
-  },
-  notices: {
-    // ...
-  },
-  offenders: {
-    // ...
-  }
-}
+	cases: {
+		id: 'string',
+		organization_id: 'string',
+		title: 'string',
+		status: 'string',
+		created_at: 'timestamp'
+	},
+	notices: {
+		// ...
+	},
+	offenders: {
+		// ...
+	}
+};
 
 // db/index.ts
-import { createDB } from '@tanstack/db'
-import { schema } from './schema'
+import { createDB } from '@tanstack/db';
+import { schema } from './schema';
 
 export const db = createDB({
-  schema,
-  storage: 'indexeddb'
-})
+	schema,
+	storage: 'indexeddb'
+});
 ```
 
 ## Usage

@@ -107,8 +107,8 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 
 			expect(screen.getByText(/HSE-2024-001/)).toBeInTheDocument();
 			// Check for offender name - appears in both subheading and read-only field
-		const offenderNames = screen.getAllByText(/Test Manufacturing Ltd/);
-		expect(offenderNames.length).toBeGreaterThanOrEqual(1);
+			const offenderNames = screen.getAllByText(/Test Manufacturing Ltd/);
+			expect(offenderNames.length).toBeGreaterThanOrEqual(1);
 		});
 
 		it('displays back to cases link', () => {
@@ -461,9 +461,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 			const saveButton = screen.getByRole('button', { name: /Save Changes/i });
 			await fireEvent.click(saveButton);
 
-			expect(global.confirm).toHaveBeenCalledWith(
-				'Are you sure you want to save these changes?'
-			);
+			expect(global.confirm).toHaveBeenCalledWith('Are you sure you want to save these changes?');
 		});
 
 		it('does not save if user cancels confirmation', async () => {
@@ -526,7 +524,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 		});
 
 		// SKIPPED: Svelte's bind:value doesn't respond to fireEvent.input in tests
-	it.skip('sends updated form data when fields are changed', async () => {
+		it.skip('sends updated form data when fields are changed', async () => {
 			(global.confirm as any).mockReturnValue(true);
 
 			render(CaseEditPage);

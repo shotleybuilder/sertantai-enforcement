@@ -346,9 +346,7 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 			const saveButton = screen.getByRole('button', { name: /Save Changes/i });
 			await fireEvent.click(saveButton);
 
-			expect(global.confirm).toHaveBeenCalledWith(
-				'Are you sure you want to save these changes?'
-			);
+			expect(global.confirm).toHaveBeenCalledWith('Are you sure you want to save these changes?');
 		});
 
 		it('does not save if user cancels confirmation', async () => {

@@ -77,13 +77,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 		});
 
 		it('displays ADMIN indicator badge', () => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: mockAdminStats,
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: mockAdminStats,
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 
 			render(AdminPage);
 
@@ -92,13 +94,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 		});
 
 		it('renders time period selector with default "month" selected', () => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: mockAdminStats,
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: mockAdminStats,
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 
 			render(AdminPage);
 
@@ -113,13 +117,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 	describe('Loading State', () => {
 		it('shows loading spinner when data is pending', () => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: undefined,
-				isSuccess: false,
-				isPending: true,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: undefined,
+					isSuccess: false,
+					isPending: true,
+					isError: false,
+					error: null
+				})
+			);
 
 			const { container } = render(AdminPage);
 
@@ -129,13 +135,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 		});
 
 		it('does not show stats when loading', () => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: undefined,
-				isSuccess: false,
-				isPending: true,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: undefined,
+					isSuccess: false,
+					isPending: true,
+					isError: false,
+					error: null
+				})
+			);
 
 			render(AdminPage);
 
@@ -146,13 +154,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 	describe('Error State', () => {
 		it('shows error message when query fails', () => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: undefined,
-				isSuccess: false,
-				isPending: false,
-				isError: true,
-				error: new Error('Failed to fetch admin stats')
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: undefined,
+					isSuccess: false,
+					isPending: false,
+					isError: true,
+					error: new Error('Failed to fetch admin stats')
+				})
+			);
 
 			render(AdminPage);
 
@@ -161,13 +171,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 		});
 
 		it('does not show stats when error occurs', () => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: undefined,
-				isSuccess: false,
-				isPending: false,
-				isError: true,
-				error: new Error('Network error')
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: undefined,
+					isSuccess: false,
+					isPending: false,
+					isError: true,
+					error: new Error('Network error')
+				})
+			);
 
 			render(AdminPage);
 
@@ -177,13 +189,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 	describe('Success State - Statistics Display', () => {
 		beforeEach(() => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: mockAdminStats,
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: mockAdminStats,
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 		});
 
 		it('displays all 6 stat cards', () => {
@@ -235,16 +249,18 @@ describe('Admin Dashboard (+page.svelte)', () => {
 		});
 
 		it('shows error count when sync has errors', () => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: {
-					...mockAdminStats,
-					stats: { ...mockAdminStats.stats, sync_errors: 3 }
-				},
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: {
+						...mockAdminStats,
+						stats: { ...mockAdminStats.stats, sync_errors: 3 }
+					},
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 
 			render(AdminPage);
 
@@ -262,13 +278,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 	describe('Agency Status Section', () => {
 		beforeEach(() => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: mockAdminStats,
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: mockAdminStats,
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 		});
 
 		it('renders agency status section when agencies exist', () => {
@@ -304,13 +322,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 	describe('Action Cards', () => {
 		beforeEach(() => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: mockAdminStats,
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: mockAdminStats,
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 		});
 
 		it('displays all 6 action card sections', () => {
@@ -386,13 +406,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 	describe('Interactive Features', () => {
 		beforeEach(() => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: mockAdminStats,
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: mockAdminStats,
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 
 			// Mock window.alert
 			global.alert = vi.fn();
@@ -426,9 +448,7 @@ describe('Admin Dashboard (+page.svelte)', () => {
 			const button = screen.getByText('Refresh Metrics');
 			await fireEvent.click(button);
 
-			expect(global.alert).toHaveBeenCalledWith(
-				'Metrics refresh not yet implemented in Svelte'
-			);
+			expect(global.alert).toHaveBeenCalledWith('Metrics refresh not yet implemented in Svelte');
 		});
 
 		it('handles check duplicates for cases', async () => {
@@ -501,13 +521,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 	describe('Reports & Export Section', () => {
 		beforeEach(() => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: mockAdminStats,
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: mockAdminStats,
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 		});
 
 		it('displays reports & export section', () => {
@@ -528,13 +550,15 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 	describe('Accessibility', () => {
 		beforeEach(() => {
-			vi.mocked(adminQuery.useAdminStats).mockReturnValue(createMockStore({
-				data: mockAdminStats,
-				isSuccess: true,
-				isPending: false,
-				isError: false,
-				error: null
-			}));
+			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
+				createMockStore({
+					data: mockAdminStats,
+					isSuccess: true,
+					isPending: false,
+					isError: false,
+					error: null
+				})
+			);
 		});
 
 		it('uses semantic HTML with proper headings hierarchy', () => {

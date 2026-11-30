@@ -100,22 +100,18 @@ Client-side mutations with automatic sync:
 ```typescript
 // Create
 await db.mutate((m) =>
-  m.cases.create({
-    id: crypto.randomUUID(),
-    title: 'New case',
-    organization_id: currentOrgId
-  })
-)
+	m.cases.create({
+		id: crypto.randomUUID(),
+		title: 'New case',
+		organization_id: currentOrgId
+	})
+);
 
 // Update
-await db.mutate((m) =>
-  m.cases.update(caseId, { status: 'closed' })
-)
+await db.mutate((m) => m.cases.update(caseId, { status: 'closed' }));
 
 // Delete
-await db.mutate((m) =>
-  m.cases.delete(caseId)
-)
+await db.mutate((m) => m.cases.delete(caseId));
 ```
 
 ## Testing
@@ -148,6 +144,7 @@ The build output will be in `build/` directory (static adapter).
 See `.env.example` for all available configuration options.
 
 Key variables:
+
 - `PUBLIC_API_URL`: Phoenix backend URL
 - `PUBLIC_ELECTRIC_URL`: ElectricSQL sync service URL
 - `PUBLIC_ENV`: Environment (development/production)

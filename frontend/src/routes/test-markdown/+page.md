@@ -25,25 +25,27 @@ When you create a `+page.md` file in the routes directory, SvelteKit + mdsvex:
 ```typescript
 // Example TypeScript code
 interface User {
-  id: string
-  name: string
-  email: string
+	id: string;
+	name: string;
+	email: string;
 }
 
 const users: User[] = [
-  { id: '1', name: 'Alice', email: 'alice@example.com' },
-  { id: '2', name: 'Bob', email: 'bob@example.com' }
-]
+	{ id: '1', name: 'Alice', email: 'alice@example.com' },
+	{ id: '2', name: 'Bob', email: 'bob@example.com' }
+];
 ```
 
 ## Lists and Formatting
 
 **Ordered List:**
+
 1. First step
 2. Second step
 3. Third step
 
 **Unordered List:**
+
 - Important point
 - Another consideration
 - Final note
@@ -51,6 +53,7 @@ const users: User[] = [
 ## Navigation
 
 From here you can navigate to:
+
 - [Home Page](/)
 - [Cases](/cases)
 - [Notices](/notices)

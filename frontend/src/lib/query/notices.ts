@@ -1,6 +1,6 @@
-import { createQuery } from '@tanstack/svelte-query'
-import { cachedNotices } from '$lib/electric/sync-notices'
-import { get } from 'svelte/store'
+import { createQuery } from '@tanstack/svelte-query';
+import { cachedNotices } from '$lib/electric/sync-notices';
+import { get } from 'svelte/store';
 
 /**
  * TanStack Query keys for notices
@@ -10,8 +10,8 @@ export const noticesKeys = {
 	lists: () => [...noticesKeys.all, 'list'] as const,
 	list: (filters: string) => [...noticesKeys.lists(), { filters }] as const,
 	details: () => [...noticesKeys.all, 'detail'] as const,
-	detail: (id: string) => [...noticesKeys.details(), id] as const,
-}
+	detail: (id: string) => [...noticesKeys.details(), id] as const
+};
 
 /**
  * Fetch all notices from the cached store
@@ -21,7 +21,7 @@ export const noticesKeys = {
  */
 async function fetchAllNotices() {
 	// Read from Svelte store (populated by ElectricSQL sync)
-	return get(cachedNotices)
+	return get(cachedNotices);
 }
 
 /**
@@ -37,20 +37,20 @@ export function useNoticesQuery() {
 		// Don't refetch - data updates via ElectricSQL sync
 		refetchOnMount: false,
 		refetchOnReconnect: false,
-		refetchOnWindowFocus: false,
-	})
+		refetchOnWindowFocus: false
+	});
 }
 
 /**
  * Fetch a single notice by ID
  */
 async function fetchNoticeById(id: string) {
-	const notices = get(cachedNotices)
-	const notice = notices.find((n) => n.id === id)
+	const notices = get(cachedNotices);
+	const notice = notices.find((n) => n.id === id);
 	if (!notice) {
-		throw new Error(`Notice not found: ${id}`)
+		throw new Error(`Notice not found: ${id}`);
 	}
-	return notice
+	return notice;
 }
 
 /**
@@ -63,6 +63,6 @@ export function useNoticeQuery(id: string) {
 		enabled: !!id,
 		refetchOnMount: false,
 		refetchOnReconnect: false,
-		refetchOnWindowFocus: false,
-	})
+		refetchOnWindowFocus: false
+	});
 }

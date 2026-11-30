@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { TableKit } from '@shotleybuilder/svelte-table-kit'
-	import type { ColumnDef } from '@tanstack/svelte-table'
+	import { TableKit } from '@shotleybuilder/svelte-table-kit';
+	import type { ColumnDef } from '@tanstack/svelte-table';
 
-	export let data: any[] = []
+	export let data: any[] = [];
 
 	// Helper to format date
 	function formatDate(dateStr: string): string {
-		if (!dateStr) return '-'
-		const date = new Date(dateStr)
-		return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+		if (!dateStr) return '-';
+		const date = new Date(dateStr);
+		return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 	}
 
 	// Column definitions - use simple string returns, not HTML
@@ -57,12 +57,12 @@
 			id: 'agency_link',
 			accessorKey: 'agency_link',
 			header: 'Link',
-			cell: (info) => info.getValue() ? '🔗' : '-',
+			cell: (info) => (info.getValue() ? '🔗' : '-'),
 			size: 80,
 			enableSorting: false,
 			enableGrouping: false
 		}
-	]
+	];
 </script>
 
 {#if data.length === 0}
@@ -88,8 +88,7 @@
 		<svelte:fragment slot="cell" let:cell let:column>
 			{#if column === 'type'}
 				<span
-					class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {cell.row.original
-						.is_case
+					class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {cell.row.original.is_case
 						? 'bg-green-100 text-green-800'
 						: 'bg-blue-100 text-blue-800'}"
 				>

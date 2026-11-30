@@ -25,10 +25,7 @@ export function createTestQueryClient() {
  * @param condition - Function that returns true when condition is met
  * @param timeout - Maximum time to wait in milliseconds
  */
-export async function waitForCondition(
-	condition: () => boolean,
-	timeout = 5000
-): Promise<void> {
+export async function waitForCondition(condition: () => boolean, timeout = 5000): Promise<void> {
 	const startTime = Date.now();
 	while (!condition()) {
 		if (Date.now() - startTime > timeout) {

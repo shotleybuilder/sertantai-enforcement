@@ -5,41 +5,41 @@
  * These work on data from TanStack DB / ElectricSQL sync.
  */
 
-import type { Case } from '$lib/electric/schema'
+import type { Case } from '$lib/electric/schema';
 
 /**
  * Time period types for grouping
  */
-export type TimePeriod = 'day' | 'week' | 'month' | 'quarter' | 'year'
+export type TimePeriod = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
  * Format a date according to the specified period
  */
 export function formatDateByPeriod(date: Date | string, period: TimePeriod): string {
-	const d = typeof date === 'string' ? new Date(date) : date
+	const d = typeof date === 'string' ? new Date(date) : date;
 
 	if (isNaN(d.getTime())) {
-		return 'Invalid Date'
+		return 'Invalid Date';
 	}
 
 	switch (period) {
 		case 'day':
-			return d.toISOString().split('T')[0] // YYYY-MM-DD
+			return d.toISOString().split('T')[0]; // YYYY-MM-DD
 		case 'week': {
 			// Get ISO week number
-			const firstDayOfYear = new Date(d.getFullYear(), 0, 1)
-			const pastDaysOfYear = (d.getTime() - firstDayOfYear.getTime()) / 86400000
-			const weekNum = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7)
-			return `${d.getFullYear()}-W${String(weekNum).padStart(2, '0')}`
+			const firstDayOfYear = new Date(d.getFullYear(), 0, 1);
+			const pastDaysOfYear = (d.getTime() - firstDayOfYear.getTime()) / 86400000;
+			const weekNum = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+			return `${d.getFullYear()}-W${String(weekNum).padStart(2, '0')}`;
 		}
 		case 'month':
-			return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+			return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 		case 'quarter': {
-			const quarter = Math.floor(d.getMonth() / 3) + 1
-			return `${d.getFullYear()}-Q${quarter}`
+			const quarter = Math.floor(d.getMonth() / 3) + 1;
+			return `${d.getFullYear()}-Q${quarter}`;
 		}
 		case 'year':
-			return `${d.getFullYear()}`
+			return `${d.getFullYear()}`;
 	}
 }
 
@@ -51,17 +51,17 @@ export function groupCasesByTime(
 	dateField: keyof Case,
 	period: TimePeriod = 'month'
 ): { date: string; count: number; totalFines: number; cases: Case[] }[] {
-	const grouped = new Map<string, Case[]>()
+	const grouped = new Map<string, Case[]>();
 
 	for (const c of cases) {
-		const dateValue = c[dateField]
-		if (!dateValue) continue
+		const dateValue = c[dateField];
+		if (!dateValue) continue;
 
-		const key = formatDateByPeriod(dateValue as string, period)
+		const key = formatDateByPeriod(dateValue as string, period);
 		if (!grouped.has(key)) {
-			grouped.set(key, [])
+			grouped.set(key, []);
 		}
-		grouped.get(key)!.push(c)
+		grouped.get(key)!.push(c);
 	}
 
 	// Convert to array and sort by date
@@ -72,7 +72,7 @@ export function groupCasesByTime(
 			totalFines: cases.reduce((sum, c) => sum + (c.offence_fine || 0), 0),
 			cases
 		}))
-		.sort((a, b) => a.date.localeCompare(b.date))
+		.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /**
@@ -85,11 +85,11 @@ export function topN<T>(
 	descending: boolean = true
 ): T[] {
 	const sorted = [...items].sort((a, b) => {
-		const aVal = (a[field] as number) || 0
-		const bVal = (b[field] as number) || 0
-		return descending ? bVal - aVal : aVal - bVal
-	})
-	return sorted.slice(0, n)
+		const aVal = (a[field] as number) || 0;
+		const bVal = (b[field] as number) || 0;
+		return descending ? bVal - aVal : aVal - bVal;
+	});
+	return sorted.slice(0, n);
 }
 
 /**
@@ -100,21 +100,21 @@ export function groupByAndSum<T>(
 	groupField: keyof T,
 	sumField: keyof T
 ): { name: string; value: number; items: T[] }[] {
-	const grouped = new Map<string, T[]>()
+	const grouped = new Map<string, T[]>();
 
 	for (const item of items) {
-		const key = String(item[groupField] || 'Unknown')
+		const key = String(item[groupField] || 'Unknown');
 		if (!grouped.has(key)) {
-			grouped.set(key, [])
+			grouped.set(key, []);
 		}
-		grouped.get(key)!.push(item)
+		grouped.get(key)!.push(item);
 	}
 
 	return Array.from(grouped.entries()).map(([name, items]) => ({
 		name,
 		value: items.reduce((sum, item) => sum + ((item[sumField] as number) || 0), 0),
 		items
-	}))
+	}));
 }
 
 /**
@@ -124,21 +124,21 @@ export function groupByAndCount<T>(
 	items: T[],
 	groupField: keyof T
 ): { name: string; value: number; items: T[] }[] {
-	const grouped = new Map<string, T[]>()
+	const grouped = new Map<string, T[]>();
 
 	for (const item of items) {
-		const key = String(item[groupField] || 'Unknown')
+		const key = String(item[groupField] || 'Unknown');
 		if (!grouped.has(key)) {
-			grouped.set(key, [])
+			grouped.set(key, []);
 		}
-		grouped.get(key)!.push(item)
+		grouped.get(key)!.push(item);
 	}
 
 	return Array.from(grouped.entries()).map(([name, items]) => ({
 		name,
 		value: items.length,
 		items
-	}))
+	}));
 }
 
 /**
@@ -153,27 +153,27 @@ export function bucketByRange<T>(
 		label: bucket.label,
 		count: 0,
 		items: [] as T[]
-	}))
+	}));
 
 	for (const item of items) {
-		const value = (item[field] as number) || 0
+		const value = (item[field] as number) || 0;
 		const bucketIndex = buckets.findIndex(
 			(b) => value >= b.min && (b.max === Infinity || value < b.max)
-		)
+		);
 		if (bucketIndex >= 0) {
-			result[bucketIndex].count++
-			result[bucketIndex].items.push(item)
+			result[bucketIndex].count++;
+			result[bucketIndex].items.push(item);
 		}
 	}
 
-	return result
+	return result;
 }
 
 /**
  * Calculate summary statistics
  */
 export function calculateStats<T>(items: T[], field: keyof T) {
-	const values = items.map((item) => (item[field] as number) || 0).filter((v) => v > 0)
+	const values = items.map((item) => (item[field] as number) || 0).filter((v) => v > 0);
 
 	if (values.length === 0) {
 		return {
@@ -183,16 +183,16 @@ export function calculateStats<T>(items: T[], field: keyof T) {
 			median: 0,
 			min: 0,
 			max: 0
-		}
+		};
 	}
 
-	const sorted = [...values].sort((a, b) => a - b)
-	const sum = values.reduce((acc, v) => acc + v, 0)
-	const mean = sum / values.length
+	const sorted = [...values].sort((a, b) => a - b);
+	const sum = values.reduce((acc, v) => acc + v, 0);
+	const mean = sum / values.length;
 	const median =
 		values.length % 2 === 0
 			? (sorted[values.length / 2 - 1] + sorted[values.length / 2]) / 2
-			: sorted[Math.floor(values.length / 2)]
+			: sorted[Math.floor(values.length / 2)];
 
 	return {
 		count: values.length,
@@ -201,7 +201,7 @@ export function calculateStats<T>(items: T[], field: keyof T) {
 		median,
 		min: sorted[0],
 		max: sorted[sorted.length - 1]
-	}
+	};
 }
 
 /**
@@ -213,7 +213,7 @@ export function formatCurrency(amount: number): string {
 		currency: 'GBP',
 		minimumFractionDigits: 0,
 		maximumFractionDigits: 0
-	}).format(amount)
+	}).format(amount);
 }
 
 /**
@@ -221,10 +221,10 @@ export function formatCurrency(amount: number): string {
  */
 export function formatNumber(num: number): string {
 	if (num >= 1000000) {
-		return (num / 1000000).toFixed(1) + 'M'
+		return (num / 1000000).toFixed(1) + 'M';
 	}
 	if (num >= 1000) {
-		return (num / 1000).toFixed(1) + 'K'
+		return (num / 1000).toFixed(1) + 'K';
 	}
-	return num.toString()
+	return num.toString();
 }

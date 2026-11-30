@@ -11,8 +11,8 @@ This is a test page to verify mdsvex is working correctly.
 ## Code Example
 
 ```typescript
-const greeting = "Hello, World!"
-console.log(greeting)
+const greeting = 'Hello, World!';
+console.log(greeting);
 ```
 
 ## Lists

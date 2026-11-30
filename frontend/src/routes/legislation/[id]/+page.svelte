@@ -1,36 +1,36 @@
 <script lang="ts">
-	import { onMount } from 'svelte'
-	import { page } from '$app/stores'
+	import { onMount } from 'svelte';
+	import { page } from '$app/stores';
 	import {
 		initLegislationSync,
 		stopLegislationSync,
 		cachedLegislation,
-		legislationSyncProgress,
-	} from '$lib/electric/sync-legislation'
-	import type { Legislation } from '$lib/db/schema'
+		legislationSyncProgress
+	} from '$lib/electric/sync-legislation';
+	import type { Legislation } from '$lib/db/schema';
 
 	// Get legislation ID from URL
-	$: legislationId = $page.params.id
+	$: legislationId = $page.params.id;
 
 	// Reactive data
-	$: allLegislation = $cachedLegislation || []
-	$: legislation = allLegislation.find((l) => l.id === legislationId) || null
-	$: syncProgress = $legislationSyncProgress
-	$: loading = syncProgress.phase === 'syncing'
+	$: allLegislation = $cachedLegislation || [];
+	$: legislation = allLegislation.find((l) => l.id === legislationId) || null;
+	$: syncProgress = $legislationSyncProgress;
+	$: loading = syncProgress.phase === 'syncing';
 
 	// Initialize sync on mount
 	onMount(async () => {
 		try {
-			await initLegislationSync()
+			await initLegislationSync();
 		} catch (error) {
-			console.error('[Legislation Detail Page] Sync initialization failed:', error)
+			console.error('[Legislation Detail Page] Sync initialization failed:', error);
 		}
 
 		// Cleanup on unmount
 		return () => {
-			stopLegislationSync()
-		}
-	})
+			stopLegislationSync();
+		};
+	});
 
 	// Helpers
 	function formatLegislationType(type: string): string {
@@ -38,9 +38,9 @@
 			act: 'Act',
 			regulation: 'Regulation',
 			order: 'Order',
-			acop: 'ACOP',
-		}
-		return types[type] || type
+			acop: 'ACOP'
+		};
+		return types[type] || type;
 	}
 
 	function getLegislationTypeBadgeClass(type: string): string {
@@ -48,20 +48,20 @@
 			act: 'bg-blue-100 text-blue-800',
 			regulation: 'bg-green-100 text-green-800',
 			order: 'bg-yellow-100 text-yellow-800',
-			acop: 'bg-purple-100 text-purple-800',
-		}
-		return classes[type] || 'bg-gray-100 text-gray-800'
+			acop: 'bg-purple-100 text-purple-800'
+		};
+		return classes[type] || 'bg-gray-100 text-gray-800';
 	}
 
 	function getFullReference(leg: Legislation): string {
-		let ref = leg.legislation_title
+		let ref = leg.legislation_title;
 		if (leg.legislation_year) {
-			ref += ` ${leg.legislation_year}`
+			ref += ` ${leg.legislation_year}`;
 		}
 		if (leg.legislation_number) {
-			ref += ` No. ${leg.legislation_number}`
+			ref += ` No. ${leg.legislation_number}`;
 		}
-		return ref
+		return ref;
 	}
 </script>
 
@@ -122,8 +122,8 @@
 			<div class="text-6xl mb-4">📚</div>
 			<h2 class="text-2xl font-bold text-gray-900 mb-3">Legislation Not Found</h2>
 			<p class="text-gray-600 max-w-2xl mx-auto mb-6">
-				The legislation you're looking for could not be found. It may have been removed or the ID
-				is incorrect.
+				The legislation you're looking for could not be found. It may have been removed or the ID is
+				incorrect.
 			</p>
 			<a
 				href="/legislation"
@@ -211,7 +211,7 @@
 					<span class="font-medium">
 						{new Date(legislation.created_at).toLocaleString('en-GB', {
 							dateStyle: 'medium',
-							timeStyle: 'short',
+							timeStyle: 'short'
 						})}
 					</span>
 				</div>
@@ -220,7 +220,7 @@
 					<span class="font-medium">
 						{new Date(legislation.updated_at).toLocaleString('en-GB', {
 							dateStyle: 'medium',
-							timeStyle: 'short',
+							timeStyle: 'short'
 						})}
 					</span>
 				</div>

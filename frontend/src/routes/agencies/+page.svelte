@@ -1,31 +1,31 @@
 <script lang="ts">
-	import { onMount } from 'svelte'
+	import { onMount } from 'svelte';
 	import {
 		initAgenciesSync,
 		stopAgenciesSync,
 		cachedAgencies,
-		agenciesSyncProgress,
-	} from '$lib/electric/sync-agencies'
-	import type { Agency } from '$lib/db/schema'
+		agenciesSyncProgress
+	} from '$lib/electric/sync-agencies';
+	import type { Agency } from '$lib/db/schema';
 
 	// Reactive data
-	$: agencies = $cachedAgencies || []
-	$: syncProgress = $agenciesSyncProgress
-	$: loading = syncProgress.phase === 'syncing'
+	$: agencies = $cachedAgencies || [];
+	$: syncProgress = $agenciesSyncProgress;
+	$: loading = syncProgress.phase === 'syncing';
 
 	// Initialize sync on mount
 	onMount(async () => {
 		try {
-			await initAgenciesSync()
+			await initAgenciesSync();
 		} catch (error) {
-			console.error('[Agencies Page] Sync initialization failed:', error)
+			console.error('[Agencies Page] Sync initialization failed:', error);
 		}
 
 		// Cleanup on unmount
 		return () => {
-			stopAgenciesSync()
-		}
-	})
+			stopAgenciesSync();
+		};
+	});
 
 	// Agency display helpers
 	function getAgencyDescription(code: string): string {
@@ -33,9 +33,9 @@
 			hse: 'Responsible for workplace health, safety and welfare regulations in Great Britain',
 			ea: 'Protects and improves the environment in England',
 			orr: 'Regulates the UK railway and road industries',
-			onr: 'Regulates nuclear safety and security in the UK',
-		}
-		return descriptions[code] || 'No description available'
+			onr: 'Regulates nuclear safety and security in the UK'
+		};
+		return descriptions[code] || 'No description available';
 	}
 
 	function getAgencyIconClass(code: string): string {
@@ -43,9 +43,9 @@
 			hse: 'bg-blue-100 text-blue-600',
 			ea: 'bg-green-100 text-green-600',
 			orr: 'bg-purple-100 text-purple-600',
-			onr: 'bg-orange-100 text-orange-600',
-		}
-		return icons[code] || 'bg-gray-100 text-gray-600'
+			onr: 'bg-orange-100 text-orange-600'
+		};
+		return icons[code] || 'bg-gray-100 text-gray-600';
 	}
 
 	function getAgencyIcon(code: string): string {
@@ -53,9 +53,9 @@
 			hse: '⚠️',
 			ea: '🌿',
 			orr: '🚆',
-			onr: '⚛️',
-		}
-		return icons[code] || '🏛️'
+			onr: '⚛️'
+		};
+		return icons[code] || '🏛️';
 	}
 </script>
 
@@ -140,8 +140,8 @@
 			<div class="text-6xl mb-4">🏛️</div>
 			<h2 class="text-2xl font-bold text-gray-900 mb-3">No Agencies Found</h2>
 			<p class="text-gray-600 max-w-2xl mx-auto">
-				Enforcement agency data will appear here when available. These agencies are responsible
-				for monitoring and enforcing environmental, health, and safety regulations.
+				Enforcement agency data will appear here when available. These agencies are responsible for
+				monitoring and enforcing environmental, health, and safety regulations.
 			</p>
 		</div>
 	{/if}
@@ -155,7 +155,9 @@
 				>
 					<!-- Agency Header -->
 					<div class="flex items-start gap-4 mb-4">
-						<div class={`w-16 h-16 rounded-lg flex items-center justify-center text-3xl ${getAgencyIconClass(agency.code)}`}>
+						<div
+							class={`w-16 h-16 rounded-lg flex items-center justify-center text-3xl ${getAgencyIconClass(agency.code)}`}
+						>
 							{getAgencyIcon(agency.code)}
 						</div>
 						<div class="flex-1">

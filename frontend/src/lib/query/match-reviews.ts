@@ -4,107 +4,109 @@
  * Queries and mutations for reviewing offender-to-company matches from Companies House
  */
 
-import { createQuery, createMutation } from '@tanstack/svelte-query'
-import { queryClient } from '$lib/query/client'
+import { createQuery, createMutation } from '@tanstack/svelte-query';
+import { queryClient } from '$lib/query/client';
 
-const API_BASE_URL = 'http://localhost:4002/api/match-reviews'
+const API_BASE_URL = 'http://localhost:4002/api/match-reviews';
 
 /**
  * Review status types
  */
-export type ReviewStatus = 'pending' | 'approved' | 'skipped' | 'needs_review'
+export type ReviewStatus = 'pending' | 'approved' | 'skipped' | 'needs_review';
 
 /**
  * Candidate company from Companies House search
  */
 export interface CandidateCompany {
-  company_number: string
-  company_name: string
-  company_status: string
-  company_type: string
-  address: string
-  similarity_score: number
+	company_number: string;
+	company_name: string;
+	company_status: string;
+	company_type: string;
+	address: string;
+	similarity_score: number;
 }
 
 /**
  * Offender summary in review
  */
 export interface ReviewOffender {
-  id: string
-  name: string
-  company_registration_number: string | null
-  town: string | null
-  county: string | null
-  postcode: string | null
+	id: string;
+	name: string;
+	company_registration_number: string | null;
+	town: string | null;
+	county: string | null;
+	postcode: string | null;
 }
 
 /**
  * Match review summary (for list view)
  */
 export interface MatchReviewSummary {
-  id: string
-  offender_id: string
-  offender_name: string | null
-  status: ReviewStatus
-  confidence_score: number
-  candidate_count: number
-  searched_at: string
-  reviewed_at: string | null
-  /** The reviewing admin's GitHub login (split step 4b) */
-  reviewed_by_login: string | null
+	id: string;
+	offender_id: string;
+	offender_name: string | null;
+	status: ReviewStatus;
+	confidence_score: number;
+	candidate_count: number;
+	searched_at: string;
+	reviewed_at: string | null;
+	/** The reviewing admin's GitHub login (split step 4b) */
+	reviewed_by_login: string | null;
 }
 
 /**
  * Match review detail (for single review view)
  */
 export interface MatchReviewDetail {
-  id: string
-  offender_id: string
-  offender: ReviewOffender | null
-  status: ReviewStatus
-  confidence_score: number
-  candidate_companies: CandidateCompany[]
-  selected_company_number: string | null
-  review_notes: string | null
-  searched_at: string
-  reviewed_at: string | null
-  /** The reviewing admin's GitHub login (split step 4b) */
-  reviewed_by_login: string | null
-  inserted_at: string
-  updated_at: string
+	id: string;
+	offender_id: string;
+	offender: ReviewOffender | null;
+	status: ReviewStatus;
+	confidence_score: number;
+	candidate_companies: CandidateCompany[];
+	selected_company_number: string | null;
+	review_notes: string | null;
+	searched_at: string;
+	reviewed_at: string | null;
+	/** The reviewing admin's GitHub login (split step 4b) */
+	reviewed_by_login: string | null;
+	inserted_at: string;
+	updated_at: string;
 }
 
 /**
  * Query key factory
  */
 export const matchReviewsKeys = {
-  all: ['match-reviews'] as const,
-  lists: () => [...matchReviewsKeys.all, 'list'] as const,
-  list: (status?: ReviewStatus) => [...matchReviewsKeys.lists(), { status }] as const,
-  details: () => [...matchReviewsKeys.all, 'detail'] as const,
-  detail: (id: string) => [...matchReviewsKeys.details(), id] as const,
-}
+	all: ['match-reviews'] as const,
+	lists: () => [...matchReviewsKeys.all, 'list'] as const,
+	list: (status?: ReviewStatus) => [...matchReviewsKeys.lists(), { status }] as const,
+	details: () => [...matchReviewsKeys.all, 'detail'] as const,
+	detail: (id: string) => [...matchReviewsKeys.details(), id] as const
+};
 
 /**
  * Fetch match reviews with optional status filter
  */
 async function fetchMatchReviews(status?: ReviewStatus): Promise<MatchReviewSummary[]> {
-  const url = status ? `${API_BASE_URL}?status=${status}` : API_BASE_URL
+	const url = status ? `${API_BASE_URL}?status=${status}` : API_BASE_URL;
 
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  })
+	const response = await fetch(url, {
+		method: 'GET',
+		headers: {
+			'Content-Type': 'application/json'
+		}
+	});
 
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    throw new Error(data.error || data.details || `HTTP ${response.status}: ${response.statusText}`)
-  }
+	if (!response.ok) {
+		const data = await response.json().catch(() => ({}));
+		throw new Error(
+			data.error || data.details || `HTTP ${response.status}: ${response.statusText}`
+		);
+	}
 
-  const result = await response.json()
-  return result.data
+	const result = await response.json();
+	return result.data;
 }
 
 /**
@@ -125,31 +127,33 @@ async function fetchMatchReviews(status?: ReviewStatus): Promise<MatchReviewSumm
  * ```
  */
 export function useMatchReviewsQuery(status?: ReviewStatus) {
-  return createQuery({
-    queryKey: matchReviewsKeys.list(status),
-    queryFn: () => fetchMatchReviews(status),
-    staleTime: 1000 * 60 * 5, // 5 minutes
-  })
+	return createQuery({
+		queryKey: matchReviewsKeys.list(status),
+		queryFn: () => fetchMatchReviews(status),
+		staleTime: 1000 * 60 * 5 // 5 minutes
+	});
 }
 
 /**
  * Fetch single match review by ID
  */
 async function fetchMatchReview(id: string): Promise<MatchReviewDetail> {
-  const response = await fetch(`${API_BASE_URL}/${id}`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  })
+	const response = await fetch(`${API_BASE_URL}/${id}`, {
+		method: 'GET',
+		headers: {
+			'Content-Type': 'application/json'
+		}
+	});
 
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    throw new Error(data.error || data.details || `HTTP ${response.status}: ${response.statusText}`)
-  }
+	if (!response.ok) {
+		const data = await response.json().catch(() => ({}));
+		throw new Error(
+			data.error || data.details || `HTTP ${response.status}: ${response.statusText}`
+		);
+	}
 
-  const result = await response.json()
-  return result.data
+	const result = await response.json();
+	return result.data;
 }
 
 /**
@@ -169,42 +173,44 @@ async function fetchMatchReview(id: string): Promise<MatchReviewDetail> {
  * ```
  */
 export function useMatchReviewQuery(id: string) {
-  return createQuery({
-    queryKey: matchReviewsKeys.detail(id),
-    queryFn: () => fetchMatchReview(id),
-    staleTime: 1000 * 60 * 2, // 2 minutes
-  })
+	return createQuery({
+		queryKey: matchReviewsKeys.detail(id),
+		queryFn: () => fetchMatchReview(id),
+		staleTime: 1000 * 60 * 2 // 2 minutes
+	});
 }
 
 /**
  * Approve match review input
  */
 export interface ApproveMatchInput {
-  id: string
-  company_number: string
+	id: string;
+	company_number: string;
 }
 
 /**
  * Approve a match review
  */
 async function approveMatch(input: ApproveMatchInput): Promise<MatchReviewDetail> {
-  const response = await fetch(`${API_BASE_URL}/${input.id}/approve`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      company_number: input.company_number,
-    }),
-  })
+	const response = await fetch(`${API_BASE_URL}/${input.id}/approve`, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json'
+		},
+		body: JSON.stringify({
+			company_number: input.company_number
+		})
+	});
 
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    throw new Error(data.error || data.details || `HTTP ${response.status}: ${response.statusText}`)
-  }
+	if (!response.ok) {
+		const data = await response.json().catch(() => ({}));
+		throw new Error(
+			data.error || data.details || `HTTP ${response.status}: ${response.statusText}`
+		);
+	}
 
-  const result = await response.json()
-  return result.data
+	const result = await response.json();
+	return result.data;
 }
 
 /**
@@ -223,35 +229,37 @@ async function approveMatch(input: ApproveMatchInput): Promise<MatchReviewDetail
  * ```
  */
 export function useApproveMatchMutation() {
-  return createMutation({
-    mutationFn: approveMatch,
-    onSuccess: (data) => {
-      // Invalidate all reviews lists
-      queryClient?.invalidateQueries({ queryKey: matchReviewsKeys.lists() })
-      // Update the detail query
-      queryClient?.setQueryData(matchReviewsKeys.detail(data.id), data)
-    },
-  })
+	return createMutation({
+		mutationFn: approveMatch,
+		onSuccess: (data) => {
+			// Invalidate all reviews lists
+			queryClient?.invalidateQueries({ queryKey: matchReviewsKeys.lists() });
+			// Update the detail query
+			queryClient?.setQueryData(matchReviewsKeys.detail(data.id), data);
+		}
+	});
 }
 
 /**
  * Skip a match review
  */
 async function skipMatch(id: string): Promise<MatchReviewDetail> {
-  const response = await fetch(`${API_BASE_URL}/${id}/skip`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  })
+	const response = await fetch(`${API_BASE_URL}/${id}/skip`, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json'
+		}
+	});
 
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    throw new Error(data.error || data.details || `HTTP ${response.status}: ${response.statusText}`)
-  }
+	if (!response.ok) {
+		const data = await response.json().catch(() => ({}));
+		throw new Error(
+			data.error || data.details || `HTTP ${response.status}: ${response.statusText}`
+		);
+	}
 
-  const result = await response.json()
-  return result.data
+	const result = await response.json();
+	return result.data;
 }
 
 /**
@@ -270,46 +278,48 @@ async function skipMatch(id: string): Promise<MatchReviewDetail> {
  * ```
  */
 export function useSkipMatchMutation() {
-  return createMutation({
-    mutationFn: skipMatch,
-    onSuccess: (data) => {
-      // Invalidate all reviews lists
-      queryClient?.invalidateQueries({ queryKey: matchReviewsKeys.lists() })
-      // Update the detail query
-      queryClient?.setQueryData(matchReviewsKeys.detail(data.id), data)
-    },
-  })
+	return createMutation({
+		mutationFn: skipMatch,
+		onSuccess: (data) => {
+			// Invalidate all reviews lists
+			queryClient?.invalidateQueries({ queryKey: matchReviewsKeys.lists() });
+			// Update the detail query
+			queryClient?.setQueryData(matchReviewsKeys.detail(data.id), data);
+		}
+	});
 }
 
 /**
  * Flag for later input
  */
 export interface FlagForLaterInput {
-  id: string
-  notes?: string
+	id: string;
+	notes?: string;
 }
 
 /**
  * Flag a match review for later
  */
 async function flagForLater(input: FlagForLaterInput): Promise<MatchReviewDetail> {
-  const response = await fetch(`${API_BASE_URL}/${input.id}/flag`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      notes: input.notes,
-    }),
-  })
+	const response = await fetch(`${API_BASE_URL}/${input.id}/flag`, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json'
+		},
+		body: JSON.stringify({
+			notes: input.notes
+		})
+	});
 
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    throw new Error(data.error || data.details || `HTTP ${response.status}: ${response.statusText}`)
-  }
+	if (!response.ok) {
+		const data = await response.json().catch(() => ({}));
+		throw new Error(
+			data.error || data.details || `HTTP ${response.status}: ${response.statusText}`
+		);
+	}
 
-  const result = await response.json()
-  return result.data
+	const result = await response.json();
+	return result.data;
 }
 
 /**
@@ -328,13 +338,13 @@ async function flagForLater(input: FlagForLaterInput): Promise<MatchReviewDetail
  * ```
  */
 export function useFlagForLaterMutation() {
-  return createMutation({
-    mutationFn: flagForLater,
-    onSuccess: (data) => {
-      // Invalidate all reviews lists
-      queryClient?.invalidateQueries({ queryKey: matchReviewsKeys.lists() })
-      // Update the detail query
-      queryClient?.setQueryData(matchReviewsKeys.detail(data.id), data)
-    },
-  })
+	return createMutation({
+		mutationFn: flagForLater,
+		onSuccess: (data) => {
+			// Invalidate all reviews lists
+			queryClient?.invalidateQueries({ queryKey: matchReviewsKeys.lists() });
+			// Update the detail query
+			queryClient?.setQueryData(matchReviewsKeys.detail(data.id), data);
+		}
+	});
 }

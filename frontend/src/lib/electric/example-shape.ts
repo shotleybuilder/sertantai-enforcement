@@ -8,11 +8,11 @@
  * what data to sync to the client.
  */
 
-import { ShapeStream } from '@electric-sql/client'
-import type { Case } from '$lib/types/case'
+import { ShapeStream } from '@electric-sql/client';
+import type { Case } from '$lib/types/case';
 
 // Environment configuration
-const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3000'
+const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3000';
 
 /**
  * Create a shape stream for Cases table
@@ -21,16 +21,16 @@ const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:30
  * and keep them up to date in real-time.
  */
 export function createCasesShape(organizationId: string) {
-  const stream = new ShapeStream<Case>({
-    url: `${ELECTRIC_URL}/v1/shape`,
-    params: {
-      table: 'cases',
-      // Filter by organization for multi-tenancy
-      where: `organization_id='${organizationId}'`
-    }
-  })
+	const stream = new ShapeStream<Case>({
+		url: `${ELECTRIC_URL}/v1/shape`,
+		params: {
+			table: 'cases',
+			// Filter by organization for multi-tenancy
+			where: `organization_id='${organizationId}'`
+		}
+	});
 
-  return stream
+	return stream;
 }
 
 /**
@@ -61,20 +61,17 @@ export function createCasesShape(organizationId: string) {
  * })
  * ```
  */
-export function subscribeToCases(
-  organizationId: string,
-  onMessage: (messages: any[]) => void
-) {
-  const stream = createCasesShape(organizationId)
+export function subscribeToCases(organizationId: string, onMessage: (messages: any[]) => void) {
+	const stream = createCasesShape(organizationId);
 
-  return stream.subscribe(onMessage)
+	return stream.subscribe(onMessage);
 }
 
 /**
  * Unsubscribe from updates
  */
 export function unsubscribeFromCases(subscription: any) {
-  if (subscription && typeof subscription.unsubscribe === 'function') {
-    subscription.unsubscribe()
-  }
+	if (subscription && typeof subscription.unsubscribe === 'function') {
+		subscription.unsubscribe();
+	}
 }
