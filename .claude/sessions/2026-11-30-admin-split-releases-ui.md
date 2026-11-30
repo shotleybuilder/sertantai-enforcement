@@ -22,7 +22,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - ✅ Build: backfill `--apply` in dev (Jason's go), then a fresh draft and checks; real gaps listed
 - ✅ Build: admin API `ReleasesController` (list, show with sample, draft, checks, approve, reject, rollback, clear hold) with tests
 - ✅ Build: `/admin/releases` page and `releases.ts` queries (Svelte 4) with Vitest
-- ⬜ Build: carried findings: duplicates scoped to the batch, bulk before-images, memory re-measured, metrics warnings decided
+- ✅ Build: carried findings: duplicates scoped to the batch, bulk before-images, memory re-measured, metrics warnings decided
 - ⬜ Verify: both suites, static checks, codegen; first full release in dev end to end with Electric (Jason's go); docs v1.14; push (Jason's go), CI
 - ⬜ Close (#18 comment — Jason's go)
 
@@ -110,6 +110,9 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
 | 14 | Major | duplicates check (6a F5) | The check read only 500 offenders. Scoped to the batch, a full release found 553 same-name offender groups. Cause: normalisation drift. Older rows stored `… ltd` and the current normaliser writes `… limited`, so the matcher missed them and minted a twin (503 of the names contain `&`) | Fixed: 5b5b6c2d (check set v2); data cleaned in dev with Jason's go (below) | 5b5b6c2d |
 | 15 | Major | offender normaliser | The drift that made finding 14's twins is still there: a re-scrape of an old offender under the new rule can mint another twin. The release's duplicates check now blocks it, but the cause (re-normalising the stored `normalized_name`s) isn't fixed | Park: an issue (Jason's go at close) | — |
 | 16 | Minor | Publish (6b F1) | Before-images were written with one `Ash.update` per item | Fixed: a bulk upsert, `:store_before_image` | 8cdb373f |
+| 17 | Major | integrity check | The first full release blocked on 38 "stranded children": the cases and notices the merge re-pointed. `public` still named the twin, and the rule didn't skip a child the batch upserts | Fixed: c486d35a (check set v3) | c486d35a |
+| 18 | Major | memory (6a F9) | Peaks in one VM: the draft 1.8 GB, the checks 2.6 GB, and 4.3 GB with the Publish job in the same VM. That's over the plan's 1 GB line, so the reads would need streaming. Not done this session: it matters for the admin container's memory limit (step 8) | Park: Jason | — |
+| 19 | Fact | metrics warnings (6b F2) | Publish logs 51 × "Missed 1 notifications in action Metrics.refresh", one per metrics row refreshed inside the transaction. Nothing subscribes to those notifications | Accept: recorded, no change | — |
 | 5 | Fact | `credo --strict` | It crashes (`Credo.Code.Token.position/1`, #19's Elixir 1.20 class) on `caa_ai_pdf_parser.ex` (a sigil at line 501 that HEAD already has) and on every changed test file. The other changed files' remaining issues match HEAD | Fact: #19 | — |
 
 ## Build
@@ -145,6 +148,17 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
   - **archived:** 512 childless twins, 0 errors. That's 508 beside an offender that has the cases or notices, and 4 childless pairs where the newest is kept. None had a company number or any case or notice;
   - **merged:** 41 two-sided pairs, through `Offender :sync_and_merge_duplicates`, 0 errors. 6 cases and 35 notices moved;
   - **after:** cases 7,208 and notices 48,045 are unchanged, live offenders went from 33,610 to 33,057, there are 0 same-name groups, and no live case or notice names an archived offender.
+
+- **The first full release in dev** (Jason's go: retire the stale draft, then a fresh release):
+  - **retiring the stale draft:** `77d1f6e3` was checked (regressions warned, so it was held) and then rejected by `dev-admin`;
+  - **the first try:** `e6151702` drafted 92,287 items, then the checks failed on integrity (finding 17). Fixed;
+  - **`d0f800b1`:**
+    - the draft took 31.6 s; it holds cases 7,185 upserts and 23 deletes, offenders 33,057 upserts and 553 deletes, notices 48,045, legislation 2,452, offences 956 and agencies 16;
+    - the checks took 36.4 s: counts and regressions warn, everything else passes, so it was `awaiting_approval`, then approved by `dev-admin`;
+    - the PublishRelease job published it in 121 s, with no error;
+    - 83,083 before-images were stored in bulk.
+  - **after:** the live counts in `public` equal `workbench` for all six tables (agencies 16, offenders 33,057, legislation 2,452, cases 7,185, notices 48,045, offences 956), and 0 undated live cases are published;
+  - **Electric:** a fresh shape read of a case the backfill dated returns `2019-09-26` from `public`. That was a snapshot, not a live subscription held in the tenant UI.
 
 ## Agent use
 
