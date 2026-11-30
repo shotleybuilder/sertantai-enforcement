@@ -100,9 +100,6 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   end
 
   @doc """
-  Find duplicate offenders using multiple strategies.
-  """
-  @doc """
   Same-name offender groups (case-insensitive, trimmed) that include at least
   one of `ids`, searched across the whole table: no row cap. For a release's
   batch (Releases.Checks.Duplicates).
@@ -143,6 +140,9 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   defp name_key(nil), do: ""
   defp name_key(name), do: name |> String.trim() |> String.downcase()
 
+  @doc """
+  Find duplicate offenders using multiple strategies.
+  """
   def find_duplicate_offenders(actor) do
     try do
       # Use a more efficient query with limit and timeout
