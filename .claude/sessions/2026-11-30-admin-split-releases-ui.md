@@ -20,8 +20,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - ✅ Build: parser fixes (OPSS zero-width, NRW publication date and conviction day, CAA date column, MCA "today (Month D)") and the hearing-date fallback in the NRW, ORR and MCA processors, each tested on real source text
 - ✅ Build: `:correct_dates` on Case and Notice (AshEvents-logged) and `mix ehs.backfill_dates`; dry-run report reviewed with Jason
 - ✅ Build: backfill `--apply` in dev (Jason's go), then a fresh draft and checks; real gaps listed
-- ⬜ Build: admin API `ReleasesController` (list, show with sample, draft, checks, approve, reject, rollback, clear hold) with tests
-- ⬜ Build: `/admin/releases` page and `releases.ts` queries (Svelte 4) with Vitest
+- ✅ Build: admin API `ReleasesController` (list, show with sample, draft, checks, approve, reject, rollback, clear hold) with tests
+- ✅ Build: `/admin/releases` page and `releases.ts` queries (Svelte 4) with Vitest
 - ⬜ Build: carried findings: duplicates scoped to the batch, bulk before-images, memory re-measured, metrics warnings decided
 - ⬜ Verify: both suites, static checks, codegen; first full release in dev end to end with Electric (Jason's go); docs v1.14; push (Jason's go), CI
 - ⬜ Close (#18 comment — Jason's go)
@@ -135,6 +135,8 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
   - validity passes (0 failures), and so do counts, integrity, duplicates, review_queues and ai;
   - regressions warns: 242 published cases change a watched date (20 example rows `offence_action_date`, 3 `offence_hearing_date`), all from this backfill. So the real run stops at `awaiting_approval` for a person, as designed;
   - the draft stays open (`draft`). Todo 7's `run_checks` on it is the first full release.
+
+- **API and page:** d1dfec04 adds `ReleasesController` (9 routes; 6 controller tests, plus the role route tests in both images) and `Releases.sample/3`. The page commit adds `/admin/releases`, `/admin/releases/[id]`, `releases.ts` and 13 Vitest tests. svelte-check stays at 361 and vitest at 59 failures in the 2 tenant files, the baseline. Draft and checks run inside the request (about 30 s each on the full data).
 
 ## Agent use
 
