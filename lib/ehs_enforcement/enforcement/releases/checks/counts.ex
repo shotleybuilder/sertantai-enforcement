@@ -21,8 +21,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Counts do
         {changed, new} = Enum.split_with(upserts, &Map.has_key?(live, &1.row_id))
         deleted = Enum.count(deletes, &Map.has_key?(live, &1.row_id))
 
-        total =
-          if deleted > 0, do: Published.count(Draft.resource!(table), actor), else: 0
+        total = Published.count(Draft.resource!(table), actor)
 
         share = if total > 0, do: deleted / total, else: 0.0
 

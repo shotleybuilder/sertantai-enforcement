@@ -19,21 +19,25 @@ defmodule EhsEnforcement.Enforcement.Releases.Published do
   alias EhsEnforcement.Repo
 
   @chunk 5_000
+  @timeout :timer.minutes(2)
 
   @doc "Runs `fun` with `search_path = public, extensions`; returns its result."
   @spec with_published((-> result)) :: result when result: term()
   def with_published(fun) do
     {:ok, result} =
-      Repo.transaction(fn ->
-        %{rows: [[previous]]} = Repo.query!("SHOW search_path")
-        Repo.query!("SET LOCAL search_path = public, extensions")
+      Repo.transaction(
+        fn ->
+          %{rows: [[previous]]} = Repo.query!("SHOW search_path")
+          Repo.query!("SET LOCAL search_path = public, extensions")
 
-        try do
-          fun.()
-        after
-          Repo.query!("SELECT set_config('search_path', $1, true)", [previous])
-        end
-      end)
+          try do
+            fun.()
+          after
+            Repo.query!("SELECT set_config('search_path', $1, true)", [previous])
+          end
+        end,
+        timeout: @timeout
+      )
 
     result
   end

@@ -37,6 +37,9 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
 
   @batch_size 1_000
 
+  # A full draft (every row, about 90k in dev) writes for longer than Ecto's 15 s default.
+  @timeout :timer.minutes(2)
+
   @doc "The release tables and their resources, parents first."
   def resources, do: @resources
 
@@ -125,15 +128,18 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
         {table, items |> Enum.frequencies_by(&to_string(&1.op))}
       end)
 
-    Repo.transaction(fn ->
-      with {:ok, release} <- open_draft(actor),
-           :ok <- insert_items(release, items, actor),
-           {:ok, release} <- freeze(release, watermark, items, counts, actor) do
-        release
-      else
-        {:error, error} -> Repo.rollback(error)
-      end
-    end)
+    Repo.transaction(
+      fn ->
+        with {:ok, release} <- open_draft(actor),
+             :ok <- insert_items(release, items, actor),
+             {:ok, release} <- freeze(release, watermark, items, counts, actor) do
+          release
+        else
+          {:error, error} -> Repo.rollback(error)
+        end
+      end,
+      timeout: @timeout
+    )
   end
 
   defp item({table, record}) do
