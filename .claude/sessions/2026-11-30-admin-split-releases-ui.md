@@ -17,7 +17,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Todo
 
-- ⬜ Build: parser fixes (OPSS zero-width, NRW publication date and conviction day, CAA date column, MCA "today (Month D)") and the hearing-date fallback in the NRW, ORR and MCA processors, each tested on real source text
+- ✅ Build: parser fixes (OPSS zero-width, NRW publication date and conviction day, CAA date column, MCA "today (Month D)") and the hearing-date fallback in the NRW, ORR and MCA processors, each tested on real source text
 - ⬜ Build: `:correct_dates` on Case and Notice (AshEvents-logged) and `mix ehs.backfill_dates`; dry-run report reviewed with Jason
 - ⬜ Build: backfill `--apply` in dev (Jason's go), then a fresh draft and checks; real gaps listed
 - ⬜ Build: admin API `ReleasesController` (list, show with sample, draft, checks, approve, reject, rollback, clear hold) with tests
@@ -95,6 +95,22 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | `OpssEnforcementScraper.extract_date/1` | gov.uk puts U+200B inside "dated \u200b15 January 2024"; `\s+` doesn't match it, so 60 notices got no date | Take | b3f770cb |
+| 2 | Major | `NrwNewsScraper.extract_publication_date` | The header holds "02 Oct 2024"; `DateParser` doesn't read abbreviated months, the `cond` stopped at the non-empty header, and the content fallback also went through `DateParser`. So the AI got no publication date and couldn't place "On the 3 September" | Take | b3f770cb |
+| 3 | Major | `CaaAiPdfParser` | The AI missed the PDFs' DATE column for 2017–2020 rows (JONATHAN CLARK 26/09/2019) | Take | b3f770cb: deterministic layout pass |
+| 4 | Minor | NRW, ORR, MCA processors | No offence date at source, so `offence_action_date` stayed nil (NRW set it nil on purpose); CAA and OPSS already use the hearing date | Take | b3f770cb |
+| 6 | Fact | Notice | Notice has no AshEvents extension; only Case's `:correct_dates` writes events. For notices, the backfill's CSV report is the audit | Fact (pass rule 2's "event per change" holds for cases) | — |
+| 7 | Major | NRW sources | NRW has taken down many older articles (live 404). The Wayback Machine has copies (snapshots from April 2026) | Take | f4d24c4e: an archived-copy fallback, reported as `nrw-archived-article-court-date` |
+| 8 | Major | NRW data | Most of the 34 NRW rows still undated come from articles that aren't about a court case ("man arrested…", "man questioned about illegal netting", "warning to farmers…", crackdown round-ups). The AI parser made cases from them | Jason (the stop: 43 gaps > 20) | — |
+| 9 | Minor | `NrwArticleParser` (regex path) | `hearing_date = extract_hearing_date(text) \|\| article.publication_date`: some of the 88 NRW "hearing" dates may be the article's publication date. They can't be told apart now | Fact; for Jason | — |
+| 5 | Fact | `credo --strict` | It crashes (`Credo.Code.Token.position/1`, #19's Elixir 1.20 class) on `caa_ai_pdf_parser.ex` (a sigil at line 501 that HEAD already has) and on every changed test file. The other changed files' remaining issues match HEAD | Fact: #19 | — |
+
+## Build
+
+- **Todo 1 (b3f770cb):** the parser fixes in Findings 1–4, plus `Shared.YearlessDate` (yearless court dates, from court-outcome sentences only). There are 5 new tests that failed on the old code (run against the stashed old files), plus helper and fixture tests. Scraping suite: 676 passed. New fixtures: the real NRW crosskeys article, and the text of the CAA 2019-2020 PDF.
+
+- **Todo 2 (f4d24c4e):** `:correct_dates` on Case and Notice, `Scraping.DateBackfill` and `mix ehs.backfill_dates`. 4 tests (fake sources); scraping 683 passed; enforcement 254 passed; codegen clean.
+- **Dry run on dev** (it reads the DB and the sources; nothing written): 284 fixes, 43 gaps, 1m37s. Fixes by rule: hearing 191, OPSS page 59, CAA DATE column 16, NRW archived article 11, NRW live article 3, MCA text 2, ORR filename 2. Gaps: NRW 34, CAA 4, ORR 3, MCA 1, OPSS 1. The report is on Jason's Desktop (`backfill_dates_dry_run.csv`). **The stop:** 43 > 20, so this goes back to Jason before `--apply`.
 
 ## Agent use
 
