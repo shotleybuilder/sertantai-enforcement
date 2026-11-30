@@ -102,6 +102,11 @@ defmodule EhsEnforcement.Enforcement do
       define(:bulk_create_offences, action: :bulk_create)
     end
 
+    # Releases (admin-production-split.md §4.4; admin-only policies)
+    resource(EhsEnforcement.Enforcement.Releases.Release)
+    resource(EhsEnforcement.Enforcement.Releases.ReleaseItem)
+    resource(EhsEnforcement.Enforcement.Releases.ReleaseHold)
+
     resource EhsEnforcement.Enforcement.OffenderMatchReview do
       define(:list_reviews, action: :read)
       define(:get_review, action: :read, get_by: [:id])

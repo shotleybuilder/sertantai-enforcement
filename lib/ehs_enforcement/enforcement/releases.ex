@@ -1,0 +1,122 @@
+defmodule EhsEnforcement.Enforcement.Releases do
+  @moduledoc """
+  Releases: how data moves from `workbench` to `public`, the published copy
+  (`admin-production-split.md` §4.4).
+
+  Step 6a (this module):
+  - `draft/1` freezes a batch of changed rows into a release;
+  - `run_checks/2` runs the check set and approves automatically when every
+    check passes, holds the release for a person on a warning, and stops it
+    on a block;
+  - `approve/2` and `reject/2` are a person's decision on a held release.
+
+  Publish and rollback are step 6b.
+  """
+
+  alias EhsEnforcement.Admin.Actor
+  alias EhsEnforcement.Enforcement.Releases.{Checks, Draft, Frozen, Release, ReleaseItem}
+
+  @doc "Drafts a release from `workbench`. See `EhsEnforcement.Enforcement.Releases.Draft`."
+  @spec draft(Actor.t()) :: {:ok, Ash.Resource.record()} | {:error, term()}
+  def draft(actor), do: Draft.run(actor)
+
+  @doc """
+  Runs the check set on a drafted release and records the outcome:
+  `checks_failed` on any block, `awaiting_approval` on any warning, else
+  `approved` by `"auto"` once the items' hashes verify.
+  """
+  @spec run_checks(Ash.Resource.record(), Actor.t()) ::
+          {:ok, Ash.Resource.record()} | {:error, term()}
+  def run_checks(%Release{} = release, actor) do
+    with {:ok, release} <- update(release, :start_checks, %{}, actor),
+         {:ok, items} <- items(release, actor) do
+      results = Checks.run(items, actor)
+      update(release, :record_checks, outcome(release, results, actor), actor)
+    end
+  end
+
+  defp outcome(release, results, actor) do
+    levels = results |> Map.values() |> Enum.map(& &1["result"])
+
+    base = %{check_results: results, check_set_version: Checks.version()}
+
+    cond do
+      "block" in levels ->
+        Map.put(base, :status, :checks_failed)
+
+      "warn" in levels ->
+        Map.put(base, :status, :awaiting_approval)
+
+      true ->
+        case verify_hash(release, actor) do
+          :ok ->
+            Map.merge(base, %{
+              status: :approved,
+              approved_by_login: "auto",
+              approved_at: DateTime.utc_now()
+            })
+
+          {:error, reason} ->
+            hash = %{"result" => "block", "detail" => %{"error" => reason}}
+
+            Map.merge(base, %{
+              status: :checks_failed,
+              check_results: Map.put(results, "hash", hash)
+            })
+        end
+    end
+  end
+
+  @doc "A person approves a release held by a warning (an admin actor only)."
+  @spec approve(Ash.Resource.record(), Actor.t()) ::
+          {:ok, Ash.Resource.record()} | {:error, term()}
+  def approve(%Release{} = release, actor), do: update(release, :approve, %{}, actor)
+
+  @doc "A person rejects a release held by a warning (an admin actor only)."
+  @spec reject(Ash.Resource.record(), Actor.t()) ::
+          {:ok, Ash.Resource.record()} | {:error, term()}
+  def reject(%Release{} = release, actor), do: update(release, :reject, %{}, actor)
+
+  @doc "The release's items."
+  @spec items(Ash.Resource.record(), Actor.t()) ::
+          {:ok, [Ash.Resource.record()]} | {:error, term()}
+  def items(%Release{id: id}, actor) do
+    ReleaseItem
+    |> Ash.Query.for_read(:for_release, %{release_id: id}, actor: actor)
+    |> Ash.read()
+  end
+
+  @doc """
+  Re-hashes every item from its frozen row and recomputes the release's
+  `items_hash`: `:ok` only if both match what the draft stored.
+  """
+  @spec verify_hash(Ash.Resource.record(), Actor.t()) :: :ok | {:error, String.t()}
+  def verify_hash(%Release{} = release, actor) do
+    with {:ok, items} <- items(release, actor) do
+      tampered = Enum.reject(items, &(Frozen.hash(&1.row) == &1.sha256))
+
+      cond do
+        tampered != [] ->
+          {:error, "#{length(tampered)} item(s) no longer match their hash"}
+
+        Frozen.items_hash(items) != release.items_hash ->
+          {:error, "the release's items no longer match its items_hash"}
+
+        true ->
+          :ok
+      end
+    end
+  end
+
+  @doc ~s(The login recorded for an actor: an admin's login, or "system:<source>".)
+  @spec actor_login(Actor.t() | nil) :: String.t() | nil
+  def actor_login(%Actor{role: :admin, login: login}), do: login
+  def actor_login(%Actor{role: :system, source: source}), do: "system:#{source}"
+  def actor_login(_other), do: nil
+
+  defp update(release, action, params, actor) do
+    release
+    |> Ash.Changeset.for_update(action, params, actor: actor)
+    |> Ash.update()
+  end
+end

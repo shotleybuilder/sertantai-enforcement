@@ -1,0 +1,82 @@
+defmodule EhsEnforcement.Enforcement.Releases.Changes.VerifyItemsHash do
+  @moduledoc """
+  Before a release is approved, re-hashes every item from its frozen row and
+  recomputes the release's `items_hash`. Any mismatch refuses the approval, so
+  it applies only to the exact batch that was checked (§4.4, step 3).
+  """
+  use Ash.Resource.Change
+
+  alias EhsEnforcement.Enforcement.Releases
+
+  @impl true
+  def change(changeset, _opts, context) do
+    Ash.Changeset.before_action(changeset, fn changeset ->
+      case Releases.verify_hash(changeset.data, context.actor) do
+        :ok ->
+          changeset
+
+        {:error, reason} ->
+          Ash.Changeset.add_error(changeset, field: :items_hash, message: reason)
+      end
+    end)
+  end
+end
+
+defmodule EhsEnforcement.Enforcement.Releases.Changes.Decide do
+  @moduledoc "Records a person's decision on a release: the status, who and when."
+  use Ash.Resource.Change
+
+  alias EhsEnforcement.Enforcement.Releases
+
+  @impl true
+  def change(changeset, opts, context) do
+    {by, at} =
+      case Keyword.fetch!(opts, :status) do
+        :approved -> {:approved_by_login, :approved_at}
+        :rejected -> {:rejected_by_login, :rejected_at}
+      end
+
+    changeset
+    |> Ash.Changeset.force_change_attribute(:status, Keyword.fetch!(opts, :status))
+    |> Ash.Changeset.force_change_attribute(by, Releases.actor_login(context.actor))
+    |> Ash.Changeset.force_change_attribute(at, DateTime.utc_now())
+  end
+end
+
+defmodule EhsEnforcement.Enforcement.Releases.Changes.SetClearedBy do
+  @moduledoc "Records who cleared a hold."
+  use Ash.Resource.Change
+
+  alias EhsEnforcement.Enforcement.Releases
+
+  @impl true
+  def change(changeset, _opts, context) do
+    Ash.Changeset.force_change_attribute(
+      changeset,
+      :cleared_by_login,
+      Releases.actor_login(context.actor)
+    )
+  end
+end
+
+defmodule EhsEnforcement.Enforcement.Releases.Validations.StatusWas do
+  @moduledoc """
+  The record's status before the action is the given one (or one of them).
+  Unlike `attribute_equals/2`, which sees the changed value, this checks the
+  stored one: `validate {StatusWas, status: :checking}`.
+  """
+  use Ash.Resource.Validation
+
+  @impl true
+  def validate(changeset, opts, _context) do
+    allowed = opts |> Keyword.fetch!(:status) |> List.wrap()
+    status = changeset.data.status
+
+    if status in allowed do
+      :ok
+    else
+      {:error,
+       field: :status, message: "is #{status}; the action needs #{Enum.join(allowed, " or ")}"}
+    end
+  end
+end
