@@ -25,13 +25,13 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Todo
 
-- ⬜ Build: Svelte lint/format plugins; prettier-only commit; lint baseline
-- ⬜ Build: #13 envelope test (fails on HEAD), then the fix
-- ⬜ Build: `APP_ROLE` in `svelte.config.js`; admin build/dev/check scripts
-- ⬜ Build: move `routes/admin` → `routes-admin/admin` and admin lib → `lib/admin`; drop `syncScrapeSessions`
-- ⬜ Build: `$lib/admin` import guard; dev start/stop scripts
-- ⬜ Verify: both builds, prerender check, tenant-bundle grep, vitest/check/lint vs baseline, `/admin` and scrape-sessions in the browser
-- ⬜ Docs: §4.7, #18 step 5, CLAUDE.md, scripts/README; push (Jason's go), CI
+- ✅ Build: Svelte lint/format plugins; prettier-only commit; lint baseline (d796fdd3, 47b99761; lint baseline 243 errors and 132 warnings)
+- ✅ Build: #13 envelope test (fails on HEAD), then the fix (f77d6777)
+- ✅ Build: `APP_ROLE` in `svelte.config.js`; admin build/dev/check scripts (e63d6ccd)
+- ✅ Build: move `routes/admin` → `routes-admin/admin` and admin lib → `lib/admin`; drop `syncScrapeSessions` (e63d6ccd)
+- ✅ Build: `$lib/admin` import guard; dev start/stop scripts (e63d6ccd, 13f943c8)
+- ✅ Verify: both builds, prerender check, tenant-bundle grep, vitest/check/lint vs baseline, `/admin` and scrape-sessions in the browser
+- ⬜ Docs: §4.7, #18 step 5, CLAUDE.md, scripts/README; push (Jason's go), CI (docs done in b75e419f; push and CI to go)
 - ⬜ Close (#13 and #18 comments — Jason's go)
 
 ## Pass rule (fixed)
@@ -74,12 +74,37 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Parking list
 
+- The hub's `dev-stack.md` port table needs "enforcement admin, frontend 5179". The hub session (`deploy-gates-workflow`) was messaged on 2026-11-30, with Jason's go; no answer yet.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | the backend's CORS (`endpoint.ex:66`) | The admin dev server can't call the backend: CORS allowed only :5174. This was the plan's stop ("needs a backend change"). The planned port, :5175, is legal's in the hub's `dev-stack.md`. | Jason, 2026-11-30: use :5179, add one CORS origin (like legal's and SIF's lists), and message the hub. | e63d6ccd; admin 1,220 and tenant 37 pass |
+| 2 | Major | `scrapeSessions` query | Without Electric, the query's "API fallback" filled the store on the first call, and every later poll read the stale store, so the list would stop updating. | Fixed: in scope (the move off Electric) | e63d6ccd; `scrapeSessions.test.ts` 2/2 (both fail on the old code) |
+| 3 | Major | the admin edit pages | Cases, notices and offenders return to `/cases`, `/notices` and `/offenders`, which are tenant pages and would 404 in the admin app. | Fixed: in scope (caused by the move) | e63d6ccd: they return to `/admin` ("Back to Admin") |
+| 4 | Minor | `/admin/agencies`, the edit pages' stores | Admin pages that read Electric see the `public` copy, not `workbench`. | Out of scope: step 6, where the copies start to differ. Parked → step 6 (#18 comment) | — |
+| 5 | Nit | `/admin` header | "← Main Dashboard" links to `/`, which in the admin app redirects back to `/admin`. A link to the tenant site needs the step 8 hostnames. | Parked → step 8 (#18 comment) | — |
+| 6 | Nit | `svelte.config.js` | SvelteKit warns that `kit.files.routes` and `files.assets` are deprecated and will be removed in a future version. They work in the installed version. | Fact: revisit on the next SvelteKit upgrade. Parked → #18 comment | — |
+| 7 | Nit | `check` / `check:admin` | Both configs check all of `src` (361 errors each, the same set), so the counts don't add up. | Fact: the distinct count is 361 (≤ 362) | — |
+| 8 | Minor | CI's frontend job | The job now gets past formatting, but it fails at lint (242 errors, mostly `no-undef`), and after that svelte-check (361) and vitest (59, in 2 tenant files) are red too. None of it is this change's. | Out of scope; needs an owner: an issue (Jason's go) | — |
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Verify (2026-11-30)
+
+| Pass-rule line | Result |
+|---|---|
+| 1 Both builds; prerender check | PASS: `build` and `build:admin` succeed; "7 public pages, 200.html fallback, crawler files" |
+| 2 Tenant `build/` grep | PASS: 0 hits for `/api/admin/`, `match-reviews`, `scraping/sessions`, `scrape_sessions`, `routes-admin` (and `build-admin` has them) |
+| 3 #13 | PASS: 3 tests fail calling `fetchAdminStats` without the unwrap, and pass with it. Headless Firefox on :5179 (`/admin`): "Data Quality 85%", 0 console errors. The Chrome extension wasn't connected, so Playwright from legal's `node_modules` stood in |
+| 4 vitest | PASS: 59 failed and 346 passed, in 14 files; the failures are only in `routes/page.test.ts` and `routes/data/page.test.ts` |
+| 5 `check`, `check:admin` | PASS: 361 errors each (the same set, Finding 7) |
+| 6 format, lint | PASS: `format:check` is clean. Lint has 242 errors and 130 warnings (baseline 243 and 132), with 0 hits on the guard; a test import from `src/routes` does trip it |
+| 7 `/admin/scrape-sessions` | PASS: 71 sessions shown, 0 Electric requests and no 503 (the only 4xx is the tenant site's existing `favicon.png` 404) |
+| 8 Backend | One change, Finding 1 (`endpoint.ex`, the CORS origin): admin 1,220 passed and tenant 37 passed, 0 failures |
+| 9 CI | to go (push: Jason's go) |
+
