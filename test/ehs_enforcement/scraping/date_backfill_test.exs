@@ -11,6 +11,7 @@ defmodule EhsEnforcement.Scraping.DateBackfillTest do
 
   @opss_url "https://www.gov.uk/government/publications/opss-enforcement-actions/opss-enforcement-actions-january-2024"
   @nrw_url "https://naturalresources.wales/about-us/news-and-blogs/news/crosskeys-man-fined/?lang=en"
+  @nrw_undated_url "https://naturalresources.wales/about-us/news-and-blogs/news/nrw-cracks-down/?lang=en"
 
   defp undated_case!(agency, offender, attrs) do
     {:ok, c} =
@@ -52,16 +53,23 @@ defmodule EhsEnforcement.Scraping.DateBackfillTest do
         send(calls, {:fetch, :caa, fy})
         {:ok, File.read!("test/fixtures/caa/prosecutions_2019_2020.txt")}
       end,
-      nrw_article: fn url ->
-        send(calls, {:fetch, :nrw, url})
+      nrw_article: fn
+        @nrw_undated_url = url ->
+          send(calls, {:fetch, :nrw, url})
 
-        {:ok,
-         %{
-           publication_date: ~D[2024-10-02],
-           content:
-             "Stephen Chard was caught fishing on 5 June earlier this year during a patrol. " <>
-               "On the 3 September, Mr Chard was found guilty via the Single Justice Procedure."
-         }}
+          {:ok,
+           %{publication_date: ~D[2024-10-25], content: "NRW has issued Remediation Notices."}}
+
+        url ->
+          send(calls, {:fetch, :nrw, url})
+
+          {:ok,
+           %{
+             publication_date: ~D[2024-10-02],
+             content:
+               "Stephen Chard was caught fishing on 5 June earlier this year during a patrol. " <>
+                 "On the 3 September, Mr Chard was found guilty via the Single Justice Procedure."
+           }}
       end
     }
   end
@@ -91,6 +99,19 @@ defmodule EhsEnforcement.Scraping.DateBackfillTest do
         undated_case!(agencies.nrw, offender, %{
           regulator_id: "nrw_00000000_aaaa1111",
           url: @nrw_url
+        }),
+      nrw_published:
+        undated_case!(agencies.nrw, offender, %{
+          regulator_id: "nrw_00000000_bbbb2222",
+          url: @nrw_undated_url,
+          offence_result: "Fined £1,500 and ordered to pay part of NRW’s investigation costs"
+        }),
+      nrw_not_court:
+        undated_case!(agencies.nrw, offender, %{
+          regulator_id: "nrw_00000000_cccc3333",
+          url: @nrw_undated_url,
+          offence_result:
+            "Remediation Notice issued, and the offender complied with all requirements"
         }),
       mca:
         undated_case!(agencies.mca, offender, %{
@@ -140,6 +161,12 @@ defmodule EhsEnforcement.Scraping.DateBackfillTest do
     assert fixes[rows.nrw.id].changes == both.(~D[2024-09-03])
     assert fixes[rows.nrw_twin.id].changes == both.(~D[2024-09-03])
     assert fixes[rows.mca.id].changes == both.(~D[2021-06-01])
+
+    # No court date in the article: a prosecution takes the publication date;
+    # a row with no court outcome isn't dated.
+    assert fixes[rows.nrw_published.id].changes == both.(~D[2024-10-25])
+    assert fixes[rows.nrw_published.id].source == "nrw-article-published"
+    assert gaps[rows.nrw_not_court.id].reason =~ "not a prosecution"
     assert fixes[rows.orr_file.id].changes == both.(~D[2015-12-21])
 
     assert fixes[rows.opss.id].changes == %{
@@ -150,10 +177,11 @@ defmodule EhsEnforcement.Scraping.DateBackfillTest do
     assert gaps[rows.orr_gap.id].reason =~ "ORR"
     assert gaps[rows.opss_gap.id].reason =~ "OPSS"
     refute fixes[rows.dated.id] || gaps[rows.dated.id]
-    assert map_size(fixes) == 7 and map_size(gaps) == 2
+    assert map_size(fixes) == 8 and map_size(gaps) == 3
 
-    # One fetch per source: the two NRW rows share their article.
+    # One fetch per source: NRW rows that share an article share the fetch.
     assert_received {:fetch, :nrw, @nrw_url}
+    assert_received {:fetch, :nrw, @nrw_undated_url}
     refute_received {:fetch, :nrw, _}
     assert_received {:fetch, :caa, "2019-2020"}
     assert_received {:fetch, :opss, "opss-enforcement-actions-january-2024"}
@@ -175,7 +203,7 @@ defmodule EhsEnforcement.Scraping.DateBackfillTest do
     before = counts.()
 
     {fixes, _gaps} = DateBackfill.plan(test_actor(), fetchers: fetchers(self()))
-    assert {7, []} = DateBackfill.apply_fixes(fixes, test_actor())
+    assert {8, []} = DateBackfill.apply_fixes(fixes, test_actor())
 
     assert counts.() == before
 
@@ -199,7 +227,16 @@ defmodule EhsEnforcement.Scraping.DateBackfillTest do
 
     # A second run finds only the gaps.
     {[], gaps} = DateBackfill.plan(test_actor(), fetchers: fetchers(self()))
-    assert length(gaps) == 2
+    assert length(gaps) == 3
+  end
+
+  test "archive_cases/2 archives the reviewed rows, and the next plan doesn't see them",
+       %{rows: rows} do
+    assert {1, []} = DateBackfill.archive_cases([rows.nrw_not_court.id], test_actor())
+    refute Ash.get!(Case, rows.nrw_not_court.id, actor: test_actor(), error?: false)
+
+    {_fixes, gaps} = DateBackfill.plan(test_actor(), fetchers: fetchers(self()))
+    refute Enum.any?(gaps, &(&1.record.id == rows.nrw_not_court.id))
   end
 
   test "report_csv/2 has a line per changed field and per gap", %{rows: rows} do
@@ -208,8 +245,8 @@ defmodule EhsEnforcement.Scraping.DateBackfillTest do
     lines = String.split(csv, "\n", trim: true)
 
     assert hd(lines) == "id,table,agency,regulator_id,field,old,new,source"
-    # 1 (hearing) + 5 × 2 (both dates) + 1 × 2 (OPSS) + 2 gaps
-    assert length(lines) == 1 + 1 + 10 + 2 + 2
+    # 1 (hearing) + 6 × 2 (both dates) + 1 × 2 (OPSS) + 3 gaps
+    assert length(lines) == 1 + 1 + 12 + 2 + 3
 
     assert csv =~
              "#{rows.caa.id},cases,caa,#{rows.caa.regulator_id},offence_action_date,,2019-09-26,caa-pdf-date-column"

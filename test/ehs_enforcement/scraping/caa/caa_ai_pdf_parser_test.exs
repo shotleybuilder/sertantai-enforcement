@@ -157,6 +157,26 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiPdfParserTest do
       assert dates[CaaAiPdfParser.name_key("Andrew Hart")] == ~D[2017-07-06]
       assert dates[CaaAiPdfParser.name_key("Robert Bawn")] == ~D[2017-07-20]
     end
+
+    test "a date on the line beside the name (MARTIN LISKA, 2019-2020)" do
+      dates =
+        Path.join(@fixtures_path, "prosecutions_2019_2020.txt")
+        |> File.read!()
+        |> CaaAiPdfParser.hearing_dates_from_layout()
+
+      assert dates[CaaAiPdfParser.name_key("Martin Liska")] == ~D[2019-10-08]
+    end
+
+    test "a name wrapped over two lines (CHRISTOPHER … MORROW, 2018-2019)" do
+      dates =
+        Path.join(@fixtures_path, "prosecutions_2018_2019.txt")
+        |> File.read!()
+        |> CaaAiPdfParser.hearing_dates_from_layout()
+
+      assert dates[CaaAiPdfParser.name_key("Christopher Morrow")] == ~D[2019-03-05]
+      assert dates[CaaAiPdfParser.name_key("Christopher Kiley")] == ~D[2019-01-14]
+      refute dates[CaaAiPdfParser.name_key("Michael Kiley")]
+    end
   end
 
   describe "available?/0" do

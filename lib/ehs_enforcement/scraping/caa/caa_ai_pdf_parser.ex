@@ -118,20 +118,72 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiPdfParser do
   end
 
   @doc """
-  The DATE column, read without the AI, from `pdftotext -layout` text: each
-  defendant's row starts with the name in capitals and carries `DD/MM/YYYY`.
-  Returns `%{name_key => Date}`, keyed by `name_key/1`.
+  The DATE column, read without the AI, from `pdftotext -layout` text. A
+  defendant's name is in capitals at the start of a line, and may wrap onto
+  the next line or two ("CHRISTOPHER" … "MORROW"); its `DD/MM/YYYY` is on a
+  name line or a line beside it. Returns `%{name_key => Date}`, keyed by
+  `name_key/1`.
   """
   @spec hearing_dates_from_layout(String.t()) :: %{String.t() => Date.t()}
   def hearing_dates_from_layout(text) when is_binary(text) do
-    ~r/^([A-Z][A-Z0-9'’&.\-]*(?: [A-Z0-9'’&.\-()]+)*)\s{2,}.*?\b(\d{2})\/(\d{2})\/(\d{4})\b/m
-    |> Regex.scan(text)
-    |> Enum.reduce(%{}, fn [_, name, dd, mm, yyyy], acc ->
-      case Date.new(String.to_integer(yyyy), String.to_integer(mm), String.to_integer(dd)) do
-        {:ok, date} -> Map.put_new(acc, name_key(name), date)
-        _ -> acc
+    lines = text |> String.split("\n") |> Enum.with_index()
+
+    lines
+    |> Enum.flat_map(fn {line, i} ->
+      case name_fragment(line) do
+        nil -> []
+        fragment -> [{i, fragment}]
       end
     end)
+    |> group_wrapped_names()
+    |> Enum.reduce(%{}, fn {first, last, name}, acc ->
+      lines
+      |> Enum.slice(max(first - 1, 0)..(last + 1)//1)
+      |> Enum.find_value(fn {line, _} -> layout_date(line) end)
+      |> case do
+        %Date{} = date -> Map.put_new(acc, name_key(name), date)
+        nil -> acc
+      end
+    end)
+  end
+
+  @name_fragment ~r/^([A-Z][A-Z0-9'’&.\-()]*(?: [A-Z0-9'’&.\-()]+)*)(?:\s{2,}|\s*$)/
+
+  defp name_fragment(line) do
+    with [_, fragment] <- Regex.run(@name_fragment, line),
+         false <- String.contains?(fragment, ["DEFENDANT", "PROSECUTIONS"]) do
+      fragment
+    else
+      _ -> nil
+    end
+  end
+
+  # Name fragments no more than 2 lines apart are one wrapped name.
+  defp group_wrapped_names(fragments) do
+    fragments
+    |> Enum.chunk_while(
+      nil,
+      fn
+        {i, f}, nil -> {:cont, {i, i, f}}
+        {i, f}, {first, last, name} when i - last <= 2 -> {:cont, {first, i, name <> " " <> f}}
+        {i, f}, group -> {:cont, group, {i, i, f}}
+      end,
+      fn
+        nil -> {:cont, nil}
+        group -> {:cont, group, nil}
+      end
+    )
+    |> Enum.reject(&is_nil/1)
+  end
+
+  defp layout_date(line) do
+    with [_, dd, mm, yyyy] <- Regex.run(~r/\b(\d{2})\/(\d{2})\/(\d{4})\b/, line),
+         {:ok, date} <-
+           Date.new(String.to_integer(yyyy), String.to_integer(mm), String.to_integer(dd)) do
+      date
+    else
+      _ -> nil
+    end
   end
 
   @doc "A defendant's name, case and punctuation removed, for matching the layout to the AI."

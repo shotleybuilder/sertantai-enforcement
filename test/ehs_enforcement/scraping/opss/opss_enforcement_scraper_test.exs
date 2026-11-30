@@ -284,6 +284,15 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraperTest do
                ~D[2024-06-04]
     end
 
+    test "takes the first of several notices after 'dated:' (verbatim, IKEA, April 2024)" do
+      # The page's <ol>, as extract_fields_from_elements joins it.
+      text =
+        "Two Seizure Notices dated: 1. 05 April 2024 served under Regulation 9(1) and (2) and " <>
+          "2. 30 May 2024 served under Regulation 9(7)(c)"
+
+      assert OpssEnforcementScraper.extract_date(text) == ~D[2024-04-05]
+    end
+
     test "returns nil for text without date" do
       text = "Some action was taken regarding non-compliance"
       assert OpssEnforcementScraper.extract_date(text) == nil

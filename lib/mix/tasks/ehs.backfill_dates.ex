@@ -9,11 +9,13 @@ defmodule Mix.Tasks.Ehs.BackfillDates do
   A dry run by default: it reads the DB and the sources and writes the report.
 
   Usage:
-    mix ehs.backfill_dates [--report PATH] [--apply]
+    mix ehs.backfill_dates [--report PATH] [--apply] [--archive FILE]
 
   Options:
-    --report PATH   The CSV report (default: backfill_dates.csv in the system tmp dir)
-    --apply         Write the fixes
+    --report PATH    The CSV report (default: backfill_dates.csv in the system tmp dir)
+    --apply          Write the fixes
+    --archive FILE   With --apply: first archive the case ids in FILE (one per
+                     line; reviewed as not prosecutions)
   """
 
   use Mix.Task
@@ -26,9 +28,13 @@ defmodule Mix.Tasks.Ehs.BackfillDates do
   def run(args) do
     Mix.Task.run("app.start")
 
-    {opts, _args} = OptionParser.parse!(args, strict: [report: :string, apply: :boolean])
+    {opts, _args} =
+      OptionParser.parse!(args, strict: [report: :string, apply: :boolean, archive: :string])
+
     report = opts[:report] || Path.join(System.tmp_dir!(), "backfill_dates.csv")
     actor = Actor.system("mix:backfill_dates")
+
+    if opts[:apply] && opts[:archive], do: archive(opts[:archive], actor)
 
     {fixes, gaps} = DateBackfill.plan(actor)
     File.write!(report, DateBackfill.report_csv(fixes, gaps))
@@ -47,5 +53,13 @@ defmodule Mix.Tasks.Ehs.BackfillDates do
     else
       Logger.info("DRY RUN: nothing written. Re-run with --apply to write the fixes.")
     end
+  end
+
+  defp archive(path, actor) do
+    ids = path |> File.read!() |> String.split(~r/\s+/, trim: true)
+    {archived, errors} = DateBackfill.archive_cases(ids, actor)
+    Logger.info("Archived: #{archived} of #{length(ids)}; errors: #{length(errors)}")
+    for {id, error} <- errors, do: Logger.error("  #{id}: #{inspect(error)}")
+    if errors != [], do: exit({:shutdown, 1})
   end
 end

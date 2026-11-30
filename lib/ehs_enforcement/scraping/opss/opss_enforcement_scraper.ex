@@ -398,7 +398,9 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraper do
     text = String.replace(text, ~r/[\x{200B}\x{200C}\x{200D}\x{FEFF}\x{00A0}]/u, " ")
 
     patterns = [
-      ~r/dated\s+(\d{1,2})\s+(\w+)\s+(\d{4})/i,
+      # "dated 5 April 2024", and "Two Seizure Notices dated: 05 April 2024 … and 30 May 2024"
+      # (an <ol>: the field text reads "dated: 1. 05 April 2024 …")
+      ~r/dated:?\s+(?:\d+\.\s+)?(\d{1,2})\s+(\w+)\s+(\d{4})/i,
       ~r/on\s+(\d{1,2})\s+(\w+)\s+(\d{4})/i
     ]
 

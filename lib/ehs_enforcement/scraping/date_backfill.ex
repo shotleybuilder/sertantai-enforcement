@@ -14,7 +14,9 @@ defmodule EhsEnforcement.Scraping.DateBackfill do
     matched by its `regulator_id` with the date part removed;
   - **CAA:** the fiscal year's PDF DATE column (`CaaAiPdfParser.hearing_dates_from_layout/1`);
   - **NRW:** the article is re-fetched (the Wayback Machine's copy if NRW has
-    taken it down), and the court date read from it;
+    taken it down), and the court date read from it. A prosecution (a court
+    outcome in `offence_result`) with no court date takes the publication
+    date, labelled `…-published`; a row with no court outcome is a gap;
   - **MCA:** the stored `offence_result` text ("was today (June 1) sentenced");
   - **ORR:** a date in the PDF's filename.
 
@@ -68,6 +70,22 @@ defmodule EhsEnforcement.Scraping.DateBackfill do
     results
     |> Enum.map(&check_range(&1, today))
     |> Enum.split_with(&match?(%Fix{}, &1))
+  end
+
+  @doc """
+  Archives the cases with these ids (a tombstone: they never publish). For
+  rows a person has reviewed as not being prosecutions. Returns `{archived, errors}`.
+  """
+  @spec archive_cases([String.t()], term()) :: {non_neg_integer(), [{String.t(), term()}]}
+  def archive_cases(ids, actor) do
+    Enum.reduce(ids, {0, []}, fn id, {n, errors} ->
+      with {:ok, record} <- Ash.get(Case, id, actor: actor),
+           :ok <- Ash.destroy(record, actor: actor) do
+        {n + 1, errors}
+      else
+        {:error, error} -> {n, [{id, error} | errors]}
+      end
+    end)
   end
 
   @doc "Writes every fix through `:correct_dates`. Returns `{updated, errors}`."
@@ -193,15 +211,29 @@ defmodule EhsEnforcement.Scraping.DateBackfill do
   defp nrw_date(c, sources) do
     with url when is_binary(url) <- c.url,
          {:ok, article} <- Map.get(sources, {:nrw, url}),
-         %Date{} = published <- article.publication_date,
-         %Date{} = date <- CourtDate.from_text(article.content, published, today: true) do
-      source = if Map.get(article, :archived), do: "nrw-archived-article", else: "nrw-article"
-      fix(c, "cases", both_dates(date), source <> "-court-date")
+         %Date{} = published <- article.publication_date do
+      prefix = if Map.get(article, :archived), do: "nrw-archived-article", else: "nrw-article"
+
+      case CourtDate.from_text(article.content, published, today: true) do
+        %Date{} = date -> fix(c, "cases", both_dates(date), prefix <> "-court-date")
+        nil -> nrw_published(c, published, prefix)
+      end
     else
       {:error, reason} -> gap(c, "cases", "NRW article: #{inspect(reason)}")
-      nil -> gap(c, "cases", "NRW: no publication date or no court date in the article")
+      nil -> gap(c, "cases", "NRW: no publication date in the article")
       _ -> gap(c, "cases", "NRW: no url")
     end
+  end
+
+  # Jason, 2026-11-30: a real prosecution whose article gives no court date
+  # takes the publication date (labelled). A row with no court outcome isn't
+  # a prosecution: it's left for review (and archiving), never dated.
+  @court_outcome ~r/\b(fined|ordered to pay|sentence[ds]?|custodial|guilty|convicted|court|costs)\b/i
+
+  defp nrw_published(c, published, prefix) do
+    if is_binary(c.offence_result) and Regex.match?(@court_outcome, c.offence_result),
+      do: fix(c, "cases", both_dates(published), prefix <> "-published"),
+      else: gap(c, "cases", "NRW: no court outcome in the row (not a prosecution?)")
   end
 
   # mca_2021_trevor_bailey_00000000
