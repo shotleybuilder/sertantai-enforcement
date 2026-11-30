@@ -268,6 +268,11 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
     end
   end
 
+  @doc false
+  # Public for mix ehs.backfill_dates, which parses an archived copy of an
+  # article that NRW has taken down.
+  def parse_article_html(html, url), do: parse_article(html, url, DateTime.utc_now())
+
   defp parse_article(html, url, timestamp) do
     case Floki.parse_document(html) do
       {:ok, document} ->

@@ -193,6 +193,11 @@ defmodule EhsEnforcement.Enforcement.Notice do
       description "Reads archived rows too (excluded from the archive filter)"
     end
 
+    update :correct_dates do
+      description "Set dates a scraper missed (mix ehs.backfill_dates); nothing else"
+      accept([:notice_date, :offence_action_date])
+    end
+
     update :unarchive do
       description "Restore an archived row"
       accept([])

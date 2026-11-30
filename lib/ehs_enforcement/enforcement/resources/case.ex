@@ -197,11 +197,18 @@ defmodule EhsEnforcement.Enforcement.Case do
       create: 1,
       update_from_scraping: 1,
       sync_from_airtable: 1,
-      bulk_create: 1
+      bulk_create: 1,
+      correct_dates: 1
     )
 
     # Only track core data operations (exclude scraping orchestration and read actions)
-    only_actions([:create, :update_from_scraping, :sync_from_airtable, :bulk_create])
+    only_actions([
+      :create,
+      :update_from_scraping,
+      :sync_from_airtable,
+      :bulk_create,
+      :correct_dates
+    ])
   end
 
   # Deletes are tombstones (admin-production-split.md §4.4): destroy sets
@@ -249,6 +256,11 @@ defmodule EhsEnforcement.Enforcement.Case do
 
     destroy :purge do
       description "A real delete, for test fixtures"
+    end
+
+    update :correct_dates do
+      description "Set dates a scraper missed (mix ehs.backfill_dates); nothing else"
+      accept([:offence_action_date, :offence_hearing_date])
     end
 
     create :create do

@@ -30,7 +30,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiPdfParser do
   """
 
   alias EhsEnforcement.AI.Client
-  alias EhsEnforcement.Scraping.Shared.YearlessDate
+  alias EhsEnforcement.Scraping.Shared.CourtDate
 
   require Logger
 
@@ -332,7 +332,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiPdfParser do
     [case_data["offence_result"], case_data["offence_description"]]
     |> Enum.filter(&is_binary/1)
     |> Enum.join(" ")
-    |> YearlessDate.court_date(Date.new!(year, 12, 31))
+    |> CourtDate.from_text(Date.new!(year, 12, 31))
   end
 
   defp yearless_hearing(_case_data, _year), do: nil

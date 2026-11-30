@@ -276,7 +276,9 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
 
   # Private Functions
 
-  defp generate_regulator_id(action) do
+  @doc false
+  # Public for mix ehs.backfill_dates, which matches existing rows by this id.
+  def generate_regulator_id(action) do
     # Format: opss_{type_slug}_{date_or_period}_{business_slug}
     # Example: opss_stop_20241015_test_business_ltd
 

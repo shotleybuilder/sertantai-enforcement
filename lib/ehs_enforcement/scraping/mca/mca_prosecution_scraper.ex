@@ -422,7 +422,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionScraper do
   end
 
   defp yearless_hearing(details, year) when is_binary(details) and is_integer(year),
-    do: EhsEnforcement.Scraping.Shared.YearlessDate.court_date(details, Date.new!(year, 12, 31))
+    do: EhsEnforcement.Scraping.Shared.CourtDate.from_text(details, Date.new!(year, 12, 31))
 
   defp yearless_hearing(_details, _year), do: nil
 
