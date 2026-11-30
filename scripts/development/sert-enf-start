@@ -50,7 +50,7 @@ if pgrep -f "mix phx.server.*ehs_enforcement" > /dev/null; then
     exit 1
 fi
 
-if pgrep -f "vite dev.*5174" > /dev/null; then
+if pgrep -f "vite dev.*(5174|5179)" > /dev/null; then
     echo "⚠️  SvelteKit frontend is already running!"
     echo "   Stop it first with: sert-enf-stop"
     exit 1
@@ -103,6 +103,10 @@ sleep 0.3
 
 # Open SvelteKit frontend tab
 gnome-terminal --tab --title="sertantai-enforcement-frontend" --working-directory="$PROJECT_ROOT/frontend" -- bash -c 'echo "⚡ Starting SvelteKit frontend on port 5174..."; echo "📁 Working directory: $(pwd)"; echo ""; npm run dev; echo ""; echo "Service stopped. Press Enter to close tab..."; read' &
+sleep 0.3
+
+# Open the admin frontend tab (APP_ROLE=admin, src/routes-admin)
+gnome-terminal --tab --title="sertantai-enforcement-admin" --working-directory="$PROJECT_ROOT/frontend" -- bash -c 'echo "🛠️  Starting SvelteKit admin app on port 5179..."; echo "📁 Working directory: $(pwd)"; echo ""; npm run dev:admin; echo ""; echo "Service stopped. Press Enter to close tab..."; read' &
 
 # Wait for all background processes
 wait
@@ -127,7 +131,8 @@ echo ""
 echo "📊 URLs:"
 echo "   Auth:     http://localhost:4000  (sertantai-auth)"
 echo "   Backend:  http://localhost:4002  (ehs-enforcement)"
-echo "   Frontend: http://localhost:5174  (svelte)"
+echo "   Frontend: http://localhost:5174  (svelte, tenant)"
+echo "   Admin:    http://localhost:5179/admin  (svelte, admin)"
 echo "   Electric: http://localhost:3001  (sync)"
 echo ""
 echo "To stop: sert-enf-stop"

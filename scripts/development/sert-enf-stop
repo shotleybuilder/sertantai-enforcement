@@ -43,15 +43,17 @@ else
     echo "ℹ️  No Phoenix backend processes found (port 4002 not in use)"
 fi
 
-# Kill any Vite/npm processes for this project (port 5174)
-if lsof -ti:5174 >/dev/null 2>&1; then
-    echo "⚡ Killing SvelteKit frontend processes (port 5174)..."
-    lsof -ti:5174 | xargs kill -9 2>/dev/null || true
-    sleep 0.5
-    echo "✅ SvelteKit processes killed"
-else
-    echo "ℹ️  No SvelteKit frontend processes found (port 5174 not in use)"
-fi
+# Kill the Vite dev servers: the tenant app (5174) and the admin app (5179)
+for port in 5174 5179; do
+    if lsof -ti:$port >/dev/null 2>&1; then
+        echo "⚡ Killing SvelteKit frontend processes (port $port)..."
+        lsof -ti:$port | xargs kill -9 2>/dev/null || true
+        sleep 0.5
+        echo "✅ SvelteKit processes killed (port $port)"
+    else
+        echo "ℹ️  No SvelteKit frontend processes found (port $port not in use)"
+    fi
+done
 
 # Clean up any remaining Elixir BEAM processes
 if pgrep -f "beam.smp.*mix phx.server" > /dev/null; then
