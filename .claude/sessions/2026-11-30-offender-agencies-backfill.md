@@ -1,30 +1,55 @@
 ---
 session: Offender agencies backfill
 type: bugfix
-status: active
+status: closed
 opened: 2026-11-30
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-30
+closed: 2026-11-30
+plan: .claude/plans/2026-11-30-offender-agencies-backfill.md   # approved 2026-11-30
 issue: "#30"
 depends_on: 2026-11-29-offender-agencies-pool
+outcome: success
+summary: >
+  OffenderAgencies.backfill/1 reads Agency, Case, Notice and Offender once each and adds
+  every missing (offender, agency) pair with the atomic :add_agency; the mix task wraps it.
+  In dev it fixed 3,044 offenders (3,066 agencies) in 22 s with 0 errors, leaving 0 empty
+  and 0 partial; agencies with no records were left alone (#34).
+decisions:
+  - what: add only, never remove an agency
+    why: 1,836 offenders list agencies they have no live records for, possibly lost in the 2025 data loss
+    result: kept; raised as #34
+  - what: one in-memory read per resource rather than per-offender reads or SQL
+    why: the old task scanned every case and notice per offender; 55k small rows fit in memory
+    result: dry run 1.9 s, real run 21.8 s
+lessons:
+  - Count the pass-rule threshold from the measured baseline (1,216 + new), not from memory; the plan said 1,221.
+  - An untouched row keeps its stored order; only :add_agency sorts.
+artifacts:
+  - lib/ehs_enforcement/enforcement/offender_agencies.ex
+  - lib/mix/tasks/populate_offender_agencies.ex
+  - test/ehs_enforcement/enforcement/offender_agencies_backfill_test.exs
+  - .claude/plans/2026-11-30-offender-agencies-backfill.md
+enables:
+  - prod's backfill after admin split step 8
+  - "#34 (extra agencies), in the scraper session"
 topics: []
 ---
 
-# Session: Offender agencies backfill (ACTIVE)
+# Session: Offender agencies backfill (CLOSED)
 
 ## Problem
 
 In dev (`workbench`, live rows), 2,991 offenders with cases or notices have empty `agencies`, and 53 more are missing an agency they have records for. `mix populate_offender_agencies` would fix only the empty ones, and it does the per-offender table scan #26 removed (every case and notice read per offender, plus N+1 agency loads).
 
-Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
+Plan: `.claude/plans/2026-11-30-offender-agencies-backfill.md` (from `~/.claude/plans/greedy-wobbling-yao.md`), approved 2026-11-30.
 
 ## Todo
 
 - ✅ Reproduce: backfill test (4 offender shapes, dry run, archived), fails on HEAD
 - ✅ Fix: `OffenderAgencies.backfill/1` (4 selects, `:add_agency` per missing pair); mix task wraps it
 - ✅ Verify: both roles green; format, credo, warnings, codegen check
-- ⬜ Verify: push (Jason's go), both CI test jobs green
+- ✅ Verify: push (Jason's go), both CI test jobs green (run 46378165837 on d8bb5cc7: Test admin and Test tenant pass; Code Quality fails at Dialyzer and Frontend Quality at formatting, as on 1e329643 and 1db39a31)
 - ✅ Verify in dev: backup, dry run, real run, SQL check + 5 spot checks (Jason's go)
-- ⬜ Close (#30 comment; extra-agencies issue — Jason's go)
+- ✅ Close (#30 comment; extra-agencies issue — Jason's go)
 
 ## Pass rule (fixed)
 
@@ -75,7 +100,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
-| — | none | — | No agents were used so far | — | — |
+| — | none | — | No agents were used | — | — |
 
 ## Reproduce and fix (2026-11-30)
 
@@ -110,4 +135,20 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - **Real run:** 3,044 updated, 0 errors, 21.8 s (24 s wall). Exactly 3,044 offenders have `updated_at` after 08:01. No Oban job ran while the task had the app up.
 - **A second dry run:** 0 offenders, 0 agencies.
 - **5 random spot checks** (4 HSE-only notice offenders, and 1 with 3 cases from EA and HSE): each offender's `agencies` equals its records' agencies.
+
+## Outcome (2026-11-30): success
+
+| # | Pass-rule line | Result |
+|---|---|---|
+| 1 | New test fails on HEAD, passes after | PASS (0/4, then 4/4) |
+| 2 | Both roles 0 failures | PASS (admin 1,220 passed on rerun; tenant 37). The plan's "≥ 1,221 + new" was miscounted: the baseline was 1,216, so 1,216 + 4 = 1,220 |
+| 3 | No `Ash.load` and no `Ash.read` in the task | PASS (grep, and the source test) |
+| 4 | Format, credo, warnings, codegen | PASS |
+| 5 | Dev: dry run writes nothing; 0 empty and 0 partial after; extras unchanged; 5 spot checks; under 5 minutes | PASS (24 s wall) |
+| 6 | CI `Test admin` and `Test tenant` green on the pushed code | PASS (run 46378165837 on d8bb5cc7). Code Quality (Dialyzer) and Frontend Quality (formatting) fail, as on the earlier commits |
+
+- **Findings:** 1 → #34, 2 → #35; none fixed here.
+- **Docs:** none changed. The behaviour is internal to the mix task, whose moduledoc was rewritten. No other repo depends on it.
+- **Knowledge:** none; no topic covers this.
+- **Next:** admin split step 5 (the frontend split), with #13 and the Svelte lint and format plugins.
 
