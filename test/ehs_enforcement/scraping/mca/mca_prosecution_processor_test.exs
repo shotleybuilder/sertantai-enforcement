@@ -17,6 +17,8 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessorTest do
       assert processed.agency_code == :mca
       assert processed.regulator_id =~ ~r/^mca_2024_intrada_ships/
       assert processed.offence_hearing_date == ~D[2025-02-14]
+      # MCA gives the hearing date only: the action date is the hearing date.
+      assert processed.offence_action_date == ~D[2025-02-14]
       assert processed.offence_action_type == "MCA Prosecution"
       assert processed.offender_attrs.name == "Intrada Ships Management Ltd"
       assert Decimal.equal?(processed.offence_fine, Decimal.new("180000"))

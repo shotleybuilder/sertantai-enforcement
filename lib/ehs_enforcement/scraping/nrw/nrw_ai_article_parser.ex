@@ -28,6 +28,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwAiArticleParser do
 
   alias EhsEnforcement.AI.Client
   alias EhsEnforcement.Scraping.Nrw.NrwNewsScraper.ScrapedArticle
+  alias EhsEnforcement.Scraping.Shared.YearlessDate
 
   require Logger
 
@@ -225,7 +226,9 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwAiArticleParser do
         offender_name: offender_name,
         offender_type: parse_offender_type(case_data["offender_type"]),
         offender_location: case_data["offender_location"],
-        hearing_date: parse_date(case_data["hearing_date"]),
+        hearing_date:
+          parse_date(case_data["hearing_date"]) ||
+            YearlessDate.court_date(article.content, article.publication_date),
         fine_amount: parse_decimal(case_data["fine_amount"]),
         costs_amount: parse_decimal(case_data["costs_amount"]),
         surcharge_amount: parse_decimal(case_data["surcharge_amount"]),

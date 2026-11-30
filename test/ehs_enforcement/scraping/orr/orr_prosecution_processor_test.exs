@@ -197,6 +197,21 @@ defmodule EhsEnforcement.Scraping.Orr.OrrProsecutionProcessorTest do
       assert processed.offence_action_date == nil
     end
 
+    test "with no offence date, the action date is the sentencing date" do
+      scraped = %ScrapedProsecution{
+        year: 2021,
+        company: "Network Rail Infrastructure Ltd",
+        sentencing_date: "14 April 2021",
+        date_of_offence: nil,
+        scrape_timestamp: DateTime.utc_now()
+      }
+
+      {:ok, processed} = OrrProsecutionProcessor.process_prosecution(scraped)
+
+      assert processed.offence_hearing_date == ~D[2021-04-14]
+      assert processed.offence_action_date == ~D[2021-04-14]
+    end
+
     test "handles invalid date strings gracefully" do
       scraped = %ScrapedProsecution{
         year: 2020,

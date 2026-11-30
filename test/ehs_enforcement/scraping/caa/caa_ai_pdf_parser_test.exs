@@ -133,6 +133,32 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiPdfParserTest do
     end
   end
 
+  describe "hearing_dates_from_layout/1 (the DATE column, without the AI)" do
+    test "reads each defendant's date from the real 2019-2020 PDF" do
+      dates =
+        Path.join(@fixtures_path, "prosecutions_2019_2020.txt")
+        |> File.read!()
+        |> CaaAiPdfParser.hearing_dates_from_layout()
+
+      # The two undated rows in dev (6c), as the PDF gives them.
+      assert dates[CaaAiPdfParser.name_key("Jonathan Clark")] == ~D[2019-09-26]
+      assert dates[CaaAiPdfParser.name_key("Joel Tobias")] == ~D[2020-01-09]
+      assert map_size(dates) >= 5
+    end
+
+    test "reads the 2017-2018 layout, not dates inside the description" do
+      dates =
+        Path.join(@fixtures_path, "prosecutions_2017_2018.txt")
+        |> File.read!()
+        |> CaaAiPdfParser.hearing_dates_from_layout()
+
+      assert dates[CaaAiPdfParser.name_key("Alan Elliott")] == ~D[2017-04-04]
+      # "On 12 December 2016" is in the description; the row's DATE is 06/07/2017.
+      assert dates[CaaAiPdfParser.name_key("Andrew Hart")] == ~D[2017-07-06]
+      assert dates[CaaAiPdfParser.name_key("Robert Bawn")] == ~D[2017-07-20]
+    end
+  end
+
   describe "available?/0" do
     test "returns boolean" do
       result = CaaAiPdfParser.available?()

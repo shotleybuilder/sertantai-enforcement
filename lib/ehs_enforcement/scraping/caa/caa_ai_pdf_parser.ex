@@ -106,12 +106,47 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiPdfParser do
     case client.complete(messages, json_mode: true, temperature: 0.1, max_tokens: 8192) do
       {:ok, %{content: content, model: model, latency_ms: latency}} ->
         Logger.debug("CAA AI Parser: Response received in #{latency}ms using #{model}")
-        parse_ai_response(content, fiscal_year)
+
+        with {:ok, parsed} <- parse_ai_response(content, fiscal_year) do
+          {:ok, fill_hearing_dates(parsed, hearing_dates_from_layout(pdf_text))}
+        end
 
       {:error, reason} = error ->
         Logger.error("CAA AI Parser: Failed to parse PDF: #{inspect(reason)}")
         error
     end
+  end
+
+  @doc """
+  The DATE column, read without the AI, from `pdftotext -layout` text: each
+  defendant's row starts with the name in capitals and carries `DD/MM/YYYY`.
+  Returns `%{name_key => Date}`, keyed by `name_key/1`.
+  """
+  @spec hearing_dates_from_layout(String.t()) :: %{String.t() => Date.t()}
+  def hearing_dates_from_layout(text) when is_binary(text) do
+    ~r/^([A-Z][A-Z0-9'’&.\-]*(?: [A-Z0-9'’&.\-()]+)*)\s{2,}.*?\b(\d{2})\/(\d{2})\/(\d{4})\b/m
+    |> Regex.scan(text)
+    |> Enum.reduce(%{}, fn [_, name, dd, mm, yyyy], acc ->
+      case Date.new(String.to_integer(yyyy), String.to_integer(mm), String.to_integer(dd)) do
+        {:ok, date} -> Map.put_new(acc, name_key(name), date)
+        _ -> acc
+      end
+    end)
+  end
+
+  @doc "A defendant's name, case and punctuation removed, for matching the layout to the AI."
+  @spec name_key(String.t()) :: String.t()
+  def name_key(name), do: name |> String.downcase() |> String.replace(~r/[^a-z0-9]/, "")
+
+  # The AI misses the DATE column on some PDFs (2017-2020): fill it from the layout.
+  defp fill_hearing_dates(parsed, dates) do
+    Enum.map(parsed, fn
+      %ParsedProsecution{hearing_date: nil, defendant_name: name} = p when is_binary(name) ->
+        %{p | hearing_date: Map.get(dates, name_key(name))}
+
+      p ->
+        p
+    end)
   end
 
   @doc """

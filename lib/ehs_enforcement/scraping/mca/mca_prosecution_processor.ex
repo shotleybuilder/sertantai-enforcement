@@ -44,6 +44,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
       :agency_code,
       :offender_attrs,
       :offence_hearing_date,
+      :offence_action_date,
       :offence_fine,
       :offence_costs,
       :offence_result,
@@ -78,6 +79,8 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
         agency_code: @mca_agency_code,
         offender_attrs: build_offender_attrs(prosecution),
         offence_hearing_date: prosecution.hearing_date,
+        # MCA gives the hearing date only: the action date is the hearing date.
+        offence_action_date: prosecution.hearing_date,
         offence_fine: prosecution.fine,
         offence_costs: prosecution.costs,
         offence_result: offence_result,
@@ -173,6 +176,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
             case_attrs = %{
               regulator_id: processed.regulator_id,
               offence_hearing_date: processed.offence_hearing_date,
+              offence_action_date: processed.offence_action_date,
               offence_fine: processed.offence_fine,
               offence_costs: processed.offence_costs,
               offence_result: processed.offence_result,

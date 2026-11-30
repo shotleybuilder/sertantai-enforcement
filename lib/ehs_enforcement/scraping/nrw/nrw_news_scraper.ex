@@ -312,28 +312,25 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
     end
   end
 
-  defp extract_publication_date(document) do
-    # NRW typically shows dates in format "10 Oct 2024" or similar
-    # Look in common date locations
+  @doc false
+  # Public for tests. The header holds "02 Oct 2024": DateParser doesn't read
+  # an abbreviated month, so each source falls through to the next rather than
+  # stopping at the first non-empty one.
+  def extract_publication_date(document) do
     date_text =
       document
       |> Floki.find("time, .date, .publication-date, .news-date, article header")
       |> Floki.text()
       |> String.trim()
 
-    # Also check the main content for date patterns
-    content_date =
+    content_text =
       document
       |> Floki.find("article, .content, main")
       |> Floki.text()
-      |> extract_first_date()
 
-    # Try to parse date from found text
-    cond do
-      date_text != "" -> parse_date_text(date_text)
-      content_date -> content_date
-      true -> nil
-    end
+    (date_text != "" && parse_date_text(date_text)) ||
+      extract_first_date(date_text) ||
+      extract_first_date(content_text)
   end
 
   defp extract_first_date(text) do
@@ -343,7 +340,17 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
            text
          ) do
       [_, day, month, year] ->
-        parse_date_text("#{day} #{month} #{year}")
+        # Built here: DateParser doesn't read abbreviated months ("Oct").
+        month_num =
+          Enum.find_index(
+            ~w(jan feb mar apr may jun jul aug sep oct nov dec),
+            &(&1 == month |> String.downcase() |> String.slice(0, 3))
+          ) + 1
+
+        case Date.new(String.to_integer(year), month_num, String.to_integer(day)) do
+          {:ok, date} -> date
+          _ -> nil
+        end
 
       _ ->
         nil

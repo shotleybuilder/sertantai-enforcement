@@ -390,8 +390,13 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraper do
 
   @doc """
   Extract a date from text containing "dated DD Month YYYY" or "on DD Month YYYY".
+
+  gov.uk pages put zero-width spaces (and sometimes NBSPs or a BOM) inside the
+  phrase, e.g. "dated \\u200b15 January 2024"; those count as whitespace here.
   """
   def extract_date(text) do
+    text = String.replace(text, ~r/[\x{200B}\x{200C}\x{200D}\x{FEFF}\x{00A0}]/u, " ")
+
     patterns = [
       ~r/dated\s+(\d{1,2})\s+(\w+)\s+(\d{4})/i,
       ~r/on\s+(\d{1,2})\s+(\w+)\s+(\d{4})/i

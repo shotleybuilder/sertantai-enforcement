@@ -30,6 +30,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiPdfParser do
   """
 
   alias EhsEnforcement.AI.Client
+  alias EhsEnforcement.Scraping.Shared.YearlessDate
 
   require Logger
 
@@ -326,6 +327,16 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiPdfParser do
     {fine, costs}
   end
 
+  # "was today (June 1) sentenced": the year is the publication's.
+  defp yearless_hearing(case_data, year) when is_integer(year) do
+    [case_data["offence_result"], case_data["offence_description"]]
+    |> Enum.filter(&is_binary/1)
+    |> Enum.join(" ")
+    |> YearlessDate.court_date(Date.new!(year, 12, 31))
+  end
+
+  defp yearless_hearing(_case_data, _year), do: nil
+
   defp build_parsed_case(case_data, year) when is_map(case_data) do
     defendant_name = case_data["defendant_name"]
 
@@ -338,7 +349,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiPdfParser do
         defendant_location: case_data["defendant_location"],
         defendant_age: case_data["defendant_age"],
         vessel_name: case_data["vessel_name"],
-        hearing_date: parse_date(case_data["hearing_date"]),
+        hearing_date: parse_date(case_data["hearing_date"]) || yearless_hearing(case_data, year),
         court_name: case_data["court_name"],
         fine_amount: parse_decimal(case_data["fine_amount"]),
         costs_amount: parse_decimal(case_data["costs_amount"]),

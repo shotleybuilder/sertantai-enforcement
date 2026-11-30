@@ -270,6 +270,20 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraperTest do
       assert OpssEnforcementScraper.extract_date(text) == ~D[2024-12-05]
     end
 
+    test "extracts a date with zero-width spaces around it (the January 2024 page)" do
+      # Verbatim from opss-enforcement-actions-january-2024: U+200B before the day.
+      text =
+        "\u200b\u200bRecall Notice\u200b dated \u200b15 January 2024,\u200b served under Schedule 4, " <>
+          "para \u200b3\u200b of the Personal Protective Equipment (Enforcement) Regulations 2018."
+
+      assert OpssEnforcementScraper.extract_date(text) == ~D[2024-01-15]
+    end
+
+    test "extracts a date with a non-breaking space or BOM in it" do
+      assert OpssEnforcementScraper.extract_date("Recall Notice dated 4\u00a0June\ufeff 2024") ==
+               ~D[2024-06-04]
+    end
+
     test "returns nil for text without date" do
       text = "Some action was taken regarding non-compliance"
       assert OpssEnforcementScraper.extract_date(text) == nil

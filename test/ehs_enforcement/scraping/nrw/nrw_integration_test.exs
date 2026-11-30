@@ -324,20 +324,18 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
       agency: _agency
     } do
       # Article date is when NRW published the news (AFTER the court case),
-      # so it should NOT be used as offence_action_date.
-      # Action date is set to nil for NRW court cases since we don't know
-      # when the offence originally occurred.
-      article_date = ~D[2024-03-21]
-
+      # so it is never the action date. The action date is the hearing date,
+      # as for CAA and OPSS (6c: NRW gives no offence date).
       parsed =
         build_parsed_case(%{
           offender_name: "Action Date Test",
-          article_date: article_date
+          hearing_date: ~D[2024-03-10],
+          article_date: ~D[2024-03-21]
         })
 
       {:ok, case_record} = NrwCaseProcessor.process_and_create_case(parsed, test_actor())
 
-      assert case_record.offence_action_date == nil
+      assert case_record.offence_action_date == ~D[2024-03-10]
     end
   end
 

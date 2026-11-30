@@ -63,6 +63,18 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraperTest do
     end
   end
 
+  describe "extract_publication_date/1 on a real article (crosskeys, 02 Oct 2024)" do
+    test "reads the abbreviated-month header date" do
+      {:ok, document} =
+        Path.join(@fixtures_path, "crosskeys_rod_licence_article.html")
+        |> File.read!()
+        |> Floki.parse_document()
+
+      assert EhsEnforcement.Scraping.Nrw.NrwNewsScraper.extract_publication_date(document) ==
+               ~D[2024-10-02]
+    end
+  end
+
   describe "article parsing - single defendant" do
     setup do
       html = File.read!(Path.join(@fixtures_path, "single_defendant_article.html"))

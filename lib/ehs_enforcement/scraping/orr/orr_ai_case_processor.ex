@@ -200,6 +200,8 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
       offender_id: offender.id,
       regulator_id: regulator_id,
       offence_hearing_date: parsed_case.sentencing_date,
+      # No offence date from the AI parse: the action date is the sentencing date.
+      offence_action_date: parsed_case.sentencing_date,
       offence_result: parsed_case.result || "Prosecution",
       offence_action_type: :prosecution,
       offence_fine: parsed_case.fine_amount,

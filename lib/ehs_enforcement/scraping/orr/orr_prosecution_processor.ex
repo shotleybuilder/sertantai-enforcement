@@ -76,7 +76,8 @@ defmodule EhsEnforcement.Scraping.Orr.OrrProsecutionProcessor do
         agency_code: @orr_agency_code,
         offender_attrs: build_offender_attrs(prosecution),
         offence_hearing_date: sentencing_date,
-        offence_action_date: offence_date,
+        # ORR often gives no offence date: fall back to the sentencing date.
+        offence_action_date: offence_date || sentencing_date,
         offence_fine: prosecution.penalty_amount,
         offence_costs: prosecution.costs_amount,
         offence_result: offence_result,

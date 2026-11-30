@@ -290,7 +290,9 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionScraper do
       {defendant_name, defendant_age, defendant_location} = parse_defendant(defendant_info)
 
       # Parse hearing date
-      parsed_date = parse_hearing_date(hearing_date_text)
+      # A "date of hearing" section, else "was today (June 1) sentenced" in the details.
+      parsed_date =
+        parse_hearing_date(hearing_date_text) || yearless_hearing(details, year)
 
       # Extract court from details
       court = extract_court(details)
@@ -418,6 +420,11 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionScraper do
       nil -> nil
     end
   end
+
+  defp yearless_hearing(details, year) when is_binary(details) and is_integer(year),
+    do: EhsEnforcement.Scraping.Shared.YearlessDate.court_date(details, Date.new!(year, 12, 31))
+
+  defp yearless_hearing(_details, _year), do: nil
 
   defp parse_hearing_date(nil), do: nil
 

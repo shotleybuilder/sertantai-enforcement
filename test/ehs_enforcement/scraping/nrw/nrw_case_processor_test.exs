@@ -33,6 +33,8 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwCaseProcessorTest do
       assert processed.offender_attrs.address == "Llwyn Farm, Llandrindod Wells"
       assert processed.offender_attrs.country == "Wales"
       assert processed.offence_hearing_date == ~D[2024-03-21]
+      # NRW gives no offence date: the action date is the hearing date.
+      assert processed.offence_action_date == ~D[2024-03-21]
       assert Decimal.equal?(processed.offence_fine, Decimal.new("2000"))
       # Costs + surcharge combined
       assert Decimal.equal?(processed.offence_costs, Decimal.new("5800"))

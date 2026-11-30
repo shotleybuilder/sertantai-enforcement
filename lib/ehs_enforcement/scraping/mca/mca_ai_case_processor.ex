@@ -167,6 +167,8 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
       offender_id: offender.id,
       regulator_id: regulator_id,
       offence_hearing_date: parsed_case.hearing_date,
+      # MCA gives the hearing date only: the action date is the hearing date.
+      offence_action_date: parsed_case.hearing_date,
       offence_result: parsed_case.offence_result || "Prosecution",
       offence_action_type: :prosecution,
       offence_fine: parsed_case.fine_amount,
