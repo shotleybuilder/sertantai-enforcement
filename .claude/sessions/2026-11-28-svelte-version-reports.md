@@ -24,5 +24,5 @@ Related tooling, from the same session's Finding 3: `eslint-plugin-svelte` and `
 - ⬜ Confirm `/reports` in the browser: does it render, and what's in the console?
 - ⬜ Decide with Jason: convert `/reports` and its 3 charts to Svelte 4, or upgrade the app to Svelte 5 (svelte, kit and plugins, then migrate 38 files; that needs its own plan)
 - ⬜ The `/reports/sectors` and `/reports/agencies` cards: build the pages or remove the cards
-- ⬜ Install the missing eslint and prettier Svelte plugins so `lint` and `format:check` run (CI "Check formatting")
+- ✅ Install the missing eslint and prettier Svelte plugins so `lint` and `format:check` run (CI "Check formatting"). Done in `2026-11-30-frontend-split` (d796fdd3, 47b99761, the lockfile in 5a248f5e). `prettier-plugin-svelte` is pinned to 3.x for Svelte 4, so a Svelte 5 upgrade must move it to 4.x. The lint errors that remain are #36
 - ⬜ Correct CLAUDE.md's Svelte version

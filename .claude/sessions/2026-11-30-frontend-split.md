@@ -1,15 +1,48 @@
 ---
 session: Frontend split
 type: feature
-status: active
+status: closed
 opened: 2026-11-30
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-30
+closed: 2026-11-30
+plan: .claude/plans/2026-11-30-frontend-split.md   # approved 2026-11-30
+outcome: success
+summary: >
+  The frontend now builds as two apps from one SvelteKit tree. APP_ROLE=admin builds src/routes-admin
+  into build-admin as an SPA on dev :5179, and the tenant build/ holds no admin code. Admin-only lib code
+  is in src/lib/admin, and an ESLint rule keeps tenant code out of it. Scrape sessions poll the admin API
+  instead of Electric. #13 is fixed. The Svelte lint and format plugins are installed, and CI's frontend
+  job now gets past formatting.
+decisions:
+  - what: admin dev server on :5179, with one CORS origin added to endpoint.ex
+    why: the planned :5175 is legal's in the hub's port table; Jason approved at the CORS stop
+    result: the hub registered 5179 and allows it for its session routes (hub 0497520, stack a1bbb92)
+  - what: scrape sessions read from GET /api/scraping/sessions on every poll
+    why: Electric can't read workbench, and a store filled once went stale
+    result: tested; 71 sessions shown in dev with no Electric request
+  - what: regenerate the lockfile with npm 10
+    why: CI's Node 20 npm ci rejected the npm 11 lockfile (yaml@2.9.1 missing)
+    result: CI installs; the drift risk is in #36
+lessons:
+  - "Check the lockfile with the npm that CI uses (npx npm@10 ci --dry-run) after any npm install; local npm 11 differs."
+  - Tests that call fetch directly don't test the fetcher; #13 hid behind them.
+  - Check the hub's dev-stack.md before choosing a dev port.
+artifacts:
+  - frontend/svelte.config.js
+  - frontend/src/routes-admin/
+  - frontend/src/lib/admin/
+  - frontend/eslint.config.js
+  - frontend/package-lock.json
+  - .claude/plans/2026-11-30-frontend-split.md
+enables:
+  - "admin split step 6 (releases), with Finding 4"
+  - "step 8: serve build-admin from the admin Phoenix; give the hub the admin app's prod origin"
+  - "#36 (frontend CI debt)"
 issue: "#18 (step 5), #13"
 depends_on: 2026-11-29-admin-split-actor-sweep
-topics: []
+topics: [dev-stack]
 ---
 
-# Session: Frontend split (ACTIVE)
+# Session: Frontend split (CLOSED)
 
 ## Problem
 
@@ -17,7 +50,7 @@ Admin split step 5 (#18, `admin-production-split.md` §4.7): the frontend is one
 - #13: `fetchAdminStats` doesn't unwrap the `{data: …}` envelope, so `/admin` crashes;
 - the lint and format plugins aren't installed, so `npm run lint` and `format:check` crash. This is Finding 3 of the pending `2026-11-28-svelte-version-reports`.
 
-Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
+Plan: `.claude/plans/2026-11-30-frontend-split.md` (from `~/.claude/plans/greedy-wobbling-yao.md`), approved 2026-11-30.
 
 **Baselines (2026-11-30):**
 - vitest: 59 failed and 344 passed, in 13 files. All 59 failures are in `routes/page.test.ts` and `routes/data/page.test.ts`.
@@ -31,8 +64,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - ✅ Build: move `routes/admin` → `routes-admin/admin` and admin lib → `lib/admin`; drop `syncScrapeSessions` (e63d6ccd)
 - ✅ Build: `$lib/admin` import guard; dev start/stop scripts (e63d6ccd, 13f943c8)
 - ✅ Verify: both builds, prerender check, tenant-bundle grep, vitest/check/lint vs baseline, `/admin` and scrape-sessions in the browser
-- ⬜ Docs: §4.7, #18 step 5, CLAUDE.md, scripts/README; push (Jason's go), CI (docs done in b75e419f; pushed 1941765d; CI's `npm ci` failed, Finding 9, fixed in 5a248f5e; that push and CI to go)
-- ⬜ Close (#13 and #18 comments — Jason's go) (comments posted, #13 closed, step 5 ticked on #18, Finding 8 → #36; the session close to go)
+- ✅ Docs: §4.7, #18 step 5, CLAUDE.md, scripts/README; push (Jason's go), CI (b75e419f; pushed 1941765d and 36e51c8d; run 46412142085 gets past formatting, Finding 9 fixed)
+- ✅ Close (#13 and #18 comments — Jason's go): comments posted, #13 closed, step 5 ticked on #18, #36 raised
 
 ## Pass rule (fixed)
 
@@ -99,6 +132,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| — | none | — | No agents were used | — | — |
 
 ## Verify (2026-11-30)
 
@@ -112,5 +146,33 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 | 6 format, lint | PASS: `format:check` is clean. Lint has 242 errors and 130 warnings (baseline 243 and 132), with 0 hits on the guard; a test import from `src/routes` does trip it |
 | 7 `/admin/scrape-sessions` | PASS: 71 sessions shown, 0 Electric requests and no 503 (the only 4xx is the tenant site's existing `favicon.png` 404) |
 | 8 Backend | One change, Finding 1 (`endpoint.ex`, the CORS origin): admin 1,220 passed and tenant 37 passed, 0 failures |
-| 9 CI | First push (1941765d, run 46395569987): Test admin and Test tenant pass, but Frontend failed at `npm ci` (Finding 9) and Code Quality at Dialyzer (as before). Fixed in 5a248f5e; that push is to go (Jason's go) |
+| 9 CI | PASS on the second push (36e51c8d, run 46412142085): Install dependencies and Check formatting pass, then Run ESLint fails (#36). First push (1941765d, run 46395569987): Test admin and Test tenant pass, but Frontend failed at `npm ci` (Finding 9) and Code Quality at Dialyzer (as before). Fixed in 5a248f5e; that push is to go (Jason's go) |
+
+## Outcome (2026-11-30): success
+
+| # | Pass-rule line | Result |
+|---|---|---|
+| 1 | Both builds; the prerender check | PASS |
+| 2 | Tenant `build/` has no admin strings | PASS (0 hits) |
+| 3 | #13: the test fails before the fix; `/admin` renders | PASS (3 tests fail, then pass; "Data Quality 85%", 0 console errors) |
+| 4 | vitest no worse | PASS (59 failed and 346 passed, in the same 2 files) |
+| 5 | `check` + `check:admin` ≤ 362 | PASS (361; Finding 7) |
+| 6 | format clean; lint ≤ baseline; guard 0 hits | PASS (242 errors and 130 warnings, against 243 and 132) |
+| 7 | `/admin/scrape-sessions`: no Electric request, no 503 | PASS |
+| 8 | Backend | PASS, with one approved change (Finding 1, CORS): admin 1,220 and tenant 37 tests pass |
+| 9 | CI gets past "Check formatting" | PASS (run 46412142085; Finding 9 fixed on the way) |
+
+- **Fixed:** Findings 1 (CORS :5179), 2 (stale sessions store), 3 (the edit pages' links) and 9 (lockfile).
+- **Parked:**
+  - for step 6: Finding 4;
+  - for step 8: Findings 5 and 6, and the hub's prod origin;
+  - in #36: Findings 8 and 10.
+- **Facts:** Finding 7.
+- **Docs:**
+  - `admin-production-split.md` (v1.11, §4.7 as built), CLAUDE.md and `docs-dev/PORT_ALLOCATION.md`;
+  - the hub updated `dev-stack.md`.
+  - The `/api` routes and the auth contract are unchanged. Cross-repo: the hub allows :5179 in dev; prod waits for step 8.
+- **Knowledge:** `dev-stack` — enforcement admin frontend on 5179. The hub session already updated that note (hub 0497520).
+- **Pending stub** `2026-11-28-svelte-version-reports`: its plugin todo is ticked.
+- **Next:** the scraper bundle (#23, #27, #28, #31–#34), or split step 6.
 
