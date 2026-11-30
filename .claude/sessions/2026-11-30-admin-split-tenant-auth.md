@@ -1,14 +1,55 @@
 ---
 session: Admin split step 7 (tenant auth)
 type: feature
-status: active
+status: closed
 opened: 2026-11-30
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-30; copied to .claude/plans/admin-split-tenant-auth.md at close (the 6c plan holds that name)
+closed: 2026-11-30
+plan: .claude/plans/admin-split-tenant-auth.md   # approved 2026-11-30 (was ~/.claude/plans/greedy-wobbling-yao.md)
 issue: "#15"
 depends_on: 2026-11-30-admin-split-releases-ui
+outcome: success
+topics: [session-tokens, app-access, dev-stack]
+summary: >
+  Every tenant read, the API and the Electric shapes, now needs a verified hub
+  session: JwtAuth checks the token by kid and sets a Tenant.Actor, and Electric
+  is reached only through an authenticated Phoenix proxy holding ELECTRIC_SECRET.
+  The tenant SPA signs in through the hub, refreshes on a 401 and holds no token;
+  NL Query and set_current_org_id are gone. Passed in dev through a real hub
+  sign-in; CI's admin and tenant test jobs are green.
+decisions:
+  - what: "Electric only through GET /api/electric/v1/shape, with the secret on the server; the gatekeeper deleted (D1/D2)"
+    why: Electric was open and the gatekeeper's token was never verified
+    result: Dev Electric refuses a request without the secret (401); subqueries are refused by Electric's parser
+  - what: "Token checks per D4, beyond SIF: kid selection, a bounded single-flight refetch, act and purpose refused"
+    why: Auth's answers (Q1-Q5) and SIF's gaps
+    result: 36 token tests; held keys read from ETS after code review finding 1
+  - what: Consent dropped from step 7 (D5)
+    why: The tenant has no consent server path to key
+    result: Split doc v1.15 D5
+  - what: The live-mode check done by observing a 20 s live long-poll through the proxy, not by publishing a release
+    why: No dev DB write needed; step 7 changes the transport, not the release flow
+    result: 9.2 PASS
+lessons:
+  - "The pre-push hook runs no frontend checks, so six unformatted .svelte pages reached CI; and the session profile's 'format:check can't run' note is stale (prettier-plugin-svelte is installed)"
+  - "An advisory hook check (Dialyzer, #19) lets new errors through silently: CI's Dialyzer total went 29 to 31 with step 7"
+  - "A GenServer-held cache with a synchronous fetch blocks every lookup when the upstream hangs; Req's 30 s default connect timeout outlasts a 5 s call timeout"
+  - "A prefix check on a redirect dest is not enough: the URL parser strips tabs, so '/\t/evil' resolves off-origin"
+artifacts:
+  - lib/ehs_enforcement/auth/jwks_client.ex
+  - lib/ehs_enforcement_web/plugs/{jwt_auth,load_from_cookie,require_origin}.ex
+  - lib/ehs_enforcement/tenant/actor.ex
+  - lib/ehs_enforcement/admin/checks/tenant_read.ex
+  - lib/ehs_enforcement_web/controllers/api/{electric_proxy,session}_controller.ex
+  - priv/repo/migrations/20261130210000_drop_rls_tenant_context.exs
+  - frontend/src/lib/auth/*, frontend/src/lib/electric/shape.ts, frontend/src/lib/stores/{auth,session}.ts, frontend/src/routes/auth/callback
+  - docs-dev/architecture/admin-production-split.md (v1.15), CLAUDE.md, docs-dev/ai/*
+  - .claude/reviews/2026-11-30-admin-split-step-7-code.md
+enables:
+  - Admin split step 8 (prod cutover), with its item (i) follow-ups
+  - 2026-11-30-tenant-auth-e2e (pending)
 ---
 
-# Session: Admin split step 7, tenant auth (ACTIVE)
+# Session: Admin split step 7, tenant auth (CLOSED)
 
 ## Problem
 
@@ -29,8 +70,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30. It was revi
 - ✅ Build: remove NL Query (backend) and `set_current_org_id`; `drop_rls_tenant_context` migration (Jason's go) — done (ba28b676); migrated in both passes (Jason's go); `\df` clean in `workbench` and `public`
 - ✅ Build: frontend `auth/` (refresh, authFetch, safeDest, store, `/auth/callback`), shapes and fetches through `authFetch`, NL Query and the agency writes out of the tenant build, env keys; Vitest
 - ✅ Verify: `code-reviewer` (Fable) on the diff; suites, static checks, codegen, greps, crawlable; dev end to end through the hub sign-in — review: 0 Blockers, 3 Majors, 2 Nits, all fixed (8f90789f; `.claude/reviews/2026-11-30-admin-split-step-7-code.md`); admin 1,354 and tenant 93 passed; Vitest 27 failures (baseline 59, all in the stale landing test), svelte-check 360 (baseline 361); greps, prerender and crawlable clean; dev end to end 9.1–9.6 passed (Jason signed in; cookie deleted 4–5 times, each refreshed, including mid long-poll; live long-poll held 20 s)
-- 🔄 Docs: split doc v1.15 (§4.2, step 7 and 8 rows, D1–D6), CLAUDE.md, NL Query retired; FYIs to the hub, stack and SIF; push (Jason's go), CI — docs done (b64e187c); FYIs sent to the hub, stack and SIF sessions; the push waits for Jason's go
-- ⬜ Close (#15 comment, Jason's go)
+- ✅ Docs: split doc v1.15 (§4.2, step 7 and 8 rows, D1–D6), CLAUDE.md, NL Query retired; FYIs to the hub, stack and SIF; push (Jason's go), CI — docs done (b64e187c); FYIs sent to the hub, stack and SIF sessions; pushed 5467a8bc..99f22d3f (Jason's go); CI run 46515317717: Test admin and Test tenant green. The follow-up 90dc9f00 (prettier on six pages) is committed, not pushed (Jason, at close)
+- ✅ Close — ⏸️ the #15 comment deferred (Jason's go; not asked at close)
 
 ## Pass rule (fixed)
 
@@ -104,6 +145,8 @@ Auth also noted that a revocation (kill, role change, password change) reaches c
 
 ## Parking list
 
+Cleared at close: the browser e2e is the pending session `2026-11-30-tenant-auth-e2e` (Finding 7); the rest are Findings 2, 3, 5, 12, 14 and 15, parked with owners.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
@@ -119,6 +162,10 @@ Auth also noted that a revocation (kill, role change, password change) reaches c
 | 9 | Major | `frontend/src/lib/auth/redirect.ts` | Code review 2: `safeDest`'s prefix check passed `/\t/evil.example` | Take | 8f90789f: same-origin URL check; control-character tests |
 | 10 | Major | `frontend/src/lib/auth/client.ts` | Code review 3: an ended session left the synced data and saved views in localStorage | Take | 8f90789f: `endSession()` clears the session store and the `ehs-enforcement-*` keys before the redirect; tested |
 | 11 | Nit | `frontend/eslint.config.js`; leftovers | Code review 4–5: `no-undef` on browser globals; dead NL handlers, `query-state`, the org-filtered example shape, a committed compose fallback secret | Take | 8f90789f. The one lint error left (`withoutOptimistic` in the moved agency writes) came with the code |
+| 12 | Major | CI Code Quality (Dialyzer) | CI's Dialyzer total rose from 29 (run 46499081310) to 31 (run 46515317717), so step 7 probably added 2 errors. They aren't named yet: `--format github` leaves no file lines in the log and no annotations. The pre-push hook let them through because Dialyzer is advisory until #19 | Park: #19 (Jason, at close) | Run `mix dialyzer --format short` and fix any error in step 7's files |
+| 13 | Minor | CI Frontend Quality (Check formatting) | Six `.svelte` pages step 7 edited weren't prettier-formatted; the step had passed before | Take | 90dc9f00, committed, **not pushed** (Jason, at close). After it, the job fails at ESLint, as before (#36) |
+| 14 | Minor | `.githooks/pre-push` | The hook runs no frontend checks (prettier, ESLint, Vitest), so 13 reached CI | Park: a git-hooks session | Add `npm run format:check` on pushes that touch `frontend/` |
+| 15 | Nit | the session profile (hub devkit) | "`npm run lint` and `npm run format:check` can't run until the Svelte session installs their plugins" is stale: `prettier-plugin-svelte` is installed and `format:check` passes | Park: a hub devkit session | Update enforcement's profile in `sertantai-hub/devkit/` |
 
 ## Agent use
 
@@ -128,3 +175,29 @@ Auth also noted that a revocation (kill, role change, password change) reaches c
 | 2026-11-30 | Explore | (default) | Enforcement's tenant auth today | 84k | Found Electric open, the gatekeeper dead, NL Query still called from the tenant |
 | 2026-11-30 | reviewer (legal's, inline) | Fable | Plan v1 against the plan and design standards | 108k | 3 Blockers, 7 Majors, 1 Nit; all fixed in the plan |
 | 2026-11-30 | code-reviewer | Fable | The step 7 diff (9f1ccf7c..dbad019f) against `code.md` | 127k | 0 Blockers, 3 Majors, 2 Nits; all fixed (8f90789f) |
+
+## Outcome
+
+**Success.** Step 7 is built and passes in dev; CI's test jobs are green. Commits: af83bf39, 9f1ccf7c, ba28b676, dbad019f, 8f90789f, b64e187c, 99f22d3f (pushed); 90dc9f00 (local).
+
+**Pass rule:**
+1. Token tests: **PASS** (36, every named refusal plus the `purpose` case).
+2. RequireOrigin: **PASS** (5).
+3. JwksClient: **PASS** (9, with the sleeping-stub test from review finding 1).
+4. Routes (tenant 401 without a session, `/health` open, retired routes 404 in both images): **PASS**.
+5. Policy (`TenantRead`): **PASS** (8).
+6. The proxy: **PASS** (12 tenant, 3 admin).
+7. Frontend Vitest: **PASS** (27 auth tests). Full suite 27 failures vs a 59 baseline, all in the stale landing test (Finding 3); `npm run check` 360 vs 361.
+8. Greps: **PASS** (all three empty).
+9. Suites and dev: **PASS**. Admin 1,354 and tenant 93; format and credo clean on the changed files; `ash.codegen --check` clean; `\df` clean after the migration. Dev end to end through the hub: 9.1 sign-in → `/cases` rows; 9.2 a 20 s live long-poll through the proxy; 9.3 the cookie deleted 4–5 times, each refreshed, including mid-poll; 9.4 Electric 401 without the secret; 9.5 a subquery refused; 9.6 no API call on the public pages. `check:prerender` and `check-crawlable.sh` (against a `200.html` fallback) pass.
+
+**Not in the pass rule but found:** CI Dialyzer +2 (Finding 12, parked to #19) and the CI formatting regression (Finding 13, fixed locally, not pushed).
+
+**Docs changed:** `docs-dev/architecture/admin-production-split.md` v1.15 (§4.11 D1–D6, §4.2, the step 7 and 8 rows), CLAUDE.md (the tenant actor, a tenant-auth section, NL Query retired), `docs-dev/ai/{README,nl-query,prompts}.md` and `.claude/skills/runpod-ai/SKILLS.md` (NL Query retired), `frontend/.env.example` (new), `scripts/deployment/{build-frontend.sh,README.md}`, `frontend/{README,STARTUP}.md`.
+
+**Cross-repo follow-ups** (notes sent 2026-11-30): stack (`sertantai-stack-59`): step 8 drops `/electric/`, sets the Electric secret and the tenant's `ELECTRIC_URL`/`ELECTRIC_SECRET`/`FRONTEND_URL`. Hub (`source-maps-error-tracking`): :5179 needn't be in `:service_origins`; prod `SERVICE_ORIGINS` needs enforcement at step 8. SIF (`prod-deploy-user-store`): its kid selection, refetch and timer, and `safeDest` gaps.
+
+Knowledge: session-tokens — enforcement is now a hub-session consumer (cookie, `/api/session`, refresh through the hub, the same as SIF), with kid-keyed JWKS and `act`/`purpose` refused
+Knowledge: app-access — enforcement's admin app (:5179) doesn't use the hub session, so it needn't be in the hub's `:service_origins`
+Knowledge: dev-stack — enforcement's Electric (:3001) now requires `ELECTRIC_SECRET`; the browser reaches it only through `:4002/api/electric/v1/shape`
+
