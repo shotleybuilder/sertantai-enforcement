@@ -3,18 +3,31 @@ defmodule EhsEnforcement.Enforcement.Releases do
   Releases: how data moves from `workbench` to `public`, the published copy
   (`admin-production-split.md` §4.4).
 
-  Step 6a (this module):
   - `draft/1` freezes a batch of changed rows into a release;
   - `run_checks/2` runs the check set and approves automatically when every
     check passes, holds the release for a person on a warning, and stops it
     on a block;
-  - `approve/2` and `reject/2` are a person's decision on a held release.
+  - `approve/2` and `reject/2` are a person's decision on a held release;
+  - an approval, automatic or by a person, enqueues `Workers.PublishRelease`,
+    which runs `publish/2`;
+  - `request_rollback/2` (a person) enqueues `Workers.RollbackRelease`, which
+    runs `rollback/2` on the newest published release.
 
-  Publish and rollback are step 6b.
+  6a built the draft, checks and approval; 6b Publish and rollback.
   """
 
   alias EhsEnforcement.Admin.Actor
-  alias EhsEnforcement.Enforcement.Releases.{Checks, Draft, Frozen, Release, ReleaseItem}
+
+  alias EhsEnforcement.Enforcement.Releases.{
+    Checks,
+    Draft,
+    Frozen,
+    Publish,
+    Release,
+    ReleaseItem,
+    Rollback,
+    Workers
+  }
 
   @doc "Drafts a release from `workbench`. See `EhsEnforcement.Enforcement.Releases.Draft`."
   @spec draft(Actor.t()) :: {:ok, Ash.Resource.record()} | {:error, term()}
@@ -31,7 +44,10 @@ defmodule EhsEnforcement.Enforcement.Releases do
     with {:ok, release} <- update(release, :start_checks, %{}, actor),
          {:ok, items} <- items(release, actor) do
       results = Checks.run(items, actor)
-      update(release, :record_checks, outcome(release, results, actor), actor)
+
+      release
+      |> update(:record_checks, outcome(release, results, actor), actor)
+      |> enqueue_publish_if_approved()
     end
   end
 
@@ -70,12 +86,40 @@ defmodule EhsEnforcement.Enforcement.Releases do
   @doc "A person approves a release held by a warning (an admin actor only)."
   @spec approve(Ash.Resource.record(), Actor.t()) ::
           {:ok, Ash.Resource.record()} | {:error, term()}
-  def approve(%Release{} = release, actor), do: update(release, :approve, %{}, actor)
+  def approve(%Release{} = release, actor),
+    do: release |> update(:approve, %{}, actor) |> enqueue_publish_if_approved()
 
   @doc "A person rejects a release held by a warning (an admin actor only)."
   @spec reject(Ash.Resource.record(), Actor.t()) ::
           {:ok, Ash.Resource.record()} | {:error, term()}
   def reject(%Release{} = release, actor), do: update(release, :reject, %{}, actor)
+
+  @doc "Publishes an approved release into `public`. See `Releases.Publish`."
+  @spec publish(Ash.Resource.record(), Actor.t()) ::
+          {:ok, Ash.Resource.record()} | {:error, term()}
+  def publish(%Release{} = release, actor), do: Publish.run(release, actor)
+
+  @doc "Rolls back the newest published release (an admin actor). See `Releases.Rollback`."
+  @spec rollback(Ash.Resource.record(), Actor.t()) ::
+          {:ok, Ash.Resource.record()} | {:error, term()}
+  def rollback(%Release{} = release, actor), do: Rollback.run(release, actor)
+
+  @doc "A person asks for the newest published release to be rolled back, as a job."
+  @spec request_rollback(Ash.Resource.record(), Actor.t()) ::
+          {:ok, Oban.Job.t()} | {:error, term()}
+  def request_rollback(%Release{} = release, %Actor{role: :admin, login: login}),
+    do: %{release_id: release.id, login: login} |> Workers.RollbackRelease.new() |> Oban.insert()
+
+  def request_rollback(_release, _actor), do: {:error, :rollback_needs_a_person}
+
+  defp enqueue_publish_if_approved({:ok, %Release{status: :approved} = release}) do
+    case %{release_id: release.id} |> Workers.PublishRelease.new() |> Oban.insert() do
+      {:ok, _job} -> {:ok, release}
+      error -> error
+    end
+  end
+
+  defp enqueue_publish_if_approved(result), do: result
 
   @doc "The release's items."
   @spec items(Ash.Resource.record(), Actor.t()) ::

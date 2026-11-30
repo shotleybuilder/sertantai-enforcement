@@ -56,10 +56,21 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
       if rows == [] do
         {:error, :nothing_to_release}
       else
-        write(rows, last_watermark, actor)
+        rows |> write(last_watermark, actor) |> explain_conflict(actor)
       end
     end
   end
+
+  # Another draft opened between the check and the insert: the releases_one_open
+  # index refused this one. Report it as the check would have.
+  defp explain_conflict({:error, _error} = result, actor) do
+    case refuse_if_open(actor) do
+      {:error, {:release_open, _, _}} = open -> open
+      _ -> result
+    end
+  end
+
+  defp explain_conflict(result, _actor), do: result
 
   defp refuse_if_open(actor) do
     case Release |> Ash.Query.for_read(:open, %{}, actor: actor) |> Ash.read() do

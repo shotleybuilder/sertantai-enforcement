@@ -80,3 +80,46 @@ defmodule EhsEnforcement.Enforcement.Releases.Validations.StatusWas do
     end
   end
 end
+
+defmodule EhsEnforcement.Enforcement.Releases.Changes.ApplyFrozenRow do
+  @moduledoc """
+  Sets every attribute from the `row` argument, a frozen JSON copy of the row
+  (`Releases.Frozen.freeze/1`). Each value is cast to its attribute's type, so
+  the published row matches the workbench row it was frozen from.
+  """
+  use Ash.Resource.Change
+
+  @impl true
+  def change(changeset, _opts, _context) do
+    row = Ash.Changeset.get_argument(changeset, :row)
+
+    values =
+      changeset.resource
+      |> Ash.Resource.Info.attributes()
+      |> Enum.flat_map(fn %{name: name} ->
+        case Map.fetch(row, Atom.to_string(name)) do
+          {:ok, value} -> [{name, value}]
+          :error -> []
+        end
+      end)
+      |> Map.new()
+
+    Ash.Changeset.force_change_attributes(changeset, values)
+  end
+end
+
+defmodule EhsEnforcement.Enforcement.Releases.Changes.SetRolledBackBy do
+  @moduledoc "Records who rolled a release back."
+  use Ash.Resource.Change
+
+  alias EhsEnforcement.Enforcement.Releases
+
+  @impl true
+  def change(changeset, _opts, context) do
+    Ash.Changeset.force_change_attribute(
+      changeset,
+      :rolled_back_by_login,
+      Releases.actor_login(context.actor)
+    )
+  end
+end

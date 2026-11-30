@@ -148,7 +148,7 @@ config :ehs_enforcement,
 config :ehs_enforcement, Oban,
   engine: Oban.Engines.Basic,
   prefix: "workbench",
-  queues: [default: 10, scraping: 5, metrics: 2, backfill: 3],
+  queues: [default: 10, scraping: 5, metrics: 2, backfill: 3, releases: 1],
   repo: EhsEnforcement.Repo,
   # Cron runs the scheduled actions (AshOban adds their crontab). The Pruner
   # keeps completed, cancelled and discarded jobs for 7 days (session

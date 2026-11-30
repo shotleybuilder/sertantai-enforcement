@@ -4,7 +4,10 @@ defmodule EhsEnforcement.Enforcement.Notice do
   """
 
   use Ash.Resource,
-    fragments: [EhsEnforcement.Admin.PublishedPolicies],
+    fragments: [
+      EhsEnforcement.Admin.PublishedPolicies,
+      EhsEnforcement.Enforcement.Releases.PublishAction
+    ],
     domain: EhsEnforcement.Enforcement,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshOban, AshArchival.Resource],

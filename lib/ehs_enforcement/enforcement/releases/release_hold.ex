@@ -86,6 +86,13 @@ defmodule EhsEnforcement.Enforcement.Releases.ReleaseHold do
       change(EhsEnforcement.Enforcement.Releases.Changes.SetClearedBy)
     end
 
+    update :mark_released do
+      description("Publish records the release that carried a cleared hold's row")
+      require_atomic?(false)
+      accept([:released_in_id])
+      validate({EhsEnforcement.Enforcement.Releases.Validations.StatusWas, status: :cleared})
+    end
+
     read :active do
       filter(expr(status == :active))
     end

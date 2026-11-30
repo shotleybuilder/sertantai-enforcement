@@ -58,7 +58,7 @@ defmodule EhsEnforcement.Enforcement.Releases.DraftTest do
 
     test "refuses an empty batch" do
       release = draft!()
-      set_status!(release, :published)
+      publish!(release)
 
       assert Releases.draft(test_actor()) == {:error, :nothing_to_release}
     end
@@ -85,7 +85,7 @@ defmodule EhsEnforcement.Enforcement.Releases.DraftTest do
     assert Releases.verify_hash(first, test_actor()) == :ok
 
     # The edit goes into the next release.
-    set_status!(first, :published)
+    publish!(first)
     second = draft!()
 
     assert item_for(second, "cases", ctx.case_record.id).row["offence_result"] ==
@@ -97,7 +97,7 @@ defmodule EhsEnforcement.Enforcement.Releases.DraftTest do
 
   test "cleared_hold_redrafted_below_watermark", ctx do
     first = draft!()
-    first = set_status!(first, :published)
+    first = publish!(first)
 
     # Held after a rollback, then cleared by a person: the row is below the
     # watermark, but goes into the next draft.
@@ -119,7 +119,7 @@ defmodule EhsEnforcement.Enforcement.Releases.DraftTest do
   end
 
   test "an active hold keeps a changed row out", ctx do
-    first = draft!() |> set_status!(:published)
+    first = draft!() |> publish!()
     hold!(first, "offenders", ctx.offender.id)
 
     {:ok, _} =

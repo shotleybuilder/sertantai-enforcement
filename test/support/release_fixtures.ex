@@ -8,6 +8,8 @@ defmodule EhsEnforcement.ReleaseFixtures do
   """
   import EhsEnforcement.TestActor
 
+  require Ash.Query
+
   alias EhsEnforcement.Admin.Actor
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.Releases
@@ -37,12 +39,29 @@ defmodule EhsEnforcement.ReleaseFixtures do
     end)
   end
 
-  @doc "Moves a release to a status directly (the Publish job's part, step 6b)."
-  def set_status!(release, status) do
-    release
-    |> Ash.Changeset.for_update(:transition, %{status: status}, actor: test_actor())
-    |> Ash.update!()
+  @doc "Checks a drafted release (it must pass every check) and publishes it into public."
+  def publish!(release) do
+    {:ok, %{status: :approved} = approved} = Releases.run_checks(release, test_actor())
+    {:ok, published} = Releases.publish(approved, test_actor())
+    published
   end
+
+  @doc "n more cases for an agency and offender, so one delete is a small share of the table."
+  def cases!(agency, offender, n) do
+    for i <- 1..n, do: EhsEnforcement.ArchivalFixtures.case_for(agency, offender, "BULK-#{i}")
+  end
+
+  @doc "Published rows of a resource, read from public."
+  def published(resource, id) do
+    Published.with_published(fn ->
+      resource
+      |> Ash.Query.for_read(:read, %{}, actor: test_actor())
+      |> Ash.Query.filter(id == ^id)
+      |> Ash.read_one!()
+    end)
+  end
+
+  def published_count(resource), do: Published.count(resource, test_actor())
 
   def draft! do
     {:ok, release} = Releases.draft(test_actor())

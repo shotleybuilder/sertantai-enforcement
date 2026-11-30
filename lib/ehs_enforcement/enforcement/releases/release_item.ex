@@ -3,8 +3,8 @@ defmodule EhsEnforcement.Enforcement.Releases.ReleaseItem do
   One row of a release: a frozen copy of a `workbench` row, taken at the
   draft, with its sha256 (`admin-production-split.md` §4.4).
 
-  Items are written once and never updated in 6a: there is no update action.
-  `before_image` is filled by Publish (step 6b).
+  An item's frozen row is written once: the only update, `:set_before_image`,
+  is Publish storing the published row it replaces (step 6b).
   """
 
   use Ash.Resource,
@@ -72,6 +72,12 @@ defmodule EhsEnforcement.Enforcement.Releases.ReleaseItem do
     create :create do
       primary?(true)
       accept([:release_id, :source_table, :row_id, :op, :row, :sha256])
+    end
+
+    update :set_before_image do
+      description("Publish stores the published row's before-image (nil: the row is new)")
+      require_atomic?(false)
+      accept([:before_image])
     end
 
     read :for_release do

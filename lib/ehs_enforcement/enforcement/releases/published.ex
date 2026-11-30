@@ -6,12 +6,13 @@ defmodule EhsEnforcement.Enforcement.Releases.Published do
   `with_published/1` runs a function in a transaction whose `search_path` is
   `public, extensions`, so the unqualified Ash queries inside it resolve to
   `public`. It sets the previous path back before it returns, because inside
-  an enclosing transaction (the test sandbox) `SET LOCAL` would otherwise
-  outlive it.
+  an enclosing transaction (Publish's, or the test sandbox's) `SET LOCAL`
+  would otherwise outlive it. If the function raises, the rollback undoes
+  `SET LOCAL` instead.
 
   Inside it, don't load relationships or aggregates: AshPostgres names their
   subqueries' schema from `Repo.default_prefix/0`, which is `workbench` in the
-  admin image. Releases code only reads here; Publish (step 6b) writes.
+  admin image. Checks only read here; Publish and Rollback write, through `Releases.Apply`.
   """
 
   require Ash.Query
@@ -29,12 +30,11 @@ defmodule EhsEnforcement.Enforcement.Releases.Published do
         fn ->
           %{rows: [[previous]]} = Repo.query!("SHOW search_path")
           Repo.query!("SET LOCAL search_path = public, extensions")
-
-          try do
-            fun.()
-          after
-            Repo.query!("SELECT set_config('search_path', $1, true)", [previous])
-          end
+          result = fun.()
+          # Only on success: if fun raises, the transaction (or the savepoint,
+          # inside an enclosing one) rolls back, and that undoes SET LOCAL too.
+          Repo.query!("SELECT set_config('search_path', $1, true)", [previous])
+          result
         end,
         timeout: @timeout
       )
