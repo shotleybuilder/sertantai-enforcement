@@ -4,3 +4,5 @@ dist
 node_modules
 *.cjs
 package-lock.json
+build-admin
+.svelte-kit-admin

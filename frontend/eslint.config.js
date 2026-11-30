@@ -80,6 +80,6 @@ export default [
 		}
 	},
 	{
-		ignores: ['.svelte-kit/**', 'build/**', 'dist/**', 'node_modules/**', '*.cjs']
+		ignores: ['.svelte-kit/**', 'build/**', 'build-admin/**', '.svelte-kit-admin/**', 'dist/**', 'node_modules/**', '*.cjs']
 	}
 ];
