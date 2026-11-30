@@ -28,7 +28,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - ✅ Build: `Releases.Published` helper and the 7 checks (check set v1), with unit tests
 - ✅ Build: `:run_checks`, `:approve`, `:reject` with re-hash; tests block / warn / auto / rehash; policy tests
 - ✅ Verify: both roles' `mix test`, compile, format, credo; `ash.codegen --check`; grants on the new public tables
-- ⬜ Verify: dev dry run, draft + checks on dev `workbench` (Jason's go); record results
+- ✅ Verify: dev dry run, draft + checks on dev `workbench` (Jason's go); record results
 - ⬜ Docs: §4.4 "as built" and §6 row 6 split into 6a/6b/6c (v1.12); push (Jason's go), CI
 - ⬜ Close (#18 comment — Jason's go)
 
@@ -98,6 +98,10 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 | 2 | Nit | `Draft.refuse_if_open/1` | The one-open-release rule is a read, then an insert: two drafts at the same moment could both open | Parked | 6b/6c (the draft runs as a job there) |
 | 3 | Nit | `Release :transition` | Takes any status, with no lifecycle guard. Only tests use it in 6a | Parked | 6b's Publish and rollback actions |
 | 4 | Fact | `tiered_matcher_test.exs` (async) | The first full admin run hit the known `40P01` deadlock; the rerun was clean (1,260 passed) | Fact: not this change | #35 |
+| 6 | Major | dev workbench data | The dev dry run's validity check blocks on 327 rows: 267 cases with no `offence_action_date` (NRW 136, ORR 72, MCA 39, CAA 20) and 60 notices with neither `notice_date` nor `offence_action_date`. The first real release can't pass until they're fixed or the rule is relaxed (check set v2) | Parked | 6c decides: fix the data or v2 |
+| 7 | Minor | `Draft.write/3` | The full draft outran Ecto's 15 s transaction default and rolled back cleanly (0 rows left) | Take | 632e0a03 (2-minute timeout); rerun finished in 33 s |
+| 8 | Nit | `Checks.Counts` | `published_total` was counted only when something was deleted, so it showed 0 | Take | 632e0a03 |
+| 9 | Nit | the full draft | 92,287 items take 227 MB in `release_items`, and the run peaked at about 1.1 GB of VM memory: a whole-table read per table | Parked | 6c/8: stream the reads if the VPS needs it |
 | 5 | Nit | `DuplicateDetector.find_duplicate_offenders/1` | Reads only 500 offenders, so the duplicates check can miss offender duplicates in a larger batch | Parked | 6c, against dev data |
 
 ## Build (todos 1–4)
@@ -109,6 +113,23 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - **Tests:** 40 in `test/ehs_enforcement/enforcement/releases/` (draft 9, checks 22, approval 9), including the 6 named ones. Admin 1,260 passed (+40); tenant 38 passed (+1, the policy test).
 - **Commit:** ecf6d53f.
 - **Static checks:** `mix format --check-formatted` is clean, and `mix credo --strict` on the changed files is clean. The only compile warning in a changed file is Finding 1.
+
+## Dev dry run (todo 6, Jason's go)
+
+`Releases.draft/1` then `run_checks/2` as `system("mix:release-dry-run")`, script `scratchpad/dry_run.exs`, release `e9211278`:
+- **The first run** rolled back at Ecto's 15 s transaction timeout (Finding 7). The second run, after the 2-minute timeout fix, drafted 92,287 items (agencies 16, offenders 33,610, legislation 2,452, cases 7,208, notices 48,045, offences 956, all upserts) in about 33 s. The checks took about 34 s.
+- **Results:**
+  - **validity: block**, on 327 rows (Finding 6);
+  - **ai, counts, duplicates, integrity, regressions, review_queues: pass**;
+  - regressions found 0 watched-field changes against the 7,194 published cases;
+  - counts: cases 7,194 changed and 14 new; notices 41,678 changed and 6,367 new.
+- **The status is `checks_failed`.** That's already a closed state, so it doesn't block the next draft. I left it there rather than relabelling it `rejected`, which would hide why it stopped.
+- **Public row counts are unchanged** (cases 7,194, notices 41,678, offenders 30,787, offences 956, legislation 2,452, agencies 16, metrics 0, releases 0), before and after.
+
+## Docs (todo 7)
+
+- `admin-production-split.md` v1.12: the header; §4.4 "As built (v1.12, step 6a)"; §6 row 6 split into 6a/6b/6c, with the six 6a tests marked passing.
+- CLAUDE.md: a Releases line under the schemas: `public` is read from the admin image only through `Published.with_published/1`.
 
 ## Agent use
 
