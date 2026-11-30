@@ -1,5 +1,6 @@
 import { createQuery } from '@tanstack/svelte-query';
 import { PUBLIC_API_URL } from '$env/static/public';
+import { authFetch } from '$lib/auth/client';
 
 export interface DashboardStats {
 	stats: {
@@ -53,7 +54,7 @@ async function fetchDashboardStats(
 	const url = `${PUBLIC_API_URL}/api/public/dashboard/stats?${params}`;
 	console.log('[Dashboard] Fetching:', url);
 
-	const response = await fetch(url);
+	const response = await authFetch(url);
 
 	if (!response.ok) {
 		console.error('[Dashboard] Fetch failed:', response.statusText);

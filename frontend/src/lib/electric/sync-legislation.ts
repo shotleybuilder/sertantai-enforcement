@@ -13,11 +13,11 @@
 import { ShapeStream } from '@electric-sql/client';
 import type { Legislation } from '$lib/db/schema';
 import { writable } from 'svelte/store';
+import { SHAPE_URL, shapeFetch } from './shape';
 
 /**
  * Electric service configuration
  */
-const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3001';
 
 /**
  * Sync progress state
@@ -66,7 +66,8 @@ export async function initLegislationSync(): Promise<void> {
 
 	try {
 		const stream = new ShapeStream<Legislation>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'legislation'
 			}

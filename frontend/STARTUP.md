@@ -98,7 +98,8 @@ Expected values:
 
 ```
 PUBLIC_API_URL=http://localhost:4002
-PUBLIC_ELECTRIC_URL=http://localhost:3000
+PUBLIC_HUB_URL=http://localhost:5173
+PUBLIC_HUB_API_URL=http://localhost:4006
 PUBLIC_ENV=development
 ```
 

@@ -18,7 +18,6 @@
 		viewActions
 	} from 'svelte-table-views-tanstack';
 	import type { TableConfig, SavedView } from 'svelte-table-views-tanstack';
-	import NaturalLanguageQuery from '$lib/components/NaturalLanguageQuery.svelte';
 
 	// State
 	let loading = true;
@@ -327,13 +326,6 @@
 		</p>
 	</div>
 
-	<!-- Natural Language Query (browser only to avoid SSR issues) -->
-	{#if browser}
-		<NaturalLanguageQuery
-			onQuerySuccess={handleQuerySuccess}
-			placeholder="Ask about legislation in plain English..."
-		/>
-	{/if}
 
 	<!-- Sync Status Banner -->
 	{#if $legislationSyncProgress.phase === 'syncing'}

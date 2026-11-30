@@ -21,7 +21,6 @@
 		viewActions
 	} from 'svelte-table-views-tanstack';
 	import type { TableConfig, SavedView } from 'svelte-table-views-tanstack';
-	import NaturalLanguageQuery from '$lib/components/NaturalLanguageQuery.svelte';
 
 	// Svelte stores for offenders data
 	const cacheState = browser ? getOffendersCacheState() : null;
@@ -312,13 +311,6 @@
 		</p>
 	</div>
 
-	<!-- Natural Language Query (browser only to avoid SSR issues) -->
-	{#if browser}
-		<NaturalLanguageQuery
-			onQuerySuccess={handleQuerySuccess}
-			placeholder="Ask about offenders in plain English..."
-		/>
-	{/if}
 
 	<!-- Sync Status Banner -->
 	{#if $offendersSyncProgress.searchInProgress}

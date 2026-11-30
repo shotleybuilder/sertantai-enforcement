@@ -3,7 +3,8 @@
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/environment';
-	import { useAgencyQuery, useUpdateAgencyMutation } from '$lib/query/agencies';
+	import { useAgencyQuery } from '$lib/query/agencies';
+	import { useUpdateAgencyMutation } from '$lib/admin/query/agencies';
 
 	// Get agency ID from route params
 	$: id = $page.params.id;

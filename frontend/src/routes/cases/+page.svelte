@@ -4,7 +4,6 @@
 	import { useCasesQuery } from '$lib/query/cases';
 	import { startCasesSync, stopCasesSync, casesSyncProgress } from '$lib/electric/sync-cases';
 	import { checkElectricHealth } from '$lib/electric/sync';
-	import NaturalLanguageQuery from '$lib/components/NaturalLanguageQuery.svelte';
 	import {
 		createSvelteTable,
 		getCoreRowModel,
@@ -442,10 +441,6 @@
 		{/if}
 	</div>
 
-	<!-- Natural Language Query Component (always visible) -->
-	{#if casesQuery}
-		<NaturalLanguageQuery onQuerySuccess={handleAIQuery} />
-	{/if}
 
 	<!-- SSR or Loading State -->
 	{#if !casesQuery || $casesQuery.isLoading || loading}

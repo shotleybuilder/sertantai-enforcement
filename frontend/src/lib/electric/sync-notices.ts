@@ -20,11 +20,11 @@ import {
 	generateCacheKey,
 	generateSearchDescription
 } from './search-shape-manager';
+import { SHAPE_URL, shapeFetch } from './shape';
 
 /**
  * Electric service configuration
  */
-const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3001';
 
 /**
  * Sync progress state
@@ -143,7 +143,8 @@ export async function startChangesOnlyStream(): Promise<void> {
 		console.log('[Notices Sync] Starting changes-only stream...');
 
 		const stream = new ShapeStream<Notice>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'notices'
 				// CRITICAL: changes_only mode - no initial snapshot
@@ -215,7 +216,8 @@ export async function syncBaseline(): Promise<void> {
 		console.log('[Notices Sync] Syncing baseline (all notices, will take 100 most recent)');
 
 		const stream = new ShapeStream<Notice>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'notices'
 				// No WHERE clause - sync all notices, we'll slice to 100 most recent client-side
@@ -334,7 +336,8 @@ export async function searchNotices(params: NoticesSearchParams): Promise<Notice
 		console.log('[Notices Sync] WHERE clause:', whereClause);
 
 		const stream = new ShapeStream<Notice>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'notices',
 				where: whereClause

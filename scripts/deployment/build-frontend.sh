@@ -20,7 +20,9 @@
 #
 # Environment Variables (set in frontend/.env.production):
 #   PUBLIC_API_URL      - Phoenix backend URL (e.g., https://enforcement.sertantai.com)
-#   PUBLIC_ELECTRIC_URL - ElectricSQL sync service URL
+#   PUBLIC_HUB_URL      - the hub's sign-in (https://sertantai.com)
+#   PUBLIC_HUB_API_URL  - the hub's API, for /api/auth/refresh (https://sertantai.com)
+#   (No Electric URL: shapes go through PUBLIC_API_URL/api/electric, split step 7)
 #   PUBLIC_ENV          - Environment identifier (production)
 #
 # Next steps after successful build:
@@ -65,7 +67,8 @@ while [[ $# -gt 0 ]]; do
             echo ""
             echo "Environment Variables (in frontend/.env.production):"
             echo "  PUBLIC_API_URL      - Phoenix backend URL"
-            echo "  PUBLIC_ELECTRIC_URL - ElectricSQL sync service URL"
+            echo "  PUBLIC_HUB_URL      - The hub's sign-in URL"
+            echo "  PUBLIC_HUB_API_URL  - The hub's API URL (session refresh)"
             echo "  PUBLIC_ENV          - Environment identifier"
             echo ""
             exit 0
@@ -169,9 +172,9 @@ if [ -f ".env.production" ]; then
         API_URL=$(grep "PUBLIC_API_URL" .env.production | cut -d '=' -f2)
         echo -e "${YELLOW}  API URL:${NC} ${API_URL}"
     fi
-    if grep -q "PUBLIC_ELECTRIC_URL" .env.production; then
-        ELECTRIC_URL=$(grep "PUBLIC_ELECTRIC_URL" .env.production | cut -d '=' -f2)
-        echo -e "${YELLOW}  Electric URL:${NC} ${ELECTRIC_URL}"
+    if grep -q "PUBLIC_HUB_URL" .env.production; then
+        HUB_URL=$(grep "PUBLIC_HUB_URL" .env.production | head -1 | cut -d '=' -f2)
+        echo -e "${YELLOW}  Hub URL:${NC} ${HUB_URL}"
     fi
 elif [ -f ".env" ]; then
     echo -e "${YELLOW}⚠ No .env.production found, using .env${NC}"

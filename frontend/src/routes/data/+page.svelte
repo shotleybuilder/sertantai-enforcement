@@ -4,7 +4,6 @@
 	import { TableKit } from '@shotleybuilder/svelte-table-kit';
 	import type { ColumnDef, Table } from '@tanstack/svelte-table';
 	import { useUnifiedData, type UnifiedRecord } from '$lib/query/unified';
-	import NaturalLanguageQuery from '$lib/components/NaturalLanguageQuery.svelte';
 	import { queryState } from '$lib/stores/query-state';
 	import {
 		ViewSelector,
@@ -465,13 +464,6 @@
 		</p>
 	</div>
 
-	<!-- Natural Language Query (browser only to avoid SSR issues) -->
-	{#if browser}
-		<NaturalLanguageQuery
-			onQuerySuccess={handleQuerySuccess}
-			placeholder="Ask about enforcement data in plain English..."
-		/>
-	{/if}
 
 	{#if !browser || $unifiedData?.isLoading}
 		<div class="px-4 py-12 text-center bg-white rounded-lg border border-gray-200">

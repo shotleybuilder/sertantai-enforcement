@@ -11,11 +11,11 @@
 import { ShapeStream } from '@electric-sql/client';
 import type { Offence } from '$lib/db/schema';
 import { writable } from 'svelte/store';
+import { SHAPE_URL, shapeFetch } from './shape';
 
 /**
  * Electric service configuration
  */
-const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3001';
 
 /**
  * Sync progress state
@@ -68,7 +68,8 @@ export async function initOffencesSync(): Promise<void> {
 
 		// Create shape stream for all offences
 		const stream = new ShapeStream<Offence>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'offences'
 			}

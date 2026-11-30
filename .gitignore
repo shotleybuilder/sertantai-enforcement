@@ -53,6 +53,8 @@ npm-debug.log
 .env.development.local
 .env.test.local
 .env.production.local
+# The frontend's env template (no secrets) is tracked; the rule above re-ignored it
+!frontend/.env.example
 
 # API keys and credentials
 *.pem

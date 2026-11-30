@@ -1,5 +1,6 @@
 import { createQuery } from '@tanstack/svelte-query';
 import { PUBLIC_API_URL } from '$env/static/public';
+import { authFetch } from '$lib/auth/client';
 
 /**
  * Unified record type combining Cases and Notices
@@ -83,7 +84,7 @@ async function fetchUnifiedData(params: UnifiedDataParams = {}): Promise<Unified
 	if (params.agency_id) searchParams.set('agency_id', params.agency_id);
 
 	const url = `${PUBLIC_API_URL}/api/unified-data?${searchParams.toString()}`;
-	const response = await fetch(url);
+	const response = await authFetch(url);
 
 	if (!response.ok) {
 		throw new Error(`Failed to fetch unified data: ${response.statusText}`);

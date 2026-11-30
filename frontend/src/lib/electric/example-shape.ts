@@ -10,9 +10,9 @@
 
 import { ShapeStream } from '@electric-sql/client';
 import type { Case } from '$lib/types/case';
+import { SHAPE_URL, shapeFetch } from './shape';
 
 // Environment configuration
-const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3000';
 
 /**
  * Create a shape stream for Cases table
@@ -22,7 +22,8 @@ const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:30
  */
 export function createCasesShape(organizationId: string) {
 	const stream = new ShapeStream<Case>({
-		url: `${ELECTRIC_URL}/v1/shape`,
+		url: SHAPE_URL,
+		fetchClient: shapeFetch,
 		params: {
 			table: 'cases',
 			// Filter by organization for multi-tenancy

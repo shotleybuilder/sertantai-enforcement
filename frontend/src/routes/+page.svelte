@@ -1,94 +1,14 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { goto } from '$app/navigation';
-	import NaturalLanguageQuery from '$lib/components/NaturalLanguageQuery.svelte';
-	import { queryState } from '$lib/stores/query-state';
 	import PageMeta from '$lib/components/PageMeta.svelte';
 
-	// Example queries to showcase the system's capabilities
-	const exampleQueries = [
-		{
-			text: 'Show me HSE cases with fines over £50,000 from 2024',
-			description: 'High-value prosecutions'
-		},
-		{
-			text: 'Find SEPA enforcement notices from 2024',
-			description: 'Scottish environmental notices'
-		},
-		{
-			text: 'Cases with fines between £10k and £100k',
-			description: 'Medium-range penalties'
-		},
-		{
-			text: 'Show me all prosecutions by the Environment Agency',
-			description: 'EA enforcement actions'
-		}
+	// Natural-language search was retired in split step 7 (#15): the homepage
+	// links into the data, which needs a hub sign-in.
+	const entryPoints = [
+		{ href: '/cases', text: 'Court cases', description: 'Prosecutions and their fines' },
+		{ href: '/notices', text: 'Enforcement notices', description: 'Improvement and prohibition notices' },
+		{ href: '/offenders', text: 'Offenders', description: 'Organisations and their records' },
+		{ href: '/data', text: 'All enforcement data', description: 'Cases and notices together' }
 	];
-
-	// Handle successful query - save to store and navigate to data page
-	function handleQuerySuccess(
-		filters: any[],
-		sort: any | null,
-		columns?: string[],
-		columnOrder?: string[]
-	) {
-		console.log('[Homepage] Query successful, navigating to /data with config:', {
-			filters,
-			sort,
-			columns,
-			columnOrder
-		});
-
-		// Save query state to store so /data page can pick it up
-		queryState.setQuery({
-			query: '', // We don't track the raw query text from homepage
-			filters: filters || [],
-			sort,
-			columns: columns || [],
-			columnOrder: columnOrder || []
-		});
-
-		// Navigate to /data page
-		goto('/data');
-	}
-
-	// Handle example query click - trigger API call and navigate
-	async function handleExampleClick(queryText: string) {
-		console.log('[Homepage] Example clicked:', queryText);
-
-		try {
-			// Call the NL query API directly
-			const response = await fetch('http://localhost:4002/api/nl-query', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json'
-				},
-				body: JSON.stringify({ query: queryText })
-			});
-
-			if (!response.ok) {
-				throw new Error('Failed to translate query');
-			}
-
-			const data = await response.json();
-			console.log('[Homepage] Query translated:', data);
-
-			// Save to store and navigate
-			queryState.setQuery({
-				query: queryText,
-				filters: data.filters || [],
-				sort: data.sort || null,
-				columns: data.columns || [],
-				columnOrder: data.columnOrder || []
-			});
-
-			goto('/data');
-		} catch (error) {
-			console.error('[Homepage] Query failed:', error);
-			// Still navigate to data page on error - user can manually filter
-			goto('/data');
-		}
-	}
 </script>
 
 <PageMeta path="/" />
@@ -130,77 +50,27 @@
 			<!-- Hero Section -->
 			<div class="text-center space-y-4">
 				<h2 class="text-4xl font-bold text-gray-900 sm:text-5xl">
-					Ask about enforcement data<br />in plain English
+					UK enforcement data<br />in one place
 				</h2>
 				<p class="text-lg text-gray-600 max-w-2xl mx-auto">
-					Search thousands of UK enforcement cases and notices using natural language. Our AI
-					understands your questions and finds exactly what you're looking for.
+					Browse, filter and sort UK enforcement cases and notices from the regulators. Sign in
+					with your Sertantai account to open the data.
 				</p>
 			</div>
 
-			<!-- Natural Language Query Component (browser only to avoid SSR issues) -->
-			{#if browser}
-				<div class="w-full">
-					<NaturalLanguageQuery
-						onQuerySuccess={handleQuerySuccess}
-						placeholder="Ask in plain English... e.g., 'Show me HSE cases with fines over £50,000 from 2024'"
-					/>
-				</div>
-			{:else}
-				<!-- SSR Fallback - Show a placeholder -->
-				<div class="w-full">
-					<div class="relative">
-						<input
-							type="text"
-							disabled
-							placeholder="Loading search..."
-							class="w-full px-6 py-4 text-lg border-2 border-gray-300 rounded-lg bg-gray-50"
-						/>
-					</div>
-				</div>
-			{/if}
-
-			<!-- Example Queries Section -->
-			<div class="space-y-4">
-				<h3 class="text-sm font-semibold text-gray-700 text-center uppercase tracking-wide">
-					Try these examples
-				</h3>
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-					{#each exampleQueries as example}
-						<button
-							on:click={() => handleExampleClick(example.text)}
-							class="group text-left p-4 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all"
-						>
-							<div class="flex items-start space-x-3">
-								<div class="flex-shrink-0 mt-0.5">
-									<svg
-										class="w-5 h-5 text-indigo-600"
-										fill="none"
-										stroke="currentColor"
-										viewBox="0 0 24 24"
-									>
-										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											stroke-width="2"
-											d="M13 10V3L4 14h7v7l9-11h-7z"
-										/>
-									</svg>
-								</div>
-								<div class="flex-1 min-w-0">
-									<p
-										class="text-sm font-medium text-gray-900 group-hover:text-indigo-600 transition-colors"
-									>
-										{example.text}
-									</p>
-									<p class="text-xs text-gray-500 mt-1">
-										{example.description}
-									</p>
-								</div>
-							</div>
-						</button>
-					{/each}
-				</div>
+			<!-- Entry points -->
+			<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+				{#each entryPoints as entry}
+					<a
+						href={entry.href}
+						class="group text-left p-4 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all"
+					>
+						<p class="text-sm font-medium text-gray-900 group-hover:text-indigo-600 transition-colors">
+							{entry.text}
+						</p>
+						<p class="text-xs text-gray-500 mt-1">{entry.description}</p>
+					</a>
+				{/each}
 			</div>
 
 			<!-- Feature Highlights -->
@@ -221,8 +91,8 @@
 							/>
 						</svg>
 					</div>
-					<h4 class="font-semibold text-gray-900">Smart Search</h4>
-					<p class="text-sm text-gray-600">AI-powered queries understand context and intent</p>
+					<h4 class="font-semibold text-gray-900">Fast Filtering</h4>
+					<p class="text-sm text-gray-600">Filter, sort and save views across every column</p>
 				</div>
 				<div class="space-y-2">
 					<div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-lg">

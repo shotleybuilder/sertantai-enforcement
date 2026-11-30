@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import { useAgenciesQuery, useDeleteAgencyMutation } from '$lib/query/agencies';
+	import { useAgenciesQuery } from '$lib/query/agencies';
+	import { useDeleteAgencyMutation } from '$lib/admin/query/agencies';
 	import { startSync, checkElectricHealth } from '$lib/electric/sync';
 
 	// TanStack Query for agencies data (only in browser, not SSR)

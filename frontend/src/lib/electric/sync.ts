@@ -17,11 +17,11 @@ import { addAgency, updateAgency, removeAgency } from '$lib/stores/agencies';
 import { queryClient } from '$lib/query/client';
 import { casesKeys } from '$lib/query/cases';
 import { agenciesKeys } from '$lib/query/agencies';
+import { SHAPE_URL, shapeFetch } from './shape';
 
 /**
  * Electric service configuration
  */
-const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3001';
 
 /**
  * Sync status tracker
@@ -51,7 +51,7 @@ const activeSubscriptions: Map<string, any> = new Map();
  * This creates a shape stream for the cases table and
  * syncs all changes to the local TanStack DB collection.
  */
-export async function syncCases(organizationId?: string) {
+export async function syncCases() {
 	const key = 'cases';
 
 	// If already syncing, return existing subscription
@@ -69,11 +69,11 @@ export async function syncCases(organizationId?: string) {
 
 		// Create shape stream for cases table
 		const stream = new ShapeStream<Case>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
-				table: 'cases',
-				// Filter by organization when multi-tenancy is enabled
-				...(organizationId && { where: `organization_id='${organizationId}'` })
+				// Published data is the same for every signed-in user: no org filter (split step 7)
+				table: 'cases'
 			}
 		});
 
@@ -162,7 +162,8 @@ export async function syncAgencies() {
 		const agenciesCollection = await getAgenciesCollection();
 
 		const stream = new ShapeStream<Agency>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'agencies'
 			}
@@ -255,7 +256,8 @@ export async function syncOffenders() {
 		const offendersCollection = await getOffendersCollection();
 
 		const stream = new ShapeStream<Offender>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'offenders'
 			}
@@ -312,11 +314,11 @@ export async function syncOffenders() {
  * Call this when the app initializes to start syncing
  * all data from PostgreSQL to the local database.
  */
-export async function startSync(organizationId?: string) {
+export async function startSync() {
 	console.log('[Electric Sync] Starting full sync...');
 
 	try {
-		await Promise.all([syncCases(organizationId), syncAgencies(), syncOffenders()]);
+		await Promise.all([syncCases(), syncAgencies(), syncOffenders()]);
 
 		console.log('[Electric Sync] All syncs started successfully');
 	} catch (error) {
@@ -368,7 +370,7 @@ export function getSyncStatus(): SyncStatus {
  */
 export async function checkElectricHealth(): Promise<boolean> {
 	try {
-		const response = await fetch(`${ELECTRIC_URL}/v1/shape?table=cases&offset=-1`);
+		const response = await shapeFetch(`${SHAPE_URL}?table=cases&offset=-1`);
 		return response.ok;
 	} catch (error) {
 		console.error('[Electric Sync] Health check failed:', error);

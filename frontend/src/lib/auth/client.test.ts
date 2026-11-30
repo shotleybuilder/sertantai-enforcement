@@ -1,0 +1,133 @@
+/**
+ * authFetch and the hub refresh against sertantai-auth's session contract
+ * (split step 7, #15; SIF's tests, ported): the cookie, one refresh and retry
+ * on a 401, 409 means another tab refreshed, and the hub's sign-in when the
+ * session is gone. The Electric shapes use the same client.
+ */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { authFetch, apiUrl } from './client';
+import { refreshSession } from './refresh';
+import { SHAPE_URL, shapeFetch } from '$lib/electric/shape';
+
+const respond = (status: number) => new Response('{}', { status });
+
+describe('authFetch', () => {
+	let fetchMock: ReturnType<typeof vi.fn>;
+	let assign: ReturnType<typeof vi.fn>;
+
+	beforeEach(() => {
+		fetchMock = vi.fn();
+		assign = vi.fn();
+		vi.stubGlobal('fetch', fetchMock);
+		vi.stubGlobal('location', { ...window.location, assign });
+	});
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	const urls = () => fetchMock.mock.calls.map(([u]) => String(u));
+
+	it('sends the cookie and no Authorization header', async () => {
+		fetchMock.mockResolvedValueOnce(respond(200));
+		await authFetch(apiUrl('/api/cases'));
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toBe('http://localhost:4002/api/cases');
+		expect(init.credentials).toBe('include');
+		expect(new Headers(init.headers).has('Authorization')).toBe(false);
+	});
+
+	it('on a 401 refreshes through the hub and retries once', async () => {
+		fetchMock
+			.mockResolvedValueOnce(respond(401))
+			.mockResolvedValueOnce(respond(200))
+			.mockResolvedValueOnce(respond(200));
+
+		const res = await authFetch(apiUrl('/api/cases'));
+
+		expect(res.status).toBe(200);
+		expect(urls()).toEqual([
+			'http://localhost:4002/api/cases',
+			'http://localhost:4006/api/auth/refresh',
+			'http://localhost:4002/api/cases'
+		]);
+		const refresh = fetchMock.mock.calls[1][1];
+		expect(refresh.method).toBe('POST');
+		expect(refresh.credentials).toBe('include');
+		expect(assign).not.toHaveBeenCalled();
+	});
+
+	it('on a 409 (another tab refreshed) retries the request', async () => {
+		fetchMock
+			.mockResolvedValueOnce(respond(401))
+			.mockResolvedValueOnce(respond(409))
+			.mockResolvedValueOnce(respond(200));
+
+		expect((await authFetch(apiUrl('/api/cases'))).status).toBe(200);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+	});
+
+	it('goes to the hub sign-in when the refresh fails', async () => {
+		fetchMock.mockResolvedValueOnce(respond(401)).mockResolvedValueOnce(respond(401));
+
+		const res = await authFetch(apiUrl('/api/cases'));
+
+		expect(res.status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(assign).toHaveBeenCalledWith('http://localhost:5173/login');
+	});
+
+	it('goes to sign-in when the retry is still 401, and retries only once', async () => {
+		fetchMock
+			.mockResolvedValueOnce(respond(401))
+			.mockResolvedValueOnce(respond(200))
+			.mockResolvedValueOnce(respond(401));
+
+		expect((await authFetch(apiUrl('/api/cases'))).status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+		expect(assign).toHaveBeenCalledWith('http://localhost:5173/login');
+	});
+
+	it("with onAuthFail: 'return' hands back the 401 and doesn't redirect", async () => {
+		fetchMock.mockResolvedValueOnce(respond(401)).mockResolvedValueOnce(respond(401));
+
+		const res = await authFetch(apiUrl('/api/session'), {}, { onAuthFail: 'return' });
+
+		expect(res.status).toBe(401);
+		expect(assign).not.toHaveBeenCalled();
+	});
+
+	it("doesn't refresh on other statuses", async () => {
+		fetchMock.mockResolvedValueOnce(respond(403));
+		expect((await authFetch(apiUrl('/api/cases'))).status).toBe(403);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('a network error on refresh counts as failed', async () => {
+		fetchMock.mockResolvedValueOnce(respond(401)).mockRejectedValueOnce(new TypeError('offline'));
+
+		expect((await authFetch(apiUrl('/api/cases'))).status).toBe(401);
+		expect(assign).toHaveBeenCalledWith('http://localhost:5173/login');
+	});
+
+	it('concurrent refreshes share one request (single-flight)', async () => {
+		let release: (r: Response) => void = () => {};
+		fetchMock.mockReturnValueOnce(new Promise<Response>((r) => (release = r)));
+
+		const a = refreshSession();
+		const b = refreshSession();
+		release(respond(200));
+
+		expect(await a).toBe('ok');
+		expect(await b).toBe('ok');
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('the Electric shapes go through the proxy with the cookie', async () => {
+		fetchMock.mockResolvedValueOnce(respond(200));
+
+		await shapeFetch(`${SHAPE_URL}?table=cases&offset=-1`, { method: 'GET' });
+
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toBe('http://localhost:4002/api/electric/v1/shape?table=cases&offset=-1');
+		expect(init.credentials).toBe('include');
+	});
+});

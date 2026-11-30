@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { useCreateAgencyMutation } from '$lib/query/agencies';
+	import { useCreateAgencyMutation } from '$lib/admin/query/agencies';
 
 	// TanStack mutation for creating agencies
 	const createMutation = useCreateAgencyMutation();

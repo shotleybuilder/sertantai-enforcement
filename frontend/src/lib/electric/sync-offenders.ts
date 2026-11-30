@@ -21,11 +21,11 @@ import {
 	generateCacheKey,
 	generateSearchDescription
 } from './search-shape-manager';
+import { SHAPE_URL, shapeFetch } from './shape';
 
 /**
  * Electric service configuration
  */
-const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3001';
 
 /**
  * Sync progress state
@@ -136,7 +136,8 @@ async function syncBaselineOffenders(): Promise<void> {
 		console.log('[Offenders Sync] Loading all offenders (no filter)');
 
 		const stream = new ShapeStream<Offender>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'offenders'
 			}
@@ -304,7 +305,8 @@ export async function searchOffenders(params: OffendersSearchParams): Promise<Of
 		console.log('[Offenders Sync] WHERE clause:', whereClause);
 
 		const stream = new ShapeStream<Offender>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'offenders',
 				where: whereClause

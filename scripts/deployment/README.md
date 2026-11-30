@@ -87,7 +87,8 @@ Build only the Svelte frontend for production.
 **Requires:** `frontend/.env.production` with:
 ```bash
 PUBLIC_API_URL=https://enforcement.sertantai.com
-PUBLIC_ELECTRIC_URL=https://enforcement.sertantai.com/electric
+PUBLIC_HUB_URL=https://sertantai.com
+PUBLIC_HUB_API_URL=https://sertantai.com
 PUBLIC_ENV=production
 ```
 
@@ -283,7 +284,8 @@ When only backend changes were made:
 
 ```bash
 PUBLIC_API_URL=https://enforcement.sertantai.com
-PUBLIC_ELECTRIC_URL=https://enforcement.sertantai.com/electric
+PUBLIC_HUB_URL=https://sertantai.com
+PUBLIC_HUB_API_URL=https://sertantai.com
 PUBLIC_ENV=production
 PUBLIC_ENABLE_DEBUG=false
 ```

@@ -9,7 +9,10 @@ vi.mock('$app/environment', () => ({
 }));
 
 vi.mock('$lib/query/agencies', () => ({
-	useAgenciesQuery: vi.fn(),
+	useAgenciesQuery: vi.fn()
+}));
+
+vi.mock('$lib/admin/query/agencies', () => ({
 	useDeleteAgencyMutation: vi.fn()
 }));
 
@@ -20,6 +23,7 @@ vi.mock('$lib/electric/sync', () => ({
 
 // Import mocked modules
 import * as agenciesQuery from '$lib/query/agencies';
+import * as agenciesWrites from '$lib/admin/query/agencies';
 import * as electricSync from '$lib/electric/sync';
 
 // Helper to create TanStack Query store
@@ -92,7 +96,7 @@ describe('Agencies Page', () => {
 		};
 
 		const mockDeleteMutationStore = createMockStore(mockDeleteMutation);
-		vi.mocked(agenciesQuery.useDeleteAgencyMutation).mockReturnValue(mockDeleteMutationStore);
+		vi.mocked(agenciesWrites.useDeleteAgencyMutation).mockReturnValue(mockDeleteMutationStore);
 	});
 
 	describe('Page Rendering', () => {
@@ -375,7 +379,7 @@ describe('Agencies Page', () => {
 				mutate: mockMutate,
 				isPending: false
 			});
-			vi.mocked(agenciesQuery.useDeleteAgencyMutation).mockReturnValue(mockDeleteMutation);
+			vi.mocked(agenciesWrites.useDeleteAgencyMutation).mockReturnValue(mockDeleteMutation);
 
 			render(AgenciesPage);
 
@@ -394,7 +398,7 @@ describe('Agencies Page', () => {
 				mutate: mockMutate,
 				isPending: false
 			});
-			vi.mocked(agenciesQuery.useDeleteAgencyMutation).mockReturnValue(mockDeleteMutation);
+			vi.mocked(agenciesWrites.useDeleteAgencyMutation).mockReturnValue(mockDeleteMutation);
 
 			render(AgenciesPage);
 

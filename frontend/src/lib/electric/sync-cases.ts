@@ -15,11 +15,11 @@ import { addCase, updateCase, removeCase } from '$lib/stores/cases';
 import { queryClient } from '$lib/query/client';
 import { casesKeys } from '$lib/query/cases';
 import { writable, get } from 'svelte/store';
+import { SHAPE_URL, shapeFetch } from './shape';
 
 /**
  * Electric service configuration
  */
-const ELECTRIC_URL = import.meta.env.PUBLIC_ELECTRIC_URL || 'http://localhost:3001';
 
 /**
  * Sync progress state
@@ -240,7 +240,8 @@ export async function syncRecentCases(): Promise<void> {
 
 		// Create shape stream for recent cases only
 		const stream = new ShapeStream<Case>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'cases',
 				// Filter for recent cases (last 3 years)
@@ -321,7 +322,8 @@ export async function syncHistoricalCases(): Promise<void> {
 
 		// Create shape stream for historical cases only
 		const stream = new ShapeStream<Case>({
-			url: `${ELECTRIC_URL}/v1/shape`,
+			url: SHAPE_URL,
+			fetchClient: shapeFetch,
 			params: {
 				table: 'cases',
 				// Filter for historical cases (older than 3 years)

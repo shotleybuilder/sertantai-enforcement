@@ -146,7 +146,7 @@ See `.env.example` for all available configuration options.
 Key variables:
 
 - `PUBLIC_API_URL`: Phoenix backend URL
-- `PUBLIC_ELECTRIC_URL`: ElectricSQL sync service URL
+- `PUBLIC_HUB_URL`, `PUBLIC_HUB_API_URL`: the hub's sign-in and session refresh (Electric is reached only through `PUBLIC_API_URL/api/electric`; see `.env.example`)
 - `PUBLIC_ENV`: Environment (development/production)
 
 ## Contributing
