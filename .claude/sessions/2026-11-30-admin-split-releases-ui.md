@@ -18,7 +18,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 ## Todo
 
 - ✅ Build: parser fixes (OPSS zero-width, NRW publication date and conviction day, CAA date column, MCA "today (Month D)") and the hearing-date fallback in the NRW, ORR and MCA processors, each tested on real source text
-- ⬜ Build: `:correct_dates` on Case and Notice (AshEvents-logged) and `mix ehs.backfill_dates`; dry-run report reviewed with Jason
+- ✅ Build: `:correct_dates` on Case and Notice (AshEvents-logged) and `mix ehs.backfill_dates`; dry-run report reviewed with Jason
 - ⬜ Build: backfill `--apply` in dev (Jason's go), then a fresh draft and checks; real gaps listed
 - ⬜ Build: admin API `ReleasesController` (list, show with sample, draft, checks, approve, reject, rollback, clear hold) with tests
 - ⬜ Build: `/admin/releases` page and `releases.ts` queries (Svelte 4) with Vitest
@@ -118,6 +118,17 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
 
 - **Jason, 2026-11-30, on the stop:** NRW non-prosecutions: review, then archive; prosecutions with no court date: the publication date, labelled. The other 9: read by hand.
 - **After the hand review (2a1d2e32), dry run:** 304 fixes, 23 gaps = 19 to archive (17 NRW non-prosecutions + 2 CAA AI duplicates; 0 live offences) + 4 real gaps (3 ORR, 1 MCA). Files on Jason's Desktop: `backfill_dates_dry_run.csv`, `archive_review.csv`, `archive_ids.txt`.
+
+- **Jason's go, 2026-11-30:** archive the 19, and also the 4 real gaps (3 ORR, 1 MCA) for now; then apply.
+- **Applied in dev** (`mix ehs.backfill_dates --apply --archive`):
+  - 23 archived, 0 errors; 304 dated, 0 errors;
+  - a re-run finds 0 fixes and 0 gaps;
+  - totals unchanged (cases 7,208, notices 48,045); live cases 7,185;
+  - the md5 of every `id||regulator_id` is identical before and after;
+  - 244 `correct_dates` events, one per case fixed;
+  - no hearing date earlier than its action date.
+
+  The applied report is on Jason's Desktop (`backfill_dates_applied.csv`). The 4 archived real gaps can be restored with `:unarchive` once they're dated.
 
 ## Agent use
 
