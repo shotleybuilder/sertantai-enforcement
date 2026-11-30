@@ -107,6 +107,9 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
 | 11 | Major | CAA data | `caa_ai_20182019_michael_kiley` and `…_michael_morrow` don't exist in the PDF (only Christopher Kiley and Christopher Morrow, whose rows hold the outcomes); they have empty results. AI-invented duplicates | Archive (on the list for Jason's go) | — |
 | 12 | Fact | ORR sources | The Berkhampstead and Pouparts PDFs return 403 to a plain fetch. The permission classifier refused both a browser User-Agent and the archive.org copies as getting around the block, so the 3 ORR rows stay gaps unless Jason fetches the PDFs | Jason | — |
 | 13 | Fact | MCA source | Trevor Bailey's 2021 report entry has no "Date of hearing" section and no date in its details: a real gap at source | Jason | — |
+| 14 | Major | duplicates check (6a F5) | The check read only 500 offenders. Scoped to the batch, a full release found 553 same-name offender groups. Cause: normalisation drift. Older rows stored `… ltd` and the current normaliser writes `… limited`, so the matcher missed them and minted a twin (503 of the names contain `&`) | Fixed: 5b5b6c2d (check set v2); data cleaned in dev with Jason's go (below) | 5b5b6c2d |
+| 15 | Major | offender normaliser | The drift that made finding 14's twins is still there: a re-scrape of an old offender under the new rule can mint another twin. The release's duplicates check now blocks it, but the cause (re-normalising the stored `normalized_name`s) isn't fixed | Park: an issue (Jason's go at close) | — |
+| 16 | Minor | Publish (6b F1) | Before-images were written with one `Ash.update` per item | Fixed: a bulk upsert, `:store_before_image` | 8cdb373f |
 | 5 | Fact | `credo --strict` | It crashes (`Credo.Code.Token.position/1`, #19's Elixir 1.20 class) on `caa_ai_pdf_parser.ex` (a sigil at line 501 that HEAD already has) and on every changed test file. The other changed files' remaining issues match HEAD | Fact: #19 | — |
 
 ## Build
@@ -137,6 +140,11 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
   - the draft stays open (`draft`). Todo 7's `run_checks` on it is the first full release.
 
 - **API and page:** d1dfec04 adds `ReleasesController` (9 routes; 6 controller tests, plus the role route tests in both images) and `Releases.sample/3`. The page commit adds `/admin/releases`, `/admin/releases/[id]`, `releases.ts` and 13 Vitest tests. svelte-check stays at 361 and vitest at 59 failures in the 2 tenant files, the baseline. Draft and checks run inside the request (about 30 s each on the full data).
+
+- **Offender twins** (Jason's go, 2026-11-30; lists on his Desktop, `offender_twins_archive.csv` and `offender_twins_merge.csv`):
+  - **archived:** 512 childless twins, 0 errors. That's 508 beside an offender that has the cases or notices, and 4 childless pairs where the newest is kept. None had a company number or any case or notice;
+  - **merged:** 41 two-sided pairs, through `Offender :sync_and_merge_duplicates`, 0 errors. 6 cases and 35 notices moved;
+  - **after:** cases 7,208 and notices 48,045 are unchanged, live offenders went from 33,610 to 33,057, there are 0 same-name groups, and no live case or notice names an archived offender.
 
 ## Agent use
 
