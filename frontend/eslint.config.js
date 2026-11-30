@@ -79,7 +79,33 @@ export default [
 			}
 		}
 	},
+	// Tenant code never imports admin code (admin-production-split.md §4.7)
 	{
-		ignores: ['.svelte-kit/**', 'build/**', 'build-admin/**', '.svelte-kit-admin/**', 'dist/**', 'node_modules/**', '*.cjs']
+		files: ['src/routes/**', 'src/lib/**'],
+		ignores: ['src/lib/admin/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: ['$lib/admin', '$lib/admin/*', '**/lib/admin/*', '**/routes-admin/*'],
+							message: 'Admin code is for the admin build only (src/routes-admin).'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		ignores: [
+			'.svelte-kit/**',
+			'build/**',
+			'build-admin/**',
+			'.svelte-kit-admin/**',
+			'dist/**',
+			'node_modules/**',
+			'*.cjs'
+		]
 	}
 ];

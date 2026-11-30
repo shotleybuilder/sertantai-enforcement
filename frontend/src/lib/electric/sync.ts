@@ -9,21 +9,14 @@ import { ShapeStream } from '@electric-sql/client';
 import {
 	getCasesCollection,
 	getAgenciesCollection,
-	getOffendersCollection,
-	getScrapeSessionsCollection
+	getOffendersCollection
 } from '$lib/db/index.client';
-import type { Case, Agency, Offender, ScrapeSession } from '$lib/db/schema';
+import type { Case, Agency, Offender } from '$lib/db/schema';
 import { addCase, updateCase, removeCase } from '$lib/stores/cases';
 import { addAgency, updateAgency, removeAgency } from '$lib/stores/agencies';
-import {
-	addScrapeSession,
-	updateScrapeSession,
-	removeScrapeSession
-} from '$lib/stores/scrapeSessions';
 import { queryClient } from '$lib/query/client';
 import { casesKeys } from '$lib/query/cases';
 import { agenciesKeys } from '$lib/query/agencies';
-import { scrapeSessionsKeys } from '$lib/query/scrapeSessions';
 
 /**
  * Electric service configuration
@@ -314,112 +307,6 @@ export async function syncOffenders() {
 }
 
 /**
- * Transform scrape session data from ElectricSQL format to our schema
- * (converts string numbers to actual numbers)
- */
-function transformScrapeSession(data: any): ScrapeSession {
-	return {
-		...data,
-		// Convert string numbers to actual numbers
-		start_page: parseInt(data.start_page, 10) || 0,
-		max_pages: parseInt(data.max_pages, 10) || 0,
-		end_page: data.end_page ? parseInt(data.end_page, 10) : null,
-		current_page: data.current_page ? parseInt(data.current_page, 10) : null,
-		pages_processed: parseInt(data.pages_processed, 10) || 0,
-		cases_found: parseInt(data.cases_found, 10) || 0,
-		cases_processed: parseInt(data.cases_processed, 10) || 0,
-		cases_created: parseInt(data.cases_created, 10) || 0,
-		cases_created_current_page: parseInt(data.cases_created_current_page, 10) || 0,
-		cases_updated: parseInt(data.cases_updated, 10) || 0,
-		cases_updated_current_page: parseInt(data.cases_updated_current_page, 10) || 0,
-		cases_exist_total: parseInt(data.cases_exist_total, 10) || 0,
-		cases_exist_current_page: parseInt(data.cases_exist_current_page, 10) || 0,
-		errors_count: parseInt(data.errors_count, 10) || 0
-	};
-}
-
-/**
- * Start syncing ScrapeSession collection
- */
-export async function syncScrapeSessions() {
-	const key = 'scrape_sessions';
-
-	if (activeSubscriptions.has(key)) {
-		return activeSubscriptions.get(key);
-	}
-
-	try {
-		const scrapeSessionsCollection = await getScrapeSessionsCollection();
-
-		const stream = new ShapeStream<ScrapeSession>({
-			url: `${ELECTRIC_URL}/v1/shape`,
-			params: {
-				table: 'scrape_sessions'
-			}
-		});
-
-		const subscription = stream.subscribe((messages) => {
-			console.log(`[Electric Sync] Received ${messages.length} scrape session updates`);
-
-			messages.forEach((msg: any) => {
-				if (msg.headers?.control) {
-					return;
-				}
-
-				const operation = msg.headers?.operation;
-				const rawData = msg.value;
-
-				if (!operation || !rawData) {
-					return;
-				}
-
-				try {
-					// Transform the data to convert string numbers to actual numbers
-					const data = transformScrapeSession(rawData);
-
-					switch (operation) {
-						case 'insert':
-							scrapeSessionsCollection.insert(data);
-							addScrapeSession(data);
-							console.log('[Electric Sync] Scrape session inserted:', data.session_id);
-							break;
-
-						case 'update':
-							scrapeSessionsCollection.update(data.id, (draft) => {
-								Object.assign(draft, data);
-							});
-							updateScrapeSession(data.id, data);
-							console.log('[Electric Sync] Scrape session updated:', data.session_id, data.status);
-							break;
-
-						case 'delete':
-							scrapeSessionsCollection.delete(rawData.id);
-							removeScrapeSession(rawData.id);
-							console.log('[Electric Sync] Scrape session deleted:', rawData.id);
-							break;
-					}
-				} catch (error) {
-					console.error('[Electric Sync] Error processing scrape session message:', error, msg);
-				}
-			});
-
-			// Invalidate TanStack Query cache (will be used by session history page)
-			queryClient?.invalidateQueries({ queryKey: ['scrapeSessions'] });
-
-			syncStatus.connected = true;
-			syncStatus.lastSyncTime = new Date();
-		});
-
-		activeSubscriptions.set(key, subscription);
-		console.log('[Electric Sync] Started syncing scrape sessions');
-		return subscription;
-	} catch (error) {
-		console.error('[Electric Sync] Failed to start scrape sessions sync:', error);
-		throw error;
-	}
-}
-
-/**
  * Start syncing all collections
  *
  * Call this when the app initializes to start syncing
@@ -429,12 +316,7 @@ export async function startSync(organizationId?: string) {
 	console.log('[Electric Sync] Starting full sync...');
 
 	try {
-		await Promise.all([
-			syncCases(organizationId),
-			syncAgencies(),
-			syncOffenders(),
-			syncScrapeSessions()
-		]);
+		await Promise.all([syncCases(organizationId), syncAgencies(), syncOffenders()]);
 
 		console.log('[Electric Sync] All syncs started successfully');
 	} catch (error) {

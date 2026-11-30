@@ -4,9 +4,12 @@
 	"private": true,
 	"scripts": {
 		"dev": "vite dev --host 0.0.0.0 --port 5174",
+		"dev:admin": "APP_ROLE=admin vite dev --host 0.0.0.0 --port 5179",
 		"build": "vite build",
+		"build:admin": "APP_ROLE=admin vite build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:admin": "APP_ROLE=admin svelte-kit sync && APP_ROLE=admin svelte-check --tsconfig ./tsconfig.admin.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",

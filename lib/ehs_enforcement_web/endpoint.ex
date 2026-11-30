@@ -60,10 +60,12 @@ defmodule EhsEnforcementWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
 
-  # CORS configuration for frontend (localhost:5174)
+  # CORS for the dev frontends: the tenant app (localhost:5174) and the admin
+  # app (localhost:5179, admin-production-split.md §4.7). In prod both are
+  # same-origin behind nginx.
   # credentials: true is required for session cookies to work cross-origin
   plug CORSPlug,
-    origin: ["http://localhost:5174"],
+    origin: ["http://localhost:5174", "http://localhost:5179"],
     credentials: true
 
   plug Plug.Session, @session_options
