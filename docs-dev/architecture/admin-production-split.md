@@ -1,6 +1,13 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.14, 2026-11-30. **Step 6c is done in dev** (session `2026-11-30-admin-split-releases-ui`): the first full release is published into dev `public`, and a person can run releases from `/admin/releases`. 1.14 records what building it decided, marked v1.14 in §4.4:
+**Version:** 1.15, 2026-11-30. **Step 7 is done in dev** (session `2026-11-30-admin-split-tenant-auth`, #15): every tenant read, the API and the Electric shapes, needs a verified hub session, and the tenant SPA signs in through the hub. 1.15 records what building it decided, in the new §4.11 (D1–D6) and the §4.2 and §6 rows:
+- Electric is reached only through Phoenix's authenticated proxy, `GET /api/electric/v1/shape`, which holds `ELECTRIC_SECRET`; the gatekeeper is deleted;
+- the token checks are written down, including the gaps SIF has (kid selection, a bounded refetch);
+- consent leaves step 7 (no tenant server path to key);
+- the tenant actor is `Tenant.Actor`, and a nil actor no longer reads;
+- NL Query is retired in both images and the frontend; `set_current_org_id` and its functions are dropped.
+
+1.14, 2026-11-30. **Step 6c is done in dev** (session `2026-11-30-admin-split-releases-ui`): the first full release is published into dev `public`, and a person can run releases from `/admin/releases`. 1.14 records what building it decided, marked v1.14 in §4.4:
 - the 327 undated rows were dated from their sources (`mix ehs.backfill_dates`, through `:correct_dates`), or archived after review; the scrapers no longer leave them undated;
 - 553 same-name offender twins (normalisation drift) were archived or merged; the duplicates check reads every offender (check set v2);
 - integrity no longer strands a child the batch re-points (v3);
@@ -41,7 +48,7 @@
 1.8, 2026-11-29. **Step 4a is done in dev** (session `2026-11-29-admin-split-policies`): every admin-image request carries an `Admin.Actor`, the 16 in-scope resources have policies, and background work runs as a named system actor. Step 4 is now three sessions (4a, 4b, 4c). 1.8 records what building 4a decided, marked v1.8 in §4.6 and §6:
 - **D1:** step 4 splits into 4a (the actor, the policies, the stand-in, the plumbing and the match-review login), 4b (retiring the local login) and 4c (threading the actor everywhere and making the admin image strict);
 - **D2:** background work runs as `Admin.Actor.system(source)`, and AshOban jobs that stored no actor run as `system("oban")`, through `Admin.ActorPersister`;
-- **D3:** in the tenant image a nil actor may read the 7 published resources and nothing else; step 7 adds the hub-JWT actor;
+- **D3:** in the tenant image a nil actor may read the 7 published resources and nothing else; step 7 adds the hub-JWT actor (done, v1.15: the nil read is gone, §4.11 D6);
 - **D4 (4b):** login strings replace the foreign keys onto `users`;
 - **D5:** authorisation is staged. The tenant image's domains are `:by_default`; the admin image's are `:when_requested`, with every request and entry point passing an actor, and deep code passing `Admin.Actor.opts(actor)`, which gives no actor for nil. 4c flips the admin image to `:by_default` (done, v1.10).
 
@@ -253,14 +260,16 @@ Router line references are from HEAD at 4aad2069.
 | `/sign-in`, `/sign-out`, `/auth/*` GitHub OAuth (`:72-75`) | browser | ❌ (tenants sign in through the hub) | ❌ retired in step 4 (Jason, 2026-11-28) |
 | `/health` | health | ✅ | ✅ |
 | `GET /api/public/dashboard/stats` | api | ✅ (reads `published`) | — |
-| `GET /api/user` (`:179-184`) | flexible | ✅ from step 7 (from the hub JWT). Absent in steps 1–6, because today's controller needs a local `User` | ✅ (from the admin gate) |
-| `GET /api/unified-data` | api | ✅ JWT required | — |
-| `POST /api/nl-query`, `/api/nl-query/test` (`router.ex:194-195`) | api | ❌ **retired** (Jason, 2026-11-28), with `NLQueryController` and its Ollama call | — |
+| `GET /api/user` (`:179-184`) | flexible | ❌ replaced by `GET /api/session` (v1.15) | ✅ (from the admin gate) |
+| `GET /api/session` (v1.15) | — | ✅ the verified session's claims (`sub`, `org_id`, `role`, `name`, `email`, `org_name`) | — |
+| `GET /api/electric/v1/shape` (v1.15, §4.11 D1) | — | ✅ hub session; the published tables only; adds `ELECTRIC_SECRET` | ✅ the admin actor (`/admin/agencies` reads Electric) |
+| `GET /api/unified-data` | api | ✅ hub session required (`:tenant_api`, v1.15) | — |
+| `POST /api/nl-query`, `/api/nl-query/test` (`router.ex:194-195`) | api | ❌ **retired** (Jason, 2026-11-28), with `NLQueryController` and its Ollama call | ❌ retired too (v1.15), with the frontend component |
 | `/mcp` (new, §4.10) | — | ✅ OAuth bearer token from sertantai-auth, audience-bound | — |
 | `/api/v1/*` JSON:API with OpenAPI (new, §4.10) | — | ✅ the same token, or the hub cookie | — |
 | `/api/agent/*` (reserved, MCP phase 5) | — | — | later: a service token, verified in the app (§4.10) |
-| `POST /api/gatekeeper/authorize_shape` | jwt | ✅, with the `where` set on the server (#15) | — |
-| `GET /api/cases/:id`, `/notices/:id`, `/offenders/:id`, `GET /api/offences`, `/api/offences/:id` (`:238`), `GET /api/agencies` | api | ✅ JWT required, reads `published` | ✅ reads `workbench` |
+| `POST /api/gatekeeper/authorize_shape` | jwt | ❌ **deleted** (v1.15): nothing verified its token. The shape proxy replaces it | ❌ |
+| `GET /api/cases/:id`, `/notices/:id`, `/offenders/:id`, `GET /api/offences`, `/api/offences/:id` (`:238`), `GET /api/agencies` | api | ✅ hub session required (`:tenant_api`, v1.15), reads `published` | ✅ reads `workbench` |
 | `PATCH` cases, notices, offenders, offences; `POST`/`PATCH`/`DELETE` agencies; `POST /api/offences` | api | ❌ | ✅ |
 | `/api/admin/stats`, `/api/scraping/*`, `/api/duplicates`, `/api/match-reviews/*` | api | ❌ | ✅ |
 | `/api/scraping/subscribe/:id` (SSE) | none | ❌ | ✅ behind the gate |
@@ -360,11 +369,11 @@ This doc uses **"published"** for the concept and `public` for the schema.
 
 **The tenant image has no `:browser` scope at all** (v1.3, replacing the tenant `:browser` and live-session variant planned in 1.0–1.2). Step 1 found that prod nginx sends only `/api/`, `/live/`, `/health` and `/electric/` to Phoenix. Every public page is a prerendered Svelte page, so the tenant router has nothing to vary.
 
-This means a tenant request never reaches `load_current_user`, a live session or `Consent.Plug`. Consent stays in the frontend until step 7 decides whether it is rekeyed to the hub JWT's `sub`.
+This means a tenant request never reaches `load_current_user`, a live session or `Consent.Plug`. Consent stays in the frontend until step 7 decides whether it is rekeyed to the hub JWT's `sub`. (v1.15: it isn't. The tenant has no consent server path, so step 7 dropped it; §4.11 D5.)
 
 The legacy LiveViews (`lib/ehs_enforcement_web/live/`) were retired on 2026-11-28, so neither image compiles them. The admin browser scope keeps the GitHub sign-in (retired in step 4), `/`, `/home` and `/consent`.
 
-**`plugs/jwt_auth.ex:150`** (`set_current_org_id`) is removed in step 7. Enforcement's data isn't per-org.
+**`plugs/jwt_auth.ex:150`** (`set_current_org_id`) is removed in step 7. Enforcement's data isn't per-org. (Done, v1.15: the call is gone, and `drop_rls_tenant_context` drops the three functions in both schemas.)
 
 ### 4.4 The release and QA gate
 
@@ -639,6 +648,31 @@ NL Query is retired (Jason, 2026-11-28). AI use moves to the user's own client, 
 
 If 7–9 can't pass without changing the schema design, the session stops and goes back to Jason, the same as a failure of criteria 1–6.
 
+### 4.11 Tenant auth (v1.15, step 7)
+
+Decided with the step 7 plan (Jason, 2026-11-30), after sertantai-auth answered the token questions. SIF, in prod, was the reference implementation.
+
+- **D1. Electric goes only through Phoenix.** `GET /api/electric/v1/shape` (`Api.ElectricProxyController`) sits behind each image's read pipeline. Electric requires `ELECTRIC_SECRET`, which only Phoenix holds and sends upstream as a query param. The gatekeeper (a `Phoenix.Token` nothing verified) is deleted. In step 8, stack nginx drops `/electric/`.
+- **D2. The proxy owns the table, the params and the secret; Electric's parser owns the `where`.**
+  - `table`: exactly one of `cases, notices, offenders, offences, legislation, agencies`.
+  - `where`: at most 2,000 bytes and no `;`. There's no keyword denylist, which would refuse real search terms. Electric accepts single-table expressions only, with subqueries off.
+  - Forwarded params: exactly what Electric client 1.1.5 sends (`table, where, params[n], columns, offset, handle, live, cursor, replica, expired_handle, log, live_sse`). Anything else, `secret` included, is dropped.
+  - Responses: `electric-*`, `content-type` and `etag` are forwarded; `cache-control` is made `private`; `vary: cookie, authorization` is added. An upstream failure is a fixed 502.
+  - Published data is the same for every signed-in user, so a `where` can only narrow what the user may already read in full.
+- **D3. Who may read:** any valid hub session with a UUID `org_id`. There is no `apps.enforcement` gate; auth plans none.
+- **D4. The token checks** (`Plugs.JwtAuth`, `Auth.JwksClient`):
+  - EdDSA only (`verify_strict`); the header must carry a `kid`. Held keys are read from ETS without waiting; an unknown kid refetches the JWKS once, at most once a minute, then fails.
+  - `exp` is required and past means 401, with no leeway; `nbf` has 60 s; `iss` must start with `AshAuthentication` (only the prefix is stable).
+  - `act` or `purpose` present gives 401 (socket tickets, magic links).
+  - `sub` (with `user?id=` stripped) and `org_id` must be UUIDs; `role` must be one of `owner, admin, member, viewer`.
+  - `aud` is checked only when `:jwt_audience` is set; it's nil until auth#23 gives services audiences.
+  - With no keys (auth unreachable since boot), every token is refused: it fails closed.
+  - Any `Authorization` header decides alone; otherwise the `sertantai_token` cookie is used. `RequireOrigin` gives 403 to an unsafe-method cookie request whose `Origin` isn't the frontend's.
+- **D5. Consent leaves step 7.** The tenant is read-only and has no consent server path; the banner stays client-side.
+- **D6. The tenant actor** is `EhsEnforcement.Tenant.Actor{sub, org_id, role}`. `Admin.Checks.TenantRead` passes only a `Tenant.Actor` on a read, so a nil actor no longer reads.
+
+**The SPA** (`frontend/src/lib/auth/`, ported from SIF): `authFetch` sends the cookie and holds no token. On a 401 it refreshes once through the hub's `/api/auth/refresh` (single-flight; a 409 means another tab refreshed) and retries. If that fails, it clears the session store and the `ehs-enforcement-*` localStorage collections, then goes to the hub's `/login`. The Electric shapes use it as their `fetchClient`. `/auth/callback` takes no token and keeps only a same-origin `dest`. The env is `PUBLIC_HUB_URL` and `PUBLIC_HUB_API_URL` (`frontend/.env.example`); `PUBLIC_ELECTRIC_URL` is gone.
+
 ## 5. Effects
 
 ### On the issues
@@ -684,8 +718,8 @@ Each step gets its own plan and session first, with the files, tests and runs li
 | 4 | **4a ✅ done 2026-11-29** (session `2026-11-29-admin-split-policies`, v1.8): the actor, the policies on the 16 resources, the stand-in and `RequireAdminActor`, the system actors, `reviewed_by_login`. **4b ✅ done 2026-11-29** (session `2026-11-29-admin-split-retire-login`, v1.9): the local login retired, the user foreign keys now logins, the three tables dropped; `/sign-in`, `/sign-out`, `/auth/*` and `/api/user` are 404 in both images. **4c ✅ done 2026-11-29** (session `2026-11-29-admin-split-actor-sweep`, v1.10): the actor threaded through every lib file and test; both images `:by_default`. Admin actor and policies on every admin resource and action; `actor:` on every call; the stand-in plug; **retire the local GitHub login** | `admin/actor.ex`, `plugs/admin_stand_in.ex`, the resources and controllers in §4.6, `accounts/*` (removed), `router.ex` auth routes, `auth_helpers.ex`, `config/*` (`:github_admin`) | Policy tests pass: allowed with the admin actor, forbidden with no actor and with a tenant actor. No `GITHUB_*` config remains. The `/sign-in` and `/auth/*` routes return 404 | **the migration that drops `users`, `tokens` and `user_identities`** |
 | 5 | Frontend split into two builds | `svelte.config.js`, `src/routes-admin/`, `src/lib/admin/`, an ESLint rule | Both builds pass. `check:prerender` passes. The tenant bundle contains no `/admin` code (grep the build) | none |
 | 6 | Releases, in three sessions (Jason, 2026-11-30): **6a ✅ done 2026-11-30** (session `2026-11-30-admin-split-releases-draft`, v1.12): the resources, the draft that freezes items, the checks, approval; **6b ✅ done 2026-11-30** (session `2026-11-30-admin-split-releases-publish`, v1.13): Publish with the metrics recompute, Rollback and holds; **6c ✅ done 2026-11-30** (session `2026-11-30-admin-split-releases-ui`, v1.14): the dates, the admin API, `/admin/releases`, the first full release in dev | `enforcement/releases/*`, `metrics.ex`, `src/routes-admin/releases/` | Named tests: `block_check_stops_release`; `warn_check_holds_for_human`; `all_pass_auto_approves`; `edit_after_draft_not_published`; `rehash_mismatch_refuses_approval`; `cleared_hold_redrafted_below_watermark` (these six pass, 6a); `publish_is_one_transaction`; `publish_recomputes_metrics`; `rollback_newest_restores_before_images`; `rollback_older_refused`; `rollback_creates_active_holds`; `rescrape_does_not_clear_hold` (these six pass, 6b) | **the migration run** (`releases`, `release_items`, `release_holds`) |
-| 7 | The smaller #15 (tenant auth), backend then frontend; `:current_tenant_sub` from the JWT for consent; add `offences` to the gatekeeper allowlist (`gatekeeper_controller.ex:81`); drop `set_current_org_id`; retire NL Query | `plugs/*`, `gatekeeper_controller.ex`, `consent/*`, `nl_query_controller.ex` (removed), a migration, `frontend/src/lib/stores/auth.ts` | #15's pass rule, including the negative token tests | **the migration run** (dropping the function, the consent key) |
-| 8 | Prod: the oauth2-proxy gate (§4.6), backups, a test scrape, cutover | stack compose (oauth2-proxy, the internal network) and nginx (`auth_request`, header stripping), `scripts/deployment/deploy-prod.sh` (two containers), `plugs/admin_gate.ex` | A restore test passes. Each regulator returns at least one page at the normal rate (no 403s or 429s, no captcha), from a scratch DB. `frontend/scripts/check-crawlable.sh` passes. A tenant reads published data. Admin is unreachable without the gate | **each prod write, itemised:** (a) a full pre-cutover `pg_dump` of the prod DB; (b) point-in-time-recovery setup; (c) the test scrape into a scratch DB; (d) creating the prod roles; (e) the prod schema move (§4.3, steps 1–5) and both migration passes; (f) the first full release; (g) deploying both images, oauth2-proxy, the GitHub OAuth app and the admin DNS record; (h) gating the hub tile. **Rollback:** redeploy the previous single image and restore dump (a) |
+| 7 | ✅ **Done in dev, v1.15** (§4.11). #15 (tenant auth): the hub session on every tenant read; the authenticated Electric proxy replacing the gatekeeper; `Tenant.Actor`; NL Query retired; `set_current_org_id` dropped; the SPA on the hub session. Consent was dropped (D5) | `plugs/{jwt_auth,load_from_cookie,require_origin}.ex`, `auth/jwks_client.ex`, `tenant/actor.ex`, `admin/checks/tenant_read.ex`, `controllers/api/{electric_proxy,session}_controller.ex`, the migration, `frontend/src/lib/auth/*` | #15's pass rule, including the negative token tests, and a dev end to end through the hub sign-in (passed 2026-11-30) | the migration run, the dev Electric recreate (both done, Jason's go) |
+| 8 | Prod: the oauth2-proxy gate (§4.6), backups, a test scrape, cutover | stack compose (oauth2-proxy, the internal network) and nginx (`auth_request`, header stripping), `scripts/deployment/deploy-prod.sh` (two containers), `plugs/admin_gate.ex` | A restore test passes. Each regulator returns at least one page at the normal rate (no 403s or 429s, no captcha), from a scratch DB. `frontend/scripts/check-crawlable.sh` passes. A tenant reads published data. Admin is unreachable without the gate | **each prod write, itemised:** (a) a full pre-cutover `pg_dump` of the prod DB; (b) point-in-time-recovery setup; (c) the test scrape into a scratch DB; (d) creating the prod roles; (e) the prod schema move (§4.3, steps 1–5) and both migration passes; (f) the first full release; (g) deploying both images, oauth2-proxy, the GitHub OAuth app and the admin DNS record; (h) gating the hub tile; (i) step 7's follow-ups (v1.15): stack nginx drops `/electric/`; Electric gets `ELECTRIC_SECRET`, and the tenant container `ELECTRIC_URL` and `ELECTRIC_SECRET`; `FRONTEND_URL` for `RequireOrigin`; the hub's prod `SERVICE_ORIGINS` gets `https://enforcement.sertantai.com`; `frontend/.env.production` with `PUBLIC_HUB_URL` and `PUBLIC_HUB_API_URL` (`https://sertantai.com`). **Rollback:** redeploy the previous single image and restore dump (a) |
 
 ## 7. Decisions (open questions: none)
 

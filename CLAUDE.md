@@ -105,7 +105,15 @@ All the Enforcement, Scraping, Configuration and Events resources have policies 
 - `Actor.admin(login)` for a person;
 - `Actor.system("scrape:hse")`, `system("oban")` and so on for background work.
 
-In the tenant image, a nil actor may also read the 7 published resources.
+In the tenant image, the actor is an `EhsEnforcement.Tenant.Actor` (from the hub session), and it may only read the published resources. A nil actor reads nothing (step 7).
+
+### Tenant auth (since 2026-11-30, step 7)
+
+`admin-production-split.md` §4.11 has the decisions. The tenant image's reads pipe through `:tenant_api`: `LoadFromCookie`, then `JwtAuth`, then `RequireOrigin`.
+- **The token:** the hub's `sertantai_token` cookie (or an `Authorization` header, which then decides alone), verified against auth's JWKS by `kid`. `JwtAuth` sets the `Tenant.Actor`. A failure is 401, logged with the reason only.
+- **Electric:** never call it directly. Shapes go through `GET /api/electric/v1/shape`, which allows only the published tables and adds `ELECTRIC_SECRET`. Electric refuses requests without the secret.
+- **The SPA:** use `authFetch` (`frontend/src/lib/auth/client.ts`) for every tenant API call, and `SHAPE_URL` with `shapeFetch` (`$lib/electric/shape`) for every shape. Never read or store the token in JS.
+- **Tests:** `EhsEnforcement.TenantSession` (`test/support/tenant_session.ex`) signs test tokens and installs the key; `TenantSession.with_session(conn)` adds the cookie.
 
 - **Requests:** the actor comes from the conn: `Ash.PlugHelpers.get_actor(conn)`, never `conn.assigns[:current_user]`. In dev and test, the stand-in sets `admin("dev-admin")` or `admin("test-admin")`.
 - **Both images are `:by_default` (since step 4c):** every Ash call is authorised, so a call with no actor is refused.
@@ -408,11 +416,10 @@ end
 
 ### AI Architecture Overview
 
-Two AI services exist in this application:
+One AI service exists in this application (NL Query, the Ollama natural-language filter, was retired in split step 7, 2026-11-30):
 
 | Service | Purpose | Provider | Module |
 |---------|---------|----------|--------|
-| NL Query | Natural language → TableKit filters | Ollama (Phi3) | `NLQueryController` |
 | Enrichment | Case/Notice contextual enrichment | RunPod/OpenAI | `AI.EnrichmentService` |
 
 ### AI Development Checklist
@@ -428,7 +435,7 @@ Two AI services exist in this application:
 
 **When modifying AI features, keep these files in sync:**
 - `docs-dev/ai/README.md` - Architecture overview and service comparison
-- `docs-dev/ai/nl-query.md` - NL Query service details
+- `docs-dev/ai/nl-query.md` - NL Query (retired 2026-11-30; kept for history)
 - `docs-dev/ai/enrichment.md` - Enrichment service details
 - `docs-dev/ai/prompts.md` - System prompts and prompt engineering
 - `.claude/skills/runpod-ai/SKILLS.md` - Development patterns and troubleshooting
@@ -453,9 +460,6 @@ client = EhsEnforcement.AI.Client.get_client()
 ### Environment Variables
 
 ```bash
-# NL Query (Ollama)
-OLLAMA_URL=https://your-runpod-endpoint.proxy.runpod.net
-
 # Enrichment Service
 AI_ENRICHMENT_PROVIDER=runpod    # or: openai, mock
 RUNPOD_API_KEY=your-api-key

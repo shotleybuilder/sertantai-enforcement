@@ -1,5 +1,7 @@
 # NL Query Service
 
+> **Retired 2026-11-30** (admin split step 7, #15). `NLQueryController`, its routes and the frontend's `NaturalLanguageQuery` component are deleted in both images. This page is kept for history; nothing here is live.
+
 Natural language query translation for the Data page TableKit interface.
 
 ## Overview

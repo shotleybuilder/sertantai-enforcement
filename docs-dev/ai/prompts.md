@@ -45,6 +45,8 @@ Generate content for different readers:
 
 ## NL Query Prompts
 
+> **Retired 2026-11-30** (admin split step 7): the service and `/api/nl-query` are gone. Kept for history.
+
 ### Purpose
 Convert natural language to TableKit filter configuration.
 

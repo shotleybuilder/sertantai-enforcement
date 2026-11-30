@@ -1,6 +1,6 @@
 ---
 name: runpod-ai-integration
-description: Implements AI services using RunPod serverless endpoints with OpenAI-compatible APIs. Use when working with AI features, adding new AI workflows, configuring AI providers, or debugging AI service issues. Covers both NL Query and Enrichment services.
+description: Implements AI services using RunPod serverless endpoints with OpenAI-compatible APIs. Use when working with AI features, adding new AI workflows, configuring AI providers, or debugging AI service issues. Covers the Enrichment service (NL Query was retired 2026-11-30).
 ---
 
 # RunPod AI Integration
@@ -13,7 +13,7 @@ Two AI services exist in the application:
 
 | Service | Module | Provider | Purpose |
 |---------|--------|----------|---------|
-| NL Query | `NLQueryController` | Ollama (Phi3) on RunPod | Natural language → TableKit filters |
+| NL Query (**retired 2026-11-30**, split step 7) | deleted | Ollama (Phi3) on RunPod | Natural language → TableKit filters |
 | Enrichment | `AI.EnrichmentService` | RunPod/OpenAI (configurable) | Case/Notice contextual enrichment |
 
 ## Prerequisites
@@ -272,6 +272,6 @@ Successfully tested with CAA AI PDF parser:
 ## Related Documentation
 
 - [docs-dev/ai/README.md](../../../docs-dev/ai/README.md) - AI architecture overview
-- [docs-dev/ai/nl-query.md](../../../docs-dev/ai/nl-query.md) - NL Query service details
+- [docs-dev/ai/nl-query.md](../../../docs-dev/ai/nl-query.md) - NL Query (retired; history)
 - [docs-dev/ai/enrichment.md](../../../docs-dev/ai/enrichment.md) - Enrichment service details
 - [docs-dev/ai/prompts.md](../../../docs-dev/ai/prompts.md) - Prompt engineering guide

@@ -1,5 +1,7 @@
 # AI Services Architecture
 
+> **NL Query was retired on 2026-11-30** (admin split step 7, #15). Enrichment is the only live AI service. The NL Query parts of this page are kept for history.
+
 This directory documents the AI services and workflows used in the EHS Enforcement application.
 
 ## Overview
@@ -8,7 +10,7 @@ The application uses AI for two primary purposes:
 
 | Service | Purpose | Provider | Location |
 |---------|---------|----------|----------|
-| [NL Query](./nl-query.md) | Natural language → TableKit filters | Ollama (Phi3) on RunPod | `nl_query_controller.ex` |
+| [NL Query](./nl-query.md) (**retired 2026-11-30**) | Natural language → TableKit filters | Ollama (Phi3) on RunPod | deleted in split step 7 |
 | [Enrichment](./enrichment.md) | Case/Notice contextual enrichment | RunPod/OpenAI (configurable) | `ai/enrichment_service.ex` |
 
 ## Architecture Diagram
