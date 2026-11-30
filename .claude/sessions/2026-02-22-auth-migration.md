@@ -1,9 +1,11 @@
 ---
 session: 'Auth migration: HS256 to EdDSA/JWKS'
-status: suspended
+status: closed
 opened: 2026-02-22
-summary: 'Legacy session doc (before the 2026-11-27 session format). Frontmatter added on 2026-11-28:
-  status and outcome come from the doc''s own status line.'
+closed: 2026-11-30
+outcome: partial
+summary: 'Legacy session doc. Phase 1 (EdDSA/JWKS backend) is in code; the rest is superseded by
+  2026-11-30-admin-split-tenant-auth (admin split step 7, #15), which closes this session.'
 ---
 
 # Auth Migration: HS256 to EdDSA/JWKS
