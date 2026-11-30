@@ -23,7 +23,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - ✅ Fix: `OffenderAgencies.backfill/1` (4 selects, `:add_agency` per missing pair); mix task wraps it
 - ✅ Verify: both roles green; format, credo, warnings, codegen check
 - ⬜ Verify: push (Jason's go), both CI test jobs green
-- ⬜ Verify in dev: backup, dry run, real run, SQL check + 5 spot checks (Jason's go)
+- ✅ Verify in dev: backup, dry run, real run, SQL check + 5 spot checks (Jason's go)
 - ⬜ Close (#30 comment; extra-agencies issue — Jason's go)
 
 ## Pass rule (fixed)
@@ -62,12 +62,14 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Parking list
 
+- Finding 1 → #34, Finding 2 → #35 (raised 2026-11-30).
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
-| 1 | Data | dev `offenders` | 1,836 offenders list an agency they have no live records for (HSE 3,055, EA 3,231, ORR 47 pairs). 3,375 offenders have no records at all, inserted Aug–Nov 2025. They may be offenders whose records were lost in the 2025 data loss, or offenders matched before a failed create. | Out of scope (add-only). An issue, if Jason gives the go | — |
-| 2 | Nit | `legislation_matcher_test.exs` (async) | The first full admin run hit 2 `40P01` deadlocks in `Legislation.create`; the file passed 3 times alone and the full rerun was clean. The same flake is Finding 3 in `2026-11-28-metrics-refresh-trigger`, with no issue. The archival session's fix for the same thing was `async: false`. | Fact: not this change. Needs an owner: an issue, if Jason gives the go | — |
+| 1 | Data | dev `offenders` | 1,836 offenders list an agency they have no live records for (HSE 3,055, EA 3,231, ORR 47 pairs). 3,375 offenders have no records at all, inserted Aug–Nov 2025. They may be offenders whose records were lost in the 2025 data loss, or offenders matched before a failed create. | Out of scope (add-only). Parked → #34 | — |
+| 2 | Nit | `legislation_matcher_test.exs` (async) | The first full admin run hit 2 `40P01` deadlocks in `Legislation.create`; the file passed 3 times alone and the full rerun was clean. The same flake is Finding 3 in `2026-11-28-metrics-refresh-trigger`, with no issue. The archival session's fix for the same thing was `async: false`. | Fact: not this change. Parked → #35 | — |
 
 ## Agent use
 
@@ -92,4 +94,20 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
   | credo `--strict`, the 3 changed files | no issues |
   | compile warnings in the changed files | none |
   | `mix ash.codegen --check` | exit 0 |
+
+## Dev run (2026-11-30, Jason's go)
+
+- **Backup:** `~/Backups/sertantai-enforcement/sertantai_enforcement_dev_20261130_080105_pre30_backfill.dump` (24 MB, 377 TOC entries).
+- **The SQL check** (live rows in `workbench`):
+
+  | | live | empty with records | missing some | has extra | agencies, no records | last `updated_at` |
+  |---|---|---|---|---|---|---|
+  | before | 33,610 | 2,991 | 53 | 1,836 | 3,375 | 07:29:50 |
+  | after the dry run | 33,610 | 2,991 | 53 | 1,836 | 3,375 | 07:29:50 (unchanged) |
+  | after the real run | 33,610 | **0** | **0** | 1,836 | 3,375 | 08:01:54 |
+
+- **Dry run:** 3,044 offenders missing 3,066 agencies, 0 written, 1.9 s.
+- **Real run:** 3,044 updated, 0 errors, 21.8 s (24 s wall). Exactly 3,044 offenders have `updated_at` after 08:01. No Oban job ran while the task had the app up.
+- **A second dry run:** 0 offenders, 0 agencies.
+- **5 random spot checks** (4 HSE-only notice offenders, and 1 with 3 cases from EA and HSE): each offender's `agencies` equals its records' agencies.
 
