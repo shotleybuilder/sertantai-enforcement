@@ -19,7 +19,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 - ✅ Build: parser fixes (OPSS zero-width, NRW publication date and conviction day, CAA date column, MCA "today (Month D)") and the hearing-date fallback in the NRW, ORR and MCA processors, each tested on real source text
 - ✅ Build: `:correct_dates` on Case and Notice (AshEvents-logged) and `mix ehs.backfill_dates`; dry-run report reviewed with Jason
-- ⬜ Build: backfill `--apply` in dev (Jason's go), then a fresh draft and checks; real gaps listed
+- ✅ Build: backfill `--apply` in dev (Jason's go), then a fresh draft and checks; real gaps listed
 - ⬜ Build: admin API `ReleasesController` (list, show with sample, draft, checks, approve, reject, rollback, clear hold) with tests
 - ⬜ Build: `/admin/releases` page and `releases.ts` queries (Svelte 4) with Vitest
 - ⬜ Build: carried findings: duplicates scoped to the batch, bulk before-images, memory re-measured, metrics warnings decided
@@ -129,6 +129,12 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
   - no hearing date earlier than its action date.
 
   The applied report is on Jason's Desktop (`backfill_dates_applied.csv`). The 4 archived real gaps can be restored with `:unarchive` once they're dated.
+
+- **A checks-only run in dev** (Jason's go: draft, then `Checks.run` without recording, Oban in `testing: :manual`):
+  - draft `77d1f6e3` holds 92,287 items: cases 7,185 upserts and 23 deletes (the archived rows), notices 48,045, offenders 33,610, legislation 2,452, offences 956, agencies 16. The checks took 30 s;
+  - validity passes (0 failures), and so do counts, integrity, duplicates, review_queues and ai;
+  - regressions warns: 242 published cases change a watched date (20 example rows `offence_action_date`, 3 `offence_hearing_date`), all from this backfill. So the real run stops at `awaiting_approval` for a person, as designed;
+  - the draft stays open (`draft`). Todo 7's `run_checks` on it is the first full release.
 
 ## Agent use
 
