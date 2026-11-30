@@ -216,25 +216,6 @@
 		getPaginationRowModel: getPaginationRowModel()
 	});
 
-	// Handle AI query success
-	function handleAIQuery(
-		filters: any[],
-		sort: any | null,
-		columns?: string[],
-		columnOrder?: string[]
-	) {
-		console.log('[Cases Page] AI Query received:', { filters, sort, columns, columnOrder });
-		aiFilters = filters;
-		aiSort = sort;
-		aiColumns = columns || [];
-		aiColumnOrder = columnOrder || [];
-
-		// Apply sort if provided
-		if (sort) {
-			sorting = [{ id: sort.columnId, desc: sort.direction === 'desc' }];
-		}
-	}
-
 	// Apply a single AI filter to a case
 	function applyAIFilter(caseData: Case, filter: any): boolean {
 		const { field, operator, value } = filter;

@@ -23,7 +23,12 @@ export default [
 				document: 'readonly',
 				navigator: 'readonly',
 				localStorage: 'readonly',
-				sessionStorage: 'readonly'
+				sessionStorage: 'readonly',
+				Response: 'readonly',
+				Headers: 'readonly',
+				URL: 'readonly',
+				URLSearchParams: 'readonly',
+				Storage: 'readonly'
 			}
 		},
 		plugins: {
@@ -53,7 +58,12 @@ export default [
 				document: 'readonly',
 				navigator: 'readonly',
 				localStorage: 'readonly',
-				sessionStorage: 'readonly'
+				sessionStorage: 'readonly',
+				Response: 'readonly',
+				Headers: 'readonly',
+				URL: 'readonly',
+				URLSearchParams: 'readonly',
+				Storage: 'readonly'
 			}
 		},
 		plugins: {

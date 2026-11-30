@@ -5,11 +5,28 @@
  * session is gone. The Electric shapes use the same client.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { get } from 'svelte/store';
 import { authFetch, apiUrl } from './client';
+import { session } from '$lib/stores/session';
 import { refreshSession } from './refresh';
 import { SHAPE_URL, shapeFetch } from '$lib/electric/shape';
 
 const respond = (status: number) => new Response('{}', { status });
+
+/** A minimal Storage (Node's own localStorage shadows jsdom's here). */
+function memoryStorage(): Storage {
+	const items = new Map<string, string>();
+	return {
+		get length() {
+			return items.size;
+		},
+		key: (i: number) => Array.from(items.keys())[i] ?? null,
+		getItem: (k: string) => items.get(k) ?? null,
+		setItem: (k: string, v: string) => void items.set(k, String(v)),
+		removeItem: (k: string) => void items.delete(k),
+		clear: () => items.clear()
+	};
+}
 
 describe('authFetch', () => {
 	let fetchMock: ReturnType<typeof vi.fn>;
@@ -20,6 +37,7 @@ describe('authFetch', () => {
 		assign = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);
 		vi.stubGlobal('location', { ...window.location, assign });
+		vi.stubGlobal('localStorage', memoryStorage());
 	});
 
 	afterEach(() => vi.unstubAllGlobals());
@@ -93,6 +111,44 @@ describe('authFetch', () => {
 
 		expect(res.status).toBe(401);
 		expect(assign).not.toHaveBeenCalled();
+	});
+
+	it('an ended session clears the session store and the local data first', async () => {
+		session.set({
+			sub: 's',
+			org_id: 'o',
+			role: 'member',
+			name: null,
+			email: null,
+			org_name: null
+		});
+		localStorage.setItem('ehs-enforcement-cases', '{"x":1}');
+		localStorage.setItem('ehs-enforcement-saved-views', '{}');
+		localStorage.setItem('unrelated', 'keep');
+		assign.mockImplementation(() => {
+			expect(localStorage.getItem('ehs-enforcement-cases')).toBeNull();
+		});
+		fetchMock.mockResolvedValueOnce(respond(401)).mockResolvedValueOnce(respond(401));
+
+		await authFetch(apiUrl('/api/cases'));
+
+		expect(assign).toHaveBeenCalled();
+		expect(get(session)).toBeNull();
+		expect(localStorage.getItem('ehs-enforcement-cases')).toBeNull();
+		expect(localStorage.getItem('ehs-enforcement-saved-views')).toBeNull();
+		expect(localStorage.getItem('unrelated')).toBe('keep');
+	});
+
+	it('a refreshed session keeps the local data', async () => {
+		localStorage.setItem('ehs-enforcement-cases', '{"x":1}');
+		fetchMock
+			.mockResolvedValueOnce(respond(401))
+			.mockResolvedValueOnce(respond(200))
+			.mockResolvedValueOnce(respond(200));
+
+		await authFetch(apiUrl('/api/cases'));
+
+		expect(localStorage.getItem('ehs-enforcement-cases')).toBe('{"x":1}');
 	});
 
 	it("doesn't refresh on other statuses", async () => {

@@ -122,6 +122,27 @@ defmodule EhsEnforcement.Auth.JwksClientTest do
     assert is_integer(Process.read_timer(second))
   end
 
+  test "a held kid is served while a fetch is in flight (review finding 1)", %{
+    stub: stub,
+    client: client
+  } do
+    :ok = JwksClient.set_test_key(JOSE.JWK.to_public(TenantSession.key()), client)
+
+    Req.Test.stub(stub, fn conn ->
+      Process.sleep(1_000)
+      Plug.Conn.send_resp(conn, 503, "slow")
+    end)
+
+    refreshing = Task.async(fn -> JwksClient.refresh(client) end)
+    Process.sleep(50)
+
+    {micros, result} = :timer.tc(fn -> JwksClient.key_for(TenantSession.kid(), client) end)
+    assert {:ok, _jwk} = result
+    assert micros < 200_000
+
+    Task.await(refreshing)
+  end
+
   test "the kid matches sertantai-auth's KeyManager.key_id/1" do
     {_, %{"x" => x}} = TenantSession.key() |> JOSE.JWK.to_public() |> JOSE.JWK.to_map()
 

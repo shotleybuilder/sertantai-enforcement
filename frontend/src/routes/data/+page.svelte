@@ -1,10 +1,8 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { onMount } from 'svelte';
 	import { TableKit } from '@shotleybuilder/svelte-table-kit';
 	import type { ColumnDef, Table } from '@tanstack/svelte-table';
 	import { useUnifiedData, type UnifiedRecord } from '$lib/query/unified';
-	import { queryState } from '$lib/stores/query-state';
 	import {
 		ViewSelector,
 		SaveViewModal,
@@ -25,46 +23,6 @@
 	let showSaveModal = false;
 	let capturedConfig: TableConfig | null = null;
 	let currentOriginalQuery: string | undefined = undefined;
-
-	// Check for query state from store on mount (from homepage navigation)
-	onMount(() => {
-		const currentQueryState = $queryState;
-		if (currentQueryState && browser) {
-			console.log('[Data Page] Found query state from store:', currentQueryState);
-			handleQuerySuccess(
-				currentQueryState.filters,
-				currentQueryState.sort,
-				currentQueryState.columns,
-				currentQueryState.columnOrder
-			);
-			// Clear the store after consuming
-			queryState.clear();
-		}
-	});
-
-	// Handle NL query success - update AI configuration
-	function handleQuerySuccess(
-		filters: any[],
-		sort: any | null,
-		columns?: string[],
-		columnOrder?: string[]
-	) {
-		console.log('[Data Page] NL Query Success:', { filters, sort, columns, columnOrder });
-		console.log('[Data Page] Filters detail:', JSON.stringify(filters, null, 2));
-		console.log('[Data Page] Sort detail:', JSON.stringify(sort, null, 2));
-
-		aiFilters = filters || [];
-		aiSort = sort;
-		aiColumns = columns || [];
-		aiColumnOrder = columnOrder || [];
-
-		// Clear active view when new query is made
-		viewActions.clearActive();
-
-		// Increment version to trigger config update (v0.5.0 watches config.id)
-		configVersion++;
-		console.log('[Data Page] Updated config version:', configVersion);
-	}
 
 	// Capture current table config (simplified - use TableKit config prop)
 	function captureCurrentConfig(): TableConfig {

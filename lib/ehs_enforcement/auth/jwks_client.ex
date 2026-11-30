@@ -4,10 +4,14 @@ defmodule EhsEnforcement.Auth.JwksClient do
   (`<auth_url>/.well-known/jwks.json`), keyed by `kid`
   (admin-production-split.md step 7, #15).
 
-  - `key_for/1` returns the key for a token's `kid`. On a miss it refetches the
-    JWKS once, synchronously, at most once per `@refetch_floor`. Calls are
-    serialised through this process, so the refetch is single-flight. A kid
-    that is still unknown is `{:error, :unknown_kid}`.
+  - `key_for/1` returns the key for a token's `kid`. A kid already held is read
+    straight from this process's ETS table, so it never waits on a fetch (code
+    review 2026-11-30, finding 1). On a miss it refetches the JWKS once,
+    synchronously, at most once per `@refetch_floor`. Misses are serialised
+    through this process, so the refetch is single-flight. A kid that is still
+    unknown is `{:error, :unknown_kid}`.
+  - A fetch is bounded (connect, pool and receive timeouts) to stay under the
+    caller's `@call_timeout`.
   - The JWKS is also refreshed every hour, on one timer (a new schedule
     cancels the previous one). A failed fetch keeps the keys already held.
   - With no keys at all (auth unreachable since boot), every lookup fails, so
@@ -24,7 +28,7 @@ defmodule EhsEnforcement.Auth.JwksClient do
   @retry_interval :timer.seconds(30)
   @refetch_floor :timer.seconds(60)
   @call_timeout :timer.seconds(5)
-  @fetch_timeout :timer.seconds(4)
+  @fetch_timeout :timer.seconds(2)
 
   # Client API
 
@@ -37,7 +41,13 @@ defmodule EhsEnforcement.Auth.JwksClient do
   @spec key_for(String.t(), GenServer.server()) ::
           {:ok, JOSE.JWK.t()} | {:error, :unknown_kid | :no_keys | :unavailable}
   def key_for(kid, server \\ __MODULE__) when is_binary(kid) do
-    GenServer.call(server, {:key_for, kid}, @call_timeout)
+    case :ets.lookup(table(server), kid) do
+      [{^kid, jwk}] -> {:ok, jwk}
+      [] -> GenServer.call(server, {:key_for, kid}, @call_timeout)
+    end
+  rescue
+    # No table: the cache isn't running.
+    ArgumentError -> {:error, :unavailable}
   catch
     :exit, _ -> {:error, :unavailable}
   end
@@ -69,9 +79,16 @@ defmodule EhsEnforcement.Auth.JwksClient do
 
   # Server callbacks
 
+  # The ETS table holding a named instance's keys (read by any process).
+  defp table(server) when is_atom(server), do: :"#{server}.keys"
+
   @impl true
   def init(opts) do
+    name = Keyword.get(opts, :name, __MODULE__)
+    :ets.new(table(name), [:named_table, :protected, read_concurrency: true])
+
     state = %{
+      table: table(name),
       keys: %{},
       last_fetch: nil,
       timer: nil,
@@ -105,7 +122,7 @@ defmodule EhsEnforcement.Auth.JwksClient do
   def handle_call(:refresh, _from, state), do: {:reply, :ok, fetch_and_schedule(state)}
 
   def handle_call({:set_keys, keys}, _from, state),
-    do: {:reply, :ok, %{state | keys: keys, last_fetch: nil}}
+    do: {:reply, :ok, %{put_keys(state, keys) | last_fetch: nil}}
 
   @impl true
   def handle_info(:fetch, state), do: {:noreply, fetch_and_schedule(%{state | timer: nil})}
@@ -131,12 +148,19 @@ defmodule EhsEnforcement.Auth.JwksClient do
     case fetch_jwks(state) do
       {:ok, keys} ->
         Logger.info("JWKS fetched: #{map_size(keys)} key(s)")
-        schedule(%{state | keys: keys}, @refresh_interval)
+        schedule(put_keys(state, keys), @refresh_interval)
 
       {:error, reason} ->
         Logger.warning("JWKS fetch failed (#{inspect(reason)}); keeping the keys held")
         schedule(state, @retry_interval)
     end
+  end
+
+  # The held keys, in state and in the ETS table that `key_for/2` reads.
+  defp put_keys(state, keys) do
+    :ets.delete_all_objects(state.table)
+    :ets.insert(state.table, Map.to_list(keys))
+    %{state | keys: keys}
   end
 
   # One timer chain: a new schedule cancels the previous one.
@@ -155,7 +179,15 @@ defmodule EhsEnforcement.Auth.JwksClient do
   defp request(url, state) do
     plug = state.req_plug || Application.get_env(:ehs_enforcement, :jwks_req_plug)
 
-    case Req.get(url, receive_timeout: @fetch_timeout, retry: false, plug: plug) do
+    opts = [
+      connect_options: [timeout: @fetch_timeout],
+      pool_timeout: @fetch_timeout,
+      receive_timeout: @fetch_timeout,
+      retry: false,
+      plug: plug
+    ]
+
+    case Req.get(url, opts) do
       {:ok, %Req.Response{status: 200, body: %{"keys" => keys}}} when is_list(keys) ->
         parse_keys(keys)
 

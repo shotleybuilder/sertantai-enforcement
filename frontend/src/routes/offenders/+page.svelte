@@ -172,28 +172,6 @@
 		});
 	}
 
-	// Handle NL query success - update AI configuration
-	function handleQuerySuccess(
-		filters: any[],
-		sort: any | null,
-		columns?: string[],
-		columnOrder?: string[]
-	) {
-		console.log('[Offenders Page] NL Query Success:', { filters, sort, columns, columnOrder });
-
-		aiFilters = filters || [];
-		aiSort = sort;
-		aiColumns = columns || [];
-		aiColumnOrder = columnOrder || [];
-
-		// Clear active view when new query is made
-		viewActions.clearActive();
-
-		// Increment version to trigger config update
-		configVersion++;
-		console.log('[Offenders Page] Updated config version:', configVersion);
-	}
-
 	// View management functions
 	function captureCurrentConfig(): TableConfig {
 		// Capture current table state for saving
