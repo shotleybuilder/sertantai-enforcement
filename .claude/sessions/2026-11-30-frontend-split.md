@@ -31,8 +31,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - ✅ Build: move `routes/admin` → `routes-admin/admin` and admin lib → `lib/admin`; drop `syncScrapeSessions` (e63d6ccd)
 - ✅ Build: `$lib/admin` import guard; dev start/stop scripts (e63d6ccd, 13f943c8)
 - ✅ Verify: both builds, prerender check, tenant-bundle grep, vitest/check/lint vs baseline, `/admin` and scrape-sessions in the browser
-- ⬜ Docs: §4.7, #18 step 5, CLAUDE.md, scripts/README; push (Jason's go), CI (docs done in b75e419f; push and CI to go)
-- ⬜ Close (#13 and #18 comments — Jason's go)
+- ⬜ Docs: §4.7, #18 step 5, CLAUDE.md, scripts/README; push (Jason's go), CI (docs done in b75e419f; pushed 1941765d; CI's `npm ci` failed, Finding 9, fixed in 5a248f5e; that push and CI to go)
+- ⬜ Close (#13 and #18 comments — Jason's go) (comments posted, #13 closed, step 5 ticked on #18, Finding 8 → #36; the session close to go)
 
 ## Pass rule (fixed)
 
@@ -87,7 +87,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 | 5 | Nit | `/admin` header | "← Main Dashboard" links to `/`, which in the admin app redirects back to `/admin`. A link to the tenant site needs the step 8 hostnames. | Parked → step 8 (#18 comment) | — |
 | 6 | Nit | `svelte.config.js` | SvelteKit warns that `kit.files.routes` and `files.assets` are deprecated and will be removed in a future version. They work in the installed version. | Fact: revisit on the next SvelteKit upgrade. Parked → #18 comment | — |
 | 7 | Nit | `check` / `check:admin` | Both configs check all of `src` (361 errors each, the same set), so the counts don't add up. | Fact: the distinct count is 361 (≤ 362) | — |
-| 8 | Minor | CI's frontend job | The job now gets past formatting, but it fails at lint (242 errors, mostly `no-undef`), and after that svelte-check (361) and vitest (59, in 2 tenant files) are red too. None of it is this change's. | Out of scope; needs an owner: an issue (Jason's go) | — |
+| 8 | Minor | CI's frontend job | The job now gets past formatting, but it fails at lint (242 errors, mostly `no-undef`), and after that svelte-check (361) and vitest (59, in 2 tenant files) are red too. None of it is this change's. | Out of scope. Parked → #36 (raised 2026-11-30, Jason's go) | — |
+| 9 | Major | `frontend/package-lock.json` | CI (run 46395569987 on 1941765d) failed at `npm ci`: "Missing: yaml@2.9.1 from lock file". The plugin install (d796fdd3) wrote the lockfile with local npm 11, which leaves out vite's optional `yaml@^2` peer; CI's Node 20 ships npm 10, whose `npm ci` needs it. Reproduced with `npx npm@10 ci --dry-run`. | In scope (this change broke it) | Fixed: 5a248f5e, regenerated with `npx npm@10 install --package-lock-only`. No version changes; both npm 10 and 11 pass `npm ci --dry-run`. Locally, format, lint (242/130), both builds and vitest (59/346) are unchanged. The drift risk → #36 |
+| 10 | Minor | `.github/workflows/docs.yml` | It's invalid YAML: a multi-line `git commit -m` message at column 1 (line 108) ends the `run: \|` block. GitHub fails the workflow in 0 s on every push. | Out of scope, pre-existing. Parked → #36 | — |
 
 ## Agent use
 
@@ -106,5 +108,5 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 | 6 format, lint | PASS: `format:check` is clean. Lint has 242 errors and 130 warnings (baseline 243 and 132), with 0 hits on the guard; a test import from `src/routes` does trip it |
 | 7 `/admin/scrape-sessions` | PASS: 71 sessions shown, 0 Electric requests and no 503 (the only 4xx is the tenant site's existing `favicon.png` 404) |
 | 8 Backend | One change, Finding 1 (`endpoint.ex`, the CORS origin): admin 1,220 passed and tenant 37 passed, 0 failures |
-| 9 CI | to go (push: Jason's go) |
+| 9 CI | First push (1941765d, run 46395569987): Test admin and Test tenant pass, but Frontend failed at `npm ci` (Finding 9) and Code Quality at Dialyzer (as before). Fixed in 5a248f5e; that push is to go (Jason's go) |
 
