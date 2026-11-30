@@ -23,11 +23,11 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Todo
 
-- ⬜ Build: Release, ReleaseItem, ReleaseHold resources + policies; codegen (Jason's go), strip prefix; migrate dev (Jason's go)
-- ⬜ Build: `Releases.Draft` (watermark, holds, frozen rows, hashes); tests `edit_after_draft_not_published`, `cleared_hold_redrafted_below_watermark`
-- ⬜ Build: `Releases.Published` helper and the 7 checks (check set v1), with unit tests
-- ⬜ Build: `:run_checks`, `:approve`, `:reject` with re-hash; tests block / warn / auto / rehash; policy tests
-- ⬜ Verify: both roles' `mix test`, compile, format, credo; `ash.codegen --check`; grants on the new public tables
+- ✅ Build: Release, ReleaseItem, ReleaseHold resources + policies; codegen (Jason's go), strip prefix; migrate dev (Jason's go)
+- ✅ Build: `Releases.Draft` (watermark, holds, frozen rows, hashes); tests `edit_after_draft_not_published`, `cleared_hold_redrafted_below_watermark`
+- ✅ Build: `Releases.Published` helper and the 7 checks (check set v1), with unit tests
+- ✅ Build: `:run_checks`, `:approve`, `:reject` with re-hash; tests block / warn / auto / rehash; policy tests
+- ✅ Verify: both roles' `mix test`, compile, format, credo; `ash.codegen --check`; grants on the new public tables
 - ⬜ Verify: dev dry run, draft + checks on dev `workbench` (Jason's go); record results
 - ⬜ Docs: §4.4 "as built" and §6 row 6 split into 6a/6b/6c (v1.12); push (Jason's go), CI
 - ⬜ Close (#18 comment — Jason's go)
@@ -86,10 +86,29 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Parking list
 
+- 6b: give `:transition` lifecycle guards (today it takes any status; only tests and 6b's jobs use it) — Finding 3.
+- 6b/6c: make "one open release" a database guarantee (a partial unique index, or a unique Oban job for the draft) — Finding 2.
+- 6c: the duplicates check inherits `find_duplicate_offenders`' 500-row cap — Finding 5.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Nit | `release.ex`, `release_hold.ex` | Elixir 1.20 type-warns on Ash's generated `input/1` ("right-hand side of \|\| will always execute: key in []"). Agency, Metrics, ScrapeRequest, ScrapeSession and ConsentSettings get the same warning; it's Ash 3.7 under Elixir 1.20, not this code | Parked | #19 |
+| 2 | Nit | `Draft.refuse_if_open/1` | The one-open-release rule is a read, then an insert: two drafts at the same moment could both open | Parked | 6b/6c (the draft runs as a job there) |
+| 3 | Nit | `Release :transition` | Takes any status, with no lifecycle guard. Only tests use it in 6a | Parked | 6b's Publish and rollback actions |
+| 4 | Fact | `tiered_matcher_test.exs` (async) | The first full admin run hit the known `40P01` deadlock; the rerun was clean (1,260 passed) | Fact: not this change | #35 |
+| 5 | Nit | `DuplicateDetector.find_duplicate_offenders/1` | Reads only 500 offenders, so the duplicates check can miss offender duplicates in a larger batch | Parked | 6c, against dev data |
+
+## Build (todos 1–4)
+
+- **Resources** (`lib/ehs_enforcement/enforcement/releases/`): `Release`, `ReleaseItem` (no update action: items are written once) and `ReleaseHold`, in the `Enforcement` domain with the admin-only policies. `:approve`, `:reject` and the hold's `:clear` are admin-only. Status preconditions use `Validations.StatusWas` (the stored status), because `attribute_equals` sees the changed value.
+- **Migration** `20261130133733_add_releases` (Jason's go): only the 3 new tables; 3 `prefix: "public"` stripped. Migrated into dev `workbench` and `public`. `ash.codegen --check` is clean.
+- **Grants** (read-only): `enforcement_tenant` and `enforcement_electric` have 0 of 24 privileges on the 3 new public tables. The control: the tenant reads `public.cases` but not `public.offender_match_reviews`.
+- **The draft** (`Draft`), the hashes (`Frozen`: sorted-key JSON, sha256), the published reads (`Published.with_published/1`, which puts the previous `search_path` back), the 7 checks (`Checks.*`, v1) and approval (`Releases`).
+- **Tests:** 40 in `test/ehs_enforcement/enforcement/releases/` (draft 9, checks 22, approval 9), including the 6 named ones. Admin 1,260 passed (+40); tenant 38 passed (+1, the policy test).
+- **Commit:** ecf6d53f.
+- **Static checks:** `mix format --check-formatted` is clean, and `mix credo --strict` on the changed files is clean. The only compile warning in a changed file is Finding 1.
 
 ## Agent use
 
