@@ -150,6 +150,23 @@ defmodule EhsEnforcement.Enforcement.Releases.ChecksTest do
       assert level == :block
       assert detail["stranded_children"] == 1
     end
+
+    test "a merge passes: the published child is re-pointed in the batch", ctx do
+      # Published: the case under ctx.offender. Then a merge moves it to the
+      # kept offender, and ctx.offender is deleted.
+      draft!() |> publish!()
+      kept = offender("Kept Twin Ltd")
+      moved = ctx.case_record |> Frozen.freeze() |> Map.put("offender_id", kept.id)
+
+      items = [
+        item("agencies", ctx.agency),
+        item("offenders", kept),
+        item("offenders", ctx.offender, :delete),
+        item_row("cases", moved)
+      ]
+
+      assert {:pass, %{"stranded_children" => 0}} = run(Integrity, items)
+    end
   end
 
   describe "duplicates" do
@@ -289,7 +306,7 @@ defmodule EhsEnforcement.Enforcement.Releases.ChecksTest do
              Enum.sort(Enum.map(Checks.checks(), & &1.name()))
 
     assert Enum.all?(results, fn {_, %{"result" => r}} -> r == "pass" end)
-    assert Checks.version() == 2
+    assert Checks.version() == 3
   end
 
   defp review!(offender) do

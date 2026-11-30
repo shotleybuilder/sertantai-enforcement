@@ -3,8 +3,9 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Integrity do
   No orphans, across the batch plus the published copy. Any failure blocks:
   - every foreign key of an upsert points at an upsert in the batch or a live
     published row that the batch doesn't delete;
-  - no delete leaves a live child behind: a published child the batch doesn't
-    delete, or a child upserted in the batch.
+  - no delete leaves a live child behind: a published child the batch neither
+    deletes nor upserts (an upsert re-points it, as an offender merge does,
+    and is judged by its own row), or a child upserted under the deleted parent.
   """
   @behaviour EhsEnforcement.Enforcement.Releases.Checks
 
@@ -84,6 +85,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Integrity do
     Enum.flat_map(@foreign_keys, fn {table, keys} ->
       resource = Draft.resource!(table)
       upserts = by_table |> Map.fetch!(table) |> Map.fetch!(:upsert)
+      upserted_ids = MapSet.new(upserts, & &1.row_id)
 
       Enum.flat_map(keys, fn {key, parent} ->
         gone = MapSet.to_list(deleted[parent])
@@ -91,7 +93,9 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Integrity do
         published_children =
           resource
           |> Published.pairs_where_in(String.to_existing_atom(key), gone, actor)
-          |> Enum.reject(fn {child_id, _} -> MapSet.member?(deleted[table], child_id) end)
+          |> Enum.reject(fn {child_id, _} ->
+            MapSet.member?(deleted[table], child_id) or MapSet.member?(upserted_ids, child_id)
+          end)
 
         batch_children =
           for item <- upserts,

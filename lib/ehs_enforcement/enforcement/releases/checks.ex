@@ -28,7 +28,8 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks do
   }
 
   # v2 (2026-11-30): duplicates reads every offender, not the first 500.
-  @version 2
+  # v3 (2026-11-30): integrity skips a published child the batch re-points (a merge).
+  @version 3
   @checks [Counts, Validity, Integrity, Duplicates, ReviewQueues, Ai, Regressions]
 
   @callback name() :: String.t()
