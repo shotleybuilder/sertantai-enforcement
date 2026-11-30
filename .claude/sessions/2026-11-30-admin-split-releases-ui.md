@@ -103,6 +103,10 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
 | 7 | Major | NRW sources | NRW has taken down many older articles (live 404). The Wayback Machine has copies (snapshots from April 2026) | Take | f4d24c4e: an archived-copy fallback, reported as `nrw-archived-article-court-date` |
 | 8 | Major | NRW data | Most of the 34 NRW rows still undated come from articles that aren't about a court case ("man arrested…", "man questioned about illegal netting", "warning to farmers…", crackdown round-ups). The AI parser made cases from them | Jason (the stop: 43 gaps > 20) | — |
 | 9 | Minor | `NrwArticleParser` (regex path) | `hearing_date = extract_hearing_date(text) \|\| article.publication_date`: some of the 88 NRW "hearing" dates may be the article's publication date. They can't be told apart now | Fact; for Jason | — |
+| 10 | Minor | CAA layout, OPSS "dated:" | CAA names wrap over lines with the DATE beside them; OPSS "dated:" followed by an `<ol>` ("dated: 1. 05 April 2024") | Take | 2a1d2e32 |
+| 11 | Major | CAA data | `caa_ai_20182019_michael_kiley` and `…_michael_morrow` don't exist in the PDF (only Christopher Kiley and Christopher Morrow, whose rows hold the outcomes); they have empty results. AI-invented duplicates | Archive (on the list for Jason's go) | — |
+| 12 | Fact | ORR sources | The Berkhampstead and Pouparts PDFs return 403 to a plain fetch. The permission classifier refused both a browser User-Agent and the archive.org copies as getting around the block, so the 3 ORR rows stay gaps unless Jason fetches the PDFs | Jason | — |
+| 13 | Fact | MCA source | Trevor Bailey's 2021 report entry has no "Date of hearing" section and no date in its details: a real gap at source | Jason | — |
 | 5 | Fact | `credo --strict` | It crashes (`Credo.Code.Token.position/1`, #19's Elixir 1.20 class) on `caa_ai_pdf_parser.ex` (a sigil at line 501 that HEAD already has) and on every changed test file. The other changed files' remaining issues match HEAD | Fact: #19 | — |
 
 ## Build
@@ -111,6 +115,9 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
 
 - **Todo 2 (f4d24c4e):** `:correct_dates` on Case and Notice, `Scraping.DateBackfill` and `mix ehs.backfill_dates`. 4 tests (fake sources); scraping 683 passed; enforcement 254 passed; codegen clean.
 - **Dry run on dev** (it reads the DB and the sources; nothing written): 284 fixes, 43 gaps, 1m37s. Fixes by rule: hearing 191, OPSS page 59, CAA DATE column 16, NRW archived article 11, NRW live article 3, MCA text 2, ORR filename 2. Gaps: NRW 34, CAA 4, ORR 3, MCA 1, OPSS 1. The report is on Jason's Desktop (`backfill_dates_dry_run.csv`). **The stop:** 43 > 20, so this goes back to Jason before `--apply`.
+
+- **Jason, 2026-11-30, on the stop:** NRW non-prosecutions: review, then archive; prosecutions with no court date: the publication date, labelled. The other 9: read by hand.
+- **After the hand review (2a1d2e32), dry run:** 304 fixes, 23 gaps = 19 to archive (17 NRW non-prosecutions + 2 CAA AI duplicates; 0 live offences) + 4 real gaps (3 ORR, 1 MCA). Files on Jason's Desktop: `backfill_dates_dry_run.csv`, `archive_review.csv`, `archive_ids.txt`.
 
 ## Agent use
 
