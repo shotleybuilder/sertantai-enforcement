@@ -16,6 +16,9 @@ defmodule EhsEnforcement.Enforcement.Releases do
   6a built the draft, checks and approval; 6b Publish and rollback.
   """
 
+  require Ash.Query
+  import Ash.Expr
+
   alias EhsEnforcement.Admin.Actor
 
   alias EhsEnforcement.Enforcement.Releases.{
@@ -23,6 +26,7 @@ defmodule EhsEnforcement.Enforcement.Releases do
     Draft,
     Frozen,
     Publish,
+    Published,
     Release,
     ReleaseItem,
     Rollback,
@@ -120,6 +124,52 @@ defmodule EhsEnforcement.Enforcement.Releases do
   end
 
   defp enqueue_publish_if_approved(result), do: result
+
+  @doc """
+  A sample of each table's items for a person to review: up to `per_table`
+  items, the same ones every time for a release (ordered by an md5 of the
+  row id and the release's `sample_seed`). Each item comes with the
+  published row it replaces: its `before_image` once published, else the
+  live published copy (nil for a new row).
+
+  Returns `%{table => [%{item: item, before: map | nil}]}`.
+  """
+  @spec sample(Ash.Resource.record(), Actor.t(), keyword()) :: {:ok, map()} | {:error, term()}
+  def sample(%Release{} = release, actor, opts \\ []) do
+    per_table = Keyword.get(opts, :per_table, 50)
+    seed = to_string(release.sample_seed || 0)
+
+    Enum.reduce_while(Draft.resources(), {:ok, %{}}, fn {table, resource}, {:ok, acc} ->
+      ReleaseItem
+      |> Ash.Query.for_read(:for_release, %{release_id: release.id}, actor: actor)
+      |> Ash.Query.filter(source_table == ^table)
+      |> Ash.Query.sort([
+        {calc(fragment("md5(?::text || ?)", row_id, ^seed), type: :string), :asc}
+      ])
+      |> Ash.Query.limit(per_table)
+      |> Ash.read()
+      |> case do
+        {:ok, items} ->
+          {:cont, {:ok, Map.put(acc, table, with_before(items, release, resource, actor))}}
+
+        error ->
+          {:halt, error}
+      end
+    end)
+  end
+
+  defp with_before(items, %Release{status: status}, _resource, _actor)
+       when status in [:published, :rolled_back],
+       do: Enum.map(items, &%{item: &1, before: &1.before_image})
+
+  defp with_before(items, _release, resource, actor) do
+    published =
+      resource
+      |> Published.rows_by_id(Enum.map(items, & &1.row_id), actor)
+      |> Map.new(fn {id, record} -> {id, Frozen.freeze(record)} end)
+
+    Enum.map(items, &%{item: &1, before: Map.get(published, &1.row_id)})
+  end
 
   @doc "The release's items."
   @spec items(Ash.Resource.record(), Actor.t()) ::

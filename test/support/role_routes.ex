@@ -50,7 +50,21 @@ defmodule EhsEnforcementWeb.RoleRoutes do
       {"PATCH", "/api/notices/1", EhsEnforcementWeb.Api.Admin.NoticesController, :update},
       {"PATCH", "/api/offenders/1", EhsEnforcementWeb.Api.Admin.OffendersController, :update},
       {"POST", "/api/offences", EhsEnforcementWeb.Api.Admin.OffencesController, :create},
-      {"PATCH", "/api/offences/1", EhsEnforcementWeb.Api.Admin.OffencesController, :update}
+      {"PATCH", "/api/offences/1", EhsEnforcementWeb.Api.Admin.OffencesController, :update},
+      {"GET", "/api/admin/releases", EhsEnforcementWeb.Api.Admin.ReleasesController, :index},
+      {"POST", "/api/admin/releases", EhsEnforcementWeb.Api.Admin.ReleasesController, :create},
+      {"GET", "/api/admin/releases/1", EhsEnforcementWeb.Api.Admin.ReleasesController, :show},
+      {"POST", "/api/admin/releases/1/checks", EhsEnforcementWeb.Api.Admin.ReleasesController,
+       :checks},
+      {"POST", "/api/admin/releases/1/approve", EhsEnforcementWeb.Api.Admin.ReleasesController,
+       :approve},
+      {"POST", "/api/admin/releases/1/reject", EhsEnforcementWeb.Api.Admin.ReleasesController,
+       :reject},
+      {"POST", "/api/admin/releases/1/rollback", EhsEnforcementWeb.Api.Admin.ReleasesController,
+       :rollback},
+      {"GET", "/api/admin/release-holds", EhsEnforcementWeb.Api.Admin.ReleasesController, :holds},
+      {"POST", "/api/admin/release-holds/1/clear", EhsEnforcementWeb.Api.Admin.ReleasesController,
+       :clear_hold}
     ]
   end
 

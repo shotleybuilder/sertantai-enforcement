@@ -163,6 +163,17 @@ defmodule EhsEnforcementWeb.Router do
 
       post "/offences", OffencesController, :create
       patch "/offences/:id", OffencesController, :update
+
+      # Releases (admin-production-split.md §4.4, step 6c)
+      get "/admin/releases", ReleasesController, :index
+      post "/admin/releases", ReleasesController, :create
+      get "/admin/releases/:id", ReleasesController, :show
+      post "/admin/releases/:id/checks", ReleasesController, :checks
+      post "/admin/releases/:id/approve", ReleasesController, :approve
+      post "/admin/releases/:id/reject", ReleasesController, :reject
+      post "/admin/releases/:id/rollback", ReleasesController, :rollback
+      get "/admin/release-holds", ReleasesController, :holds
+      post "/admin/release-holds/:id/clear", ReleasesController, :clear_hold
     end
 
     # Server-Sent Events (SSE) for real-time scraping progress
