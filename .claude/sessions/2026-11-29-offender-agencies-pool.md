@@ -72,7 +72,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 
 - Finding 2 → #29 (raised 2026-11-30).
 - Finding 4 → #30 (raised 2026-11-30).
-- Findings 5 and 6: raise issues (Jason's go).
+- Finding 5 → #31, Finding 6 → #32, Finding 7 → #33 (the log noise) (raised 2026-11-30).
 
 ## Findings
 
@@ -82,9 +82,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 | 2 | Major | `context.actor` in changes | A changeset built with `for_create/3` and no actor, then run with `Ash.create(actor: ...)`, gives changes a **nil** `context.actor`, even in a 3-arity `after_action`. The first fix hit it: 6 `notice_prefiltering_test` tests were Forbidden on `Agency.read`. The old spawn had the same bug, but failed silently. | Take here: `OffenderAgencies.add/3` reads the changeset's actor first. The 31 other `context.actor` uses in lib → #29 | 2a6c25c4 (this path only) |
 | 3 | Nit | `ScrapingController.start_background_scraping` (test) | 1 ownership warning is left in the admin log, from that controller's Task, not this path. | Fact: pre-existing, not this path | — |
 | 4 | Data | dev `offenders` | 3,683 offenders have empty `agencies`. Some are from updates the old spawn dropped. `mix populate_offender_agencies` exists. | Parked → #30 | — |
-| 5 | Major | `SepaCoordinator.process_and_save_penalties` | Penalties that `filter_against_db` flags as updated are never saved: "10 updated → Updated 0" in this run and in #22's. New ones now all save (#22's run saved 60 of 68). | Fact: predates this fix, not #26. Parked: raise an issue (Jason's go) | — |
-| 6 | Major | FRA scraper | (a) 17 notices fail the `dates_logical_order` check constraint as a raw `Ecto.ConstraintError`, not a validation error; one saved FRA notice is dated `0026-08-25`. (b) With `since_date` 30 days ago, the job found 9,208 and created 5,831; the notice dates run up to 2026-10-08, so the date filter seems not to apply. | Fact: predates this fix, not #26. Parked: raise an issue (Jason's go) | — |
-| 7 | Nit | offender matching | Hundreds of `Offender creation failed: … normalized_name has already been taken` warnings for generic names (e.g. "Responsible Person (UPRN: 0)"). Records still save: FRA's 5,848 to process = 5,831 created + 17 (Finding 6). | Fact: predates this fix; the warnings are noise | — |
+| 5 | Major | `SepaCoordinator.process_and_save_penalties` | Penalties that `filter_against_db` flags as updated are never saved: "10 updated → Updated 0" in this run and in #22's. New ones now all save (#22's run saved 60 of 68). | Fact: predates this fix, not #26. Parked → #31 | — |
+| 6 | Major | FRA scraper | (a) 17 notices fail the `dates_logical_order` check constraint as a raw `Ecto.ConstraintError`, not a validation error; one saved FRA notice is dated `0026-08-25`. (b) With `since_date` 30 days ago, the job found 9,208 and created 5,831; the notice dates run up to 2026-10-08, so the date filter seems not to apply. | Fact: predates this fix, not #26. Parked → #32 | — |
+| 7 | Nit | offender matching | Hundreds of `Offender creation failed: … normalized_name has already been taken` warnings for generic names (e.g. "Responsible Person (UPRN: 0)"). Records still save: FRA's 5,848 to process = 5,831 created + 17 (Finding 6). | Fact: predates this fix. Parked → #33 (turn the noise down) | — |
 
 ## Agent use
 
