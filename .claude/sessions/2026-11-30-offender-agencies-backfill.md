@@ -19,9 +19,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Todo
 
-- ⬜ Reproduce: backfill test (4 offender shapes, dry run, archived), fails on HEAD
-- ⬜ Fix: `OffenderAgencies.backfill/1` (4 selects, `:add_agency` per missing pair); mix task wraps it
-- ⬜ Verify: both roles green; format, credo, warnings, codegen check
+- ✅ Reproduce: backfill test (4 offender shapes, dry run, archived), fails on HEAD
+- ✅ Fix: `OffenderAgencies.backfill/1` (4 selects, `:add_agency` per missing pair); mix task wraps it
+- ✅ Verify: both roles green; format, credo, warnings, codegen check
 - ⬜ Verify: push (Jason's go), both CI test jobs green
 - ⬜ Verify in dev: backup, dry run, real run, SQL check + 5 spot checks (Jason's go)
 - ⬜ Close (#30 comment; extra-agencies issue — Jason's go)
@@ -67,8 +67,29 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
 | 1 | Data | dev `offenders` | 1,836 offenders list an agency they have no live records for (HSE 3,055, EA 3,231, ORR 47 pairs). 3,375 offenders have no records at all, inserted Aug–Nov 2025. They may be offenders whose records were lost in the 2025 data loss, or offenders matched before a failed create. | Out of scope (add-only). An issue, if Jason gives the go | — |
+| 2 | Nit | `legislation_matcher_test.exs` (async) | The first full admin run hit 2 `40P01` deadlocks in `Legislation.create`; the file passed 3 times alone and the full rerun was clean. The same flake is Finding 3 in `2026-11-28-metrics-refresh-trigger`, with no issue. The archival session's fix for the same thing was `async: false`. | Fact: not this change. Needs an owner: an issue, if Jason gives the go | — |
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| — | none | — | No agents were used so far | — | — |
+
+## Reproduce and fix (2026-11-30)
+
+- **On HEAD:** 0/4 passed. `backfill/1` was undefined, and the source check found `Ash.load` in the task. The test's shapes all built.
+- **Fix (54ca00b1):**
+  - `OffenderAgencies.backfill/1` reads Agency, Case, Notice and Offender once each with `Ash.Query.select`, then calls `:add_agency` once per missing pair;
+  - the mix task wraps it and exits 1 on any error.
+- **Checks:**
+
+  | Check | Result |
+  |---|---|
+  | admin suite | first run: 1,218/1,220 (2 deadlocks, Finding 2); rerun: 1,220 passed, 246 skipped, 0 failures |
+  | tenant suite | 37 passed |
+  | the new test | 4 passed (and 5 in `agency_auto_population_test`) |
+  | format | clean |
+  | credo `--strict`, the 3 changed files | no issues |
+  | compile warnings in the changed files | none |
+  | `mix ash.codegen --check` | exit 0 |
+
