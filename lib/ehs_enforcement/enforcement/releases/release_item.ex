@@ -3,8 +3,9 @@ defmodule EhsEnforcement.Enforcement.Releases.ReleaseItem do
   One row of a release: a frozen copy of a `workbench` row, taken at the
   draft, with its sha256 (`admin-production-split.md` §4.4).
 
-  An item's frozen row is written once: the only update, `:set_before_image`,
-  is Publish storing the published row it replaces (step 6b).
+  An item's frozen row is written once. The only later write is Publish
+  storing the published row it replaces (step 6b): `:store_before_image`, an
+  upsert that changes nothing but `before_image`.
   """
 
   use Ash.Resource,
@@ -74,10 +75,16 @@ defmodule EhsEnforcement.Enforcement.Releases.ReleaseItem do
       accept([:release_id, :source_table, :row_id, :op, :row, :sha256])
     end
 
-    update :set_before_image do
-      description("Publish stores the published row's before-image (nil: the row is new)")
-      require_atomic?(false)
-      accept([:before_image])
+    create :store_before_image do
+      description("""
+      Publish stores published rows' before-images in bulk: an upsert on the
+      item's identity that changes only before_image (6b F1).
+      """)
+
+      upsert?(true)
+      upsert_identity(:unique_row_per_release)
+      upsert_fields([:before_image])
+      accept([:release_id, :source_table, :row_id, :op, :row, :sha256, :before_image])
     end
 
     read :for_release do

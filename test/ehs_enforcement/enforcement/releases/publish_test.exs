@@ -141,6 +141,35 @@ defmodule EhsEnforcement.Enforcement.Releases.PublishTest do
     assert item_for(release, "cases", ctx.case_record.id).before_image["id"] == ctx.case_record.id
   end
 
+  test "store_before_image changes only the before-image, never the frozen row", ctx do
+    release = draft!()
+    item = item_for(release, "cases", ctx.case_record.id)
+
+    %Ash.BulkResult{status: :success} =
+      Ash.bulk_create(
+        [
+          %{
+            release_id: release.id,
+            source_table: "cases",
+            row_id: item.row_id,
+            op: :upsert,
+            row: Map.put(item.row, "regulator_id", "TAMPERED"),
+            sha256: "0",
+            before_image: %{"id" => item.row_id}
+          }
+        ],
+        Releases.ReleaseItem,
+        :store_before_image,
+        actor: test_actor()
+      )
+
+    stored = item_for(release, "cases", ctx.case_record.id)
+    assert stored.before_image == %{"id" => item.row_id}
+    assert stored.row == item.row and stored.sha256 == item.sha256
+    assert length(items!(release)) == length(items!(reload!(release)))
+    assert :ok = Releases.verify_hash(release, test_actor())
+  end
+
   test "marks a cleared hold's row released when it's published", ctx do
     first = draft!() |> publish!()
 

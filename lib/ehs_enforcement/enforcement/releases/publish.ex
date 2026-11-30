@@ -22,7 +22,8 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
     Frozen,
     Published,
     Release,
-    ReleaseHold
+    ReleaseHold,
+    ReleaseItem
   }
 
   alias EhsEnforcement.Repo
@@ -55,8 +56,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
     # between the approval and this job.
     with {:error, reason} <- Releases.verify_hash(release, actor), do: Repo.rollback(reason)
 
-    before_images = before_images(items, actor)
-    Enum.each(items, &store_before_image!(&1, before_images, actor))
+    items |> before_images(actor) |> store_before_images!(items, actor)
 
     {upserts, deletes} = Enum.split_with(items, &(&1.op == :upsert))
 
@@ -87,16 +87,25 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
     |> Map.new()
   end
 
-  defp store_before_image!(item, before_images, actor) do
-    case Map.get(before_images, {item.source_table, item.row_id}) do
-      nil ->
-        :ok
-
-      image ->
+  # One upsert per batch, not an update per item (6b F1).
+  defp store_before_images!(before_images, items, actor) do
+    inputs =
+      for item <- items, image = Map.get(before_images, {item.source_table, item.row_id}) do
         item
-        |> Ash.Changeset.for_update(:set_before_image, %{before_image: image}, actor: actor)
-        |> Ash.update!(return_notifications?: true)
-    end
+        |> Map.take([:release_id, :source_table, :row_id, :op, :row, :sha256])
+        |> Map.put(:before_image, image)
+      end
+
+    %Ash.BulkResult{status: :success} =
+      Ash.bulk_create(inputs, ReleaseItem, :store_before_image,
+        actor: actor,
+        batch_size: 500,
+        return_errors?: true,
+        stop_on_error?: true,
+        return_notifications?: true
+      )
+
+    :ok
   end
 
   defp mark_holds_released!(release, items, actor) do
