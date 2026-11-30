@@ -1,14 +1,47 @@
 ---
 session: Admin split step 6c (releases, dated rows, the admin page and the first full release)
 type: feature
-status: active
+status: closed
 opened: 2026-11-30
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-30; copied to .claude/plans/ at close
+closed: 2026-11-30
+plan: .claude/plans/greedy-wobbling-yao.md
 issue: "#18"
 depends_on: 2026-11-30-admin-split-releases-publish
+outcome: success
+summary: >
+  The 327 undated rows were dated from their sources (304 through mix ehs.backfill_dates and :correct_dates)
+  or archived after Jason's review (23), and the scrapers now set the dates. 553 offender twins were
+  archived or merged, and releases got an admin API and the /admin/releases page. The first full release
+  (92,287 items) was published into dev public in 121 s, with public matching workbench for all six tables.
+decisions:
+  - what: fix existing rows in place by id (:correct_dates), never by re-scraping
+    why: NRW and OPSS regulator_ids embed the date, so a re-scrape would mint duplicates
+    result: 304 rows dated, ids and regulator_ids unchanged (md5 check)
+  - what: archive the 17 NRW non-prosecutions, the 2 CAA AI-invented names and, for now, the 4 real gaps
+    why: Jason's review; the release can't pass validity with undated rows
+    result: 23 archived, restorable with :unarchive
+  - what: "the duplicates check reads every offender (check set v2), and the twins it found are cleaned"
+    why: "the 500-row cap hid 553 same-name groups (ltd/limited normalisation drift)"
+    result: 512 childless twins archived and 41 pairs merged in dev; the drift itself → #37
+  - what: "integrity judges a published child the batch re-points by its own row (v3)"
+    why: the merge made the first full release block on 38 false stranded children
+    result: the release passed integrity
+lessons:
+  - "Scoping a check to the batch can surface real data debt: measure what it would find on dev data before switching it on."
+  - "This machine's Elixir (1.20.5, Homebrew) isn't CI's (1.18.4), so a new compile warning reached CI unseen; pin the toolchain (finding 21)."
+  - "A merge re-points children between releases; any check that reads the published copy must allow for the batch's own rows."
+artifacts:
+  - lib/ehs_enforcement/scraping/date_backfill.ex, lib/mix/tasks/ehs.backfill_dates.ex, scraping/shared/court_date.ex
+  - lib/ehs_enforcement_web/controllers/api/admin/releases_controller.ex, Releases.sample/3
+  - frontend/src/routes-admin/admin/releases/, frontend/src/lib/admin/query/releases.ts
+  - releases/checks (duplicates v2, integrity v3), ReleaseItem :store_before_image
+  - docs-dev/architecture/admin-production-split.md v1.14, CLAUDE.md
+enables:
+  - admin split step 7 onward (#18), with releases feeding public
+  - 2026-11-30-enforcement-date-provenance (pending)
 ---
 
-# Session: Admin split step 6c, releases: dated rows, the admin page and the first full release (ACTIVE)
+# Session: Admin split step 6c, releases: dated rows, the admin page and the first full release (CLOSED)
 
 ## Problem
 
@@ -23,8 +56,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 - ✅ Build: admin API `ReleasesController` (list, show with sample, draft, checks, approve, reject, rollback, clear hold) with tests
 - ✅ Build: `/admin/releases` page and `releases.ts` queries (Svelte 4) with Vitest
 - ✅ Build: carried findings: duplicates scoped to the batch, bulk before-images, memory re-measured, metrics warnings decided
-- ⬜ Verify: both suites, static checks, codegen; first full release in dev end to end with Electric (Jason's go); docs v1.14; push (Jason's go), CI
-- ⬜ Close (#18 comment — Jason's go)
+- ✅ Verify: both suites, static checks, codegen; first full release in dev end to end with Electric (Jason's go); docs v1.14; push (Jason's go), CI
+- ⏸️ Close: the #18 comment (deferred: Jason's go, offered after the close)
 
 ## Pass rule (fixed)
 
@@ -91,6 +124,9 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
 
 ## Parking list
 
+- Findings 9, 12 and 13 → the pending session `2026-11-30-enforcement-date-provenance`.
+- Finding 15 → #37. Finding 18 → #38. Finding 21 → an issue after Hub's version audit.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
@@ -101,20 +137,20 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
 | 4 | Minor | NRW, ORR, MCA processors | No offence date at source, so `offence_action_date` stayed nil (NRW set it nil on purpose); CAA and OPSS already use the hearing date | Take | b3f770cb |
 | 6 | Fact | Notice | Notice has no AshEvents extension; only Case's `:correct_dates` writes events. For notices, the backfill's CSV report is the audit | Fact (pass rule 2's "event per change" holds for cases) | — |
 | 7 | Major | NRW sources | NRW has taken down many older articles (live 404). The Wayback Machine has copies (snapshots from April 2026) | Take | f4d24c4e: an archived-copy fallback, reported as `nrw-archived-article-court-date` |
-| 8 | Major | NRW data | Most of the 34 NRW rows still undated come from articles that aren't about a court case ("man arrested…", "man questioned about illegal netting", "warning to farmers…", crackdown round-ups). The AI parser made cases from them | Jason (the stop: 43 gaps > 20) | — |
-| 9 | Minor | `NrwArticleParser` (regex path) | `hearing_date = extract_hearing_date(text) \|\| article.publication_date`: some of the 88 NRW "hearing" dates may be the article's publication date. They can't be told apart now | Fact; for Jason | — |
+| 8 | Major | NRW data | Most of the 34 NRW rows still undated come from articles that aren't about a court case ("man arrested…", "man questioned about illegal netting", "warning to farmers…", crackdown round-ups). The AI parser made cases from them | Jason: review, then archive the non-prosecutions (17 archived) | applied in dev |
+| 9 | Minor | `NrwArticleParser` (regex path) | `hearing_date = extract_hearing_date(text) \|\| article.publication_date`: some of the 88 NRW "hearing" dates may be the article's publication date. They can't be told apart now | Parked → pending session `2026-11-30-enforcement-date-provenance` | — |
 | 10 | Minor | CAA layout, OPSS "dated:" | CAA names wrap over lines with the DATE beside them; OPSS "dated:" followed by an `<ol>` ("dated: 1. 05 April 2024") | Take | 2a1d2e32 |
-| 11 | Major | CAA data | `caa_ai_20182019_michael_kiley` and `…_michael_morrow` don't exist in the PDF (only Christopher Kiley and Christopher Morrow, whose rows hold the outcomes); they have empty results. AI-invented duplicates | Archive (on the list for Jason's go) | — |
-| 12 | Fact | ORR sources | The Berkhampstead and Pouparts PDFs return 403 to a plain fetch. The permission classifier refused both a browser User-Agent and the archive.org copies as getting around the block, so the 3 ORR rows stay gaps unless Jason fetches the PDFs | Jason | — |
-| 13 | Fact | MCA source | Trevor Bailey's 2021 report entry has no "Date of hearing" section and no date in its details: a real gap at source | Jason | — |
+| 11 | Major | CAA data | `caa_ai_20182019_michael_kiley` and `…_michael_morrow` don't exist in the PDF (only Christopher Kiley and Christopher Morrow, whose rows hold the outcomes); they have empty results. AI-invented duplicates | Archived with Jason's go | applied in dev |
+| 12 | Fact | ORR sources | The Berkhampstead and Pouparts PDFs return 403 to a plain fetch. The permission classifier refused both a browser User-Agent and the archive.org copies as getting around the block, so the 3 ORR rows stay gaps unless Jason fetches the PDFs | Jason: archived for now; parked → `2026-11-30-enforcement-date-provenance` | — |
+| 13 | Fact | MCA source | Trevor Bailey's 2021 report entry has no "Date of hearing" section and no date in its details: a real gap at source | Jason: archived for now; parked → `2026-11-30-enforcement-date-provenance` | — |
 | 14 | Major | duplicates check (6a F5) | The check read only 500 offenders. Scoped to the batch, a full release found 553 same-name offender groups. Cause: normalisation drift. Older rows stored `… ltd` and the current normaliser writes `… limited`, so the matcher missed them and minted a twin (503 of the names contain `&`) | Fixed: 5b5b6c2d (check set v2); data cleaned in dev with Jason's go (below) | 5b5b6c2d |
-| 15 | Major | offender normaliser | The drift that made finding 14's twins is still there: a re-scrape of an old offender under the new rule can mint another twin. The release's duplicates check now blocks it, but the cause (re-normalising the stored `normalized_name`s) isn't fixed | Park: an issue (Jason's go at close) | — |
+| 15 | Major | offender normaliser | The drift that made finding 14's twins is still there: a re-scrape of an old offender under the new rule can mint another twin. The release's duplicates check now blocks it, but the cause (re-normalising the stored `normalized_name`s) isn't fixed | Parked → #37 | — |
 | 16 | Minor | Publish (6b F1) | Before-images were written with one `Ash.update` per item | Fixed: a bulk upsert, `:store_before_image` | 8cdb373f |
 | 17 | Major | integrity check | The first full release blocked on 38 "stranded children": the cases and notices the merge re-pointed. `public` still named the twin, and the rule didn't skip a child the batch upserts | Fixed: c486d35a (check set v3) | c486d35a |
-| 18 | Major | memory (6a F9) | Peaks in one VM: the draft 1.8 GB, the checks 2.6 GB, and 4.3 GB with the Publish job in the same VM. That's over the plan's 1 GB line, so the reads would need streaming. Not done this session: it matters for the admin container's memory limit (step 8) | Park: Jason | — |
+| 18 | Major | memory (6a F9) | Peaks in one VM: the draft 1.8 GB, the checks 2.6 GB, and 4.3 GB with the Publish job in the same VM. That's over the plan's 1 GB line, so the reads would need streaming. Not done this session: it matters for the admin container's memory limit (step 8) | Parked → #38 | — |
 | 19 | Fact | metrics warnings (6b F2) | Publish logs 51 × "Missed 1 notifications in action Metrics.refresh", one per metrics row refreshed inside the transaction. Nothing subscribes to those notifications | Accept: recorded, no change | — |
 | 20 | Minor | CI compile | The push's test legs failed at `mix compile --warnings-as-errors`: the `@doc` in `duplicate_detector.ex` was redefined (the new helper landed between `find_duplicate_offenders`' doc and its def). Not caught locally because of finding 21 | Fixed | 5633f9ef |
-| 21 | Major | toolchain | This machine runs Elixir 1.20.5 / OTP 29 (Homebrew, unpinned; no `.tool-versions`). CI is 1.18.4 / 27.2 and the Dockerfile 1.18.2 / 27.2. 1.20's extra type warnings and the credo crash (#19) hide CI's real `--warnings-as-errors` result | Jason: raise an issue to pin it (`.tool-versions`, mise or asdf, align the Dockerfile), after a Hub audit of every app's Elixir and Phoenix versions; check with Hub first | — |
+| 21 | Major | toolchain | This machine runs Elixir 1.20.5 / OTP 29 (Homebrew, unpinned; no `.tool-versions`). CI is 1.18.4 / 27.2 and the Dockerfile 1.18.2 / 27.2. 1.20's extra type warnings and the credo crash (#19) hide CI's real `--warnings-as-errors` result | Jason: an issue to pin it, after Hub's audit of every app's Elixir and Phoenix versions (Hub runs it; check with Hub first) | — |
 | 5 | Fact | `credo --strict` | It crashes (`Credo.Code.Token.position/1`, #19's Elixir 1.20 class) on `caa_ai_pdf_parser.ex` (a sigil at line 501 that HEAD already has) and on every changed test file. The other changed files' remaining issues match HEAD | Fact: #19 | — |
 
 ## Build
@@ -168,6 +204,41 @@ Time box: 6 hours. If part A runs past 3, B splits into a pending 6d.
   - no new compile warning in a changed file (the warning at `opss_notice_processor.ex:398` is an untouched clause, #19);
   - svelte-check 361 and vitest 59 failures, both the baseline;
   - docs v1.14: 689bcf94.
+
+## Outcome
+
+**success.** Pass rule, line by line:
+1. **The parsers: PASS.** Each fix has a test on real source text: OPSS zero-width and "dated: 1.", the NRW publication date and conviction day, the CAA date column and wrapped names, MCA "today (June 1)", and the hearing fallback in NRW, ORR and MCA.
+2. **The backfill: PASS.**
+   - Jason reviewed the dry-run report;
+   - after `--apply`, validity passes with 0 failures;
+   - the md5 of every `id||regulator_id` is unchanged, and so are the row counts;
+   - 244 `correct_dates` events, one per case fixed. Notices have no AshEvents (finding 6), so they're audited through the CSV report.
+3. **The API: PASS.** 6 controller tests, a 403 on every route without an admin actor, and the routes are absent from the tenant build.
+4. **The page: PASS.** svelte-check 361 and vitest 59, both the baseline; 13 new Vitest tests pass.
+5. **The findings: PASS.**
+   - duplicates finds the pair beyond 500 offenders: the test fails on the old finder;
+   - before-images go in bulk;
+   - memory and the metrics warnings are recorded (findings 18 and 19).
+6. **The suites: PASS.**
+   - admin 1,314 passed, tenant 38;
+   - format, `ash.codegen --check` and credo are clean on the changed files;
+   - the one new compile warning (finding 20) is fixed.
+7. **The first full release: PASS.**
+   - `d0f800b1` is published; `public` equals `workbench` for all six tables;
+   - the timings: draft 31.6 s, checks 36.4 s, Publish 121 s;
+   - Electric serves the changed row from `public`. That was a fresh shape read, not a live subscription in the tenant UI.
+8. **CI: PASS.** Run 46498124076's test legs are green. Frontend (#36) and Code Quality (#19) are red, as before.
+
+**The stop and the time box:**
+- the stop fired once (43 undated rows > 20), and Jason decided;
+- the 6-hour time box was exceeded. B wasn't split into 6d because Jason kept approving the next step.
+
+**Docs:**
+- `docs-dev/architecture/admin-production-split.md` v1.14 (§4.4 as built, the §6 table, the route table);
+- `CLAUDE.md` (dev `public` is now fed by releases; the 6c line).
+
+No cross-service impact: the new routes are admin-image only. No fleet knowledge note changed.
 
 ## Agent use
 
