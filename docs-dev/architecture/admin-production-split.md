@@ -1,6 +1,13 @@
 # Admin/Production Split for Enforcement
 
-**Version:** 1.10, 2026-11-29. **Step 4c is done in dev** (session `2026-11-29-admin-split-actor-sweep`): every admin-image Ash call carries a real actor, and both images authorise `:by_default`. 1.10 records what building it decided, marked v1.10 in §4.6 and §6:
+**Version:** 1.11, 2026-11-30. **Step 5 is done in dev** (session `2026-11-30-frontend-split`): the frontend builds as two apps. 1.11 records what building it decided, marked v1.11 in §4.7:
+- `APP_ROLE=admin` builds `src/routes-admin` into `build-admin`; the tenant build is unchanged;
+- the admin pages keep their `/admin/...` URLs;
+- `/admin/scrape-sessions` reads the admin API, not Electric;
+- `PUBLIC_APP_ROLE` wasn't needed;
+- the admin dev server is on :5179.
+
+1.10, 2026-11-29. **Step 4c is done in dev** (session `2026-11-29-admin-split-actor-sweep`): every admin-image Ash call carries a real actor, and both images authorise `:by_default`. 1.10 records what building it decided, marked v1.10 in §4.6 and §6:
 - deep functions take the actor as a required argument or an `:actor` opt, Ash changes and validations use `context.actor`, and `Admin.Actor.opts/1` is gone;
 - entry points with no person behind them default to a system actor: scrape-session bookkeeping runs as the agency's (`system("scrape:hse")` etc.), each mix task and backfill as its own (`system("mix:<task>")`), and the coordinators use `or_system/2`;
 - tests pass `test_actor()` (`Actor.system("test")`, `test/support/test_actor.ex`);
@@ -479,6 +486,16 @@ A **stand-in plug** builds the actor from a configured login. It's allowed only 
 - **Admin shapes** (v1.6). `/admin/scrape-sessions` syncs `scrape_sessions` through Electric (`sync.ts:353`). After the move that table lives in `workbench`, which Electric can't read, so the shape returns 503. Step 5 moves that page to the admin API and SSE (it already has `ScrapingSSEController`), or gives the admin image an Electric of its own on `workbench`.
 - **The tenant build** stays adapter-static, with prerendering, served by the stack nginx as today. `npm run check:prerender` keeps passing.
 - **The admin build** is adapter-static too, served by the admin Phoenix (`Plug.Static` from `priv/static/admin`) on the admin hostname, behind the same nginx and oauth2-proxy gate.
+- **As built (v1.11, step 5):**
+  - **The config.** `svelte.config.js` reads `APP_ROLE`, which defaults to `tenant`. `admin` sets `kit.files.routes: 'src/routes-admin'`, `outDir: '.svelte-kit-admin'`, `files.assets: 'static-admin'` (its `robots.txt` disallows everything) and adapter-static output `build-admin`, as an SPA: `ssr = false`, no prerender, fallback `200.html`.
+  - **The scripts:** `build:admin`, `dev:admin` (:5179) and `check:admin` (`tsconfig.admin.json`).
+  - **The pages** moved to `src/routes-admin/admin/`, so their URLs and links are unchanged. The admin root `/` redirects to `/admin`, and the edit pages return to `/admin`, because `/cases` and the other lists are tenant pages.
+  - **Admin-only lib code** is in `src/lib/admin/{query,stores,components}`. An ESLint `no-restricted-imports` rule bans `$lib/admin` in `src/routes/**` and the rest of `src/lib/**`.
+  - **Scrape sessions.** `syncScrapeSessions` is gone from `sync.ts`, the import that put admin code in every tenant page. `/admin/scrape-sessions` polls `GET /api/scraping/sessions` every 5 s, and its progress still comes over SSE.
+  - **`PUBLIC_APP_ROLE` isn't used:** the shared root layout has no admin chrome to hide; each app has its own root layout.
+  - **Dev:** the backend's CORS allows http://localhost:5179, and `sert-enf-start` and `sert-enf-stop` handle both dev servers.
+  - **Serving `build-admin`** from the admin Phoenix is still step 8's.
+  - **Left for step 6:** admin pages that read Electric, such as `/admin/agencies` and the edit pages' stores, still see the `public` copy.
 
 ### 4.8 Scrapers
 

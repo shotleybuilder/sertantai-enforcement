@@ -28,7 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This script will:
 - Start Docker services (PostgreSQL on port 5434, ElectricSQL on port 3001)
 - Start Phoenix backend (port 4002)
-- Start Frontend dev server (port 5174; 5173 is the hub's)
+- Start Frontend dev servers: the tenant app on port 5174 (5173 is the hub's) and the admin app on port 5179 (`npm run dev:admin`, `src/routes-admin`; `admin-production-split.md` §4.7)
 - Ensure all services are healthy before proceeding
 
 ### Stop the Development Environment

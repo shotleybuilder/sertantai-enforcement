@@ -21,11 +21,13 @@
 
 ## Cross-Project Port Map
 
+The fleet's current allocation is the hub's `docs/knowledge/dev-stack.md`; this table may be out of date for other projects.
+
 | Project | Backend | Frontend | DB | Electric | Stack |
 |---------|---------|----------|-----|----------|-------|
 | **sertantai-auth** | 4000 | N/A | 5432 | N/A | Phoenix (no Ash) |
 | **sertantai-controls** | 4001 | 5174 | 5435 | 3000 | Ash + ElectricSQL + SvelteKit |
-| **sertantai-enforcement** | 4002 | 5173 | 5434 | 3001 | Ash + ElectricSQL + SvelteKit |
+| **sertantai-enforcement** | 4002 | 5174 (tenant), 5179 (admin) | 5434 | 3001 | Ash + ElectricSQL + SvelteKit |
 
 ## Port Allocation Rules
 
