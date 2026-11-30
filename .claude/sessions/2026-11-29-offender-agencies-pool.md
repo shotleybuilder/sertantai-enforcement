@@ -1,14 +1,47 @@
 ---
 session: Offender agencies pool flood
 type: bugfix
-status: active
+status: closed
 opened: 2026-11-29
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-29; copied to .claude/plans/ at close
+closed: 2026-11-30
+plan: .claude/plans/2026-11-29-offender-agencies-pool.md   # approved 2026-11-29
 issue: "#26"
 depends_on: 2026-11-28-metrics-refresh-trigger
+outcome: success
+summary: >
+  Case's and Notice's create spawned a process per record that read every case and notice to
+  rebuild one offender's agencies, which ran the DB pool dry during scrapes. It is now one atomic
+  Offender :add_agency update in the create's transaction. The dev run of SEPA, FRA and OPSS
+  completed with 0 pool errors and every new record's offender carrying its agency.
+decisions:
+  - what: an incremental, atomic add (SQL array_append, distinct and sorted) instead of a full rebuild
+    why: creates only ever add an agency; a read-then-write would lose agencies when creates for one offender run in parallel
+    result: one agency get, one offender get and one UPDATE per record; no table scan
+  - what: a failed offender update fails the create
+    why: the silently dropped update was the bug
+    result: no failures seen in the tests or the dev run
+  - what: read the run-time actor from the changeset, not context.actor
+    why: a changeset built with no actor binds a nil context actor (6 tests Forbidden)
+    result: fixed on this path; the wider sweep is #29
+lessons:
+  - Read the whole helper before trusting an issue's diagnosis. #26 blamed the spawn, but the full-table scan inside it was the real load.
+  - In Ash, a change's context.actor is the build-time actor. Code that calls for_create with no actor and passes actor to Ash.create gives changes nil (#29).
+  - A dev run of the jobs a fix unblocks shows the next layer of bugs (#31-#33). Raise them before closing.
+artifacts:
+  - lib/ehs_enforcement/enforcement/offender_agencies.ex
+  - lib/ehs_enforcement/enforcement/resources/offender.ex
+  - lib/ehs_enforcement/enforcement/resources/case.ex
+  - lib/ehs_enforcement/enforcement/resources/notice.ex
+  - test/ehs_enforcement/enforcement/agency_auto_population_test.exs
+  - .claude/plans/2026-11-29-offender-agencies-pool.md
+enables:
+  - "#30 (agencies backfill)"
+  - "#29 (nil context.actor sweep)"
+  - "#31, #32, #33 (SEPA updates, FRA dates and since_date, offender log noise)"
+topics: []
 ---
 
-# Session: Offender agencies pool flood (ACTIVE)
+# Session: Offender agencies pool flood (CLOSED)
 
 ## Problem
 
@@ -18,7 +51,7 @@ depends_on: 2026-11-28-metrics-refresh-trigger
 - the OPSS and FRA scheduled jobs fail (#22's dev run);
 - the test log fills with ownership warnings.
 
-Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
+Plan: `.claude/plans/2026-11-29-offender-agencies-pool.md` (copied from `~/.claude/plans/greedy-wobbling-yao.md`), approved 2026-11-29.
 
 ## Todo
 
@@ -27,7 +60,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 - ✅ Verify: both roles green, ownership warnings counted; codegen check, format, credo, warnings
 - ✅ Verify: push (Jason's go), both CI test jobs green
 - ✅ Verify in dev: SEPA, FRA and OPSS jobs once each (Jason's go)
-- ⬜ Close (#26 comment, Jason's go)
+- ✅ Close (#26 comment, Jason's go)
 
 ## Pass rule (fixed)
 
@@ -90,6 +123,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| — | none | — | No agents were used | — | — |
 
 ## Reproduce and fix (2026-11-29)
 
@@ -130,3 +164,24 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-29.
   - Sessions stuck at `running`: 0.
   - Notices went from 41,998 to 48,045. Offenders with empty `agencies` went from 3,683 to 3,598.
   - **Agencies:** for all 6,047 notices created in the run (FRA 5,831, OPSS 216), the offender's `agencies` contains the notice's agency.
+
+## Outcome
+
+**Success.** Fix 2a6c25c4; #26 is closed with a comment.
+
+| # | Pass rule | Result |
+|---|---|---|
+| 1 | The 4 revived tests and the source check fail on HEAD (0/5) and pass after (5/5) | PASS |
+| 2 | `grep "spawn\|get_unique_agencies_for_offender"` in case.ex and notice.ex finds nothing | PASS |
+| 3 | Admin 1,216 passed and tenant 37 passed, 0 failures; ownership warnings 80 → 1 (not this path, Finding 3); CI's `Test admin` and `Test tenant` green on 1db39a31 | PASS |
+| 4 | `mix ash.codegen --check`: no pending migration | PASS |
+| 5 | Dev: SEPA, FRA and OPSS completed; 0 pool, offender-agency, SEPA-save or Forbidden errors; FRA and OPSS sessions `completed`; all 6,047 new notices' offenders have their agency | PASS |
+| 6 | Format clean; credo on changed files: only 2 old notes; no new warning in a changed file | PASS |
+
+- **Findings:**
+  - fixed: 1, 2 (this path);
+  - parked to issues: 2 (the sweep) → #29, 4 → #30, 5 → #31, 6 → #32, 7 → #33;
+  - fact: 3.
+- **Frontend checks:** not run; the frontend wasn't touched.
+- **Docs:** none changed. No doc in CLAUDE.md or `docs-dev/` describes the offender-agencies update. The new module's `@moduledoc` documents it.
+- **Knowledge:** no fleet topic covers this.
