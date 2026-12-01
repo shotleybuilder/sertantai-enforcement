@@ -45,8 +45,8 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 - ✅ Fix (993a7410: app warnings 42 → 6 Ash, credo 0; #12 cleared the 6; 25278701: Dialyzer 0, the 7 stale filters gone, 2 commented ignores for `role.ex`; `.deps-audit-ignore` is written with the hooks): backend: 0 compile warnings (both roles, dev and test), `credo --strict` 0, Dialyzer 0, `.deps-audit-ignore` (empty: #12 cleared every advisory); both suites green
 - ✅ Fix: frontend lint to 0 — 230 → 0 errors (04cf41b5); 106 warnings remain (CI fails on errors only)
 - ✅ Fix: frontend type check (`check` and `check:admin`) to 0; Vitest to 0 failures; both builds; `docs.yml` — Svelte 5 (Decision 5, 38bdb017); check 360 → 0 both; Vitest 419 passed; both builds pass; `docs.yml` removed (Decision 4). Pushed early for CI (Decision 6)
-- ⬜ Change: hooks block on everything (the toolchain guard, the backend and frontend gates, scoping, no `advisory`); CI's `deps.audit` `continue-on-error` removed; README
-- ⬜ Verify: the block test for each check; a real commit; push (Jason's go); CI all green
+- ✅ Change (f11451a7): hooks block on everything (the toolchain guard, the backend and frontend gates, scoping, no `advisory`); CI's `deps.audit` `continue-on-error` removed (and credo's); README. Also CLAUDE.md's toolchain-and-hooks section and the profile's Checks
+- 🔄 Verify: the block test for each check ✅ (11/11); a real commit ✅ (f11451a7, through the new hook); push (Jason's go); CI all green
 - ⬜ Docs: `.githooks/README.md`, CLAUDE.md (toolchain and hooks); FYIs to the hub and stack; close #19 and #36 (Jason's go)
 - ⬜ Close
 
@@ -157,11 +157,32 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 
 **Jason (2026-12-01):** "we can't keep pushing broken code, my inbox is overflowing with CI failure messages … move it". So the CI-facing fixes (Dialyzer, the frontend) were finished and pushed before the hooks; no push until every CI command passed locally.
 
+## Block test (2026-12-01)
+
+Each case staged (or, for pre-push, left in the working tree) one bad change, ran the hook directly, then undid it. No bad commit was made. Pre-push cases ran against a fake ref range (`origin/main~5..origin/main`) that touches both sides.
+
+| # | Hook | Bad change | Result |
+|---|---|---|---|
+| 1 | pre-commit | `.tool-versions` nodejs 26.0.0 | exit 1, `BLOCKED by: toolchain` |
+| 2 | pre-commit | an unformatted `.ex` | exit 1, `mix format --check-formatted` |
+| 3 | pre-commit | an unused variable | exit 1, `mix compile --warnings-as-errors (dev)` |
+| 4 | pre-commit | `IO.inspect` | exit 1, `mix credo --strict` |
+| 5 | pre-commit | a new attribute on `ScrapedCase` | exit 1, `mix ash.codegen --check` |
+| 6 | pre-commit | an unformatted `.ts` | exit 1, `frontend format:check` |
+| 7 | pre-commit | `debugger;` | exit 1, `frontend lint` |
+| 8 | pre-commit | `const n: number = 'x'` | exit 1, `frontend check` |
+| 9 | pre-push | a spec its body contradicts | exit 1, `mix dialyzer (test env, as CI)` |
+| 10 | pre-push | a failing ExUnit test | exit 1, `mix test --warnings-as-errors (admin)` |
+| 11 | pre-push | a failing Vitest test | exit 1, `frontend test:run` |
+
+A clean pre-push run passed every check (exit 0). `deps.unlock --check-unused` reports `libgraph` and `number` as unused in `mix.lock` (report only, as in CI).
+
 ## Parking list
 
 - EA notice updates: `EaNoticeCoordinator` never re-saves an existing notice (Finding 5). A feature session, if wanted.
 - `/reports`' offender and agency charts group by fields the cases rows don't have (Finding 11): in the `svelte-version-reports` stub.
 - 106 frontend lint warnings (mostly `no-explicit-any`): not CI-failing; a ratchet or a later pass.
+- `mix.lock` holds two unused deps (`libgraph`, `number`): `mix deps.unlock --unused`, a one-line chore.
 
 ## Findings
 
