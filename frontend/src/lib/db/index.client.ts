@@ -200,10 +200,10 @@ export async function clearDB(): Promise<void> {
 		await ensureCollections();
 
 		// Clear each collection
-		const caseKeys = Array.from(casesCol!.getAllKeys());
-		const agencyKeys = Array.from(agenciesCol!.getAllKeys());
-		const offenderKeys = Array.from(offendersCol!.getAllKeys());
-		const scrapeSessionKeys = Array.from(scrapeSessionsCol!.getAllKeys());
+		const caseKeys = Array.from(casesCol!.keys());
+		const agencyKeys = Array.from(agenciesCol!.keys());
+		const offenderKeys = Array.from(offendersCol!.keys());
+		const scrapeSessionKeys = Array.from(scrapeSessionsCol!.keys());
 
 		for (const key of caseKeys) {
 			casesCol!.delete(key);

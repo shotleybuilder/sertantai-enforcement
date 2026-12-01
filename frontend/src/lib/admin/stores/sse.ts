@@ -153,7 +153,7 @@ export function createSSEStore() {
 			});
 
 			// Stopped events
-			eventSource.addEventListener('stopped', (event) => {
+			eventSource.addEventListener('stopped', () => {
 				console.log('[SSE] Scraping stopped');
 				update((state) => ({
 					...state,

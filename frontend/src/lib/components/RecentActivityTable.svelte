@@ -96,10 +96,11 @@
 				</span>
 			{:else if column === 'agency_link' && cell.getValue()}
 				<a
-					href={cell.getValue()}
+					href={cell.getValue() as string}
 					target="_blank"
 					rel="noopener noreferrer"
 					class="text-indigo-600 hover:text-indigo-900"
+					aria-label="Open on the regulator's site"
 				>
 					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -111,7 +112,7 @@
 					</svg>
 				</a>
 			{:else if column === 'organization' || column === 'description'}
-				<div class="max-w-xs truncate" title={cell.getValue()}>
+				<div class="max-w-xs truncate" title={cell.getValue() as string}>
 					{cell.getValue()}
 				</div>
 			{:else}

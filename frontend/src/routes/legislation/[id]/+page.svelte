@@ -19,14 +19,13 @@
 	$: loading = syncProgress.phase === 'syncing';
 
 	// Initialize sync on mount
-	onMount(async () => {
-		try {
-			await initLegislationSync();
-		} catch (error) {
+	// Sync (not async) so Svelte keeps the cleanup: an async callback's
+	// returned function is ignored, and the sync was never stopped.
+	onMount(() => {
+		initLegislationSync().catch((error) => {
 			console.error('[Legislation Detail Page] Sync initialization failed:', error);
-		}
+		});
 
-		// Cleanup on unmount
 		return () => {
 			stopLegislationSync();
 		};

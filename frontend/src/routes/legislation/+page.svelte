@@ -22,7 +22,6 @@
 	// State
 	let loading = true;
 	let electricHealthy = false;
-	let baselineLoaded = false;
 
 	// Saved views state
 	let showSaveModal = false;
@@ -50,7 +49,6 @@
 			// Initialize with baseline (all legislation)
 			await initLegislationSync();
 			console.log('[Legislation Page] Baseline sync complete - all legislation loaded');
-			baselineLoaded = true;
 			loading = false;
 		} catch (err) {
 			console.error('[Legislation Page] Initialization error:', err);

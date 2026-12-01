@@ -14,7 +14,6 @@
  * See PUBLIC_SYNC.md for research and rationale.
  */
 
-import { ShapeStream } from '@electric-sql/client';
 import { writable, get } from 'svelte/store';
 
 /**

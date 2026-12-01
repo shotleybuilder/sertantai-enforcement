@@ -47,7 +47,7 @@
 			return;
 		}
 
-		createMutation?.mutate(
+		$createMutation?.mutate(
 			{
 				name: name.trim(),
 				description: description.trim() || null,
@@ -185,7 +185,7 @@
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<form on:submit={handleSubmit} class="space-y-6">
 			<!-- Success Message -->
-			{#if createMutation && $createMutation.isSuccess}
+			{#if createMutation && $createMutation?.isSuccess}
 				<div class="bg-green-50 border border-green-200 rounded-md p-4">
 					<div class="flex">
 						<div class="flex-shrink-0">
@@ -212,7 +212,7 @@
 			{/if}
 
 			<!-- Error Message -->
-			{#if createMutation && $createMutation.isError}
+			{#if createMutation && $createMutation?.isError}
 				<div class="bg-red-50 border border-red-200 rounded-md p-4">
 					<div class="flex">
 						<div class="flex-shrink-0">
@@ -233,7 +233,7 @@
 						<div class="ml-3">
 							<h3 class="text-sm font-medium text-red-800">Error</h3>
 							<p class="mt-2 text-sm text-red-700">
-								{$createMutation.error?.message || 'Failed to create configuration'}
+								{$createMutation?.error?.message || 'Failed to create configuration'}
 							</p>
 						</div>
 					</div>
@@ -581,12 +581,12 @@
 				<button
 					type="submit"
 					disabled={!isValid ||
-						(createMutation && ($createMutation.isPending || $createMutation.isSuccess))}
+						(createMutation && ($createMutation?.isPending || $createMutation?.isSuccess))}
 					class="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
 				>
-					{#if createMutation && $createMutation.isPending}
+					{#if createMutation && $createMutation?.isPending}
 						Creating...
-					{:else if createMutation && $createMutation.isSuccess}
+					{:else if createMutation && $createMutation?.isSuccess}
 						Created!
 					{:else}
 						Create Configuration

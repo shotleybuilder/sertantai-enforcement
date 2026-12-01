@@ -329,7 +329,7 @@
 				};
 			}
 
-			$startScraping.mutate(requestParams, {
+			$startScraping?.mutate(requestParams, {
 				onSuccess: (data) => {
 					console.log('[Page] Scraping started:', data);
 					currentSessionId = data.data.session_id;
@@ -352,7 +352,7 @@
 	async function handleStop() {
 		if (!currentSessionId || !stopScraping || !sse) return;
 
-		$stopScraping.mutate(currentSessionId, {
+		$stopScraping?.mutate(currentSessionId, {
 			onSuccess: () => {
 				console.log('[Page] Scraping stopped');
 				sse.disconnect();

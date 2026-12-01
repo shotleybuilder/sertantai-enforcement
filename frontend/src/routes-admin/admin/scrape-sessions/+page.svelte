@@ -24,7 +24,6 @@
 	// State
 	// Sessions come from the admin API, polled by the query (no Electric: #18 step 5)
 	let loading = false;
-	let error: string | null = null;
 
 	// Track which session is being stopped (to show loading state on specific button)
 	let stoppingSessionId: string | null = null;
@@ -43,12 +42,12 @@
 
 		stoppingSessionId = sessionId;
 
-		$stopScraping.mutate(sessionId, {
+		$stopScraping?.mutate(sessionId, {
 			onSuccess: () => {
 				console.log(`[Sessions] Stopped session ${sessionId}`);
 				stoppingSessionId = null;
 				// Refetch sessions to update UI
-				sessionsQuery?.refetch();
+				$sessionsQuery?.refetch();
 			},
 			onError: (error) => {
 				console.error(`[Sessions] Failed to stop session:`, error);
@@ -300,7 +299,7 @@
 							</svg>
 							Initializing sync...
 						</div>
-					{:else if !sessionsQuery || $sessionsQuery.isLoading}
+					{:else if !sessionsQuery || $sessionsQuery?.isLoading}
 						<div class="flex items-center">
 							<svg
 								class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500"
@@ -324,7 +323,7 @@
 							Loading sessions...
 						</div>
 					{:else}
-						{($sessionsQuery.data || []).length} session{($sessionsQuery.data || []).length !== 1
+						{($sessionsQuery?.data || []).length} session{($sessionsQuery?.data || []).length !== 1
 							? 's'
 							: ''}
 					{/if}
@@ -389,8 +388,8 @@
 					</tr>
 				</thead>
 				<tbody class="bg-white divide-y divide-gray-200">
-					{#if $sessionsQuery?.data && $sessionsQuery.data.length > 0}
-						{#each $sessionsQuery.data as session (session.id)}
+					{#if $sessionsQuery?.data && $sessionsQuery?.data.length > 0}
+						{#each $sessionsQuery?.data as session (session.id)}
 							<tr class="hover:bg-gray-50">
 								<!-- Session ID -->
 								<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
@@ -449,7 +448,7 @@
 														? 'bg-blue-500'
 														: 'bg-gray-400'}"
 												style="width: {progressPercentage(session)}%"
-											/>
+											></div>
 										</div>
 										<span class="text-xs text-gray-600 w-8">
 											{Math.trunc(progressPercentage(session))}%

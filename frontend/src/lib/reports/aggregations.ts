@@ -5,7 +5,7 @@
  * These work on data from TanStack DB / ElectricSQL sync.
  */
 
-import type { Case } from '$lib/electric/schema';
+import type { Case } from '$lib/db/schema';
 
 /**
  * Time period types for grouping

@@ -3,13 +3,16 @@
  *
  * TypeScript types mirroring Ash resources from EhsEnforcement.Enforcement
  * These types are used by TanStack DB collections for type safety.
+ *
+ * The row types are `type` aliases, not interfaces: Electric's ShapeStream<T extends Row>
+ * needs the implicit index signature that only a type alias gets.
  */
 
 /**
  * Case Type
  * Mirrors: EhsEnforcement.Enforcement.Case
  */
-export interface Case {
+export type Case = {
 	// Primary key
 	id: string;
 
@@ -49,13 +52,13 @@ export interface Case {
 	// Timestamps
 	inserted_at: string; // ISO datetime string
 	updated_at: string; // ISO datetime string
-}
+};
 
 /**
  * Agency Type
  * Mirrors: EhsEnforcement.Enforcement.Agency
  */
-export interface Agency {
+export type Agency = {
 	id: string;
 	code: string; // atom in Ash: :hse, :onr, :orr, :ea
 	name: string;
@@ -63,13 +66,13 @@ export interface Agency {
 	enabled: boolean;
 	inserted_at: string;
 	updated_at: string;
-}
+};
 
 /**
  * Offender Type
  * Mirrors: EhsEnforcement.Enforcement.Offender
  */
-export interface Offender {
+export type Offender = {
 	// Primary key
 	id: string;
 
@@ -102,13 +105,13 @@ export interface Offender {
 	// Timestamps
 	inserted_at: string; // ISO datetime string
 	updated_at: string; // ISO datetime string
-}
+};
 
 /**
  * Notice Type
  * Mirrors: EhsEnforcement.Enforcement.Notice
  */
-export interface Notice {
+export type Notice = {
 	// Primary key
 	id: string;
 
@@ -147,13 +150,13 @@ export interface Notice {
 	// Timestamps
 	inserted_at: string; // ISO datetime string
 	updated_at: string; // ISO datetime string
-}
+};
 
 /**
  * ScrapeSession Type
  * Mirrors: EhsEnforcement.Scraping.ScrapeSession
  */
-export interface ScrapeSession {
+export type ScrapeSession = {
 	// Primary key
 	id: string;
 	session_id: string;
@@ -191,13 +194,13 @@ export interface ScrapeSession {
 	// Timestamps
 	inserted_at: string; // ISO datetime string
 	updated_at: string; // ISO datetime string
-}
+};
 
 /**
  * Legislation Type
  * Mirrors: EhsEnforcement.Enforcement.Legislation
  */
-export interface Legislation {
+export type Legislation = {
 	// Primary key
 	id: string;
 
@@ -217,13 +220,13 @@ export interface Legislation {
 	// Timestamps
 	created_at: string; // ISO datetime string
 	updated_at: string; // ISO datetime string
-}
+};
 
 /**
  * Offence Type
  * Mirrors: EhsEnforcement.Enforcement.Offence
  */
-export interface Offence {
+export type Offence = {
 	// Primary key
 	id: string;
 
@@ -252,7 +255,7 @@ export interface Offence {
 	// Timestamps
 	created_at: string; // ISO datetime string
 	updated_at: string; // ISO datetime string
-}
+};
 
 /**
  * SavedView Type

@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import { QueryClient } from '@tanstack/svelte-query';
 import { createTestQueryClient } from '../../../tests/test-utils';
 import AdminPage from './+page.svelte';
 import type { AdminStats } from '$lib/admin/query/admin';
@@ -12,8 +11,6 @@ vi.mock('$lib/admin/query/admin', () => ({
 }));
 
 describe('Admin Dashboard (+page.svelte)', () => {
-	let queryClient: QueryClient;
-
 	// Mock data matching the component's expected structure
 	const mockAdminStats: AdminStats = {
 		stats: {
@@ -46,15 +43,13 @@ describe('Admin Dashboard (+page.svelte)', () => {
 		return {
 			subscribe: (fn: (value: any) => void) => {
 				fn(value);
-				return {
-					unsubscribe: () => {}
-				};
+				return () => {};
 			}
 		};
 	}
 
 	beforeEach(() => {
-		queryClient = createTestQueryClient();
+		createTestQueryClient();
 		vi.clearAllMocks();
 	});
 
@@ -417,7 +412,7 @@ describe('Admin Dashboard (+page.svelte)', () => {
 			);
 
 			// Mock window.alert
-			global.alert = vi.fn();
+			globalThis.alert = vi.fn();
 		});
 
 		it('handles time period change', async () => {
@@ -448,7 +443,9 @@ describe('Admin Dashboard (+page.svelte)', () => {
 			const button = screen.getByText('Refresh Metrics');
 			await fireEvent.click(button);
 
-			expect(global.alert).toHaveBeenCalledWith('Metrics refresh not yet implemented in Svelte');
+			expect(globalThis.alert).toHaveBeenCalledWith(
+				'Metrics refresh not yet implemented in Svelte'
+			);
 		});
 
 		it('handles check duplicates for cases', async () => {
@@ -460,7 +457,7 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 			await fireEvent.click(casesButton);
 
-			expect(global.alert).toHaveBeenCalledWith(
+			expect(globalThis.alert).toHaveBeenCalledWith(
 				'cases duplicate checking not yet implemented in Svelte'
 			);
 		});
@@ -473,7 +470,7 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 			await fireEvent.click(noticesButton);
 
-			expect(global.alert).toHaveBeenCalledWith(
+			expect(globalThis.alert).toHaveBeenCalledWith(
 				'notices duplicate checking not yet implemented in Svelte'
 			);
 		});
@@ -486,7 +483,7 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 			await fireEvent.click(offendersButton);
 
-			expect(global.alert).toHaveBeenCalledWith(
+			expect(globalThis.alert).toHaveBeenCalledWith(
 				'offenders duplicate checking not yet implemented in Svelte'
 			);
 		});
@@ -497,7 +494,7 @@ describe('Admin Dashboard (+page.svelte)', () => {
 			const button = screen.getByText('Export CSV');
 			await fireEvent.click(button);
 
-			expect(global.alert).toHaveBeenCalledWith('Export to CSV not yet implemented in Svelte');
+			expect(globalThis.alert).toHaveBeenCalledWith('Export to CSV not yet implemented in Svelte');
 		});
 
 		it('handles export JSON button click', async () => {
@@ -506,7 +503,7 @@ describe('Admin Dashboard (+page.svelte)', () => {
 			const button = screen.getByText('Export JSON');
 			await fireEvent.click(button);
 
-			expect(global.alert).toHaveBeenCalledWith('Export to JSON not yet implemented in Svelte');
+			expect(globalThis.alert).toHaveBeenCalledWith('Export to JSON not yet implemented in Svelte');
 		});
 
 		it('handles export Excel button click', async () => {
@@ -515,7 +512,7 @@ describe('Admin Dashboard (+page.svelte)', () => {
 			const button = screen.getByText('Export Excel');
 			await fireEvent.click(button);
 
-			expect(global.alert).toHaveBeenCalledWith('Export to XLSX not yet implemented in Svelte');
+			expect(globalThis.alert).toHaveBeenCalledWith('Export to XLSX not yet implemented in Svelte');
 		});
 	});
 

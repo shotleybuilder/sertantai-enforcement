@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import { get } from 'svelte/store';
 import ScrapePage from './+page.svelte';
 import * as scrapingQuery from '$lib/admin/query/scraping';
 import * as sseStore from '$lib/admin/stores/sse';
@@ -25,9 +24,7 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 		return {
 			subscribe: (fn: (value: any) => void) => {
 				fn(value);
-				return {
-					unsubscribe: () => {}
-				};
+				return () => {};
 			}
 		};
 	}
@@ -477,7 +474,7 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 
 		it('handles start scraping error', async () => {
 			// Mock window.alert
-			global.alert = vi.fn();
+			globalThis.alert = vi.fn();
 
 			render(ScrapePage);
 
@@ -488,7 +485,7 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 			const startButton = screen.getByRole('button', { name: /Start Scraping/i });
 			await fireEvent.click(startButton);
 
-			expect(global.alert).toHaveBeenCalledWith('Failed to start scraping: Network error');
+			expect(globalThis.alert).toHaveBeenCalledWith('Failed to start scraping: Network error');
 		});
 	});
 

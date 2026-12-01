@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
-import { QueryClient } from '@tanstack/svelte-query';
 import { createTestQueryClient } from '../../../tests/test-utils';
 import DataPage from './+page.svelte';
 import type { UnifiedDataResponse } from '$lib/query/unified';
@@ -14,14 +13,14 @@ vi.mock('$lib/query/unified', () => ({
 // Note: TableKit is not mocked - using real component for integration testing
 
 describe('Data Page (/data/+page.svelte)', () => {
-	let queryClient: QueryClient;
-
 	// Mock unified data response
 	const mockUnifiedData: UnifiedDataResponse = {
 		data: [
 			{
 				id: '1',
 				record_type: 'case',
+				agency_code: 'hse',
+				agency_name: 'Health and Safety Executive',
 				regulator_id: 'hse',
 				offence_action_date: '2024-01-15T00:00:00Z',
 				offence_action_type: 'Prosecution',
@@ -51,6 +50,8 @@ describe('Data Page (/data/+page.svelte)', () => {
 			{
 				id: '2',
 				record_type: 'notice',
+				agency_code: 'hse',
+				agency_name: 'Health and Safety Executive',
 				regulator_id: 'hse',
 				offence_action_date: '2024-01-10T00:00:00Z',
 				offence_action_type: 'Improvement Notice',
@@ -96,15 +97,13 @@ describe('Data Page (/data/+page.svelte)', () => {
 		return {
 			subscribe: (fn: (value: any) => void) => {
 				fn(value);
-				return {
-					unsubscribe: () => {}
-				};
+				return () => {};
 			}
 		};
 	}
 
 	beforeEach(() => {
-		queryClient = createTestQueryClient();
+		createTestQueryClient();
 		vi.clearAllMocks();
 	});
 
@@ -267,7 +266,7 @@ describe('Data Page (/data/+page.svelte)', () => {
 		});
 
 		it('displays correct total count', () => {
-			const { container } = render(DataPage);
+			render(DataPage);
 
 			// Find the "Total Records" label and get the value in the next sibling
 			const totalRecordsLabel = screen.getByText('Total Records');
@@ -277,7 +276,7 @@ describe('Data Page (/data/+page.svelte)', () => {
 		});
 
 		it('displays correct cases count', () => {
-			const { container } = render(DataPage);
+			render(DataPage);
 
 			// Find the "Cases" label and get the value in the next sibling (green text)
 			const casesLabel = screen.getByText('Cases');

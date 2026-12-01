@@ -4,7 +4,9 @@
 		useDuplicatesQuery,
 		useDeleteDuplicatesMutation,
 		type DuplicateType,
-		type DuplicateRecord
+		type CaseDuplicate,
+		type NoticeDuplicate,
+		type OffenderDuplicate
 	} from '$lib/admin/query/duplicates';
 
 	// Active tab state
@@ -71,7 +73,7 @@
 			return;
 		}
 
-		deleteMutation?.mutate({
+		$deleteMutation?.mutate({
 			type: activeTab,
 			ids: Array.from(selectedRecords)
 		});
@@ -79,7 +81,7 @@
 
 	// Refresh duplicates
 	function handleRefresh() {
-		duplicatesQuery?.refetch();
+		$duplicatesQuery?.refetch();
 	}
 
 	// Format date for display
@@ -194,14 +196,14 @@
 		</div>
 
 		<!-- Loading State -->
-		{#if !duplicatesQuery || $duplicatesQuery.isLoading}
+		{#if !duplicatesQuery || $duplicatesQuery?.isLoading}
 			<div class="text-center py-12">
 				<div
 					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
 				></div>
 				<p class="mt-2 text-sm text-gray-500">Detecting duplicates...</p>
 			</div>
-		{:else if $duplicatesQuery.isError}
+		{:else if $duplicatesQuery?.isError}
 			<!-- Error State -->
 			<div class="bg-red-50 border border-red-200 rounded-md p-4">
 				<div class="flex">
@@ -218,7 +220,7 @@
 					<div class="ml-3">
 						<h3 class="text-sm font-medium text-red-800">Error</h3>
 						<p class="mt-2 text-sm text-red-700">
-							{$duplicatesQuery.error?.message || 'Failed to load duplicates'}
+							{$duplicatesQuery?.error?.message || 'Failed to load duplicates'}
 						</p>
 					</div>
 				</div>
@@ -394,36 +396,39 @@
 										{record.id.slice(0, 8)}...
 									</td>
 									{#if activeTab === 'cases'}
+										{@const c = record as CaseDuplicate}
 										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{record.regulator_id || '—'}</td
+											>{c.regulator_id || '—'}</td
 										>
-										<td class="px-6 py-4 text-sm text-gray-900">{record.offender_name || '—'}</td>
-										<td class="px-6 py-4 text-sm text-gray-900">{record.case_result || '—'}</td>
+										<td class="px-6 py-4 text-sm text-gray-900">{c.offender_name || '—'}</td>
+										<td class="px-6 py-4 text-sm text-gray-900">{c.case_result || '—'}</td>
 										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{record.fine_amount ? `£${record.fine_amount.toLocaleString()}` : '—'}</td
+											>{c.fine_amount ? `£${c.fine_amount.toLocaleString()}` : '—'}</td
 										>
 										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
-											>{formatDate(record.sentence_date)}</td
+											>{formatDate(c.sentence_date)}</td
 										>
 									{:else if activeTab === 'notices'}
+										{@const n = record as NoticeDuplicate}
 										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{record.regulator_id || '—'}</td
+											>{n.regulator_id || '—'}</td
 										>
 										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{record.regulator_ref_number || '—'}</td
+											>{n.regulator_ref_number || '—'}</td
 										>
-										<td class="px-6 py-4 text-sm text-gray-900">{record.offender_name || '—'}</td>
-										<td class="px-6 py-4 text-sm text-gray-900">{record.notice_type || '—'}</td>
+										<td class="px-6 py-4 text-sm text-gray-900">{n.offender_name || '—'}</td>
+										<td class="px-6 py-4 text-sm text-gray-900">{n.notice_type || '—'}</td>
 										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
-											>{formatDate(record.issued_date)}</td
+											>{formatDate(n.issued_date)}</td
 										>
 									{:else}
-										<td class="px-6 py-4 text-sm text-gray-900">{record.name || '—'}</td>
+										{@const o = record as OffenderDuplicate}
+										<td class="px-6 py-4 text-sm text-gray-900">{o.name || '—'}</td>
 										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{record.company_number || '—'}</td
+											>{o.company_number || '—'}</td
 										>
 										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
-											>{formatDate(record.inserted_at)}</td
+											>{formatDate(o.inserted_at)}</td
 										>
 									{/if}
 								</tr>

@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { render, screen, fireEvent } from '@testing-library/svelte';
 import CaseEditPage from './+page.svelte';
 import * as casesQuery from '$lib/admin/query/cases-edit';
 import { goto } from '$app/navigation';
-import { page } from '$app/stores';
 
 // Mock query modules
 vi.mock('$lib/admin/query/cases-edit', () => ({
@@ -20,7 +19,7 @@ vi.mock('$app/stores', () => ({
 	page: {
 		subscribe: (fn: (value: any) => void) => {
 			fn({ params: { id: 'test-case-123' } });
-			return { unsubscribe: () => {} };
+			return () => {};
 		}
 	}
 }));
@@ -35,9 +34,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 		return {
 			subscribe: (fn: (value: any) => void) => {
 				fn(value);
-				return {
-					unsubscribe: () => {}
-				};
+				return () => {};
 			}
 		};
 	}
@@ -85,8 +82,8 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 		vi.clearAllMocks();
 
 		// Reset window methods
-		global.confirm = vi.fn(() => true);
-		global.alert = vi.fn();
+		globalThis.confirm = vi.fn(() => true);
+		globalThis.alert = vi.fn();
 
 		// Setup query mocks
 		vi.mocked(casesQuery.useCaseQuery).mockReturnValue(createMockStore(mockCaseQuery));
@@ -461,11 +458,13 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 			const saveButton = screen.getByRole('button', { name: /Save Changes/i });
 			await fireEvent.click(saveButton);
 
-			expect(global.confirm).toHaveBeenCalledWith('Are you sure you want to save these changes?');
+			expect(globalThis.confirm).toHaveBeenCalledWith(
+				'Are you sure you want to save these changes?'
+			);
 		});
 
 		it('does not save if user cancels confirmation', async () => {
-			(global.confirm as any).mockReturnValue(false);
+			(globalThis.confirm as any).mockReturnValue(false);
 
 			render(CaseEditPage);
 
@@ -476,7 +475,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 		});
 
 		it('saves case when user confirms', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onSuccess?.();
@@ -497,7 +496,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 		});
 
 		it('sends all form data when saving', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				expect(data).toEqual({
@@ -525,7 +524,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 
 		// SKIPPED: Svelte's bind:value doesn't respond to fireEvent.input in tests
 		it.skip('sends updated form data when fields are changed', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			render(CaseEditPage);
 
@@ -549,7 +548,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 		});
 
 		it('shows success alert on successful save', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onSuccess?.();
@@ -560,11 +559,11 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 			const saveButton = screen.getByRole('button', { name: /Save Changes/i });
 			await fireEvent.click(saveButton);
 
-			expect(global.alert).toHaveBeenCalledWith('Case updated successfully');
+			expect(globalThis.alert).toHaveBeenCalledWith('Case updated successfully');
 		});
 
 		it('navigates to cases list on successful save', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onSuccess?.();
@@ -579,7 +578,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 		});
 
 		it('shows error alert on save failure', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onError?.(new Error('Network error'));
@@ -590,11 +589,11 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 			const saveButton = screen.getByRole('button', { name: /Save Changes/i });
 			await fireEvent.click(saveButton);
 
-			expect(global.alert).toHaveBeenCalledWith('Failed to update case: Network error');
+			expect(globalThis.alert).toHaveBeenCalledWith('Failed to update case: Network error');
 		});
 
 		it('does not navigate on save failure', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onError?.(new Error('Validation error'));

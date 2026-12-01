@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/environment';
@@ -23,8 +22,8 @@
 	let formInitialized = false;
 
 	// Initialize form when agency data loads
-	$: if (agencyQuery && $agencyQuery.isSuccess && $agencyQuery.data && !formInitialized) {
-		const agency = $agencyQuery.data;
+	$: if (agencyQuery && $agencyQuery?.isSuccess && $agencyQuery?.data && !formInitialized) {
+		const agency = $agencyQuery?.data;
 		name = agency.name;
 		baseUrl = agency.base_url || '';
 		enabled = agency.enabled;
@@ -44,7 +43,7 @@
 		}
 
 		// Use TanStack mutation with optimistic updates
-		updateMutation?.mutate(
+		$updateMutation?.mutate(
 			{
 				id,
 				name: name.trim(),
@@ -169,14 +168,14 @@
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<div class="bg-white shadow overflow-hidden sm:rounded-lg">
 			<!-- Loading State -->
-			{#if !agencyQuery || $agencyQuery.isLoading}
+			{#if !agencyQuery || $agencyQuery?.isLoading}
 				<div class="text-center py-12">
 					<div
 						class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
 					></div>
 					<p class="mt-2 text-sm text-gray-500">Loading agency...</p>
 				</div>
-			{:else if $agencyQuery.isError}
+			{:else if $agencyQuery?.isError}
 				<!-- Error State -->
 				<div class="px-4 py-5 sm:p-6">
 					<div class="bg-red-50 border border-red-200 rounded-md p-4">
@@ -199,13 +198,13 @@
 							<div class="ml-3">
 								<h3 class="text-sm font-medium text-red-800">Error Loading Agency</h3>
 								<div class="mt-2 text-sm text-red-700">
-									<p>{$agencyQuery.error?.message || 'Failed to load agency'}</p>
+									<p>{$agencyQuery?.error?.message || 'Failed to load agency'}</p>
 								</div>
 							</div>
 						</div>
 					</div>
 				</div>
-			{:else if !$agencyQuery.data}
+			{:else if !$agencyQuery?.data}
 				<!-- Not Found State -->
 				<div class="px-4 py-5 sm:p-6">
 					<div class="text-center py-12">
@@ -243,7 +242,7 @@
 						<h3 class="text-lg leading-6 font-medium text-gray-900 mb-6">Agency Details</h3>
 
 						<!-- Success Message -->
-						{#if updateMutation && $updateMutation.isSuccess}
+						{#if updateMutation && $updateMutation?.isSuccess}
 							<div class="mb-6 bg-green-50 border border-green-200 rounded-md p-4">
 								<div class="flex">
 									<div class="flex-shrink-0">
@@ -272,7 +271,7 @@
 						{/if}
 
 						<!-- Error Message -->
-						{#if updateMutation && $updateMutation.isError}
+						{#if updateMutation && $updateMutation?.isError}
 							<div class="mb-6 bg-red-50 border border-red-200 rounded-md p-4">
 								<div class="flex">
 									<div class="flex-shrink-0">
@@ -293,7 +292,7 @@
 									<div class="ml-3">
 										<h3 class="text-sm font-medium text-red-800">Error</h3>
 										<div class="mt-2 text-sm text-red-700">
-											<p>{$updateMutation.error?.message || 'Failed to update agency'}</p>
+											<p>{$updateMutation?.error?.message || 'Failed to update agency'}</p>
 										</div>
 									</div>
 								</div>
@@ -393,9 +392,12 @@
 												<input
 													type="checkbox"
 													bind:checked={enabled}
+													id="agency-enabled"
 													class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
 												/>
-												<label class="ml-2 text-sm text-gray-700"> Agency is active </label>
+												<label for="agency-enabled" class="ml-2 text-sm text-gray-700">
+													Agency is active
+												</label>
 											</div>
 										</td>
 									</tr>
@@ -413,10 +415,10 @@
 						<button
 							type="submit"
 							disabled={!isValid ||
-								(updateMutation && ($updateMutation.isPending || $updateMutation.isSuccess))}
+								(updateMutation && ($updateMutation?.isPending || $updateMutation?.isSuccess))}
 							class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
 						>
-							{#if updateMutation && $updateMutation.isPending}
+							{#if updateMutation && $updateMutation?.isPending}
 								<svg
 									class="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
 									fill="none"
@@ -437,7 +439,7 @@
 									></path>
 								</svg>
 								Updating...
-							{:else if updateMutation && $updateMutation.isSuccess}
+							{:else if updateMutation && $updateMutation?.isSuccess}
 								<svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path
 										stroke-linecap="round"

@@ -69,7 +69,7 @@
 					<div
 						class="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
 						style="width: {(progress.pagesScraped / progress.totalPages) * 100}%"
-					/>
+					></div>
 				</div>
 			</div>
 		{/if}
@@ -107,7 +107,7 @@
 						style="width: {progress.recordsToProcess > 0
 							? (progress.recordsProcessed / progress.recordsToProcess) * 100
 							: 0}%"
-					/>
+					></div>
 				</div>
 			</div>
 		{/if}

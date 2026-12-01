@@ -5,7 +5,8 @@
 	import { useCaseQuery, useUpdateCaseMutation } from '$lib/admin/query/cases-edit';
 
 	// Get case ID from URL
-	$: caseId = $page.params.id;
+	// Always set on this [id] route; the type allows undefined
+	$: caseId = $page.params.id ?? '';
 
 	// TanStack queries
 	$: caseQuery = browser ? useCaseQuery(caseId) : null;
@@ -105,14 +106,14 @@
 	<!-- Main Content -->
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<!-- Loading State -->
-		{#if !caseQuery || $caseQuery.isLoading}
+		{#if !caseQuery || $caseQuery?.isLoading}
 			<div class="text-center py-12">
 				<div
 					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
 				></div>
 				<p class="mt-2 text-sm text-gray-500">Loading case...</p>
 			</div>
-		{:else if $caseQuery.isError}
+		{:else if $caseQuery?.isError}
 			<!-- Error State -->
 			<div class="bg-red-50 border border-red-200 rounded-md p-4">
 				<div class="flex">
@@ -129,7 +130,7 @@
 					<div class="ml-3">
 						<h3 class="text-sm font-medium text-red-800">Error</h3>
 						<p class="mt-2 text-sm text-red-700">
-							{$caseQuery.error?.message || 'Failed to load case'}
+							{$caseQuery?.error?.message || 'Failed to load case'}
 						</p>
 					</div>
 				</div>

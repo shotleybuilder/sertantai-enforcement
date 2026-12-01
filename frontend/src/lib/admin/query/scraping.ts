@@ -5,11 +5,7 @@
  */
 
 import { createMutation } from '@tanstack/svelte-query';
-import type {
-	StartScrapingRequest,
-	StartScrapingResponse,
-	ScrapingSession
-} from '$lib/types/scraping';
+import type { StartScrapingRequest, StartScrapingResponse } from '$lib/types/scraping';
 
 const API_BASE_URL = 'http://localhost:4002/api';
 

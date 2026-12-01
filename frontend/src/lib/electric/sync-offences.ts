@@ -79,7 +79,8 @@ export async function initOffencesSync(): Promise<void> {
 
 		const offences: Offence[] = [];
 
-		shapeStream = stream.subscribe((messages) => {
+		shapeStream = stream;
+		stream.subscribe((messages) => {
 			messages.forEach((msg: any) => {
 				if (msg.headers?.control) {
 					// Handle control messages (up-to-date)

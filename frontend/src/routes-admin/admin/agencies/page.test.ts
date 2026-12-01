@@ -1,6 +1,5 @@
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/svelte';
+import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { tick } from 'svelte';
 import AgenciesPage from './+page.svelte';
 
 // Mock modules
@@ -31,7 +30,7 @@ function createMockStore(value: any) {
 	return {
 		subscribe: (fn: (value: any) => void) => {
 			fn(value);
-			return { unsubscribe: () => {} };
+			return () => {};
 		}
 	};
 }

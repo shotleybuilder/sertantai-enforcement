@@ -39,7 +39,7 @@
 	// Delete handler
 	function handleDelete(id: string) {
 		if (confirm('Are you sure you want to delete this agency? This action cannot be undone.')) {
-			deleteMutation?.mutate(id);
+			$deleteMutation?.mutate(id);
 		}
 	}
 </script>
@@ -55,8 +55,8 @@
 						<p class="mt-2 text-sm text-gray-700">
 							Manage Enforcement Agencies
 							{#if $agenciesQuery?.data}
-								· {$agenciesQuery.data.length}
-								{$agenciesQuery.data.length === 1 ? 'agency' : 'agencies'}
+								· {$agenciesQuery?.data.length}
+								{$agenciesQuery?.data.length === 1 ? 'agency' : 'agencies'}
 							{:else}
 								· No agencies found
 							{/if}
@@ -104,7 +104,7 @@
 	<!-- Main Content -->
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<!-- Loading State -->
-		{#if !agenciesQuery || $agenciesQuery.isLoading || loading}
+		{#if !agenciesQuery || $agenciesQuery?.isLoading || loading}
 			<div class="text-center py-12">
 				<div
 					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
@@ -115,7 +115,7 @@
 			<!-- Agencies Table -->
 			<div class="bg-white shadow overflow-hidden sm:rounded-md">
 				<div class="px-4 py-5 sm:p-6">
-					{#if $agenciesQuery.data && $agenciesQuery.data.length > 0}
+					{#if $agenciesQuery?.data && $agenciesQuery?.data.length > 0}
 						<div class="overflow-x-auto">
 							<table class="min-w-full divide-y divide-gray-200">
 								<thead class="bg-gray-50">
@@ -169,7 +169,7 @@
 								</thead>
 
 								<tbody class="bg-white divide-y divide-gray-200">
-									{#each $agenciesQuery.data as agency}
+									{#each $agenciesQuery?.data as agency}
 										<tr class="hover:bg-gray-50">
 											<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-500">
 												{agency.id.slice(0, 8)}...

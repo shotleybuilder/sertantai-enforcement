@@ -43,13 +43,13 @@ export interface NoticesSyncProgress {
 /**
  * Search parameters
  */
-export interface NoticesSearchParams {
+export type NoticesSearchParams = {
 	searchTerm?: string;
 	agencyId?: string;
 	noticeType?: string; // offence_action_type
 	dateFrom?: string;
 	dateTo?: string;
-}
+};
 
 /**
  * Store for sync progress tracking
@@ -81,15 +81,6 @@ const searchShapeManager = new SearchShapeManager(10); // Max 10 cached searches
  */
 let changesOnlyStream: any = null;
 let baselineStream: any = null;
-
-/**
- * Calculate date for 30 days ago (for baseline filter)
- */
-function get30DaysAgo(): string {
-	const date = new Date();
-	date.setDate(date.getDate() - 30);
-	return date.toISOString().split('T')[0]; // YYYY-MM-DD format
-}
 
 /**
  * Build SQL WHERE clause from search parameters
@@ -303,8 +294,6 @@ export async function searchNotices(params: NoticesSearchParams): Promise<Notice
 	// Check cache first
 	if (searchShapeManager.has(cacheKey)) {
 		console.log(`[Notices Sync] Cache HIT: ${description}`);
-		const cachedShape = searchShapeManager.get(cacheKey);
-
 		// Return cached results (filter from cachedNotices store)
 		const allNotices = get(cachedNotices);
 		return allNotices; // In a real implementation, you'd filter by the search params

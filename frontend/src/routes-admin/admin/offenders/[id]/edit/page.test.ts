@@ -13,7 +13,7 @@ vi.mock('$app/stores', () => ({
 	page: {
 		subscribe: (fn: (value: any) => void) => {
 			fn({ params: { id: 'test-offender-123' } });
-			return { unsubscribe: () => {} };
+			return () => {};
 		}
 	}
 }));
@@ -34,9 +34,7 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 		return {
 			subscribe: (fn: (value: any) => void) => {
 				fn(value);
-				return {
-					unsubscribe: () => {}
-				};
+				return () => {};
 			}
 		};
 	}
@@ -78,8 +76,8 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 		vi.clearAllMocks();
 
 		// Reset window methods
-		global.confirm = vi.fn(() => true);
-		global.alert = vi.fn();
+		globalThis.confirm = vi.fn(() => true);
+		globalThis.alert = vi.fn();
 
 		// Setup query mocks
 		vi.mocked(offendersQuery.useOffenderQuery).mockReturnValue(createMockStore(mockOffenderQuery));
@@ -346,11 +344,13 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 			const saveButton = screen.getByRole('button', { name: /Save Changes/i });
 			await fireEvent.click(saveButton);
 
-			expect(global.confirm).toHaveBeenCalledWith('Are you sure you want to save these changes?');
+			expect(globalThis.confirm).toHaveBeenCalledWith(
+				'Are you sure you want to save these changes?'
+			);
 		});
 
 		it('does not save if user cancels confirmation', async () => {
-			(global.confirm as any).mockReturnValue(false);
+			(globalThis.confirm as any).mockReturnValue(false);
 
 			render(OffenderEditPage);
 
@@ -361,7 +361,7 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 		});
 
 		it('saves offender when user confirms', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onSuccess?.();
@@ -382,7 +382,7 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 		});
 
 		it('sends all form data when saving', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				expect(data).toEqual(
@@ -410,7 +410,7 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 		});
 
 		it('shows success alert on successful save', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onSuccess?.();
@@ -421,11 +421,11 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 			const saveButton = screen.getByRole('button', { name: /Save Changes/i });
 			await fireEvent.click(saveButton);
 
-			expect(global.alert).toHaveBeenCalledWith('Offender updated successfully');
+			expect(globalThis.alert).toHaveBeenCalledWith('Offender updated successfully');
 		});
 
 		it('navigates to offenders list on successful save', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onSuccess?.();
@@ -440,7 +440,7 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 		});
 
 		it('shows error alert on save failure', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onError?.(new Error('Network error'));
@@ -451,11 +451,11 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 			const saveButton = screen.getByRole('button', { name: /Save Changes/i });
 			await fireEvent.click(saveButton);
 
-			expect(global.alert).toHaveBeenCalledWith('Failed to update offender: Network error');
+			expect(globalThis.alert).toHaveBeenCalledWith('Failed to update offender: Network error');
 		});
 
 		it('does not navigate on save failure', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockUpdateMutation.mutate.mockImplementation((data, callbacks) => {
 				callbacks?.onError?.(new Error('Network error'));

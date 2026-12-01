@@ -304,9 +304,12 @@
 											<input
 												type="checkbox"
 												bind:checked={enabled}
+												id="agency-enabled"
 												class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
 											/>
-											<label class="ml-2 text-sm text-gray-700"> Agency is active </label>
+											<label for="agency-enabled" class="ml-2 text-sm text-gray-700">
+												Agency is active
+											</label>
 										</div>
 									</td>
 								</tr>

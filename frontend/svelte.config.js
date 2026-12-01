@@ -40,7 +40,7 @@ const config = {
 			strict: true
 		}),
 		prerender: {
-			handleHttpError: ({ path, referrer, message }) => {
+			handleHttpError: ({ path, message }) => {
 				// Ignore missing favicon errors
 				if (path === '/favicon.png') {
 					return;

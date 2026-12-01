@@ -16,7 +16,7 @@
 				`Are you sure you want to delete the configuration "${name}"? This action cannot be undone.`
 			)
 		) {
-			deleteMutation?.mutate(id);
+			$deleteMutation?.mutate(id);
 		}
 	}
 </script>
@@ -82,8 +82,8 @@
 						<p class="mt-1 text-sm text-gray-500">
 							Manage scraping behavior, rate limits, and schedules
 							{#if $scrapingConfigsQuery?.data}
-								· {$scrapingConfigsQuery.data.length}
-								{$scrapingConfigsQuery.data.length === 1 ? 'profile' : 'profiles'}
+								· {$scrapingConfigsQuery?.data.length}
+								{$scrapingConfigsQuery?.data.length === 1 ? 'profile' : 'profiles'}
 							{/if}
 						</p>
 					</div>
@@ -127,14 +127,14 @@
 	<!-- Main Content -->
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<!-- Loading State -->
-		{#if !scrapingConfigsQuery || $scrapingConfigsQuery.isLoading}
+		{#if !scrapingConfigsQuery || $scrapingConfigsQuery?.isLoading}
 			<div class="text-center py-12">
 				<div
 					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
 				></div>
 				<p class="mt-2 text-sm text-gray-500">Loading configurations...</p>
 			</div>
-		{:else if $scrapingConfigsQuery.isError}
+		{:else if $scrapingConfigsQuery?.isError}
 			<!-- Error State -->
 			<div class="bg-red-50 border border-red-200 rounded-md p-4">
 				<div class="flex">
@@ -152,7 +152,7 @@
 						<h3 class="text-sm font-medium text-red-800">Error Loading Configurations</h3>
 						<div class="mt-2 text-sm text-red-700">
 							<p>
-								{$scrapingConfigsQuery.error?.message || 'Failed to load scraping configurations'}
+								{$scrapingConfigsQuery?.error?.message || 'Failed to load scraping configurations'}
 							</p>
 						</div>
 					</div>
@@ -162,7 +162,7 @@
 			<!-- Configurations Table -->
 			<div class="bg-white shadow overflow-hidden sm:rounded-md">
 				<div class="px-4 py-5 sm:p-6">
-					{#if $scrapingConfigsQuery.data && $scrapingConfigsQuery.data.length > 0}
+					{#if $scrapingConfigsQuery?.data && $scrapingConfigsQuery?.data.length > 0}
 						<div class="overflow-x-auto">
 							<table class="min-w-full divide-y divide-gray-200">
 								<thead class="bg-gray-50">
@@ -210,7 +210,7 @@
 								</thead>
 
 								<tbody class="bg-white divide-y divide-gray-200">
-									{#each $scrapingConfigsQuery.data as config}
+									{#each $scrapingConfigsQuery?.data as config}
 										<tr class="hover:bg-gray-50">
 											<td class="px-6 py-4 text-sm text-gray-900">
 												<div>

@@ -11,7 +11,8 @@
 	} from '$lib/admin/query/match-reviews';
 
 	// Get review ID from URL
-	$: reviewId = $page.params.id;
+	// Always set on this [id] route; the type allows undefined
+	$: reviewId = $page.params.id ?? '';
 
 	// TanStack queries
 	$: reviewQuery = browser ? useMatchReviewQuery(reviewId) : null;
@@ -48,7 +49,7 @@
 			return;
 		}
 
-		approveMutation?.mutate(
+		$approveMutation?.mutate(
 			{ id: reviewId, company_number: selectedCompanyNumber },
 			{
 				onSuccess: () => {
@@ -68,7 +69,7 @@
 			return;
 		}
 
-		skipMutation?.mutate(reviewId, {
+		$skipMutation?.mutate(reviewId, {
 			onSuccess: () => {
 				alert('Match skipped successfully');
 				goto('/admin/offenders/reviews');
@@ -81,7 +82,7 @@
 
 	// Flag for later review
 	function handleFlag() {
-		flagMutation?.mutate(
+		$flagMutation?.mutate(
 			{ id: reviewId, notes: flagNotes },
 			{
 				onSuccess: () => {
@@ -156,14 +157,14 @@
 	<!-- Main Content -->
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<!-- Loading State -->
-		{#if !reviewQuery || $reviewQuery.isLoading}
+		{#if !reviewQuery || $reviewQuery?.isLoading}
 			<div class="text-center py-12">
 				<div
 					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
 				></div>
 				<p class="mt-2 text-sm text-gray-500">Loading review...</p>
 			</div>
-		{:else if $reviewQuery.isError}
+		{:else if $reviewQuery?.isError}
 			<!-- Error State -->
 			<div class="bg-red-50 border border-red-200 rounded-md p-4">
 				<div class="flex">
@@ -180,7 +181,7 @@
 					<div class="ml-3">
 						<h3 class="text-sm font-medium text-red-800">Error</h3>
 						<p class="mt-2 text-sm text-red-700">
-							{$reviewQuery.error?.message || 'Failed to load review'}
+							{$reviewQuery?.error?.message || 'Failed to load review'}
 						</p>
 					</div>
 				</div>

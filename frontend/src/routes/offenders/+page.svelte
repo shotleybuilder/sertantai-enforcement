@@ -3,11 +3,9 @@
 	import { browser } from '$app/environment';
 	import {
 		initOffendersSync,
-		searchOffenders,
 		offendersSyncProgress,
 		cachedOffenders,
-		getOffendersCacheState,
-		type OffendersSearchParams
+		getOffendersCacheState
 	} from '$lib/electric/sync-offenders';
 	import { checkElectricHealth } from '$lib/electric/sync';
 	import { TableKit } from '@shotleybuilder/svelte-table-kit';
@@ -28,7 +26,6 @@
 	// State
 	let loading = true;
 	let electricHealthy = false;
-	let baselineLoaded = false;
 
 	// Saved views state
 	let showSaveModal = false;
@@ -56,7 +53,6 @@
 			// Initialize with baseline (all offenders)
 			await initOffendersSync();
 			console.log('[Offenders Page] Baseline sync complete - all offenders loaded');
-			baselineLoaded = true;
 			loading = false;
 		} catch (err) {
 			console.error('[Offenders Page] Initialization error:', err);
@@ -449,7 +445,7 @@
 					📦 Cached Searches ({$cacheState.totalShapes}/{$cacheState.maxShapes})
 				</div>
 				<div class="space-y-1">
-					{#each Array.from($cacheState.cacheDescriptions.entries()) as [key, description]}
+					{#each Array.from($cacheState.cacheDescriptions.values()) as description}
 						<div class="text-blue-700">• {description}</div>
 					{/each}
 				</div>

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/svelte';
+import { render, screen, fireEvent } from '@testing-library/svelte';
 import MatchReviewsPage from './+page.svelte';
 import * as matchReviewsQuery from '$lib/admin/query/match-reviews';
 
@@ -15,15 +15,16 @@ vi.mock('$lib/admin/query/match-reviews', () => ({
 
 describe('Admin Match Reviews Page (+page.svelte)', () => {
 	// Helper to create Svelte-compatible store
+	// refetch lives on the store's value, as in svelte-query; it's also kept on
+	// the returned object so tests can assert on it.
 	function createMockStore(value: any) {
+		const refetch = vi.fn();
 		return {
 			subscribe: (fn: (value: any) => void) => {
-				fn(value);
-				return {
-					unsubscribe: () => {}
-				};
+				fn({ ...value, refetch });
+				return () => {};
 			},
-			refetch: vi.fn()
+			refetch
 		};
 	}
 

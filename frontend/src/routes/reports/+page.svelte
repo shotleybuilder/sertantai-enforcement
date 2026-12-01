@@ -15,14 +15,18 @@
 	} from '$lib/reports/aggregations';
 	import { useCasesQuery } from '$lib/query/cases';
 	import type { TimePeriod } from '$lib/reports/aggregations';
+	import type { Case } from '$lib/db/schema';
 
 	// Query cases data (only in browser, not SSR)
 	const casesQuery = browser ? useCasesQuery() : null;
 
 	// Reactive data access using $derived
-	let cases = $derived(casesQuery ? $casesQuery.data || [] : []);
-	let isLoading = $derived(casesQuery ? $casesQuery.isLoading : true);
-	let error = $derived(casesQuery ? $casesQuery.error : null);
+	// Cases rows carry offender_id and agency_id, not these names, so the two charts
+	// that group by them show one bucket (pending stub 2026-11-28-svelte-version-reports).
+	type ReportCase = Case & { offender_name?: string; agency_name?: string };
+	let cases: ReportCase[] = $derived(casesQuery ? $casesQuery?.data || [] : []);
+	let isLoading = $derived(casesQuery ? $casesQuery?.isLoading : true);
+	let error = $derived(casesQuery ? $casesQuery?.error : null);
 
 	// Filter state
 	let period: TimePeriod = $state('month');
@@ -35,8 +39,14 @@
 		cases.filter((c) => {
 			if (selectedAgency !== 'all' && c.agency_id !== selectedAgency) return false;
 			if (selectedResult !== 'all' && c.offence_result !== selectedResult) return false;
-			if (dateRange.start && c.offence_action_date < dateRange.start) return false;
-			if (dateRange.end && c.offence_action_date > dateRange.end) return false;
+			if (
+				dateRange.start &&
+				c.offence_action_date !== null &&
+				c.offence_action_date < dateRange.start
+			)
+				return false;
+			if (dateRange.end && c.offence_action_date !== null && c.offence_action_date > dateRange.end)
+				return false;
 			return true;
 		})
 	);
@@ -88,7 +98,7 @@
 		goto(`/cases?date=${month}`);
 	}
 
-	function handleOffenderClick(params: any) {
+	function handleOffenderClick(_params: any) {
 		// Would need offender ID here - for now just navigate to offenders
 		goto(`/offenders`);
 	}
@@ -147,8 +157,11 @@
 			<div class="bg-white rounded-lg shadow p-6 mb-6">
 				<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
 					<div>
-						<label class="block text-sm font-medium text-gray-700 mb-2">Time Period</label>
+						<label for="reports-period" class="block text-sm font-medium text-gray-700 mb-2"
+							>Time Period</label
+						>
 						<select
+							id="reports-period"
 							bind:value={period}
 							class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
 						>
@@ -161,8 +174,11 @@
 					</div>
 
 					<div>
-						<label class="block text-sm font-medium text-gray-700 mb-2">Agency</label>
+						<label for="reports-agency" class="block text-sm font-medium text-gray-700 mb-2"
+							>Agency</label
+						>
 						<select
+							id="reports-agency"
 							bind:value={selectedAgency}
 							class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
 						>
@@ -172,8 +188,11 @@
 					</div>
 
 					<div>
-						<label class="block text-sm font-medium text-gray-700 mb-2">Result Type</label>
+						<label for="reports-result" class="block text-sm font-medium text-gray-700 mb-2"
+							>Result Type</label
+						>
 						<select
+							id="reports-result"
 							bind:value={selectedResult}
 							class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
 						>

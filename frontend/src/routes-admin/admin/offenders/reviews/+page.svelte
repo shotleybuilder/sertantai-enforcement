@@ -20,7 +20,7 @@
 
 	// Refresh reviews
 	function handleRefresh() {
-		reviewsQuery?.refetch();
+		$reviewsQuery?.refetch();
 	}
 
 	// Format date for display
@@ -193,14 +193,14 @@
 		</div>
 
 		<!-- Loading State -->
-		{#if !reviewsQuery || $reviewsQuery.isLoading}
+		{#if !reviewsQuery || $reviewsQuery?.isLoading}
 			<div class="text-center py-12">
 				<div
 					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
 				></div>
 				<p class="mt-2 text-sm text-gray-500">Loading reviews...</p>
 			</div>
-		{:else if $reviewsQuery.isError}
+		{:else if $reviewsQuery?.isError}
 			<!-- Error State -->
 			<div class="bg-red-50 border border-red-200 rounded-md p-4">
 				<div class="flex">
@@ -217,7 +217,7 @@
 					<div class="ml-3">
 						<h3 class="text-sm font-medium text-red-800">Error</h3>
 						<p class="mt-2 text-sm text-red-700">
-							{$reviewsQuery.error?.message || 'Failed to load reviews'}
+							{$reviewsQuery?.error?.message || 'Failed to load reviews'}
 						</p>
 					</div>
 				</div>

@@ -5,7 +5,8 @@
 	import { useOffenderQuery, useUpdateOffenderMutation } from '$lib/admin/query/offenders-edit';
 
 	// Get offender ID from URL
-	$: offenderId = $page.params.id;
+	// Always set on this [id] route; the type allows undefined
+	$: offenderId = $page.params.id ?? '';
 
 	// TanStack queries
 	$: offenderQuery = browser ? useOffenderQuery(offenderId) : null;
@@ -103,14 +104,14 @@
 	<!-- Main Content -->
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<!-- Loading State -->
-		{#if !offenderQuery || $offenderQuery.isLoading}
+		{#if !offenderQuery || $offenderQuery?.isLoading}
 			<div class="text-center py-12">
 				<div
 					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
 				></div>
 				<p class="mt-2 text-sm text-gray-500">Loading offender...</p>
 			</div>
-		{:else if $offenderQuery.isError}
+		{:else if $offenderQuery?.isError}
 			<!-- Error State -->
 			<div class="bg-red-50 border border-red-200 rounded-md p-4">
 				<div class="flex">
@@ -127,7 +128,7 @@
 					<div class="ml-3">
 						<h3 class="text-sm font-medium text-red-800">Error</h3>
 						<p class="mt-2 text-sm text-red-700">
-							{$offenderQuery.error?.message || 'Failed to load offender'}
+							{$offenderQuery?.error?.message || 'Failed to load offender'}
 						</p>
 					</div>
 				</div>

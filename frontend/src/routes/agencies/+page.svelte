@@ -6,7 +6,6 @@
 		cachedAgencies,
 		agenciesSyncProgress
 	} from '$lib/electric/sync-agencies';
-	import type { Agency } from '$lib/db/schema';
 
 	// Reactive data
 	$: agencies = $cachedAgencies || [];
@@ -14,14 +13,13 @@
 	$: loading = syncProgress.phase === 'syncing';
 
 	// Initialize sync on mount
-	onMount(async () => {
-		try {
-			await initAgenciesSync();
-		} catch (error) {
+	// Sync (not async) so Svelte keeps the cleanup: an async callback's
+	// returned function is ignored, and the sync was never stopped.
+	onMount(() => {
+		initAgenciesSync().catch((error) => {
 			console.error('[Agencies Page] Sync initialization failed:', error);
-		}
+		});
 
-		// Cleanup on unmount
 		return () => {
 			stopAgenciesSync();
 		};

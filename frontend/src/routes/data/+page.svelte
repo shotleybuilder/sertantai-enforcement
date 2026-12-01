@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { TableKit } from '@shotleybuilder/svelte-table-kit';
-	import type { ColumnDef, Table } from '@tanstack/svelte-table';
+	import type { ColumnDef } from '@tanstack/svelte-table';
 	import { useUnifiedData, type UnifiedRecord } from '$lib/query/unified';
 	import {
 		ViewSelector,
@@ -225,7 +225,7 @@
 			id: 'agency_code',
 			accessorKey: 'agency_code',
 			header: createHeaderWithIcon('Agency', 'common'),
-			cell: (info) => (info.getValue() || '-').toUpperCase(),
+			cell: (info) => String(info.getValue() || '-').toUpperCase(),
 			size: 100,
 			enableGrouping: true,
 			meta: { sourceTable: 'common', group: 'Core' }
@@ -555,10 +555,11 @@
 						</span>
 					{:else if column === 'url' && cell.getValue()}
 						<a
-							href={cell.getValue()}
+							href={cell.getValue() as string}
 							target="_blank"
 							rel="noopener noreferrer"
 							class="text-indigo-600 hover:text-indigo-900"
+							aria-label="Open on the regulator's site"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -570,7 +571,7 @@
 							</svg>
 						</a>
 					{:else if column === 'offence_breaches' || column === 'notice_body'}
-						<div class="max-w-md truncate" title={cell.getValue()}>
+						<div class="max-w-md truncate" title={cell.getValue() as string}>
 							{cell.getValue()}
 						</div>
 					{:else}

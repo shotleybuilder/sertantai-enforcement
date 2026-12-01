@@ -41,13 +41,13 @@ export interface OffendersSyncProgress {
 /**
  * Search parameters
  */
-export interface OffendersSearchParams {
+export type OffendersSearchParams = {
 	searchTerm?: string;
 	companyNumber?: string;
 	location?: string; // postcode, town, county
 	industry?: string;
 	businessType?: string;
-}
+};
 
 /**
  * Store for sync progress tracking

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { useCasesQuery } from '$lib/query/cases';
-	import { startCasesSync, stopCasesSync, casesSyncProgress } from '$lib/electric/sync-cases';
+	import { startCasesSync, casesSyncProgress } from '$lib/electric/sync-cases';
 	import { checkElectricHealth } from '$lib/electric/sync';
 	import {
 		createSvelteTable,
@@ -25,7 +25,6 @@
 
 	// State
 	let loading = true;
-	let error: string | null = null;
 	let electricHealthy = false;
 
 	// Table state
@@ -53,7 +52,6 @@
 
 	// AI-generated filters from natural language query
 	let aiFilters: any[] = [];
-	let aiSort: any | null = null;
 	let aiColumns: string[] = []; // AI-selected columns to display
 	let aiColumnOrder: string[] = []; // AI-determined column order
 
@@ -74,16 +72,10 @@
 				console.log('[Cases Page] Hybrid progressive sync started');
 			}
 
+			// The sync isn't stopped on unmount: it continues for other pages.
 			loading = false;
-
-			// Cleanup on unmount
-			return () => {
-				// Note: We don't stop sync on unmount - it continues for other pages
-				// stopCasesSync()
-			};
 		} catch (err) {
 			console.error('[Cases Page] Initialization error:', err);
-			error = err instanceof Error ? err.message : 'Unknown error';
 			loading = false;
 		}
 	});
@@ -180,7 +172,7 @@
 	// Filter and reorder columns based on AI selection
 	$: visibleColumns = visibleColumnIds
 		? columns.filter((col) => {
-				const id = col.accessorKey || col.id;
+				const id = (col as { accessorKey?: string }).accessorKey || col.id;
 				return visibleColumnIds.includes(id as string);
 			})
 		: columns;
@@ -189,7 +181,11 @@
 	$: finalColumns =
 		orderedColumnIds && orderedColumnIds.length > 0
 			? (orderedColumnIds
-					.map((id) => visibleColumns.find((col) => (col.accessorKey || col.id) === id))
+					.map((id) =>
+						visibleColumns.find(
+							(col) => ((col as { accessorKey?: string }).accessorKey || col.id) === id
+						)
+					)
 					.filter((col) => col !== undefined) as ColumnDef<Case>[])
 			: visibleColumns;
 
@@ -329,7 +325,6 @@
 		dateFrom = '';
 		dateTo = '';
 		aiFilters = [];
-		aiSort = null;
 		aiColumns = [];
 		aiColumnOrder = [];
 	}
@@ -423,7 +418,7 @@
 	</div>
 
 	<!-- SSR or Loading State -->
-	{#if !casesQuery || $casesQuery.isLoading || loading}
+	{#if !casesQuery || $casesQuery?.isLoading || loading}
 		<div class="flex items-center justify-center py-12">
 			<div class="text-center">
 				<div
@@ -434,14 +429,14 @@
 		</div>
 
 		<!-- TanStack Query Error State -->
-	{:else if $casesQuery.isError}
+	{:else if $casesQuery?.isError}
 		<div class="bg-red-50 border border-red-200 rounded-lg p-6">
 			<h3 class="text-red-900 font-semibold mb-2">Query Error</h3>
-			<p class="text-red-700">{$casesQuery.error?.message || 'Unknown error'}</p>
+			<p class="text-red-700">{$casesQuery?.error?.message || 'Unknown error'}</p>
 		</div>
 
 		<!-- Empty State -->
-	{:else if !$casesQuery.data || $casesQuery.data.length === 0}
+	{:else if !$casesQuery?.data || $casesQuery?.data.length === 0}
 		<div class="bg-gray-50 border border-gray-200 rounded-lg p-12 text-center">
 			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Cases Found</h3>
 			<p class="text-gray-600 mb-4">
@@ -556,7 +551,7 @@
 			</div>
 
 			<div class="mt-4 text-sm text-gray-600">
-				Showing {filteredData.length} of {$casesQuery.data.length} cases
+				Showing {filteredData.length} of {$casesQuery?.data.length} cases
 			</div>
 		</div>
 
@@ -571,9 +566,9 @@
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-										onclick={() => {
+										onclick={(event) => {
 											if (header.column.getCanSort()) {
-												header.column.getToggleSortingHandler()?.();
+												header.column.getToggleSortingHandler()?.(event);
 											}
 										}}
 									>

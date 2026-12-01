@@ -113,8 +113,7 @@ export function useCreateAgencyMutation() {
 			if (!context) return;
 
 			// Remove the optimistic agency
-			const currentAgencies = get(agenciesStore);
-			const withoutOptimistic = currentAgencies.filter((a) => a.id !== context.optimisticAgency.id);
+			removeAgency(context.optimisticAgency.id);
 
 			// The server agency will be synced automatically via ElectricSQL
 			// But we can manually add it immediately for instant feedback

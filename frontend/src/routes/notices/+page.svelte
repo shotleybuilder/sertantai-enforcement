@@ -15,11 +15,11 @@
 		getCoreRowModel,
 		getSortedRowModel,
 		getFilteredRowModel,
-		getPaginationRowModel,
-		flexRender
+		getPaginationRowModel
 	} from '@tanstack/svelte-table';
 	import type { ColumnDef, SortingState, PaginationState } from '@tanstack/svelte-table';
 	import type { Notice } from '$lib/db/schema';
+	import { escapeHtml } from '$lib/utils/html';
 
 	// Svelte stores for notices data
 	const cacheState = browser ? getNoticesCacheState() : null;
@@ -71,27 +71,27 @@
 		{
 			accessorKey: 'regulator_id',
 			header: 'Regulator ID',
-			cell: (info) => info.getValue() || 'N/A',
+			cell: (info) => escapeHtml(info.getValue() || 'N/A'),
 			enableSorting: true
 		},
 		{
 			accessorKey: 'notice_date',
 			header: 'Notice Date',
-			cell: (info) => formatDate(info.getValue() as string),
+			cell: (info) => escapeHtml(formatDate(info.getValue() as string)),
 			enableSorting: true,
 			sortingFn: 'datetime'
 		},
 		{
 			accessorKey: 'operative_date',
 			header: 'Operative Date',
-			cell: (info) => formatDate(info.getValue() as string),
+			cell: (info) => escapeHtml(formatDate(info.getValue() as string)),
 			enableSorting: true,
 			sortingFn: 'datetime'
 		},
 		{
 			accessorKey: 'compliance_date',
 			header: 'Compliance Date',
-			cell: (info) => formatDate(info.getValue() as string),
+			cell: (info) => escapeHtml(formatDate(info.getValue() as string)),
 			enableSorting: true,
 			sortingFn: 'datetime'
 		},
@@ -102,7 +102,7 @@
 				const type = info.getValue() as string;
 				if (!type) return 'N/A';
 				// Display as badge
-				return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">${type}</span>`;
+				return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">${escapeHtml(type)}</span>`;
 			},
 			enableSorting: true
 		},
@@ -112,7 +112,7 @@
 			cell: (info) => {
 				const breaches = info.getValue() as string;
 				if (!breaches) return 'N/A';
-				return breaches.length > 80 ? breaches.substring(0, 80) + '...' : breaches;
+				return escapeHtml(breaches.length > 80 ? breaches.substring(0, 80) + '...' : breaches);
 			}
 		},
 		{
@@ -121,7 +121,7 @@
 			cell: (info) => {
 				const impact = info.getValue() as string;
 				if (!impact) return '—';
-				return impact.length > 50 ? impact.substring(0, 50) + '...' : impact;
+				return escapeHtml(impact.length > 50 ? impact.substring(0, 50) + '...' : impact);
 			}
 		},
 		{
@@ -130,7 +130,7 @@
 			accessorFn: (row) => row.agency_id,
 			cell: (info) => {
 				const id = info.getValue() as string;
-				return id ? id.substring(0, 8) + '...' : 'N/A';
+				return id ? escapeHtml(id.substring(0, 8)) + '...' : 'N/A';
 			}
 		},
 		{
@@ -138,7 +138,7 @@
 			header: 'Actions',
 			cell: (info) => {
 				const noticeId = info.row.original.id;
-				return `<a href="/notices/${noticeId}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>`;
+				return `<a href="/notices/${encodeURIComponent(noticeId)}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>`;
 			}
 		}
 	];
@@ -465,7 +465,7 @@
 					💾 Cached Searches (Available Offline)
 				</h3>
 				<div class="flex flex-wrap gap-2">
-					{#each Array.from($cacheState.cacheDescriptions.entries()) as [key, description]}
+					{#each Array.from($cacheState.cacheDescriptions.values()) as description}
 						<span
 							class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
 						>
@@ -491,9 +491,9 @@
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
-										onclick={() => {
+										onclick={(event) => {
 											if (header.column.getCanSort()) {
-												header.column.getToggleSortingHandler()?.();
+												header.column.getToggleSortingHandler()?.(event);
 											}
 										}}
 									>
@@ -522,6 +522,7 @@
 								{#each row.getVisibleCells() as cell}
 									<td class="px-6 py-4 text-sm text-gray-900">
 										{#if typeof cell.column.columnDef.cell === 'function'}
+											<!-- eslint-disable-next-line svelte/no-at-html-tags -- every cell function escapes its data -->
 											{@html cell.column.columnDef.cell(cell.getContext())}
 										{:else}
 											{cell.getValue()}

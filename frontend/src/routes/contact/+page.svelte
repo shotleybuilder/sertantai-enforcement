@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import PageMeta from '$lib/components/PageMeta.svelte';
 
 	let formData = {

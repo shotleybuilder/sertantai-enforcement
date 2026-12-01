@@ -31,9 +31,7 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 		return {
 			subscribe: (fn: (value: any) => void) => {
 				fn(value);
-				return {
-					unsubscribe: () => {}
-				};
+				return () => {};
 			}
 		};
 	}
@@ -107,10 +105,8 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 
-		// Setup query mocks - refetch needs to be on the store object itself
+		// refetch is on the query's value (mockSessionsQuery), as in svelte-query
 		const sessionsQueryStore = createMockStore(mockSessionsQuery);
-		// @ts-ignore - Adding refetch method to store for component access
-		sessionsQueryStore.refetch = mockRefetch;
 
 		vi.mocked(scrapeSessionsQuery.useScrapeSessions).mockReturnValue(sessionsQueryStore);
 		vi.mocked(scrapingQuery.useStopScrapingMutation).mockReturnValue(
@@ -497,7 +493,7 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 	describe('Stop Session Action', () => {
 		beforeEach(() => {
 			// Mock window.confirm
-			global.confirm = vi.fn();
+			globalThis.confirm = vi.fn();
 		});
 
 		it('shows stop button for running sessions', async () => {
@@ -528,7 +524,7 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 		});
 
 		it('shows confirmation dialog when stopping session', async () => {
-			(global.confirm as any).mockReturnValue(false); // User cancels
+			(globalThis.confirm as any).mockReturnValue(false); // User cancels
 
 			render(ScrapeSessionsPage);
 
@@ -539,13 +535,13 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 
 			await fireEvent.click(stopButton);
 
-			expect(global.confirm).toHaveBeenCalledWith(
+			expect(globalThis.confirm).toHaveBeenCalledWith(
 				'Are you sure you want to stop this scraping session?'
 			);
 		});
 
 		it('does not stop session if user cancels confirmation', async () => {
-			(global.confirm as any).mockReturnValue(false);
+			(globalThis.confirm as any).mockReturnValue(false);
 
 			render(ScrapeSessionsPage);
 
@@ -560,7 +556,7 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 		});
 
 		it('stops session when user confirms', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockStopMutation.mutate.mockImplementation((sessionId, callbacks) => {
 				expect(sessionId).toBe('def45678-9012'); // Running session
@@ -580,7 +576,7 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 		});
 
 		it('refetches sessions after successful stop', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockStopMutation.mutate.mockImplementation((sessionId, callbacks) => {
 				callbacks?.onSuccess?.();
@@ -605,7 +601,7 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 		});
 
 		it('shows loading state on stop button while stopping', async () => {
-			(global.confirm as any).mockReturnValue(true);
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			// Mock mutation to not call callbacks immediately
 			mockStopMutation.mutate.mockImplementation(() => {
@@ -627,8 +623,8 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 		});
 
 		it('shows alert on stop error', async () => {
-			global.alert = vi.fn();
-			(global.confirm as any).mockReturnValue(true);
+			globalThis.alert = vi.fn();
+			(globalThis.confirm as any).mockReturnValue(true);
 
 			mockStopMutation.mutate.mockImplementation((sessionId, callbacks) => {
 				callbacks?.onError?.(new Error('Network error'));
@@ -643,7 +639,7 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 
 			await fireEvent.click(stopButton);
 
-			expect(global.alert).toHaveBeenCalledWith('Failed to stop session: Network error');
+			expect(globalThis.alert).toHaveBeenCalledWith('Failed to stop session: Network error');
 		});
 	});
 

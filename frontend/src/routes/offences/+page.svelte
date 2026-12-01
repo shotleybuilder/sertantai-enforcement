@@ -22,7 +22,6 @@
 	// State
 	let loading = true;
 	let electricHealthy = false;
-	let baselineLoaded = false;
 
 	// Saved views state
 	let showSaveModal = false;
@@ -50,7 +49,6 @@
 			// Initialize with baseline (all offences)
 			await initOffencesSync();
 			console.log('[Offences Page] Baseline sync complete - all offences loaded');
-			baselineLoaded = true;
 			loading = false;
 		} catch (err) {
 			console.error('[Offences Page] Initialization error:', err);
@@ -435,7 +433,7 @@
 			<!-- Custom cell rendering for severity and actions columns -->
 			<svelte:fragment slot="cell" let:cell let:column>
 				{#if column === 'severity_category'}
-					{@html cell.getValue()}
+					{cell.getValue()}
 				{:else if column === 'actions'}
 					<a
 						href="/offences/{cell.row.original.id}"
