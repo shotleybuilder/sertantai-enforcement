@@ -19,12 +19,12 @@ Name the Ash resources and actions, routes, plugs, controllers, scrapers, Svelte
 `summariser` (Haiku) can be planned freely, and so can `clerk` (Sonnet) for large paperwork only, never for commits. `code-reviewer`, `plan-reviewer` and `debugger` (Fable) only when Jason has asked; approving the plan is the go for those calls. Record each call in the doc's "Agent use" table. CLAUDE.md's Agent Orchestration table is the reference.
 
 ## Checks
+All of these pass at 0 since 2026-12-01 (`2026-11-30-blocking-hooks`), and the git hooks block on each, so a FAIL is a FAIL, not "against the baseline".
 - From the **repo root** (not `backend/`):
-  - `mix test` (the admin role, the default), and the tenant role: `ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/test_tenant mix test`;
-  - `mix compile --warnings-as-errors`: until #19, judged as "no new warning in a changed file";
-  - `mix format --check-formatted`;
-  - `mix credo --strict`: until #19 the full run crashes under Elixir 1.20, so run it on the changed files.
-- From `frontend/`: `npm run test:run` and `npm run check` (both red today: judge against the baseline), `npm run lint` and `npm run format:check` (can't run until the Svelte session installs their plugins; record as not run).
+  - `mix test --warnings-as-errors` (the admin role, the default), and the tenant role: `ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/test_tenant mix test --warnings-as-errors`;
+  - `mix compile --warnings-as-errors`; `mix format --check-formatted`; `mix credo --strict`; `mix ash.codegen --check`;
+  - `MIX_ENV=test mix dialyzer`, `mix sobelow --exit`, `.githooks/deps-audit.sh`.
+- From `frontend/`: `npm run format:check`, `npm run lint` (0 errors; warnings allowed), `npm run check`, `npm run check:admin`, `npm run test:run`, `npm run build`, `npm run build:admin`.
 - Use the `summariser` for long output.
 
 ## Docs

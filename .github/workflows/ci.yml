@@ -127,7 +127,6 @@ jobs:
 
       - name: Run Credo
         run: mix credo --strict
-        continue-on-error: true
 
       - name: Check Ash codegen
         run: mix ash.codegen --check
@@ -164,9 +163,10 @@ jobs:
         run: mix sobelow --exit
         continue-on-error: false
 
+      # Ignores only the IDs in .deps-audit-ignore (each with its reason); the
+      # pre-push hook runs the same script.
       - name: Check for security vulnerabilities
-        run: mix deps.audit
-        continue-on-error: true
+        run: .githooks/deps-audit.sh
 
       - name: Check for unused dependencies
         run: mix deps.unlock --check-unused

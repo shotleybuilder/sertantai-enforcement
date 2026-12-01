@@ -1,0 +1,6 @@
+# Advisory IDs that `mix deps.audit` may ignore, one per line, read by
+# .githooks/deps-audit.sh (the pre-push hook and CI).
+#
+# Each entry needs a comment above it: the package, why no fixed version can be
+# used yet, and the issue that tracks it. Empty since #12 (2026-12-01), when the
+# upgrades cleared every advisory.

@@ -14,37 +14,44 @@ This configures git to use `.githooks/` as the hooks directory.
 
 ## Available Hooks
 
-### pre-commit (Fast Checks)
+**Every check blocks** (session `2026-11-30-blocking-hooks`). The first check that fails stops the hook with exit 1 and `BLOCKED by: <check>`, the last 40 lines of its output, and the full log in `.git/hook-logs/`. The commands are CI's (`.github/workflows/ci.yml`), so a change that passes here passes there. The shared helpers are in `checks.sh`.
 
-Runs on every `git commit` to catch basic issues early:
+Each hook first runs the shared light check, then the docs-only skip, then:
 
-**Checks:**
-- Code formatting of staged `.ex`/`.exs` files (`mix format --check-formatted`)
-- Compilation (`mix compile`: errors block, warnings are reported)
-- Static analysis (`mix credo --only design,consistency`): **advisory** until #19 (see below)
-- Ash resource migrations check (`mix ash.codegen --check`)
-- **Shared light checks** (`sertantai-light.sh pre-commit`): no `.env` files, secrets or tenant names in staged files
+1. **The toolchain guard:** Elixir, OTP and Node must be exactly `.tool-versions`' versions (CI and the Dockerfiles read the same file). After a `brew upgrade`, either pin back or move `.tool-versions` in its own commit, with `_build` and the PLT rebuilt.
+2. **The backend checks**, when the change touches anything outside `frontend/`.
+3. **The frontend checks**, when it touches `frontend/`. They need `frontend/.env` (`cp frontend/.env.example frontend/.env`): `$env/static/public` needs the `PUBLIC_*` names.
 
-**Execution time:** ~10-30 seconds
+### pre-commit (~30 s backend, ~1 min frontend)
 
-### pre-push (Thorough Checks)
+| Side | Check |
+|---|---|
+| backend | `mix format --check-formatted` |
+| backend | `MIX_ENV=dev mix compile --warnings-as-errors` |
+| backend | `mix credo --strict` |
+| backend | `mix ash.codegen --check` |
+| frontend | `npm run format:check`, `npm run lint`, `npm run check`, `npm run check:admin` |
 
-Runs on every `git push` for comprehensive validation:
+### pre-push (several minutes)
 
-**Checks:**
-- **Shared light checks** (`sertantai-light.sh pre-push`) on the pushed commits
-- Type checking (`mix dialyzer`): **advisory** until #19
-- Security analysis (`mix sobelow`)
-- Dependency security audit (`mix deps.audit`): **advisory** until #12
-- Unused dependencies check (`mix deps.unlock --check-unused`): reports only
-- Usage rules validation (`mix usage_rules.check`): skipped, because this `usage_rules` version has no `check` task
-- Test suite (`mix test`)
+The files are those the pushed commits touch.
 
-**Execution time:** ~1-8 minutes (depending on PLT cache and test count)
+| Side | Check |
+|---|---|
+| backend | `MIX_ENV=test mix dialyzer` (CI's env: `.dialyzer_ignore.exs` differs by env) |
+| backend | `mix sobelow --exit` |
+| backend | `.githooks/deps-audit.sh`: `mix deps.audit`, ignoring only the IDs in `.deps-audit-ignore` |
+| backend | `mix test --warnings-as-errors`, admin then tenant (`ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/test_tenant`); the test DB on :5434 must be up |
+| backend | `mix deps.unlock --check-unused`: **reports only**, as in CI |
+| frontend | `npm run test:run`, `npm run build`, `npm run build:admin` |
 
 ### commit-msg
 
 Runs `sertantai-light.sh commit-msg`: no tenant names in the commit message.
+
+### `.deps-audit-ignore`
+
+One advisory ID per line; `#` starts a comment. Every entry needs a comment above it: the package, why no fixed version can be used yet, and the issue that tracks it. It is empty since #12 cleared every advisory (2026-12-01). CI runs the same `deps-audit.sh`.
 
 ## The shared light check
 
@@ -56,19 +63,9 @@ Tenant names are read from `~/.config/sertantai/tenant-names` (mode 600; overrid
 
 Both `pre-commit` and `pre-push` run the light check first, then ask `sertantai-light.sh docs-only <files>`. When every file is a doc (`*.md`, `docs/**`, `.claude/sessions/**`, `.claude/plans/**`, `.claude/reviews/**`; the rule is the hub's), the hook stops there: no format, compile, credo, codegen, Dialyzer, Sobelow or tests. Every staged path counts, deletions too, so deleting code is never "docs only". For a push the files are those the pushed commits touch. An empty list never skips.
 
-## Advisory checks
+## No advisory checks, no bypass
 
-Checks that are known to fail today report a warning but don't block. Each names the issue that will fix it (session `2026-11-27-git-hooks`, Decision 1, Jason 2026-11-28):
-
-| Check | Hook | Until |
-|---|---|---|
-| `mix credo --only design,consistency` | pre-commit | #19: Credo 1.7.13 crashes under Elixir 1.20 |
-| `mix dialyzer` | pre-push | #19: Dialyzer fails in CI |
-| `mix deps.audit` | pre-push | #12: vulnerable dependencies |
-
-When that issue closes, change `advisory "<issue>" check_x` back to `check_x || EXIT_CODE=1` in the hook.
-
-**There is no bypass.** `--no-verify` is banned by the session rules (CLAUDE.md). A check that blocks is fixed, or is made advisory by a decision recorded in a session.
+There are no advisory checks: the old `advisory` wrapper went when #19, #36 and #12 were cleared. A check that is wrong is fixed in the hook, by a decision recorded in a session. `--no-verify` is banned by the session rules (CLAUDE.md).
 
 ## Shift-Left CI/CD Strategy
 
@@ -90,10 +87,10 @@ This catches issues locally before they waste CI/CD resources and time.
          ▼
 ┌─────────────────────────────────┐
 │  Pre-Commit Hook (Fast)         │
-│  - Format check                 │
-│  - Compilation                  │
-│  - Static analysis (Credo)      │
-│  - Ash migrations check         │
+│  - Toolchain guard              │
+│  - Format, compile, credo       │
+│  - Ash codegen check            │
+│  - Frontend format/lint/check   │
 └────────┬────────────────────────┘
          │ ✓ Pass
          ▼
@@ -109,11 +106,10 @@ This catches issues locally before they waste CI/CD resources and time.
          ▼
 ┌─────────────────────────────────┐
 │  Pre-Push Hook (Thorough)       │
-│  - Type checking (Dialyzer)     │
-│  - Security (Sobelow)           │
-│  - Dependency audit             │
-│  - Usage rules                  │
-│  - Tests                        │
+│  - Toolchain guard              │
+│  - Dialyzer, Sobelow, deps.audit│
+│  - Tests, admin and tenant      │
+│  - Frontend tests and builds    │
 └────────┬────────────────────────┘
          │ ✓ Pass
          ▼
@@ -148,7 +144,7 @@ git config core.hooksPath
 
 Ensure you have the required tools installed:
 
-- **Elixir**: `elixir --version` (1.18+)
+- **Elixir, OTP and Node**: exactly `.tool-versions` (the toolchain guard says which differs)
 - **Mix**: `mix --version`
 
 ### First Dialyzer run is slow
@@ -179,7 +175,7 @@ To modify hook behavior:
 
 1. Edit the hook files in `.githooks/`
 2. Adjust checks to match your needs
-3. Update timing estimates in this README
+3. Keep them matching CI (`.github/workflows/ci.yml`) and this README
 4. Commit changes
 
 ## Don't disable the hooks
