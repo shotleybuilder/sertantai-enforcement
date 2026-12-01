@@ -28,6 +28,7 @@ defmodule EhsEnforcement.Scraping.Api.McaCoordinator do
   require Logger
 
   alias EhsEnforcement.Scraping.Agencies.Mca
+  alias EhsEnforcement.Scraping.Mca.{McaAiCaseProcessor, McaAiPdfParser}
 
   @doc """
   Start an MCA scraping session.
@@ -126,8 +127,6 @@ defmodule EhsEnforcement.Scraping.Api.McaCoordinator do
   - `{:error, reason}` on failure
   """
   def scrape_pdf_years(opts \\ []) do
-    alias EhsEnforcement.Scraping.Mca.{McaAiCaseProcessor, McaAiPdfParser}
-
     years = Keyword.get(opts, :years, Enum.to_list(2010..2019))
     actor = Keyword.get(opts, :actor)
 
@@ -167,8 +166,6 @@ defmodule EhsEnforcement.Scraping.Api.McaCoordinator do
   Scrape a single PDF year using AI parsing.
   """
   def scrape_single_pdf_year(year, actor \\ nil) when year in 2010..2019 do
-    alias EhsEnforcement.Scraping.Mca.{McaAiCaseProcessor, McaAiPdfParser}
-
     # First, get the PDF URL from the publication page
     pub_url =
       "https://www.gov.uk/government/publications/mca-enforcement-unit-prosecutions-#{year}"

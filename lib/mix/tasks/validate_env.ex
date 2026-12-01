@@ -44,6 +44,7 @@ defmodule Mix.Tasks.ValidateEnv do
     report(missing_required)
   end
 
+  @spec report([String.t()]) :: no_return()
   defp report([]) do
     IO.puts("✅ VALIDATION PASSED")
     IO.puts("\nAll required environment variables are configured correctly.")

@@ -28,14 +28,18 @@ defmodule EhsEnforcement.Release do
     for repo <- repos() do
       :ok = prepare_layout(repo)
 
-      for {prefix, search_path} <- @passes do
-        {:ok, versions, _} =
-          with_search_path(repo, search_path, fn ->
-            Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true, prefix: prefix))
-          end)
+      _ =
+        for {prefix, search_path} <- @passes do
+          {:ok, versions, _} =
+            with_search_path(repo, search_path, fn ->
+              Ecto.Migrator.with_repo(
+                repo,
+                &Ecto.Migrator.run(&1, :up, all: true, prefix: prefix)
+              )
+            end)
 
-        if log, do: IO.puts("[#{prefix}] ran #{length(versions)} migration(s)")
-      end
+          if log, do: IO.puts("[#{prefix}] ran #{length(versions)} migration(s)")
+        end
     end
 
     :ok
@@ -73,7 +77,7 @@ defmodule EhsEnforcement.Release do
         case layout_action(layout) do
           :fresh ->
             for schema <- @schemas do
-              Ecto.Adapters.SQL.query!(repo, ~s(CREATE SCHEMA IF NOT EXISTS "#{schema}"), [])
+              _ = Ecto.Adapters.SQL.query!(repo, ~s(CREATE SCHEMA IF NOT EXISTS "#{schema}"), [])
             end
 
             :ok

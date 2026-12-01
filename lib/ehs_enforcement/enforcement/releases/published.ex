@@ -29,11 +29,11 @@ defmodule EhsEnforcement.Enforcement.Releases.Published do
       Repo.transaction(
         fn ->
           %{rows: [[previous]]} = Repo.query!("SHOW search_path")
-          Repo.query!("SET LOCAL search_path = public, extensions")
+          _ = Repo.query!("SET LOCAL search_path = public, extensions")
           result = fun.()
           # Only on success: if fun raises, the transaction (or the savepoint,
           # inside an enclosing one) rolls back, and that undoes SET LOCAL too.
-          Repo.query!("SELECT set_config('search_path', $1, true)", [previous])
+          _ = Repo.query!("SELECT set_config('search_path', $1, true)", [previous])
           result
         end,
         timeout: @timeout

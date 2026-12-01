@@ -52,7 +52,7 @@ defmodule EhsEnforcement.Admin.Actor do
     do: Keyword.put(opts, :actor, or_system(Keyword.get(opts, :actor), source))
 
   @doc "Builds an actor from a map, refusing any role but `:admin` or `:system`."
-  @spec new(map()) :: t()
+  @spec new(%{required(:role) => role(), optional(atom()) => term()}) :: t()
   def new(%{role: :admin, login: login}), do: admin(login)
   def new(%{role: :system, source: source}), do: system(source)
 

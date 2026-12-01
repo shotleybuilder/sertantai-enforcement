@@ -328,14 +328,12 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiPdfParser do
   end
 
   # "was today (June 1) sentenced": the year is the publication's.
-  defp yearless_hearing(case_data, year) when is_integer(year) do
+  defp yearless_hearing(case_data, year) do
     [case_data["offence_result"], case_data["offence_description"]]
     |> Enum.filter(&is_binary/1)
     |> Enum.join(" ")
     |> CourtDate.from_text(Date.new!(year, 12, 31))
   end
-
-  defp yearless_hearing(_case_data, _year), do: nil
 
   defp build_parsed_case(case_data, year) when is_map(case_data) do
     defendant_name = case_data["defendant_name"]

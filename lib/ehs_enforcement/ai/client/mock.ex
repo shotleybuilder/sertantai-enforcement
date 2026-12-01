@@ -155,7 +155,7 @@ defmodule EhsEnforcement.AI.Client.Mock do
   end
 
   defp generate_summary_response(content) do
-    if String.contains?(content || "", "professional") do
+    if String.contains?(content, "professional") do
       """
       This enforcement action relates to a breach of the Health and Safety at Work Act 1974, \
       specifically Section 2(1) concerning the general duty of care owed by employers to employees. \

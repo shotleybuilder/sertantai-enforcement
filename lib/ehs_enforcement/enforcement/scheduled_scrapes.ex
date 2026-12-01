@@ -121,7 +121,7 @@ defmodule EhsEnforcement.Enforcement.ScheduledScrapes do
   end
 
   @doc "Recalculates the dashboard metrics."
-  @spec metrics() :: {:ok, summary()}
+  @spec metrics() :: {:ok, %{job: :metrics, periods_refreshed: non_neg_integer()}}
   def metrics do
     # refresh_all_metrics/1 returns {:ok, results} or raises, which fails the job
     {:ok, results} = EhsEnforcement.Enforcement.Metrics.refresh_all_metrics(:automation)

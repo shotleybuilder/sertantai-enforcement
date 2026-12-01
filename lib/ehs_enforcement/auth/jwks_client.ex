@@ -85,7 +85,7 @@ defmodule EhsEnforcement.Auth.JwksClient do
   @impl true
   def init(opts) do
     name = Keyword.get(opts, :name, __MODULE__)
-    :ets.new(table(name), [:named_table, :protected, read_concurrency: true])
+    _ = :ets.new(table(name), [:named_table, :protected, read_concurrency: true])
 
     state = %{
       table: table(name),
@@ -165,7 +165,7 @@ defmodule EhsEnforcement.Auth.JwksClient do
 
   # One timer chain: a new schedule cancels the previous one.
   defp schedule(%{timer: timer} = state, interval) do
-    if timer, do: Process.cancel_timer(timer)
+    _ = if timer, do: Process.cancel_timer(timer)
     %{state | timer: Process.send_after(self(), :fetch, interval)}
   end
 
