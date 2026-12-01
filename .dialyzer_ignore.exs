@@ -1,4 +1,5 @@
-[
+# Evaluated as Elixir: the list at the end is the filters.
+base = [
   # This file contains patterns to ignore specific Dialyzer warnings.
   # Patterns can be:
   # - Regular expressions: ~r"pattern"
@@ -12,10 +13,6 @@
   # look impossible. They're real in the tenant image.
   {"lib/ehs_enforcement/role.ex", :extra_range},
   {"lib/ehs_enforcement/role.ex", :exact_compare},
-
-  # AshDiagram is a dev-only dependency used for generating diagrams
-  # These functions are available at runtime but not in Dialyzer's PLT
-  {"lib/mix/tasks/diagrams.generate.ex", :unknown_function},
 
   # Additional call errors - function contract mismatches in legacy code
   {"lib/ehs_enforcement/scraping/ea/notice_processor.ex", :call},
@@ -46,3 +43,12 @@
   # TieredMatcher - Dialyzer pattern match false positive on enriched data
   {"lib/ehs_enforcement/legislation/tiered_matcher.ex", :pattern_match}
 ]
+
+# AshDiagram is a dev-only dependency (not in the PLT): its calls in the
+# diagrams task are unknown in dev. In test (CI) the task isn't compiled, so the
+# filter would be unused, and an unused filter fails the run.
+if Mix.env() == :dev do
+  [{"lib/mix/tasks/diagrams.generate.ex", :unknown_function} | base]
+else
+  base
+end
