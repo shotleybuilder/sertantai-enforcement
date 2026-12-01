@@ -32,7 +32,7 @@ Enforcement's build, push and test scripts follow the fleet's shared `lib.sh` an
 ## Pass rule
 
 1. `devkit/drift.sh --repo enforcement` (in the hub) shows **DEPLOY PASS** and **ERRORS PASS**.
-2. The tag rule holds: `build.sh` refuses a dirty or unpushed tree unless `--unreleased`; `push.sh` refuses `latest`, `-unreleased` and mismatched labels; `bash -n` and `shellcheck` are clean on every changed script.
+2. The tag rule holds: `build.sh` refuses a dirty or unpushed tree unless `--force-unreleased`; `push.sh` refuses `latest`, `-unreleased` and mismatched labels; `bash -n` is clean on every changed script. (Changed 2026-12-01: shellcheck dropped, Finding 2; the flag is the hub's `--force-unreleased`.)
 3. A local `build.sh --unreleased` (Jason's go) makes both role images with the revision and version labels; `test-container.sh` passes on them.
 4. The backend tests pass: `error_tracking_test.exs`, and the request test in both roles (scrubbing, the user and org context, the per-request clear). With no DSN, nothing is sent.
 5. The frontend: `index.test.ts`, both builds, `check` and `check:admin` pass.
@@ -42,10 +42,10 @@ Enforcement's build, push and test scripts follow the fleet's shared `lib.sh` an
 
 ## Todo
 
-- ⬜ Prepare: read the hub's `build.sh`, `push.sh`, `test-container.sh`, `ci.yml` and its profile's `## Deploy`; confirm the `deploy.conf` mapping
-- ⬜ Run: DEPLOY: copy `lib.sh` and `release.sh`; add `deploy.conf`; rework `build.sh`, `build-frontend.sh` and `push.sh`; source the lib in `test-container.sh` and `deploy-prod.sh`; the CI step; the profile's `## Deploy` and the README
-- ⬜ Run: ERRORS backend: the dependency, the copies, the config, the logger handler, the endpoint and `JwtAuth`, the Dockerfile; the request test
-- ⬜ Run: ERRORS frontend: `@sentry/svelte`, the copies, `hooks.client.ts`, `__APP_VERSION__`, `.env.example`
+- ✅ Prepare: read the hub's `build.sh`, `push.sh`, `test-container.sh`, `ci.yml` and its profile's `## Deploy`; confirm the `deploy.conf` mapping
+- ✅ Run: DEPLOY: copy `lib.sh` and `release.sh`; add `deploy.conf`; rework `build.sh`, `build-frontend.sh` and `push.sh`; source the lib in `test-container.sh` and `deploy-prod.sh`; the CI step; the profile's `## Deploy` and the README
+- ✅ Run: ERRORS backend: the dependency, the copies, the config, the logger handler, the endpoint and `JwtAuth`, the Dockerfile; the request test
+- ✅ Run: ERRORS frontend: `@sentry/svelte`, the copies, `hooks.client.ts`, `__APP_VERSION__`, `.env.example`
 - ⬜ Smoke-test: `drift.sh` shows DEPLOY and ERRORS PASS; a local `build.sh --unreleased` of both roles and `test-container.sh` (Jason's go); the profile's Checks
 - ⬜ Docs: step 8's item list in `admin-production-split.md` (the GlitchTip setup, the stack DSN and CSP, source maps, the shared `deploy-prod.sh`); #25 comment and close (Jason's go)
 - ⬜ Close
@@ -63,6 +63,12 @@ Enforcement's build, push and test scripts follow the fleet's shared `lib.sh` an
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | High | `scripts/deployment/test-container.sh` | It drives `docker-compose.yml` under the same compose project (`sertantai-enforcement`) and container names as the dev stack (`docker-compose.dev.yml`, Postgres in `sertantai-enforcement_postgres_data`), and runs `down -v` at its start and on `--clean`: it would remove the dev Postgres container and start one on another volume (the 2025-12-17 confusion). It also never runs the built image (its own comment, line 248). Not run | Rewrite as an isolated smoke (Jason, 2026-12-01) | |
+| 2 | Low | pass rule 2 | `shellcheck` isn't installed, and the fleet doesn't run it: the hub's CI checks `bash -n` only, and sif and compliance run this deploy workflow without it (Jason, 2026-12-01). Pass rule 2's shellcheck clause is dropped; `bash -n` stays, now also in CI | Dropped (Jason) | the CI parse step |
+| 3 | Nit | `test/sertantai/error_tracking_test.exs` | The fleet copy can't carry a role tag (it must stay byte-identical), so its 11 tests run in the admin role only; the request test's `:tenant` tests cover both | Accepted | none |
+| 5 | Low | `mix deps.unlock --check-unused` | Locally it lists `libgraph` and `number` as unused, on HEAD too (before this session); CI's check passes. Not this session's | Parked: noted for `/housekeeping` | |
+| 6 | Low | `lib/ehs_enforcement/application.ex` | Dialyzer: the `:logger.add_handler` return was unmatched (the hub doesn't run `unmatched_returns`) | Fixed | `0f38a328` |
+| 4 | Low | `scripts/deployment/build-frontend.sh` | Built only the tenant app; now builds both (`build`, `build:admin`) and checks both output dirs | Fixed | this session |
 
 ## Agent use
 
