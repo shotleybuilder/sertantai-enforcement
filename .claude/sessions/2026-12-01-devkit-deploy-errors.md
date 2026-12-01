@@ -1,13 +1,48 @@
 ---
 session: Devkit Deploy Scripts and Error Tracking
 type: ops
-status: active
+status: closed
 opened: 2026-12-01
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-01; copied to .claude/plans/ at close
+closed: 2026-12-01
+plan: .claude/plans/devkit-deploy-errors.md   # approved 2026-12-01
 issue: "#25"
+outcome: success
+topics: [deploy, errors, devkit]
+summary: >
+  Enforcement adopted the fleet's shared deploy lib and release script, and wired
+  GlitchTip error reporting into both role images and both frontends, so the hub's
+  drift check shows DEPLOY and ERRORS PASS. The unsafe old test-container.sh was
+  replaced by an isolated image smoke that passed on both locally built images.
+decisions:
+  - what: Two role images as sertantai-enforcement-tenant (BACKEND_IMAGE) and -admin (ADMIN_IMAGE, a repo key), no frontend image
+    why: split §4.1 had already named them; lib.sh's helpers take the image as an argument, so no master change
+    result: build.sh and push.sh loop over the roles with one tag
+  - what: Rewrite test-container.sh as an isolated smoke in this session
+    why: it ran down -v under the dev stack's compose project and never ran the image (Finding 1); Jason chose the rewrite
+    result: own --internal network, tmpfs Postgres, no compose or volume; passes on both images
+  - what: Drop shellcheck from pass rule 2
+    why: the fleet doesn't run it (hub CI checks bash -n; sif and compliance run this workflow without it), Jason 2026-12-01
+    result: bash -n on every changed script, now also a CI step
+  - what: Sentry user context from the tenant JwtAuth only; Oban capture in the admin role only
+    why: the admin login is a person's handle; the tenant image has no Oban
+    result: reports carry the pseudonymous user and org IDs
+lessons:
+  - Read a deploy script's compose and volume use before running it; the old test-container.sh would have taken down the dev Postgres.
+  - Dialyzer here checks unmatched returns, which the hub's doesn't, so fleet wiring copied from the hub can need a `_ =`.
+  - Check the fleet's own practice before writing a check into a pass rule (shellcheck).
+artifacts:
+  - scripts/deployment/{lib.sh,release.sh,deploy.conf,build.sh,build-frontend.sh,push.sh,test-container.sh,deploy-prod.sh,README.md}; build-cacheless.sh removed
+  - .github/workflows/ci.yml; .claude/session-profile.md (## Deploy)
+  - lib/sertantai/error_tracking.ex; config/{config,runtime,test}.exs; application.ex; endpoint.ex; plugs/jwt_auth.ex; Dockerfile; mix.exs, mix.lock
+  - test/sertantai/error_tracking_test.exs; test/ehs_enforcement_web/error_reporting_test.exs
+  - frontend/src/{hooks.client.ts,app.d.ts,lib/errorTracking/*}; frontend/{vite.config.ts,.env.example,package.json,package-lock.json}
+  - docs-dev/architecture/admin-production-split.md (step 8 item j)
+enables:
+  - split step 8 (#18): build, smoke and push with the fleet scripts; GlitchTip setup and the stack DSN (item j)
+  - 2026-12-01-devkit-index-agents, 2026-12-01-small-dep-floors, 2026-12-01-sveltekit-3-vite-8 (the rest of the drift)
 ---
 
-# Session: Devkit Deploy Scripts and Error Tracking (ACTIVE)
+# Session: Devkit Deploy Scripts and Error Tracking (CLOSED)
 
 ## Problem
 
@@ -47,8 +82,8 @@ Enforcement's build, push and test scripts follow the fleet's shared `lib.sh` an
 - ✅ Run: ERRORS backend: the dependency, the copies, the config, the logger handler, the endpoint and `JwtAuth`, the Dockerfile; the request test
 - ✅ Run: ERRORS frontend: `@sentry/svelte`, the copies, `hooks.client.ts`, `__APP_VERSION__`, `.env.example`
 - ✅ Smoke-test: `drift.sh` shows DEPLOY and ERRORS PASS; a local `build.sh --unreleased` of both roles and `test-container.sh` (Jason's go); the profile's Checks
-- ⬜ Docs: step 8's item list in `admin-production-split.md` (the GlitchTip setup, the stack DSN and CSP, source maps, the shared `deploy-prod.sh`); #25 comment and close (Jason's go)
-- ⬜ Close
+- ✅ Docs: step 8's item list in `admin-production-split.md` (the GlitchTip setup, the stack DSN and CSP, source maps, the shared `deploy-prod.sh`); #25 comment and close (Jason's go)
+- ✅ Close
 
 ## Runs that write (each Jason's go)
 
@@ -78,3 +113,23 @@ Enforcement's build, push and test scripts follow the fleet's shared `lib.sh` an
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| 2026-12-01 | none | — | No agents called: the check output was short enough to read directly | — | — |
+
+## Outcome
+
+**Success.** Pushed `4bcaebca..904afeaa` (every pre-push check passed); #25 commented and closed; the two local `-unreleased` images deleted (Jason's go).
+
+Pass rule:
+1. **PASS:** `drift.sh --repo enforcement`: DEPLOY PASS, ERRORS PASS.
+2. **PASS:** `build.sh` refuses a dirty tree, a typed tag and a bad role; `push.sh` refuses `latest`, `-unreleased` and a retagged image with a mismatched revision; `bash -n` clean on every script (shellcheck dropped, Finding 2).
+3. **PASS:** `build.sh --backend --force-unreleased` built both role images (295 MB each) with the revision and version labels; `test-container.sh` passed every check (labels, the admin migration on a fresh DB, `/health` with the DB connected, the empty `SENTRY_DSN` unset, no admin routes in the tenant image); the dev Postgres stayed up on its volume.
+4. **PASS:** `error_tracking_test.exs` and the request test: 14 in the admin role, 3 in the tenant role.
+5. **PASS:** the frontend's `index.test.ts` (10), both builds, `check` and `check:admin`.
+6. **PASS:** the profile's Checks all green (Dialyzer after Finding 6); the hooks passed on every commit. New tests only; no existing test changed.
+
+Findings: fixed 1, 4, 6; dropped 2 (Jason); accepted 3; parked 5 (`/housekeeping`).
+
+Docs: `docs-dev/architecture/admin-production-split.md` (step 8 item j: the shared `deploy-prod.sh` and `deploy-dev.sh`, the new image names in the stack compose, `glitchtip.sh setup enforcement`, the stack's `SENTRY_DSN`, `SENTRY_ENVIRONMENT` and CSP, `VITE_SENTRY_DSN`, frontend source maps); `scripts/deployment/README.md`; the session profile's `## Deploy`. CLAUDE.md needed no change. Cross-repo: the hub (GlitchTip setup) and the stack (the DSN, already passed as an empty default per the hub's errors note; the image names) are step 8's.
+
+Knowledge: errors — enforcement now has the code (backend and both frontends); it still needs `glitchtip.sh setup enforcement` and the DSN.
+Knowledge: deploy — enforcement uses the shared `lib.sh`, `release.sh` and `deploy.conf`, with two role images and a static frontend; the shared `deploy-prod.sh` waits for step 8.
