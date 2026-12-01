@@ -692,7 +692,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
           Map.put(
             enriched_case,
             :regulator_url,
-            "https://resources.hse.gov.uk/#{database}/case/case_details.asp?SF=CN&SV=#{basic_case.regulator_id}"
+            EhsEnforcement.Scraping.Hse.Api.case_url(basic_case.regulator_id)
           )
 
         {:ok, enriched_case}

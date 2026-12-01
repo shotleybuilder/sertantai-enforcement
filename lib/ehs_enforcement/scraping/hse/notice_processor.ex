@@ -232,7 +232,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
   end
 
   defp build_regulator_url(regulator_id) when is_binary(regulator_id) do
-    "https://resources.hse.gov.uk/notices/notices/notice_details.asp?SF=CN&SV=#{regulator_id}"
+    EhsEnforcement.Scraping.Hse.Api.notice_url(regulator_id)
   end
 
   defp build_regulator_url(_), do: nil

@@ -1,24 +1,23 @@
 defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   @moduledoc """
-  HSE case scraping service - PostgreSQL-first implementation.
+  HSE case scraping service.
 
-  Handles HTTP scraping of HSE court case data with:
-  - Clean interface for fetching cases by page or ID
-  - Proper error handling and retry logic
-  - Built-in duplicate detection via Ash resources
-  - Rate limiting compliance
+  Reads HSE's public register of convictions through its JSON API
+  (`Scraping.Hse.Api`; the old ASP register host was retired in 2026, #23):
+  - a search page gives the basic cases (10 a page, newest first);
+  - `GetCaseById`, `GetBreachesByCaseId` and `GetLinkedCasesByCaseId` give the details.
+
+  The `database` option is "convictions" (the current register, up to 1 year)
+  or "history" (1–10 years). Results are `%ScrapedCase{}` structs, the shape
+  the processors have always taken.
   """
 
   require Logger
 
-  alias EhsEnforcement.Scraping.RateLimiter
+  alias EhsEnforcement.Scraping.Hse.Api
   alias EhsEnforcement.Scraping.Shared.MonetaryParser
-  alias EhsEnforcement.Utility
 
   @default_database "convictions"
-  @base_url_template "https://resources.hse.gov.uk/%{database}/case/"
-  @max_retries 3
-  @retry_delay_ms 1000
 
   defmodule ScrapedCase do
     @moduledoc "Struct representing a scraped HSE case before processing"
@@ -45,18 +44,18 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   end
 
   @doc """
-  Scrape HSE cases by page number (basic info only - legacy pattern).
+  Scrape one page of HSE cases (basic info only).
 
-  Returns {:ok, [%ScrapedCase{}]} with basic case info only.
-  Call scrape_case_details/2 for each case to get full details.
+  Returns {:ok, [%ScrapedCase{}]}. Call scrape_case_details/2 for each case to
+  get full details.
   """
   def scrape_page_basic(page_number, opts \\ []) do
     database = Keyword.get(opts, :database, @default_database)
 
     Logger.info("Scraping HSE cases (basic) - page #{page_number}, database: #{database}")
 
-    with {:ok, html} <- fetch_page_html(page_number, database, opts),
-         {:ok, cases} <- parse_cases_from_html(html, page_number) do
+    with {:ok, body} <- Api.case_search(page_number, database, api_opts(opts)),
+         {:ok, cases} <- parse_search_results(body, page_number) do
       Logger.info("Successfully scraped #{length(cases)} basic cases from page #{page_number}")
       {:ok, cases}
     else
@@ -67,43 +66,35 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   end
 
   @doc """
-  Scrape HSE cases by page number (fully enriched).
+  Scrape one page of HSE cases, each enriched with its details.
 
   Returns {:ok, [%ScrapedCase{}]} or {:error, reason}
   """
   def scrape_page(page_number, opts \\ []) do
-    database = Keyword.get(opts, :database, @default_database)
-
-    Logger.info("Scraping HSE cases - page #{page_number}, database: #{database}")
-
-    with {:ok, html} <- fetch_page_html(page_number, database, opts),
-         {:ok, cases} <- parse_cases_from_html(html, page_number),
-         {:ok, enriched_cases} <- enrich_cases_with_details(cases, database, opts) do
-      Logger.info("Successfully scraped #{length(enriched_cases)} cases from page #{page_number}")
-      {:ok, enriched_cases}
-    else
-      {:error, reason} = error ->
-        Logger.error("Failed to scrape page #{page_number}: #{inspect(reason)}")
-        error
+    with {:ok, cases} <- scrape_page_basic(page_number, opts) do
+      {:ok, Enum.map(cases, &enrich(&1, opts))}
     end
   end
 
   @doc """
-  Get detailed case information for a specific case (legacy pattern).
+  Get the details of one case: a map of the `ScrapedCase` fields the search
+  page doesn't have (industry, fine, costs, breaches, hearing, related cases).
 
-  Returns {:ok, %ScrapedCase{}} with additional details or {:error, reason}
+  Returns {:ok, map} or {:error, reason}
   """
   def scrape_case_details(regulator_id, database) do
     scrape_case_details(regulator_id, database, [])
   end
 
-  def scrape_case_details(regulator_id, database, opts) do
+  def scrape_case_details(regulator_id, _database, opts) do
     Logger.debug("Fetching case details for #{regulator_id}")
+    api_opts = api_opts(opts)
 
-    case fetch_case_details(regulator_id, database, opts) do
-      {:ok, details} ->
-        {:ok, details}
-
+    with {:ok, detail} <- Api.case_by_id(regulator_id, api_opts),
+         {:ok, breaches} <- Api.case_breaches(regulator_id, api_opts) do
+      related = related_cases(regulator_id, api_opts)
+      {:ok, details_from(detail, breaches, related)}
+    else
       {:error, reason} = error ->
         Logger.error("Failed to fetch case details for #{regulator_id}: #{inspect(reason)}")
         error
@@ -111,23 +102,30 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   end
 
   @doc """
-  Scrape a specific HSE case by regulator ID.
+  Scrape a specific HSE case by regulator ID (the HSE case number).
 
   Returns {:ok, %ScrapedCase{}} or {:error, reason}
   """
   def scrape_case_by_id(regulator_id, opts \\ []) do
-    database = Keyword.get(opts, :database, @default_database)
-
     Logger.info("Scraping HSE case by ID: #{regulator_id}")
 
-    with {:ok, html} <- fetch_case_html_by_id(regulator_id, database, opts),
-         {:ok, cases} <- parse_cases_from_html(html, nil),
-         [case] <- cases,
-         {:ok, [enriched_case]} <- enrich_cases_with_details([case], database, opts) do
-      Logger.info("Successfully scraped case #{regulator_id}")
-      {:ok, enriched_case}
-    else
-      [] ->
+    case Api.case_by_id(regulator_id, api_opts(opts)) do
+      {:ok, %{"caseNo" => _} = detail} ->
+        basic = %ScrapedCase{
+          regulator_id: Api.value(detail, "caseNo"),
+          offender_name: Api.value(detail, "defendant"),
+          offence_action_date: Api.date(detail, "dateOffenceStarted"),
+          offender_local_authority: Api.value(detail, "localAuthority"),
+          offender_main_activity: Api.value(detail, "mainActivity"),
+          scrape_timestamp: DateTime.utc_now()
+        }
+
+        {:ok, enrich(basic, opts)}
+
+      {:ok, _} ->
+        {:error, :case_not_found}
+
+      {:error, {:http_error, 404}} ->
         {:error, :case_not_found}
 
       {:error, reason} = error ->
@@ -177,451 +175,92 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
     error -> {:error, error}
   end
 
+  @doc """
+  The `ScrapedCase` fields from a case's detail, its breaches and its related
+  case numbers (`"HSE_<no>"` joined with ","). Public for the tests.
+  """
+  @spec details_from(map(), list(), String.t() | nil) :: map()
+  def details_from(detail, breaches, related) do
+    breaches = Enum.sort_by(breaches, &(Api.value(&1, "breachId") || ""))
+    last = List.last(breaches) || %{}
+
+    %{
+      offender_industry: Api.value(detail, "industry"),
+      offender_local_authority: Api.value(detail, "localAuthority"),
+      offender_main_activity: Api.value(detail, "mainActivity"),
+      offence_fine: money(detail, "totalFine"),
+      offence_costs: money(detail, "costsAwdHse"),
+      offence_number: length(breaches),
+      offence_breaches: breaches |> Enum.map(&breach_text/1) |> Enum.reject(&is_nil/1) |> join(),
+      offence_result: Api.value(last, "hearingResult"),
+      offence_hearing_date: Api.date(last, "hearingDate"),
+      related_cases: related
+    }
+    |> Map.reject(fn {_k, v} -> is_nil(v) end)
+  end
+
   # Private functions
 
-  defp fetch_page_html(page_number, database, opts) do
-    url = build_page_url(page_number, database)
-    fetch_with_retry(url, @max_retries, opts)
-  end
+  defp api_opts(opts), do: Keyword.take(opts, [:actor, :config, :req_options, :retry_delay_ms])
 
-  defp fetch_case_html_by_id(regulator_id, database, opts) do
-    url = build_case_url_by_id(regulator_id, database)
-    fetch_with_retry(url, @max_retries, opts)
-  end
-
-  defp build_page_url(page_number, database) do
-    base_url = String.replace(@base_url_template, "%{database}", database)
-    query = "case_list.asp?PN=#{page_number}&ST=C&EO=LIKE&SN=F&SF=DN&SV=&SO=DODS"
-    base_url <> query
-  end
-
-  defp build_case_url_by_id(regulator_id, database) do
-    base_url = String.replace(@base_url_template, "%{database}", database)
-    query = "case_list.asp?ST=C&EO=LIKE&SN=F&SF=CN&SV=#{regulator_id}"
-    base_url <> query
-  end
-
-  defp fetch_with_retry(url, retries, opts) do
-    case RateLimiter.rate_limited_request(url, opts) do
-      {:ok, body} ->
-        {:ok, body}
-
-      {:error, :rate_limited} ->
-        Logger.warning("Rate limit exceeded, waiting before retry")
-
-        if retries > 0 do
-          # Wait longer for rate limit retries
-          Process.sleep(@retry_delay_ms * 3)
-          fetch_with_retry(url, retries - 1, opts)
-        else
-          {:error, :rate_limited}
-        end
-
-      {:error, {:http_error, status}} when status >= 500 ->
-        Logger.warning("Server error HTTP #{status} for URL: #{url}")
-
-        if retries > 0 do
-          Process.sleep(@retry_delay_ms)
-          fetch_with_retry(url, retries - 1, opts)
-        else
-          {:error, {:http_error, status}}
-        end
-
-      {:error, {:network_timeout, _}} ->
-        Logger.warning("Network timeout for URL: #{url}")
-
-        if retries > 0 do
-          Process.sleep(@retry_delay_ms)
-          fetch_with_retry(url, retries - 1, opts)
-        else
-          {:error, {:network_timeout, url}}
-        end
-
-      {:error, reason} ->
-        Logger.warning("HTTP error for URL #{url}: #{inspect(reason)}")
-
-        if retries > 0 do
-          Process.sleep(@retry_delay_ms)
-          fetch_with_retry(url, retries - 1, opts)
-        else
-          {:error, reason}
-        end
-    end
-  end
-
-  defp parse_cases_from_html(html, page_number) do
-    {:ok, document} = Floki.parse_document(html)
-
-    cases =
-      document
-      |> Floki.find("tr")
-      |> extract_table_data()
-      |> parse_case_rows(page_number)
-
-    {:ok, cases}
-  rescue
-    error ->
-      Logger.error("Failed to parse HTML: #{inspect(error)}")
-      {:error, {:parse_error, error}}
-  end
-
-  defp extract_table_data(tr_elements) do
-    Enum.reduce(tr_elements, [], fn
-      {"tr", [], cells}, acc -> [cells | acc]
-      _, acc -> acc
-    end)
-  end
-
-  defp parse_case_rows(rows, page_number) do
+  defp parse_search_results(%{"caseData" => rows}, page_number) when is_list(rows) do
     timestamp = DateTime.utc_now()
 
-    Enum.reduce(rows, [], fn
-      [
-        {"td", _, regulator_id_content},
-        {"td", _, offender_name_content},
-        {"td", _, offence_action_date_content},
-        {"td", _, offender_local_authority_content},
-        {"td", _, offender_main_activity_content}
-      ],
-      acc ->
-        case_data = %ScrapedCase{
-          regulator_id: Floki.text(regulator_id_content) |> String.trim(),
-          offender_name: Floki.text(offender_name_content) |> String.trim(),
-          offence_action_date: Utility.iso_date(Floki.text(offence_action_date_content)),
-          offender_local_authority: Floki.text(offender_local_authority_content) |> String.trim(),
-          offender_main_activity: Floki.text(offender_main_activity_content) |> String.trim(),
+    cases =
+      for row <- rows, Api.value(row, "caseNo") do
+        %ScrapedCase{
+          regulator_id: Api.value(row, "caseNo"),
+          offender_name: Api.value(row, "defendant"),
+          offence_action_date: Api.date(row, "offenceDate"),
+          offender_local_authority: Api.value(row, "localAuthority"),
+          offender_main_activity: Api.value(row, "mainActivity"),
           page_number: page_number,
           scrape_timestamp: timestamp
         }
+      end
 
-        [case_data | acc]
-
-      _, acc ->
-        acc
-    end)
+    {:ok, cases}
   end
 
-  defp enrich_cases_with_details(cases, database, opts) do
-    enriched =
-      Enum.map(cases, fn case_data ->
-        case fetch_case_details(case_data.regulator_id, database, opts) do
-          {:ok, details} -> Map.merge(case_data, details)
-          # Return base case if details fail
-          {:error, _} -> case_data
-        end
-      end)
+  defp parse_search_results(body, _page_number),
+    do: {:error, {:unexpected_body, inspect(body, limit: 5)}}
 
-    {:ok, enriched}
-  rescue
-    error -> {:error, {:enrichment_error, error}}
-  end
-
-  defp fetch_case_details(regulator_id, database, opts) do
-    url = build_case_details_url(regulator_id, database)
-
-    with {:ok, html} <- fetch_with_retry(url, @max_retries, opts),
-         {:ok, details} <- parse_case_details(html, database) do
-      {:ok, details}
-    else
-      error -> error
+  # A case whose details fail keeps its basic fields (as the HTML scraper did)
+  defp enrich(%ScrapedCase{} = case_data, opts) do
+    case scrape_case_details(case_data.regulator_id, nil, opts) do
+      {:ok, details} -> Map.merge(case_data, details)
+      {:error, _} -> case_data
     end
   end
 
-  defp build_case_details_url(regulator_id, database) do
-    base_url = String.replace(@base_url_template, "%{database}", database)
-    query = "case_details.asp?SF=CN&SV=#{regulator_id}"
-    base_url <> query
-  end
-
-  defp parse_case_details(html, database) do
-    {:ok, document} = Floki.parse_document(html)
-
-    details =
-      document
-      |> Floki.find("tr")
-      |> extract_table_data()
-      |> extract_case_details_from_rows(database)
-
-    {:ok, details}
-  rescue
-    error -> {:error, {:parse_details_error, error}}
-  end
-
-  defp extract_case_details_from_rows(rows, database) do
-    Enum.reduce(rows, %{}, &apply_detail_row(&1, &2, database))
-  end
-
-  # 4-column patterns
-  defp apply_detail_row(
-         [
-           {"td", _, cell1_content},
-           {"td", _, cell2_content},
-           {"td", _, cell3_content},
-           {"td", _, cell4_content}
-         ],
-         acc,
-         _database
-       ) do
-    # Extract text from all cells
-    text1 = Floki.text(cell1_content) |> String.trim()
-    text2 = Floki.text(cell2_content) |> String.trim()
-    text3 = Floki.text(cell3_content) |> String.trim()
-    text4 = Floki.text(cell4_content) |> String.trim()
-
-    # Check if this is a label-value pair in columns 3-4 (cells 1-2 are empty/other)
-    case {text3, text4} do
-      {"HSE Directorate", value} ->
-        Map.put(acc, :regulator_function, Utility.upcase_first_from_upcase_phrase(value))
+  defp related_cases(case_no, api_opts) do
+    case Api.linked_cases(case_no, api_opts) do
+      {:ok, linked} when is_list(linked) ->
+        linked
+        |> Enum.map(&Api.value(&1, "linkedCaseNo"))
+        |> Enum.reject(&(is_nil(&1) or &1 == case_no))
+        |> Enum.uniq()
+        |> Enum.map_join(",", &("HSE_" <> &1))
+        |> blank_to_nil()
 
       _ ->
-        # Check if this is two label-value pairs (all 4 cells used)
-        case {text1, text3} do
-          {"Total Fine", "Total Costs Awarded to HSE"} ->
-            Map.merge(acc, %{
-              offence_fine: parse_monetary_amount(text2),
-              offence_costs: parse_monetary_amount(text4)
-            })
-
-          _ ->
-            # Unknown 4-column pattern, ignore
-            acc
-        end
+        nil
     end
   end
 
-  # 2-column patterns (Main Activity, Industry, Local Authority)
-  defp apply_detail_row([{"td", _, label_content}, {"td", _, value_content}], acc, _database) do
-    label = Floki.text(label_content) |> String.trim()
-    value = Floki.text(value_content) |> String.trim()
+  # The breach's legislation: the Act, or the Regulations when there's no Act
+  defp breach_text(breach), do: Api.value(breach, "act") || Api.value(breach, "regulation")
 
-    case label do
-      "Main Activity" ->
-        Map.put(acc, :offender_main_activity, value)
+  defp join([]), do: nil
+  defp join(texts), do: Enum.join(texts, "; ")
 
-      "Industry" ->
-        Map.put(acc, :offender_industry, value)
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(s), do: s
 
-      "Local Authority" ->
-        Map.put(acc, :offender_local_authority, value)
-
-      _ ->
-        # Unknown 2-column pattern, ignore
-        acc
+  defp money(map, key) do
+    case Api.value(map, key) do
+      nil -> nil
+      v -> MonetaryParser.parse_monetary_amount(v)
     end
-  end
-
-  # Single breach link
-  defp apply_detail_row(
-         [
-           {"td", _, [{"a", [{"href", breach_url}], ["Breach involved in this Case"]} | _]}
-         ],
-         acc,
-         database
-       ) do
-    case fetch_breach_details(String.trim_leading(breach_url, "../"), database) do
-      {:ok, breach_data} -> Map.merge(acc, breach_data)
-      {:error, _} -> acc
-    end
-  end
-
-  # Multiple breaches link
-  defp apply_detail_row(
-         [
-           {"td", _, [{"a", [{"href", breaches_url}], ["Breaches involved in this Case"]} | _]}
-         ],
-         acc,
-         database
-       ) do
-    case fetch_breaches_details(String.trim_leading(breaches_url, "../"), database) do
-      {:ok, breaches_data} -> Map.merge(acc, breaches_data)
-      {:error, _} -> acc
-    end
-  end
-
-  # Breach + Related cases
-  defp apply_detail_row(
-         [
-           {"td", _,
-            [
-              {"a", [{"href", breach_url}], ["Breach involved in this Case"]},
-              _,
-              {"a", [{"href", related_url}], ["Related Cases"]},
-              _
-            ]}
-         ],
-         acc,
-         database
-       ) do
-    breach_data =
-      case fetch_breach_details(String.trim_leading(breach_url, "../"), database) do
-        {:ok, data} -> data
-        {:error, _} -> %{}
-      end
-
-    related_data =
-      case fetch_related_cases(String.trim_leading(related_url, "../"), database) do
-        {:ok, cases} -> %{related_cases: cases}
-        {:error, _} -> %{}
-      end
-
-    Map.merge(acc, Map.merge(breach_data, related_data))
-  end
-
-  # Breaches + Related cases
-  defp apply_detail_row(
-         [
-           {"td", _,
-            [
-              {"a", [{"href", breaches_url}], ["Breaches involved in this Case"]},
-              _,
-              {"a", [{"href", related_url}], ["Related Cases"]},
-              _
-            ]}
-         ],
-         acc,
-         database
-       ) do
-    breaches_data =
-      case fetch_breaches_details(String.trim_leading(breaches_url, "../"), database) do
-        {:ok, data} -> data
-        {:error, _} -> %{}
-      end
-
-    related_data =
-      case fetch_related_cases(String.trim_leading(related_url, "../"), database) do
-        {:ok, cases} -> %{related_cases: cases}
-        {:error, _} -> %{}
-      end
-
-    Map.merge(acc, Map.merge(breaches_data, related_data))
-  end
-
-  defp apply_detail_row(_row, acc, _database) do
-    acc
-  end
-
-  defp parse_monetary_amount(amount_str) do
-    MonetaryParser.parse_monetary_amount(amount_str)
-  end
-
-  # New functions for breach and related cases scraping
-
-  defp fetch_breach_details("breach/breach_details.asp?SF=BID&SV=" <> case_number, database) do
-    url =
-      "search/search.asp?ST=B&SN=F&EO=%3D&SF=CN&SV=" <> Regex.replace(~r/\d{3}$/, case_number, "")
-
-    fetch_breaches_details(url, database)
-  end
-
-  defp fetch_breaches_details(
-         "search/search.asp?ST=B&SN=F&EO=%3D&SF=CN&SV=" <> case_number,
-         database
-       ) do
-    base_url = String.replace(@base_url_template, "%{database}", database)
-    breach_base_url = String.replace(base_url, "/case/", "/breach/")
-    url = breach_base_url <> "breach_list.asp?ST=B&SN=F&EO=%3D&SF=CN&SV=#{case_number}"
-
-    with {:ok, html} <- fetch_with_retry(url, @max_retries, []),
-         {:ok, breach_data} <- parse_breach_list(html) do
-      {:ok, breach_data}
-    else
-      error -> error
-    end
-  end
-
-  defp parse_breach_list(html) do
-    {:ok, document} = Floki.parse_document(html)
-
-    rows =
-      document
-      |> Floki.find("tr")
-      |> extract_table_data()
-
-    breach_data =
-      Enum.reduce(rows, %{offence_number: 0, offence_breaches: []}, fn
-        [
-          {"td", _, _},
-          {"td", _, _},
-          {"td", _, hearing_date_content},
-          {"td", _, result_content},
-          {"td", _, _},
-          {"td", _, breach_content}
-        ],
-        acc ->
-          %{
-            offence_number: acc.offence_number + 1,
-            offence_result: Floki.text(result_content) |> String.trim(),
-            offence_breaches:
-              acc.offence_breaches ++ [Floki.text(breach_content) |> String.trim()],
-            offence_hearing_date: Utility.iso_date(Floki.text(hearing_date_content))
-          }
-
-        _, acc ->
-          acc
-      end)
-
-    # Convert breach list to string for database storage
-    breach_data =
-      Map.put(breach_data, :offence_breaches, Enum.join(breach_data.offence_breaches, "; "))
-
-    {:ok, breach_data}
-  rescue
-    error -> {:error, {:parse_breach_error, error}}
-  end
-
-  defp fetch_related_cases(
-         "search/search.asp?ST=C&SN=R&EO=%3D&SF=RCN&SV=" <> case_number,
-         database
-       ) do
-    fetch_related_cases_by_number(case_number, database)
-  end
-
-  defp fetch_related_cases_by_number(case_number, database) do
-    base_url = String.replace(@base_url_template, "%{database}", database)
-    url = base_url <> "case_list.asp?ST=C&SN=R&EO=%3D&SF=RCN&SV=#{case_number}"
-
-    with {:ok, html} <- fetch_with_retry(url, @max_retries, []),
-         {:ok, related_cases} <- parse_related_cases_list(html) do
-      {:ok, related_cases}
-    else
-      error -> error
-    end
-  end
-
-  defp parse_related_cases_list(html) do
-    {:ok, document} = Floki.parse_document(html)
-
-    rows =
-      document
-      |> Floki.find("tr")
-      |> extract_table_data()
-
-    related_cases =
-      Enum.reduce(rows, [], fn
-        [
-          {"td", _, case_number_content},
-          {"td", _, _},
-          {"td", _, _},
-          {"td", _, _},
-          {"td", _, _}
-        ],
-        acc ->
-          # Extract text from first cell (case number with link)
-          case_number = Floki.text(case_number_content) |> String.trim()
-
-          if case_number != "" do
-            ["HSE_" <> case_number | acc]
-          else
-            acc
-          end
-
-        _, acc ->
-          acc
-      end)
-      |> Enum.join(",")
-
-    {:ok, related_cases}
-  rescue
-    error -> {:error, {:parse_related_cases_error, error}}
   end
 end

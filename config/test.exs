@@ -78,4 +78,6 @@ config :ehs_enforcement,
   allowed_origins: ["http://localhost:5174"],
   electric_url: "http://electric.test",
   electric_secret: "test-secret",
-  electric_req_plug: {Req.Test, EhsEnforcementWeb.Api.ElectricProxyController}
+  electric_req_plug: {Req.Test, EhsEnforcementWeb.Api.ElectricProxyController},
+  # HSE's register APIs: no test calls them live (#23)
+  hse_req_plug: {Req.Test, EhsEnforcement.Scraping.Hse.Api}

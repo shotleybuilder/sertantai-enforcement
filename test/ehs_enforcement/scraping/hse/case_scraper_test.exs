@@ -1,9 +1,52 @@
 defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
   use EhsEnforcement.DataCase
 
+  alias EhsEnforcement.Configuration.ScrapingConfig
   alias EhsEnforcement.Enforcement
+  alias EhsEnforcement.Scraping.Hse.Api
   alias EhsEnforcement.Scraping.Hse.CaseScraper
   alias EhsEnforcement.Scraping.Hse.CaseScraper.ScrapedCase
+
+  # The error paths log by design
+  @moduletag :capture_log
+
+  # Recorded from HSE's convictions API (2026-12-01), names and addresses
+  # replaced. No test calls HSE: Req.Test serves these (#23).
+  @fixtures Path.expand("../../../fixtures/hse/api", __DIR__)
+
+  @opts [
+    config: %ScrapingConfig{
+      id: "test",
+      requests_per_minute: 600,
+      pause_between_pages_ms: 0,
+      network_timeout_ms: 5_000
+    },
+    retry_delay_ms: 0
+  ]
+
+  defp fixture(name), do: @fixtures |> Path.join(name) |> File.read!() |> Jason.decode!()
+
+  # Serves the fixtures by API path; `overrides` maps a path prefix to a body or status.
+  defp stub_api(overrides \\ %{}) do
+    Req.Test.stub(Api, fn conn ->
+      send(self(), {:hse_request, conn.request_path, conn.query_string})
+
+      override =
+        Enum.find_value(overrides, fn {prefix, v} ->
+          if String.starts_with?(conn.request_path, prefix), do: v
+        end)
+
+      case override || route(conn.request_path) do
+        status when is_integer(status) -> Plug.Conn.send_resp(conn, status, "")
+        body -> Req.Test.json(conn, body)
+      end
+    end)
+  end
+
+  defp route("/api/GetCaseSearchResults"), do: fixture("case_search_page.json")
+  defp route("/api/GetCaseById/" <> _), do: fixture("case_detail.json")
+  defp route("/api/GetBreachesByCaseId/" <> _), do: fixture("case_breaches.json")
+  defp route("/api/GetLinkedCasesByCaseId/" <> _), do: fixture("case_linked.json")
 
   describe "case_exists?/1" do
     test "returns false when case does not exist" do
@@ -58,9 +101,6 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
     end
   end
 
-  # Note: Testing actual HTTP scraping would require mocking or VCR
-  # For now, we test the core logic and Ash integration
-
   describe "ScrapedCase struct" do
     test "can encode to JSON" do
       scraped_case = %ScrapedCase{
@@ -75,413 +115,157 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
     end
   end
 
-  # ==========================================================================
-  # HTML PARSING TESTS (TDD for nested element support)
-  # ==========================================================================
+  describe "scrape_page_basic/2 (GetCaseSearchResults)" do
+    test "maps a page of search results to ScrapedCase structs, in the API's order" do
+      stub_api()
 
-  describe "HTML parsing pipeline for case lists" do
-    test "parses complete HSE cases table HTML with plain text" do
-      # Sample HTML that mimics HSE website structure
-      html = """
-      <!DOCTYPE html>
-      <html>
-      <body>
-        <table>
-          <tr>
-            <td>
-              <a title="View case details" href="case_details.asp?SF=CN&SV=CN123456">CN123456</a>
-            </td>
-            <td>ABC Manufacturing Ltd</td>
-            <td>01/12/2024</td>
-            <td>Leeds</td>
-            <td>Manufacturing</td>
-          </tr>
-          <tr>
-            <td>
-              <a title="View case details" href="case_details.asp?SF=CN&SV=CN789012">CN789012</a>
-            </td>
-            <td>XYZ Construction</td>
-            <td>15/11/2024</td>
-            <td>Manchester</td>
-            <td>Construction</td>
-          </tr>
-        </table>
-      </body>
-      </html>
-      """
+      assert {:ok, cases} = CaseScraper.scrape_page_basic(3, @opts)
+      assert length(cases) == 10
 
-      # Parse using the actual pipeline from CaseScraper
-      {:ok, document} = Floki.parse_document(html)
-      rows = Floki.find(document, "tr")
+      [first | _] = cases
+      assert %ScrapedCase{} = first
+      assert first.regulator_id == "4871708"
+      assert first.offender_name == "Example Defendant 1 Ltd"
+      assert first.offence_action_date == "2025-10-20"
+      assert first.offender_local_authority == "Warrington UA"
+      assert first.offender_main_activity == "02400 - SUPPORT SERVICES TO FORESTRY"
+      assert first.page_number == 3
+      assert %DateTime{} = first.scrape_timestamp
 
-      # Extract TD elements
-      td_data =
-        Enum.reduce(rows, [], fn
-          {"tr", [], cells}, acc -> [cells | acc]
-          _, acc -> acc
-        end)
-
-      # Extract cases using exact pattern matching (current implementation)
-      timestamp = DateTime.utc_now()
-
-      cases =
-        Enum.reduce(td_data, [], fn
-          [
-            {"td", _, [{"a", [_, _], [regulator_id]}]},
-            {"td", _, [offender_name]},
-            {"td", _, [offence_action_date]},
-            {"td", _, [offender_local_authority]},
-            {"td", _, [offender_main_activity]}
-          ],
-          acc ->
-            [
-              %{
-                regulator_id: String.trim(regulator_id),
-                offender_name: String.trim(offender_name),
-                offence_action_date: offence_action_date,
-                offender_local_authority: String.trim(offender_local_authority),
-                offender_main_activity: String.trim(offender_main_activity),
-                page_number: 1,
-                scrape_timestamp: timestamp
-              }
-              | acc
-            ]
-
-          _, acc ->
-            acc
-        end)
-
-      # Should parse 2 cases with plain text structure
-      assert length(cases) == 2
-
-      # Verify both cases were parsed
-      case_ids = Enum.map(cases, & &1.regulator_id)
-      assert "CN123456" in case_ids
-      assert "CN789012" in case_ids
+      assert Enum.map(cases, & &1.regulator_id) ==
+               Enum.map(fixture("case_search_page.json")["caseData"], & &1["caseNo"])
     end
 
-    test "handles HTML with nested elements in table cells (CURRENT BUG)" do
-      # Real-world HTML often has nested spans, divs, etc.
-      # This test exposes the bug in current implementation
-      html = """
-      <!DOCTYPE html>
-      <html>
-      <body>
-        <table>
-          <tr>
-            <td>
-              <a title="View case details" href="case_details.asp?SF=CN&SV=CN123456">
-                <span>CN123456</span>
-              </a>
-            </td>
-            <td><div>ABC Manufacturing Ltd</div></td>
-            <td>01/12/2024</td>
-            <td>Leeds</td>
-            <td>Manufacturing</td>
-          </tr>
-        </table>
-      </body>
-      </html>
-      """
+    test "asks for the current register for convictions and the 1-10 year one for history" do
+      stub_api()
 
-      {:ok, document} = Floki.parse_document(html)
-      rows = Floki.find(document, "tr")
+      {:ok, _} = CaseScraper.scrape_page_basic(1, @opts)
+      assert_received {:hse_request, "/api/GetCaseSearchResults", query}
+      assert URI.decode_query(query)["timeframe"] == "current"
+      assert URI.decode_query(query)["page"] == "1"
 
-      td_data =
-        Enum.reduce(rows, [], fn
-          {"tr", [], cells}, acc -> [cells | acc]
-          _, acc -> acc
-        end)
-
-      # Current implementation with exact pattern matching - will FAIL
-      # The pattern expects plain text but encounters nested elements
-      # so the pattern NEVER MATCHES and falls through to the catchall clause
-      cases_with_exact_match =
-        Enum.reduce(td_data, [], fn
-          # This pattern would only match plain text like: [{"a", [...], ["CN123456"]}]
-          # But with nested elements like: [{"a", [...], [{"span", [], ["CN123456"]}]}]
-          # it DOESN'T match, so goes to catchall below
-          [
-            {"td", _, [{"a", [_, _], [regulator_id]}]},
-            {"td", _, [offender_name]},
-            {"td", _, [offence_action_date]},
-            {"td", _, [offender_local_authority]},
-            {"td", _, [offender_main_activity]}
-          ],
-          acc
-          when is_binary(regulator_id) ->
-            # This would only execute if pattern matched with plain text
-            [
-              %{
-                regulator_id: String.trim(regulator_id),
-                offender_name: String.trim(offender_name),
-                offence_action_date: offence_action_date,
-                offender_local_authority: String.trim(offender_local_authority),
-                offender_main_activity: String.trim(offender_main_activity),
-                page_number: 1,
-                scrape_timestamp: DateTime.utc_now()
-              }
-              | acc
-            ]
-
-          _, acc ->
-            # With nested elements, all rows fall through to here
-            acc
-        end)
-
-      # BUG: Exact pattern matching fails with nested elements - returns empty list
-      assert cases_with_exact_match == []
-
-      # SOLUTION: Use Floki.text to handle nested elements
-      timestamp = DateTime.utc_now()
-
-      cases_with_floki_text =
-        Enum.reduce(td_data, [], fn
-          [
-            {"td", _, regulator_id_content},
-            {"td", _, offender_name_content},
-            {"td", _, offence_action_date_content},
-            {"td", _, offender_local_authority_content},
-            {"td", _, offender_main_activity_content}
-          ],
-          acc ->
-            [
-              %{
-                regulator_id: Floki.text(regulator_id_content) |> String.trim(),
-                offender_name: Floki.text(offender_name_content) |> String.trim(),
-                offence_action_date: Floki.text(offence_action_date_content) |> String.trim(),
-                offender_local_authority:
-                  Floki.text(offender_local_authority_content) |> String.trim(),
-                offender_main_activity:
-                  Floki.text(offender_main_activity_content) |> String.trim(),
-                page_number: 1,
-                scrape_timestamp: timestamp
-              }
-              | acc
-            ]
-
-          _, acc ->
-            acc
-        end)
-
-      # With Floki.text, nested elements are handled correctly
-      assert length(cases_with_floki_text) == 1
-      assert hd(cases_with_floki_text).regulator_id == "CN123456"
-      assert hd(cases_with_floki_text).offender_name == "ABC Manufacturing Ltd"
+      {:ok, _} = CaseScraper.scrape_page_basic(2, Keyword.put(@opts, :database, "history"))
+      assert_received {:hse_request, "/api/GetCaseSearchResults", query}
+      assert URI.decode_query(query)["timeframe"] == "history"
     end
 
-    test "parses case details with 2-column rows using Floki.text" do
-      # HSE case details page uses 2-column format for some fields
-      html = """
-      <!DOCTYPE html>
-      <html>
-      <body>
-        <table>
-          <tr>
-            <td><strong>Main Activity</strong></td>
-            <td>Manufacturing of metal products</td>
-          </tr>
-          <tr>
-            <td><strong>Industry</strong></td>
-            <td>Engineering</td>
-          </tr>
-          <tr>
-            <td><b>HSE Directorate</b></td>
-            <td>MANUFACTURING SECTOR</td>
-          </tr>
-        </table>
-      </body>
-      </html>
-      """
+    test "refuses a database the new register doesn't have, without a request" do
+      stub_api()
 
-      {:ok, document} = Floki.parse_document(html)
-      rows = Floki.find(document, "tr")
+      assert {:error, {:unsupported_database, "appeals"}} =
+               CaseScraper.scrape_page_basic(1, Keyword.put(@opts, :database, "appeals"))
 
-      td_data =
-        Enum.reduce(rows, [], fn
-          {"tr", [], cells}, acc -> [cells | acc]
-          _, acc -> acc
-        end)
-
-      # Extract case details using 2-column pattern with Floki.text
-      details =
-        Enum.reduce(td_data, %{}, fn
-          [{"td", _, label_content}, {"td", _, value_content}], acc ->
-            label = Floki.text(label_content) |> String.trim()
-            value = Floki.text(value_content) |> String.trim()
-
-            case label do
-              "Main Activity" ->
-                Map.put(acc, :offender_main_activity, value)
-
-              "Industry" ->
-                Map.put(acc, :offender_industry, value)
-
-              "HSE Directorate" ->
-                # Test upcase_first_from_upcase_phrase functionality
-                formatted_value =
-                  value
-                  |> String.downcase()
-                  |> String.split()
-                  |> Enum.map_join(" ", &String.capitalize/1)
-
-                Map.put(acc, :regulator_function, formatted_value)
-
-              _ ->
-                acc
-            end
-
-          _, acc ->
-            acc
-        end)
-
-      assert details.offender_main_activity == "Manufacturing of metal products"
-      assert details.offender_industry == "Engineering"
-      assert details.regulator_function == "Manufacturing Sector"
+      refute_received {:hse_request, _, _}
     end
 
-    test "parses case details with 4-column rows (monetary fields) using Floki.text" do
-      # HSE case details page uses 4-column format for fines/costs
-      html = """
-      <!DOCTYPE html>
-      <html>
-      <body>
-        <table>
-          <tr>
-            <td><strong>Total Fine</strong></td>
-            <td>£10,000</td>
-            <td><strong>Total Costs Awarded to HSE</strong></td>
-            <td>£5,000</td>
-          </tr>
-        </table>
-      </body>
-      </html>
-      """
+    test "returns the error when HSE refuses the request" do
+      stub_api(%{"/api/GetCaseSearchResults" => 403})
 
-      {:ok, document} = Floki.parse_document(html)
-      rows = Floki.find(document, "tr")
-
-      td_data =
-        Enum.reduce(rows, [], fn
-          {"tr", [], cells}, acc -> [cells | acc]
-          _, acc -> acc
-        end)
-
-      # Extract case details using 4-column pattern with Floki.text
-      details =
-        Enum.reduce(td_data, %{}, fn
-          [
-            {"td", _, label1_content},
-            {"td", _, value1_content},
-            {"td", _, label2_content},
-            {"td", _, value2_content}
-          ],
-          acc ->
-            label1 = Floki.text(label1_content) |> String.trim()
-            value1 = Floki.text(value1_content) |> String.trim()
-            label2 = Floki.text(label2_content) |> String.trim()
-            value2 = Floki.text(value2_content) |> String.trim()
-
-            acc =
-              case label1 do
-                "Total Fine" -> Map.put(acc, :offence_fine, value1)
-                _ -> acc
-              end
-
-            acc =
-              case label2 do
-                "Total Costs Awarded to HSE" -> Map.put(acc, :offence_costs, value2)
-                _ -> acc
-              end
-
-            acc
-
-          _, acc ->
-            acc
-        end)
-
-      assert details.offence_fine == "£10,000"
-      assert details.offence_costs == "£5,000"
+      assert {:error, {:http_error, 403}} = CaseScraper.scrape_page_basic(1, @opts)
     end
 
-    test "handles deeply nested HTML structures with Floki.text" do
-      # Extreme case: multiple levels of nesting
-      html = """
-      <!DOCTYPE html>
-      <html>
-      <body>
-        <table>
-          <tr>
-            <td>
-              <div>
-                <a href="#">
-                  <span class="highlight">
-                    <em>CN999888</em>
-                  </span>
-                </a>
-              </div>
-            </td>
-            <td>
-              <div class="wrapper">
-                <span class="name">
-                  Complex Company Name Ltd
-                </span>
-              </div>
-            </td>
-            <td>20/11/2024</td>
-            <td>Birmingham</td>
-            <td>Services</td>
-          </tr>
-        </table>
-      </body>
-      </html>
-      """
+    test "an empty page is an empty list" do
+      stub_api(%{"/api/GetCaseSearchResults" => %{"totalRows" => 0, "caseData" => []}})
 
-      {:ok, document} = Floki.parse_document(html)
-      rows = Floki.find(document, "tr")
-
-      td_data =
-        Enum.reduce(rows, [], fn
-          {"tr", [], cells}, acc -> [cells | acc]
-          _, acc -> acc
-        end)
-
-      # Use Floki.text for deeply nested structures
-      cases =
-        Enum.reduce(td_data, [], fn
-          [
-            {"td", _, regulator_id_content},
-            {"td", _, offender_name_content},
-            {"td", _, offence_action_date_content},
-            {"td", _, offender_local_authority_content},
-            {"td", _, offender_main_activity_content}
-          ],
-          acc ->
-            [
-              %{
-                regulator_id: Floki.text(regulator_id_content) |> String.trim(),
-                offender_name: Floki.text(offender_name_content) |> String.trim(),
-                offence_action_date: Floki.text(offence_action_date_content) |> String.trim(),
-                offender_local_authority:
-                  Floki.text(offender_local_authority_content) |> String.trim(),
-                offender_main_activity:
-                  Floki.text(offender_main_activity_content) |> String.trim()
-              }
-              | acc
-            ]
-
-          _, acc ->
-            acc
-        end)
-
-      assert length(cases) == 1
-      assert hd(cases).regulator_id == "CN999888"
-      assert hd(cases).offender_name == "Complex Company Name Ltd"
-      assert hd(cases).offender_local_authority == "Birmingham"
+      assert {:ok, []} = CaseScraper.scrape_page_basic(99, @opts)
     end
   end
 
-  # Helper functions
+  describe "scrape_case_details/3 (GetCaseById, GetBreachesByCaseId, GetLinkedCasesByCaseId)" do
+    test "maps a case with several breaches, Acts and Regulations" do
+      stub_api()
+
+      assert {:ok, details} = CaseScraper.scrape_case_details("4900001", "convictions", @opts)
+
+      assert details.offender_industry == "Construction"
+      assert details.offender_local_authority == "Bradford"
+      assert details.offender_main_activity == "43991 - SCAFFOLD ERECTION"
+      assert Decimal.equal?(details.offence_fine, Decimal.new("27300.00"))
+      assert Decimal.equal?(details.offence_costs, Decimal.new("1250.50"))
+
+      # Sorted by breach ID; the Act when given, else the Regulations
+      assert details.offence_number == 3
+
+      assert details.offence_breaches ==
+               "Health and Safety At Work Act 1974, Section 33; " <>
+                 "Health and Safety At Work Act 1974, Section 33; " <>
+                 "Construction (Design and Management) Regulations 2015 (No 15) para 2"
+
+      # The last breach's hearing
+      assert details.offence_result == "Fine"
+      assert details.offence_hearing_date == "2026-06-04"
+
+      assert details.related_cases == "HSE_4900002"
+    end
+
+    test "leaves out fields the API sends empty, and a case with no breaches has none" do
+      detail = Map.merge(fixture("case_detail.json"), %{"industry" => "", "totalFine" => nil})
+
+      stub_api(%{
+        "/api/GetCaseById/" => detail,
+        "/api/GetBreachesByCaseId/" => [],
+        "/api/GetLinkedCasesByCaseId/" => []
+      })
+
+      assert {:ok, details} = CaseScraper.scrape_case_details("4900001", "convictions", @opts)
+
+      refute Map.has_key?(details, :offender_industry)
+      refute Map.has_key?(details, :offence_fine)
+      refute Map.has_key?(details, :offence_breaches)
+      refute Map.has_key?(details, :offence_result)
+      refute Map.has_key?(details, :related_cases)
+      assert details.offence_number == 0
+    end
+
+    test "a failed detail request is an error" do
+      stub_api(%{"/api/GetCaseById/" => 500})
+
+      assert {:error, {:http_error, 500}} =
+               CaseScraper.scrape_case_details("4900001", "convictions", @opts)
+    end
+  end
+
+  describe "scrape_page/2 and scrape_case_by_id/2" do
+    test "scrape_page enriches each case with its details" do
+      stub_api()
+
+      assert {:ok, [first | _] = cases} = CaseScraper.scrape_page(1, @opts)
+      assert length(cases) == 10
+      assert first.regulator_id == "4871708"
+      assert first.offence_number == 3
+      assert first.offender_industry == "Construction"
+    end
+
+    test "scrape_page keeps a case's basic fields when its details fail" do
+      stub_api(%{"/api/GetCaseById/" => 500})
+
+      assert {:ok, [first | _]} = CaseScraper.scrape_page(1, @opts)
+      assert first.regulator_id == "4871708"
+      assert first.offence_number == nil
+    end
+
+    test "scrape_case_by_id builds the case from its detail" do
+      stub_api()
+
+      assert {:ok, %ScrapedCase{} = c} = CaseScraper.scrape_case_by_id("4900001", @opts)
+      assert c.regulator_id == "4900001"
+      assert c.offender_name == "Example Builders Ltd"
+      assert c.offence_action_date == "2025-01-14"
+      assert c.offence_number == 3
+    end
+
+    test "scrape_case_by_id: an unknown case is :case_not_found" do
+      stub_api(%{"/api/GetCaseById/" => 404})
+
+      assert {:error, :case_not_found} = CaseScraper.scrape_case_by_id("1", @opts)
+    end
+  end
+
+  describe "Api.case_url/1" do
+    test "is the case's public page on the new register" do
+      assert Api.case_url("4900001") == "https://convictions.hse.gov.uk/details/4900001"
+    end
+  end
 
   defp create_test_agency do
     {:ok, agency} =

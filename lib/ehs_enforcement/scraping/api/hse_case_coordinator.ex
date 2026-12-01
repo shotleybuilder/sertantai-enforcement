@@ -129,10 +129,6 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
           Logger.warning("Page #{page} failed: #{inspect(reason)}")
           _ = broadcast_error(session_id, %{page: page, message: inspect(reason)})
           acc
-
-        _other ->
-          Logger.warning("Page #{page}: Unexpected response")
-          acc
       end
     end)
   end

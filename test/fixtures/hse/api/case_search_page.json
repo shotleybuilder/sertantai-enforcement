@@ -1,0 +1,75 @@
+{
+  "totalRows": 221,
+  "caseData": [
+    {
+      "caseNo": "4871708",
+      "defendant": "Example Defendant 1 Ltd",
+      "localAuthority": "Warrington UA",
+      "offenceDate": "20/10/2025",
+      "mainActivity": "02400 - SUPPORT SERVICES TO FORESTRY"
+    },
+    {
+      "caseNo": "4858770",
+      "defendant": "Example Defendant 2 Ltd",
+      "localAuthority": "Halton UA",
+      "offenceDate": "26/09/2025",
+      "mainActivity": "38320 - RECOVERY OF SORTED MATERIALS"
+    },
+    {
+      "caseNo": "4863593",
+      "defendant": "Example Defendant 3 Ltd",
+      "localAuthority": "South Tyneside",
+      "offenceDate": "11/09/2025",
+      "mainActivity": "23700 - CUT/SHAPE/FINISH STONE"
+    },
+    {
+      "caseNo": "4865739",
+      "defendant": "Example Defendant 4 Ltd",
+      "localAuthority": "Leicester UA",
+      "offenceDate": "01/09/2025",
+      "mainActivity": "02400 - SUPPORT SERVICES TO FORESTRY"
+    },
+    {
+      "caseNo": "4845506",
+      "defendant": "Example Defendant 5 Ltd",
+      "localAuthority": "Bournemouth, Christchurch and Poole",
+      "offenceDate": "21/03/2025",
+      "mainActivity": "85510 - SPORTS/RECREATION EDUCATION"
+    },
+    {
+      "caseNo": "4851430",
+      "defendant": "Example Defendant 6 Ltd",
+      "localAuthority": "Knowsley",
+      "offenceDate": "18/03/2025",
+      "mainActivity": "10910 - MF PREPARED FEED 4 FARM ANIMAL"
+    },
+    {
+      "caseNo": "4853818",
+      "defendant": "Example Defendant 7 Ltd",
+      "localAuthority": "Somerset Council UA",
+      "offenceDate": "13/02/2025",
+      "mainActivity": "01410 - RAISING OF DAIRY CATTLE"
+    },
+    {
+      "caseNo": "4845909",
+      "defendant": "Example Defendant 8 Ltd",
+      "localAuthority": "East Staffordshire",
+      "offenceDate": "11/02/2025",
+      "mainActivity": "41100 - DEVELOPMENT BUILDING PROJECTS"
+    },
+    {
+      "caseNo": "4852716",
+      "defendant": "Example Defendant 9 Ltd",
+      "localAuthority": "Northumberland UA",
+      "offenceDate": "05/02/2025",
+      "mainActivity": "41200 - CONSTRUCTION OF BUILDINGS"
+    },
+    {
+      "caseNo": "4848853",
+      "defendant": "Example Defendant 10 Ltd",
+      "localAuthority": "North Lincolnshire",
+      "offenceDate": "26/01/2025",
+      "mainActivity": "38320 - RECOVERY OF SORTED MATERIALS"
+    }
+  ]
+}

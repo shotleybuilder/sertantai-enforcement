@@ -113,11 +113,18 @@ session = Ash.read_one!(ScrapeSession, filter: [session_id: session_id])
 ## 📊 Agency-Specific Details
 
 ### **HSE (Health and Safety Executive)**
-- **Characteristics**: Page-based scraping, multiple databases, consecutive existing stop logic
-- **URL Pattern**: `https://resources.hse.gov.uk/{database}/...`
+- **Characteristics**: Page-based scraping (10 a page, newest first), consecutive existing stop logic
+- **Source (since 2026-12, #23)**: JSON APIs behind HSE's new register apps, all through `hse/api.ex` (`Scraping.Hse.Api`):
+  - convictions: `https://convictions.hse.gov.uk/api` (`GetCaseSearchResults`, `GetCaseById`, `GetBreachesByCaseId`, `GetLinkedCasesByCaseId`);
+  - notices: `https://notices.hse.gov.uk/api` (`GetNotices`, `GetNoticeById`, `GetBreachesByNoticeNo`);
+  - public pages (stored as `regulator_url`): `https://convictions.hse.gov.uk/details/{caseNo}`, `https://notices.hse.gov.uk/details/{noticeNo}`.
+  The old ASP host is gone (NXDOMAIN). The field map is in `.claude/sessions/2026-11-28-hse-host.md`.
 - **Parameters**: `start_page`, `max_pages`, `database`
-- **Databases**: "convictions", "notices", "appeals"
-- **Rate Limiting**: 3-second pause between pages
+- **Databases**: "convictions" (the current register, up to 1 year; API `timeframe=current`) and "notices". `Api.timeframe/1` also takes "history" (1–10 years), not yet offered in the UI. "appeals" has no register now and returns `{:error, {:unsupported_database, "appeals"}}`.
+- **The HSE directorate** (`regulator_function`) isn't published by the APIs; new rows get "Health and Safety".
+- **User agent:** HSE's front door blocks some spoofed browser agents; the HSE client sends Req's own.
+- **Tests:** `Req.Test` stubs (`config :ehs_enforcement, :hse_req_plug`) serve the anonymised fixtures in `test/fixtures/hse/api/`; no test calls HSE.
+- **Rate Limiting**: 3-second pause between requests (`RateLimiter`)
 
 ### **EA (Environment Agency)**  
 - **Characteristics**: Date-range scraping, action type filtering, single-request model

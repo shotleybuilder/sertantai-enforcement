@@ -462,7 +462,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
   end
 
   defp build_regulator_url(regulator_id) do
-    "https://resources.hse.gov.uk/convictions/case/case_details.asp?SF=CN&SV=#{regulator_id}"
+    EhsEnforcement.Scraping.Hse.Api.case_url(regulator_id)
   end
 
   defp build_source_metadata(%ScrapedCase{} = scraped_case) do

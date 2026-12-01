@@ -23,7 +23,10 @@ defmodule EhsEnforcement.Config.Settings do
   def get_agency_config(:hse) do
     %{
       enabled: parse_boolean(System.get_env("HSE_ENABLED", "true")),
-      base_url: "https://resources.hse.gov.uk",
+      # The registers' JSON APIs (Scraping.Hse.Api, #23)
+      base_url: "https://www.hse.gov.uk",
+      cases_api_url: "https://convictions.hse.gov.uk/api",
+      notices_api_url: "https://notices.hse.gov.uk/api",
       tables: %{
         cases: "tbl6NZm9bLU2ijivf",
         notices: "tbl6NZm9bLU2ijivf"

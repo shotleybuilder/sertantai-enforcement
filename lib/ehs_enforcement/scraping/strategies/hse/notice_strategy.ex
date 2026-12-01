@@ -86,7 +86,6 @@ defmodule EhsEnforcement.Scraping.Strategies.HSE.NoticeStrategy do
     case NoticeScraper.get_hse_notices(page_number: page_number, country: country) do
       {:error, reason} -> {:error, reason}
       notices when is_list(notices) -> {:ok, notices}
-      result -> {:ok, List.wrap(result)}
     end
   end
 

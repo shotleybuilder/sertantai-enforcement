@@ -228,6 +228,6 @@ defmodule EhsEnforcement.Agencies.Hse.DataTransformer do
   defp build_hse_notice_url(""), do: nil
 
   defp build_hse_notice_url(notice_id) when is_binary(notice_id) do
-    "https://resources.hse.gov.uk/notices/notices/notice_details.asp?SF=CN&SV=#{notice_id}"
+    EhsEnforcement.Scraping.Hse.Api.notice_url(notice_id)
   end
 end

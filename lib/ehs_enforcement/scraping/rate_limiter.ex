@@ -20,6 +20,7 @@ defmodule EhsEnforcement.Scraping.RateLimiter do
   Options:
   - actor: Actor for configuration loading
   - config: Pre-loaded configuration (optional)
+  - req_options: extra options for `Req.get/2` (e.g. a test `:plug`)
 
   Returns result of the function or {:error, :rate_limited}
   """
@@ -54,7 +55,7 @@ defmodule EhsEnforcement.Scraping.RateLimiter do
     )
 
     # Execute the actual HTTP request
-    execute_request(url, config)
+    execute_request(url, config, Keyword.get(opts, :req_options, []))
   end
 
   @doc """
@@ -121,7 +122,7 @@ defmodule EhsEnforcement.Scraping.RateLimiter do
     end
   end
 
-  defp execute_request(url, config) do
+  defp execute_request(url, config, req_options) do
     timeout_ms = config.network_timeout_ms
 
     Logger.debug("Executing rate-limited HTTP request",
@@ -129,7 +130,7 @@ defmodule EhsEnforcement.Scraping.RateLimiter do
       timeout: timeout_ms
     )
 
-    case Req.get(url, receive_timeout: timeout_ms) do
+    case Req.get(url, Keyword.merge([receive_timeout: timeout_ms], req_options)) do
       {:ok, %{status: 200, body: body}} ->
         {:ok, body}
 
