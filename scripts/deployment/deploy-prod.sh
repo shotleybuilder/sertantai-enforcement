@@ -42,12 +42,11 @@
 
 set -e  # Exit on any error
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+# The fleet's shared helpers and colours (a copy of sertantai-hub/devkit/deploy/lib.sh).
+# This script still deploys the pre-split single container; split step 8 replaces it
+# with the shared deploy-prod.sh, deploy-prod.conf and the two role images.
+# shellcheck source=scripts/deployment/lib.sh
+source "$(dirname "$0")/lib.sh"
 
 # Configuration
 SERVER="sertantai-hz"

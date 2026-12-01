@@ -132,6 +132,17 @@ jobs:
         run: mix ash.codegen --check
         continue-on-error: false
 
+      # One semver per app (the fleet's versioning, 2026-11-29): mix.exs and
+      # frontend/package.json carry the same version; release.sh bumps both.
+      - name: Release versions match
+        run: |
+          source scripts/deployment/lib.sh
+          version="$(release_version)"  # an assignment fails the step on mismatch
+          echo "Release version: $version"
+
+      - name: Deploy scripts parse
+        run: for f in scripts/deployment/*.sh; do bash -n "$f"; done
+
   security:
     name: Security Checks
     runs-on: ubuntu-latest

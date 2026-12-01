@@ -1,116 +1,90 @@
 #!/bin/bash
 #
-# push.sh - Push Sertantai Enforcement Docker image to GitHub Container Registry
-#
-# This script pushes the built Docker image to GHCR. You must be logged in
-# to GHCR before running this script.
+# push.sh - Push enforcement's role images to GHCR under one commit-named tag.
 #
 # Usage:
-#   ./scripts/push.sh [tag]
+#   GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag> [--role tenant|admin|both]
 #
-#   If no tag is specified, defaults to 'latest'
+#   <tag> is required: <YYYY-MM-DD>-<shortsha> as built by build.sh. Refuses
+#   `latest`, any -unreleased tag, and an image whose revision or version label
+#   doesn't match. GHCR_TOKEN needs write:packages and is never printed.
+#   --role picks the images (default both: deploy.conf's BACKEND_IMAGE, the
+#   tenant image, and ADMIN_IMAGE).
 #
-# Prerequisites:
-#   - Docker image built: ./scripts/build.sh
-#   - Logged in to GHCR: echo $GITHUB_PAT | docker login ghcr.io -u USERNAME --password-stdin
-#
-# Next steps after successful push:
-#   - Deploy to production: ./scripts/deploy-prod.sh
-#
+# Next: the deploy (deploy-prod.sh; each prod write is Jason's go).
 
-set -e  # Exit on any error
+set -euo pipefail
+# shellcheck source=scripts/deployment/lib.sh
+source "$(dirname "$0")/lib.sh"
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+usage() {
+    sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+}
 
-# Image configuration
-IMAGE_NAME="ghcr.io/shotleybuilder/sertantai-enforcement"
-IMAGE_TAG="${1:-latest}"
-FULL_IMAGE="${IMAGE_NAME}:${IMAGE_TAG}"
+TAG=""
+ROLE="both"
 
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BLUE}  Sertantai Enforcement - Push to GHCR${NC}"
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h | --help) usage ;;
+        --role)
+            ROLE="${2:-}"
+            [ $# -gt 1 ] && shift
+            ;;
+        -*) die "Unknown option: $1" ;;
+        *)
+            [ -z "$TAG" ] || die "Only one tag, please"
+            TAG="$1"
+            ;;
+    esac
+    shift
+done
+
+case "$ROLE" in
+    tenant) IMAGES=("$BACKEND_IMAGE") ;;
+    admin) IMAGES=("$ADMIN_IMAGE") ;;
+    both) IMAGES=("$BACKEND_IMAGE" "$ADMIN_IMAGE") ;;
+    *) die "--role must be tenant, admin or both (got '${ROLE}')" ;;
+esac
+
+require_pushable_tag "$TAG"
+require_docker
+
+for image in "${IMAGES[@]}"; do
+    require_label_matches_tag "$image" "$TAG"
+    require_version_label "$image" "$TAG"
+done
+
+banner "Sertantai Enforcement - Push to GHCR"
+echo -e "${YELLOW}Tag:${NC} ${TAG}"
 echo ""
-echo -e "${YELLOW}Image:${NC} ${FULL_IMAGE}"
-echo ""
 
-# Check if image exists locally
-if ! docker images --format "{{.Repository}}:{{.Tag}}" | grep -q "^${FULL_IMAGE}$"; then
-    echo -e "${RED}✗ Error: Image not found locally${NC}"
-    echo -e "${YELLOW}  Build it first: ./scripts/build.sh${NC}"
-    exit 1
+[ -n "${GHCR_TOKEN:-}" ] || die "GHCR_TOKEN is not set. Run: GHCR_TOKEN=\$(gh auth token) $0 ${TAG}"
+GHCR_USER="${GHCR_USER:-shotleybuilder}"
+
+# A private docker config dir keeps the token out of the desktop credential store
+# and is removed on exit.
+DOCKER_CFG=$(mktemp -d)
+chmod 700 "$DOCKER_CFG"
+trap 'rm -rf "$DOCKER_CFG"' EXIT
+
+info "Logging in to ghcr.io as ${GHCR_USER}..."
+if ! printf '%s' "$GHCR_TOKEN" | docker --config "$DOCKER_CFG" login ghcr.io \
+    -u "$GHCR_USER" --password-stdin > /dev/null 2> "$DOCKER_CFG/login.err"; then
+    die "GHCR login failed: $(grep -vi 'token' "$DOCKER_CFG/login.err" | tail -3)"
 fi
+ok "Logged in to GHCR"
+echo ""
 
-# Ensure logged in to GHCR
-echo -e "${BLUE}Checking GHCR authentication...${NC}"
-if [ -n "$GHCR_TOKEN" ]; then
-    GHCR_USER="${GHCR_USER:-shotleybuilder}"
-    echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin > /dev/null 2>&1
-    if [ $? -eq 0 ]; then
-        echo -e "${GREEN}✓ Logged in to GHCR as ${GHCR_USER}${NC}"
-    else
-        echo -e "${RED}✗ GHCR login failed (check GHCR_TOKEN)${NC}"
-        exit 1
+for image in "${IMAGES[@]}"; do
+    info "Pushing ${image}:${TAG}..."
+    if ! docker --config "$DOCKER_CFG" push "${image}:${TAG}"; then
+        die "Push failed: ${image}:${TAG}"
     fi
-else
-    echo -e "${YELLOW}⚠ GHCR_TOKEN not set — assuming already logged in${NC}"
-    echo -e "${YELLOW}  Set GHCR_TOKEN in ~/.bashrc for automatic login${NC}"
-    echo -e "${YELLOW}  Or login manually: echo \$TOKEN | docker login ghcr.io -u USERNAME --password-stdin${NC}"
+    ok "Pushed ${image}:${TAG}"
     echo ""
-fi
+done
 
-# Push the image
-echo ""
-echo -e "${BLUE}Pushing to GitHub Container Registry...${NC}"
-echo ""
-
-docker push "${FULL_IMAGE}"
-
-# Check push success
-if [ $? -eq 0 ]; then
-    echo ""
-    echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo -e "${GREEN}✓ Push successful!${NC}"
-    echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo ""
-    echo -e "${YELLOW}Image:${NC} ${FULL_IMAGE}"
-    echo -e "${YELLOW}Registry:${NC} GitHub Container Registry (GHCR)"
-    echo ""
-
-    echo -e "${BLUE}Next steps:${NC}"
-    echo ""
-    echo -e "  ${GREEN}1. Automated deployment:${NC}"
-    echo -e "     ${YELLOW}./scripts/deployment/deploy-prod.sh${NC}  # Basic deployment"
-    echo -e "     ${YELLOW}./scripts/deployment/deploy-prod.sh --migrate${NC}  # Deploy and run migrations"
-    echo -e "     ${YELLOW}./scripts/deployment/deploy-prod.sh --migrate --logs${NC}  # Deploy, migrate, and follow logs"
-    echo -e "     ${YELLOW}./scripts/deployment/deploy-prod.sh --check-only${NC}  # Check status only"
-    echo ""
-    echo -e "  ${GREEN}2. Manual deployment:${NC}"
-    echo -e "     ${YELLOW}ssh sertantai-hz${NC} (or ${YELLOW}ssh hetzner${NC})"
-    echo -e "     Then run:"
-    echo -e "       ${BLUE}cd ~/infrastructure/docker${NC}"
-    echo -e "       ${BLUE}docker compose pull sertantai-enforcement${NC}"
-    echo -e "       ${BLUE}docker compose up -d sertantai-enforcement${NC}"
-    echo -e "       ${BLUE}docker compose logs -f sertantai-enforcement${NC}  # Monitor startup"
-    echo ""
-else
-    echo ""
-    echo -e "${RED}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo -e "${RED}✗ Push failed${NC}"
-    echo -e "${RED}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo ""
-    echo -e "${YELLOW}Common issues:${NC}"
-    echo -e "  • Not logged in to GHCR"
-    echo -e "  • Insufficient permissions"
-    echo -e "  • Network connectivity issues"
-    echo ""
-    echo -e "${YELLOW}Login command:${NC}"
-    echo -e "  ${BLUE}echo \$GITHUB_PAT | docker login ghcr.io -u YOUR_USERNAME --password-stdin${NC}"
-    echo ""
-    exit 1
-fi
+ok "Push complete: ${TAG}"
+echo -e "${BLUE}Next (Jason's go per prod step):${NC} ./scripts/deployment/deploy-prod.sh"

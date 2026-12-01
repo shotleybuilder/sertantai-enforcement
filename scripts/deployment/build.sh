@@ -1,259 +1,124 @@
 #!/bin/bash
 #
-# build.sh - Build production artifacts for Sertantai Enforcement
-#
-# This script builds production artifacts for the full stack:
-#   - Phoenix backend Docker image (tagged for GHCR)
-#   - Svelte frontend static files (to frontend/build/)
+# build.sh - Build enforcement's role images and static frontends under one commit-named tag.
 #
 # Usage:
-#   ./scripts/deployment/build.sh [options] [tag]
+#   ./scripts/deployment/build.sh [--backend|--frontend] [--role tenant|admin|both]
+#                                 [--no-cache] [--check] [--force-unreleased]
 #
-# Options:
-#   --backend-only   Build only the Phoenix Docker image
-#   --frontend-only  Build only the Svelte frontend
-#   --no-cache       Build Docker image without cache
-#   --check          Run frontend type checks and linting
-#   --role ROLE      Image role: tenant or admin (required for the backend;
-#                    see docs-dev/architecture/admin-production-split.md §4.1)
-#   --help           Show this help message
+#   Default: both role images and both frontends, tag <YYYY-MM-DD>-<shortsha>, only
+#   from a releasable HEAD (on main, clean, equal to origin/main, ci.yml green).
 #
-# Arguments:
-#   tag              Docker image tag (default: latest); the image is tagged
-#                    <tag>-<role>, e.g. latest-tenant
+#   --backend           Build the images only.
+#   --frontend          Build the static frontends only (build-frontend.sh).
+#   --role ROLE         tenant, admin or both (default both). The role is fixed at
+#                       compile time (ENFORCEMENT_ROLE; admin-production-split.md §4.1).
+#   --no-cache          Build the images without Docker's cache.
+#   --check             Run the frontend's type checks and lint first.
+#   --force-unreleased  Build from any HEAD for local checks. The tag gets the suffix
+#                       -unreleased, and push.sh refuses it.
 #
-# Prerequisites:
-#   - Docker installed and running (for backend)
-#   - Node.js 20+ installed (for frontend)
-#   - Dockerfile present in project root
+# Images (deploy.conf): BACKEND_IMAGE is the tenant image, ADMIN_IMAGE the admin one.
+# Each carries the revision and version labels (lib.sh). Tags follow the fleet rule in
+# lib.sh: never `latest`, never a hand-typed tag.
 #
-# Next steps after successful build:
-#   - Test locally: ./scripts/deployment/test-container.sh
-#   - Push backend: ./scripts/deployment/push.sh
-#   - Deploy frontend: ./scripts/deployment/deploy-frontend.sh
-#   - Deploy all: ./scripts/deployment/deploy-prod.sh --all
-#
+# Next: ./scripts/deployment/test-container.sh <tag>, then push.sh <tag>
 
-set -e  # Exit on any error
+set -euo pipefail
+# shellcheck source=scripts/deployment/lib.sh
+source "$(dirname "$0")/lib.sh"
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+usage() {
+    sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+}
 
-# Image configuration
-IMAGE_NAME="ghcr.io/shotleybuilder/sertantai-enforcement"
-IMAGE_TAG="latest"
-
-# Parse command line options
 BUILD_BACKEND=true
 BUILD_FRONTEND=true
-NO_CACHE=false
-RUN_CHECKS=false
-ROLE=""
+ROLE="both"
+NO_CACHE=()
+FRONTEND_ARGS=()
+UNRELEASED=false
 
-while [[ $# -gt 0 ]]; do
-    case $1 in
-        --backend-only)
-            BUILD_FRONTEND=false
-            shift
-            ;;
-        --frontend-only)
-            BUILD_BACKEND=false
-            shift
-            ;;
-        --no-cache)
-            NO_CACHE=true
-            shift
-            ;;
-        --check)
-            RUN_CHECKS=true
-            shift
-            ;;
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h | --help) usage ;;
+        --backend) BUILD_FRONTEND=false ;;
+        --frontend) BUILD_BACKEND=false ;;
         --role)
             ROLE="${2:-}"
-            shift
-            [ $# -gt 0 ] && shift
+            [ $# -gt 1 ] && shift
             ;;
-        --help)
-            echo "Usage: $0 [options] [tag]"
-            echo ""
-            echo "Options:"
-            echo "  --backend-only   Build only the Phoenix Docker image"
-            echo "  --frontend-only  Build only the Svelte frontend"
-            echo "  --no-cache       Build Docker image without cache"
-            echo "  --check          Run frontend type checks and linting"
-            echo "  --role ROLE      Image role: tenant or admin (required for the backend)"
-            echo "  --help           Show this help message"
-            echo ""
-            echo "Arguments:"
-            echo "  tag              Docker image tag (default: latest)"
-            echo ""
-            exit 0
-            ;;
-        -*)
-            echo -e "${RED}Unknown option: $1${NC}"
-            echo "Use --help for usage information"
-            exit 1
-            ;;
-        *)
-            IMAGE_TAG="$1"
-            shift
-            ;;
+        --no-cache) NO_CACHE=(--no-cache) ;;
+        --check) FRONTEND_ARGS=(--check) ;;
+        --force-unreleased) UNRELEASED=true ;;
+        *) die "Unknown argument: $1 (tags are computed, not given; see --help)" ;;
     esac
+    shift
 done
 
-if [ "$BUILD_BACKEND" = true ] && [ "$ROLE" != "tenant" ] && [ "$ROLE" != "admin" ]; then
-    echo -e "${RED}✗ Error: --role tenant|admin is required to build the backend image${NC}"
-    echo "Use --help for usage information"
-    exit 1
-fi
+case "$ROLE" in
+    tenant) ROLES=(tenant) ;;
+    admin) ROLES=(admin) ;;
+    both) ROLES=(tenant admin) ;;
+    *) die "--role must be tenant, admin or both (got '${ROLE}')" ;;
+esac
 
-FULL_IMAGE="${IMAGE_NAME}:${IMAGE_TAG}-${ROLE}"
+cd "$PROJECT_ROOT"
+[ "$BUILD_BACKEND" = true ] && require_docker
 
-# Navigate to project root (two levels up from scripts/deployment/)
-cd "$(dirname "$0")/../.."
-
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BLUE}  Sertantai Enforcement - Production Build${NC}"
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo ""
-
-# Show what will be built
-if [ "$BUILD_BACKEND" = true ] && [ "$BUILD_FRONTEND" = true ]; then
-    echo -e "${YELLOW}Building:${NC} Full stack (backend + frontend)"
-elif [ "$BUILD_BACKEND" = true ]; then
-    echo -e "${YELLOW}Building:${NC} Backend only"
+if [ "$UNRELEASED" = true ]; then
+    warn "Unreleased build: for local checks only; push.sh will refuse it"
+    TAG=$(build_tag unreleased)
 else
-    echo -e "${YELLOW}Building:${NC} Frontend only"
+    require_releasable
+    TAG=$(build_tag)
 fi
+REVISION=$(build_revision)
+VERSION=$(release_version) || exit 1
+
+banner "Sertantai Enforcement - Build"
+echo -e "${YELLOW}Tag:${NC}      ${TAG}"
+echo -e "${YELLOW}Revision:${NC} ${REVISION}"
+echo -e "${YELLOW}Version:${NC}  ${VERSION}"
 echo ""
 
-# Track overall success
-BACKEND_SUCCESS=true
-FRONTEND_SUCCESS=true
+role_image() {
+    case "$1" in
+        tenant) echo "$BACKEND_IMAGE" ;;
+        admin) echo "$ADMIN_IMAGE" ;;
+    esac
+}
 
-# ============================================================
-# BUILD FRONTEND
-# ============================================================
+build_role() {
+    local role="$1" image
+    image=$(role_image "$role")
+    [ -f Dockerfile ] || die "Dockerfile not found in ${PROJECT_ROOT}"
+    info "Building ${image}:${TAG} (ENFORCEMENT_ROLE=${role}) ..."
+    if ! docker build "${NO_CACHE[@]}" \
+        --build-arg "ENFORCEMENT_ROLE=${role}" \
+        --label "${REVISION_LABEL}=${REVISION}" \
+        --label "${VERSION_LABEL}=${VERSION}" \
+        --tag "${image}:${TAG}" \
+        --file Dockerfile \
+        .; then
+        die "Build failed: ${image}:${TAG}"
+    fi
+    ok "Built ${image}:${TAG} ($(docker images --format '{{.ID}} {{.Size}}' "${image}:${TAG}" | head -1))"
+    echo ""
+}
+
 if [ "$BUILD_FRONTEND" = true ]; then
-    echo -e "${BLUE}┌─────────────────────────────────────────────────────────┐${NC}"
-    echo -e "${BLUE}│  Building Frontend (Svelte)                             │${NC}"
-    echo -e "${BLUE}└─────────────────────────────────────────────────────────┘${NC}"
-    echo ""
-
-    # Build frontend using the dedicated script
-    if [ "$RUN_CHECKS" = true ]; then
-        if ./scripts/deployment/build-frontend.sh --check; then
-            echo -e "${GREEN}✓ Frontend build complete${NC}"
-        else
-            echo -e "${RED}✗ Frontend build failed${NC}"
-            FRONTEND_SUCCESS=false
-        fi
-    else
-        if ./scripts/deployment/build-frontend.sh; then
-            echo -e "${GREEN}✓ Frontend build complete${NC}"
-        else
-            echo -e "${RED}✗ Frontend build failed${NC}"
-            FRONTEND_SUCCESS=false
-        fi
-    fi
+    ./scripts/deployment/build-frontend.sh "${FRONTEND_ARGS[@]}" || die "Frontend build failed"
     echo ""
 fi
 
-# ============================================================
-# BUILD BACKEND
-# ============================================================
 if [ "$BUILD_BACKEND" = true ]; then
-    echo -e "${BLUE}┌─────────────────────────────────────────────────────────┐${NC}"
-    echo -e "${BLUE}│  Building Backend (Phoenix Docker Image)                │${NC}"
-    echo -e "${BLUE}└─────────────────────────────────────────────────────────┘${NC}"
-    echo ""
-    echo -e "${YELLOW}Image:${NC} ${FULL_IMAGE}"
-    echo -e "${YELLOW}Dockerfile:${NC} ./Dockerfile"
-    echo ""
-
-    # Check if Dockerfile exists
-    if [ ! -f "Dockerfile" ]; then
-        echo -e "${RED}✗ Error: Dockerfile not found in project root${NC}"
-        echo -e "${YELLOW}  Current directory: $(pwd)${NC}"
-        BACKEND_SUCCESS=false
-    else
-        # Check if Docker is running
-        if ! docker info > /dev/null 2>&1; then
-            echo -e "${RED}✗ Error: Docker is not running${NC}"
-            echo -e "${YELLOW}  Please start Docker and try again${NC}"
-            BACKEND_SUCCESS=false
-        else
-            # Build the image
-            echo -e "${BLUE}Building Docker image...${NC}"
-            echo ""
-
-            BUILD_ARGS="--tag ${FULL_IMAGE} --file Dockerfile --build-arg ENFORCEMENT_ROLE=${ROLE}"
-            if [ "$NO_CACHE" = true ]; then
-                BUILD_ARGS="--no-cache ${BUILD_ARGS}"
-                echo -e "${YELLOW}Building without cache...${NC}"
-            fi
-
-            if docker build ${BUILD_ARGS} .; then
-                echo ""
-                echo -e "${GREEN}✓ Backend build complete${NC}"
-
-                # Display image details
-                IMAGE_SIZE=$(docker images --format "{{.Size}}" "${FULL_IMAGE}" | head -1)
-                IMAGE_ID=$(docker images --format "{{.ID}}" "${FULL_IMAGE}" | head -1)
-                echo -e "${YELLOW}  Size:${NC} ${IMAGE_SIZE}"
-                echo -e "${YELLOW}  ID:${NC} ${IMAGE_ID}"
-            else
-                echo -e "${RED}✗ Backend build failed${NC}"
-                BACKEND_SUCCESS=false
-            fi
-        fi
-    fi
-    echo ""
+    for role in "${ROLES[@]}"; do build_role "$role"; done
 fi
 
-# ============================================================
-# SUMMARY
-# ============================================================
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-
-if [ "$BACKEND_SUCCESS" = true ] && [ "$FRONTEND_SUCCESS" = true ]; then
-    echo -e "${GREEN}✓ Build complete!${NC}"
-    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo ""
-
-    if [ "$BUILD_BACKEND" = true ]; then
-        echo -e "${YELLOW}Backend image:${NC} ${FULL_IMAGE}"
-    fi
-    if [ "$BUILD_FRONTEND" = true ]; then
-        echo -e "${YELLOW}Frontend build:${NC} frontend/build/"
-    fi
-    echo ""
-
-    echo -e "${BLUE}Next steps:${NC}"
-    if [ "$BUILD_BACKEND" = true ]; then
-        echo -e "  ${GREEN}→${NC} Test locally:      ${YELLOW}./scripts/deployment/test-container.sh${NC}"
-        echo -e "  ${GREEN}→${NC} Push to GHCR:      ${YELLOW}./scripts/deployment/push.sh${NC}"
-    fi
-    if [ "$BUILD_FRONTEND" = true ]; then
-        echo -e "  ${GREEN}→${NC} Deploy frontend:   ${YELLOW}./scripts/deployment/deploy-frontend.sh${NC}"
-    fi
-    echo -e "  ${GREEN}→${NC} Deploy everything: ${YELLOW}./scripts/deployment/deploy-prod.sh --all${NC}"
-    echo ""
-else
-    echo -e "${RED}✗ Build failed${NC}"
-    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo ""
-    if [ "$BACKEND_SUCCESS" = false ]; then
-        echo -e "${RED}  ✗ Backend build failed${NC}"
-    fi
-    if [ "$FRONTEND_SUCCESS" = false ]; then
-        echo -e "${RED}  ✗ Frontend build failed${NC}"
-    fi
-    echo ""
-    echo -e "${YELLOW}Check the output above for error details${NC}"
-    exit 1
-fi
+ok "Build complete: ${TAG}"
+[ "$BUILD_BACKEND" = true ] && echo -e "${BLUE}Next:${NC} ./scripts/deployment/test-container.sh ${TAG}"
+[ "$UNRELEASED" = false ] && [ "$BUILD_BACKEND" = true ] &&
+    echo -e "${BLUE}Then:${NC} GHCR_TOKEN=\$(gh auth token) ./scripts/deployment/push.sh ${TAG}"
+exit 0

@@ -1,0 +1,219 @@
+#!/bin/bash
+#
+# lib.sh - Shared helpers for a sertantai repo's build, push and deploy scripts.
+# Sourced, not run. The fleet master is sertantai-hub/devkit/deploy/lib.sh; each
+# repo keeps a byte-identical copy at scripts/deployment/lib.sh (devkit/drift.sh,
+# DEPLOY column), and its own values in scripts/deployment/deploy.conf. Never edit
+# a copy: change the master, then recopy. The process is the devkit plugin's
+# skills/deploy/process.md.
+#
+# Tag rule (the hub's, auth's and sif's, 2026-11-21):
+#   <YYYY-MM-DD>-<shortsha>             releasable: clean $RELEASE_BRANCH, HEAD == origin, CI green
+#   <YYYY-MM-DD>-<shortsha>-unreleased  local-only build for checks; push refuses it
+#   `latest` is never built, pushed or deployed.
+#
+# Versions (session fleet-versioning, 2026-11-29): one semver per app, kept equal in
+# $VERSION_MIX and every $VERSION_PACKAGES file, cut by release.sh (tag vX.Y.Z). The
+# build tag stays the prod pin; the semver rides along as the image's version label.
+# Releasable images come from $RELEASE_BRANCH, or from a release/X.Y branch.
+
+# shellcheck disable=SC2034  # colours are used by the scripts that source this
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+REVISION_LABEL="org.opencontainers.image.revision"
+VERSION_LABEL="org.opencontainers.image.version"
+SEMVER_RE='^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+die() {
+    echo -e "${RED}✗ $*${NC}" >&2
+    exit 1
+}
+
+info() { echo -e "${BLUE}$*${NC}"; }
+ok() { echo -e "${GREEN}✓ $*${NC}"; }
+warn() { echo -e "${YELLOW}⚠ $*${NC}"; }
+
+banner() {
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${BLUE}  $*${NC}"
+    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+}
+
+# -- The repo's values: scripts/deployment/deploy.conf ------------------------------
+# Every key must be set. The DEV_*_CTR keys may be empty (no dev stack yet), and then
+# require_dev_runs refuses every pin. VERSION_PACKAGES may be empty (no frontend).
+# A repo with one image (no frontend, e.g. auth) leaves FRONTEND_IMAGE and
+# DEV_FRONTEND_CTR empty together; require_dev_runs then checks the backend only.
+DEPLOY_CONF_KEYS="REPO BACKEND_IMAGE FRONTEND_IMAGE RELEASE_BRANCH CI_WORKFLOW BUILD_CONTEXTS DEV_BACKEND_CTR DEV_FRONTEND_CTR VERSION_MIX VERSION_PACKAGES"
+DEPLOY_CONF="$(dirname "${BASH_SOURCE[0]}")/deploy.conf"
+[ -f "$DEPLOY_CONF" ] || die "No $DEPLOY_CONF (the repo's deploy values; see devkit/deploy/deploy.conf.example)"
+# shellcheck source=/dev/null
+source "$DEPLOY_CONF"
+for _key in $DEPLOY_CONF_KEYS; do
+    [ -n "${!_key+x}" ] || die "deploy.conf doesn't set $_key"
+done
+for _key in REPO BACKEND_IMAGE RELEASE_BRANCH CI_WORKFLOW BUILD_CONTEXTS VERSION_MIX; do
+    [ -n "${!_key}" ] || die "deploy.conf sets $_key empty"
+done
+unset _key
+if [ -z "$FRONTEND_IMAGE" ] && [ -n "$DEV_FRONTEND_CTR" ]; then
+    die "deploy.conf sets DEV_FRONTEND_CTR but FRONTEND_IMAGE empty: a repo with one image leaves both empty"
+fi
+
+head_sha() { git -C "$PROJECT_ROOT" rev-parse HEAD; }
+head_short() { git -C "$PROJECT_ROOT" rev-parse --short=7 HEAD; }
+
+# Tracked changes anywhere, or untracked files inside a build context.
+tree_dirty() {
+    local tracked untracked
+    tracked=$(git -C "$PROJECT_ROOT" status --porcelain --untracked-files=no)
+    # shellcheck disable=SC2086  # BUILD_CONTEXTS is a list of paths
+    untracked=$(git -C "$PROJECT_ROOT" status --porcelain -- $BUILD_CONTEXTS | grep '^??' || true)
+    [ -n "$tracked" ] || [ -n "$untracked" ]
+}
+
+# Tag for this build. $1 = "unreleased" for a local-only build.
+build_tag() {
+    local tag
+    tag="$(date +%F)-$(head_short)"
+    [ "${1:-}" = "unreleased" ] && tag="${tag}-unreleased"
+    echo "$tag"
+}
+
+# Value for the image's revision label: the full sha, "-dirty" if the tree isn't clean.
+build_revision() {
+    if tree_dirty; then echo "$(head_sha)-dirty"; else head_sha; fi
+}
+
+# Refuse unless HEAD is releasable: on $RELEASE_BRANCH or a release/X.Y branch, clean,
+# equal to origin, CI green.
+require_releasable() {
+    local branch sha remote b="$RELEASE_BRANCH"
+    branch=$(git -C "$PROJECT_ROOT" rev-parse --abbrev-ref HEAD)
+    [[ "$branch" =~ ^release/[0-9]+\.[0-9]+$ ]] && b="$branch"
+    [ "$branch" = "$b" ] || die "Not on $b (on '$branch'). Releasable images come from $b or a release/X.Y branch only."
+
+    tree_dirty && die "Working tree not clean (tracked changes, or untracked files in: ${BUILD_CONTEXTS}). Commit or stash first."
+
+    git -C "$PROJECT_ROOT" fetch --quiet origin "$b" || die "git fetch origin $b failed"
+    sha=$(head_sha)
+    remote=$(git -C "$PROJECT_ROOT" rev-parse "origin/$b")
+    [ "$sha" = "$remote" ] || die "HEAD ($(head_short)) is not origin/$b ($(git -C "$PROJECT_ROOT" rev-parse --short=7 "origin/$b")). Push or pull first."
+
+    require_ci_green "$sha"
+    ok "Releasable: $b @ $(head_short), clean, pushed, CI green"
+}
+
+# Refuse unless the latest $CI_WORKFLOW run for this commit completed successfully.
+require_ci_green() {
+    local sha="$1" conclusion
+    command -v gh > /dev/null || die "gh CLI not found; it is needed to check CI"
+    conclusion=$(cd "$PROJECT_ROOT" && gh run list --commit "$sha" --workflow "$CI_WORKFLOW" --limit 1 \
+        --json status,conclusion -q '.[0] | "\(.status)/\(.conclusion)"' 2> /dev/null || true)
+    [ "$conclusion" = "completed/success" ] || die "CI not green for ${sha:0:7} (${CI_WORKFLOW}: ${conclusion:-no run found})."
+}
+
+# Refuse tags that must never leave this machine.
+require_pushable_tag() {
+    local tag="$1"
+    [ -n "$tag" ] || die "A tag is required (e.g. $(date +%F)-$(head_short)). 'latest' is never pushed."
+    [ "$tag" = "latest" ] && die "Refusing to push 'latest'. Prod pins a commit-named tag."
+    case "$tag" in
+        *-unreleased) die "Refusing to push '$tag': unreleased builds are for local checks only." ;;
+    esac
+    [[ "$tag" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]{7,}$ ]] || die "Tag '$tag' doesn't match <YYYY-MM-DD>-<shortsha>."
+}
+
+# Check the local image's revision label matches the sha in its tag.
+require_label_matches_tag() {
+    local image="$1" tag="$2" rev tag_sha
+    rev=$(docker image inspect --format "{{ index .Config.Labels \"${REVISION_LABEL}\" }}" "${image}:${tag}" 2> /dev/null) \
+        || die "Image not found locally: ${image}:${tag}"
+    tag_sha="${tag##*-}"
+    case "$rev" in
+        *-dirty) die "${image}:${tag} was built from a dirty tree (revision ${rev})." ;;
+        "${tag_sha}"*) ;;
+        *) die "${image}:${tag} has revision '${rev:-none}', which doesn't match the tag's sha ${tag_sha}." ;;
+    esac
+}
+
+# -- Versions -----------------------------------------------------------------------
+# The version in a mix.exs (the first `version: "..."` line).
+mix_version() { sed -nE 's/^[[:space:]]*version: "([^"]+)",?.*/\1/p' "$1" | head -1; }
+# The top-level "version" of a package.json.
+package_version() { node -p "require(process.argv[1]).version" "$1" 2> /dev/null; }
+
+# The app's release version: $VERSION_MIX's, refused unless it is semver and every
+# $VERSION_PACKAGES file carries the same one (release.sh bumps them together; CI
+# runs this). Call it as `v=$(release_version) || exit 1`.
+release_version() {
+    local v p pv
+    [ -f "$PROJECT_ROOT/$VERSION_MIX" ] || die "No $VERSION_MIX (VERSION_MIX in deploy.conf)"
+    v=$(mix_version "$PROJECT_ROOT/$VERSION_MIX")
+    [[ "$v" =~ $SEMVER_RE ]] || die "$VERSION_MIX version '${v}' isn't X.Y.Z or X.Y.Z-rc.N"
+    for p in $VERSION_PACKAGES; do
+        [ -f "$PROJECT_ROOT/$p" ] || die "No $p (VERSION_PACKAGES in deploy.conf)"
+        pv=$(package_version "$PROJECT_ROOT/$p")
+        [ "$pv" = "$v" ] || die "Version mismatch: $VERSION_MIX '$v', $p '${pv}'. release.sh bumps them together."
+    done
+    echo "$v"
+}
+
+# Check the local image's version label is the checked-out release version.
+require_version_label() {
+    local image="$1" tag="$2" label want
+    label=$(docker image inspect --format "{{ index .Config.Labels \"${VERSION_LABEL}\" }}" "${image}:${tag}" 2> /dev/null) \
+        || die "Image not found locally: ${image}:${tag}"
+    want=$(release_version) || exit 1
+    [ -n "$label" ] || die "${image}:${tag} has no ${VERSION_LABEL} label. Rebuild it with build.sh."
+    [ "$label" = "$want" ] || die "${image}:${tag} is labelled version '${label}', but this commit is ${want}."
+}
+
+require_docker() {
+    docker info > /dev/null 2>&1 || die "Docker is not running"
+}
+
+# -- The local dev containers (DEV_BACKEND_CTR, DEV_FRONTEND_CTR in deploy.conf) ----
+# docker inspect prints an empty line for a missing container, so keep only a real image.
+dev_image() {
+    local i
+    i=$(docker inspect --format '{{.Config.Image}}' "$1" 2> /dev/null) || i=""
+    echo "${i:-absent}"
+}
+# A stopped container keeps its last health status, so report its state instead.
+dev_health() {
+    local h
+    h=$(docker inspect --format '{{if not .State.Running}}{{.State.Status}}{{else if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' "$1" 2> /dev/null) || h=""
+    echo "${h:-absent}"
+}
+
+# Dev before prod (Jason, 2026-11-21): refuse unless the local dev containers (the
+# backend's, and the frontend's unless FRONTEND_IMAGE is empty) run <tag> and are
+# healthy. deploy-prod.sh --pin calls this before any ssh; --rollback doesn't (it
+# returns to a tag prod already ran).
+require_dev_runs() {
+    local tag="$1" b f
+    [ -n "$DEV_BACKEND_CTR" ] ||
+        die "no dev stack for $REPO (DEV_BACKEND_CTR empty in deploy.conf): dev before prod can't be checked, so --pin refuses"
+    if [ -z "$FRONTEND_IMAGE" ]; then
+        b=$(dev_image "$DEV_BACKEND_CTR")
+        if [ "$b" != "${BACKEND_IMAGE}:${tag}" ] || [ "$(dev_health "$DEV_BACKEND_CTR")" != healthy ]; then
+            die "dev runs ${b##*:} ($(dev_health "$DEV_BACKEND_CTR")), not ${tag}. Run deploy-dev.sh ${tag} and test in dev first"
+        fi
+        ok "dev runs ${tag} (backend healthy)"
+        return 0
+    fi
+    [ -n "$DEV_FRONTEND_CTR" ] ||
+        die "no dev stack for $REPO (DEV_FRONTEND_CTR empty in deploy.conf): dev before prod can't be checked, so --pin refuses"
+    b=$(dev_image "$DEV_BACKEND_CTR"); f=$(dev_image "$DEV_FRONTEND_CTR")
+    if [ "$b" != "${BACKEND_IMAGE}:${tag}" ] || [ "$f" != "${FRONTEND_IMAGE}:${tag}" ] ||
+        [ "$(dev_health "$DEV_BACKEND_CTR")" != healthy ] || [ "$(dev_health "$DEV_FRONTEND_CTR")" != healthy ]; then
+        die "dev runs ${b##*:} ($(dev_health "$DEV_BACKEND_CTR")) / ${f##*:} ($(dev_health "$DEV_FRONTEND_CTR")), not ${tag}. Run deploy-dev.sh ${tag} and test in dev first"
+    fi
+    ok "dev runs ${tag} (backend and frontend healthy)"
+}

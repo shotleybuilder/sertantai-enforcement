@@ -16,54 +16,46 @@ This application uses a modern full-stack architecture:
 
 **Production URL:** https://enforcement.sertantai.com
 
+## Tags, versions and the shared lib (since 2026-12-01)
+
+`build.sh`, `build-frontend.sh`, `push.sh` and `deploy-prod.sh` source `lib.sh`, a byte-identical copy of the fleet master `sertantai-hub/devkit/deploy/lib.sh`; this repo's values are in `deploy.conf`. Never edit `lib.sh` or `release.sh` here: change the hub's master, then recopy.
+
+- **Tags:** `<YYYY-MM-DD>-<shortsha>`, computed, never typed. Only a releasable HEAD gets one: on `main`, clean, equal to `origin/main`, CI green. `--force-unreleased` builds from any HEAD with the suffix `-unreleased`, for local checks; `push.sh` refuses it. `latest` is never built, pushed or deployed.
+- **Two role images, one tag** (`admin-production-split.md` §4.1): `ghcr.io/shotleybuilder/sertantai-enforcement-tenant` and `…-admin`, built with `ENFORCEMENT_ROLE`. Each carries the revision label (the commit) and the version label (the semver).
+- **Versions:** `mix.exs` and `frontend/package.json` carry one semver. `release.sh X.Y.Z` bumps both, dates the changelog, commits and tags `vX.Y.Z`; CI checks they agree.
+
 ## Quick Start
 
 ```bash
-# Complete full-stack deployment
-./scripts/deployment/build.sh
-./scripts/deployment/push.sh
-./scripts/deployment/deploy-prod.sh --all --migrate --logs
+./scripts/deployment/build.sh                       # both role images + both frontends, releasable HEAD only
+./scripts/deployment/build.sh --force-unreleased    # local checks from any HEAD
+GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
 ```
+
+Deploying is split step 8's: today's `deploy-prod.sh` still deploys the pre-split single container, and step 8 replaces it with the shared one and two containers.
 
 ## Available Scripts
 
-| Script | Purpose | Time |
-|--------|---------|------|
-| **build.sh** | Build frontend + backend | 5-10 min |
-| **build-frontend.sh** | Build Svelte frontend only | 1-2 min |
-| **push.sh** | Push backend image to GHCR | 1-2 min |
-| **deploy-prod.sh** | Deploy to production | 30-60 sec |
-| **deploy-frontend.sh** | Deploy frontend via rsync | 10-30 sec |
-| **test-container.sh** | Test builds locally | 2-5 min |
+| Script | Purpose |
+|--------|---------|
+| **lib.sh** | The fleet's shared helpers (sourced, not run) |
+| **release.sh** | Cut a release: bump both versions, date the changelog, tag `vX.Y.Z` |
+| **build.sh** | Build the role images and the static frontends |
+| **build-frontend.sh** | Build both static frontends only |
+| **push.sh** | Push the role images to GHCR |
+| **deploy-prod.sh** | Deploy to production (pre-split; replaced in step 8) |
+| **deploy-frontend.sh** | Deploy the tenant frontend via rsync |
+| **test-container.sh** | Local test environment (see its own warning) |
 
 ## Script Details
 
 ### build.sh
 
-Build production artifacts (frontend and/or backend).
-
 ```bash
-./scripts/deployment/build.sh [options] [tag]
-
-# Options:
-#   --backend-only   Build only Docker image (Phoenix)
-#   --frontend-only  Build only Svelte frontend
-#   --no-cache       Build Docker image without cache
-#   --check          Run type checks before building
-
-# Examples:
-./scripts/deployment/build.sh                    # Build full stack
-./scripts/deployment/build.sh --backend-only     # Backend only
-./scripts/deployment/build.sh --frontend-only    # Frontend only
-./scripts/deployment/build.sh --check v1.2.3     # Full stack with checks + version tag
+./scripts/deployment/build.sh [--backend|--frontend] [--role tenant|admin|both] [--no-cache] [--check] [--force-unreleased]
 ```
 
-**What it does:**
-- Builds Svelte frontend to `frontend/build/` (static files)
-- Builds Phoenix backend Docker image
-- Tags image for GitHub Container Registry
-
----
+`--no-cache` replaces the old `build-cacheless.sh`.
 
 ### build-frontend.sh
 
@@ -96,23 +88,11 @@ PUBLIC_ENV=production
 
 ### push.sh
 
-Push the backend Docker image to GitHub Container Registry.
-
 ```bash
-./scripts/deployment/push.sh [tag]
-
-# Examples:
-./scripts/deployment/push.sh           # Push 'latest' tag
-./scripts/deployment/push.sh v1.2.3    # Push version tag
+GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag> [--role tenant|admin|both]
 ```
 
-**Prerequisites:**
-```bash
-# One-time GHCR login
-echo $GITHUB_PAT | docker login ghcr.io -u YOUR_USERNAME --password-stdin
-```
-
----
+Refuses `latest`, `-unreleased` tags, and an image whose revision or version label doesn't match. The token goes to a private docker config dir and is never printed.
 
 ### deploy-prod.sh
 
@@ -214,7 +194,7 @@ Test production builds locally before deployment.
 ./scripts/deployment/build.sh
 
 # 2. Push backend image
-./scripts/deployment/push.sh
+GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
 
 # 3. Deploy full stack
 ./scripts/deployment/deploy-prod.sh --all --migrate --logs
@@ -238,8 +218,8 @@ When only frontend changes were made:
 When only backend changes were made:
 
 ```bash
-./scripts/deployment/build.sh --backend-only
-./scripts/deployment/push.sh
+./scripts/deployment/build.sh --backend
+GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
 ./scripts/deployment/deploy-prod.sh --backend --migrate
 ```
 
@@ -256,7 +236,7 @@ When only backend changes were made:
 ./scripts/deployment/test-container.sh --clean
 
 # 4. Deploy
-./scripts/deployment/push.sh
+GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
 ./scripts/deployment/deploy-prod.sh --all --migrate
 ```
 
@@ -264,13 +244,13 @@ When only backend changes were made:
 
 ```bash
 # Build with version tag
-./scripts/deployment/build.sh --check v1.2.3
+./scripts/deployment/build.sh --check
 
 # Test
 ./scripts/deployment/test-container.sh
 
 # Push versioned image
-./scripts/deployment/push.sh v1.2.3
+GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
 
 # Deploy (update SERTANTAI_ENFORCEMENT_VERSION in .env first)
 ./scripts/deployment/deploy-prod.sh --all --migrate --logs
@@ -293,7 +273,7 @@ PUBLIC_ENABLE_DEBUG=false
 ### Backend (infrastructure `.env`)
 
 ```bash
-SERTANTAI_ENFORCEMENT_VERSION=latest
+SERTANTAI_ENFORCEMENT_VERSION=<tag>   # a build.sh tag, never latest
 SERTANTAI_ENFORCEMENT_PORT=4003
 SERTANTAI_ENFORCEMENT_PHX_HOST=enforcement.sertantai.com
 SERTANTAI_ENFORCEMENT_SECRET_KEY_BASE=<generate with mix phx.gen.secret>

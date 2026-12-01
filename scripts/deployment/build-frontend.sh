@@ -2,9 +2,9 @@
 #
 # build-frontend.sh - Build Svelte frontend for production
 #
-# This script builds the Svelte frontend for production deployment.
-# The output is a static build in frontend/build/ that can be deployed
-# to nginx or any static file server.
+# This script builds both Svelte apps for production deployment
+# (admin-production-split.md §4.7): the tenant site in frontend/build/ and the
+# admin SPA in frontend/build-admin/. Both are static, served by nginx.
 #
 # Usage:
 #   ./scripts/deployment/build-frontend.sh [options]
@@ -32,16 +32,13 @@
 
 set -e  # Exit on any error
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+# shellcheck source=scripts/deployment/lib.sh
+source "$(dirname "$0")/lib.sh"
 
 # Configuration
 FRONTEND_DIR="frontend"
 BUILD_DIR="frontend/build"
+ADMIN_BUILD_DIR="frontend/build-admin"
 
 # Parse command line options
 CLEAN_BUILD=false
@@ -82,7 +79,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Navigate to project root (two levels up from scripts/deployment/)
-cd "$(dirname "$0")/../.."
+cd "$PROJECT_ROOT"
 
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${BLUE}  Sertantai Enforcement - Frontend Build${NC}"
@@ -186,10 +183,8 @@ fi
 echo ""
 
 # Build for production
-echo -e "${BLUE}[4/5] Building for production...${NC}"
-npm run build
-
-if [ $? -ne 0 ]; then
+echo -e "${BLUE}[4/5] Building for production (tenant, then admin)...${NC}"
+if ! npm run build || ! npm run build:admin; then
     echo ""
     echo -e "${RED}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
     echo -e "${RED}✗ Build failed${NC}"
@@ -214,10 +209,9 @@ echo ""
 echo -e "${BLUE}[5/5] Verifying build output...${NC}"
 cd ..  # Back to project root
 
-if [ ! -d "${BUILD_DIR}" ]; then
-    echo -e "${RED}✗ Error: Build directory not found: ${BUILD_DIR}${NC}"
-    exit 1
-fi
+for dir in "${BUILD_DIR}" "${ADMIN_BUILD_DIR}"; do
+    [ -d "$dir" ] || die "Build directory not found: ${dir}"
+done
 
 # Count files and calculate size
 FILE_COUNT=$(find "${BUILD_DIR}" -type f | wc -l)
@@ -231,7 +225,7 @@ echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━
 echo -e "${GREEN}✓ Frontend build successful!${NC}"
 echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
-echo -e "${YELLOW}Output:${NC} ${BUILD_DIR}/"
+echo -e "${YELLOW}Output:${NC} ${BUILD_DIR}/ and ${ADMIN_BUILD_DIR}/ ($(du -sh "${ADMIN_BUILD_DIR}" | cut -f1))"
 echo -e "${YELLOW}Files:${NC} ${FILE_COUNT}"
 echo -e "${YELLOW}Size:${NC} ${BUILD_SIZE}"
 echo ""
