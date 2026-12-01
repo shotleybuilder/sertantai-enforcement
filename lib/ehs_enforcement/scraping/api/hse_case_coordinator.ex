@@ -137,7 +137,10 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
   # PHASE 2: Filter Against DB (Single Batch Query)
   # ============================================================================
 
-  defp filter_against_db(scraped_cases, actor) do
+  # Public for the tests. HSE's records only: an EA record can share a
+  # regulator_id (#23)
+  @doc false
+  def filter_against_db(scraped_cases, actor) do
     # Extract all regulator_ids for batch query
     regulator_ids =
       scraped_cases
@@ -147,7 +150,7 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
     # Single batch query for all existing cases
     existing_map =
       Case
-      |> Ash.Query.filter(regulator_id in ^regulator_ids)
+      |> Ash.Query.filter(regulator_id in ^regulator_ids and agency.code == :hse)
       |> Ash.read!(actor: actor)
       |> Map.new(&{&1.regulator_id, &1})
 
@@ -172,11 +175,22 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
   defp needs_update?(scraped_case, existing_case) do
     # Simple heuristic: update if scraped action date is different
     # Can be expanded with more sophisticated comparison
-    scraped_date = scraped_case.offence_action_date
+    scraped_date = to_date(scraped_case.offence_action_date)
     existing_date = existing_case.offence_action_date
 
     scraped_date != existing_date
   end
+
+  # The scrapers give ISO strings; the record holds a Date (#23: every known
+  # record was "updated")
+  defp to_date(iso) when is_binary(iso) do
+    case Date.from_iso8601(iso) do
+      {:ok, date} -> date
+      {:error, _} -> iso
+    end
+  end
+
+  defp to_date(date), do: date
 
   # ============================================================================
   # PHASE 3: Process and Save Records One-by-One (Real-time Progress)
