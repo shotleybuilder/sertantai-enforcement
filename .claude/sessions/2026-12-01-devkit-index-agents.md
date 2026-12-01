@@ -1,25 +1,68 @@
 ---
-session: Devkit Session Index and Plugin Agents
+session: Devkit Index and Agents
 type: ops
-status: pending
+status: active
 opened: 2026-12-01
+plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-01; copied to .claude/plans/ at close
+topics: [devkit]
 ---
 
-# Session: Devkit Session Index and Plugin Agents (PENDING)
+# Session: Devkit Index and Agents (ACTIVE)
 
 ## Problem
 
-The hub's `devkit/drift.sh --repo enforcement` (2026-12-01) shows **INDEX DRIFT** and **AGENTS DRIFT**:
-- **INDEX:** replace `scripts/maintenance/session_index.py` with the hub's master `devkit/sessions/session_index.py`; put this repo's differences (`format_start`, `feedback_registers`, `max_lines`) in `scripts/maintenance/session-index.conf`; fix what `--check` then lists.
-- **AGENTS:** the plugin's `sertantai:clerk`, `code-reviewer`, `debugger`, `plan-reviewer` and `summariser` replace the local `.claude/agents/*.md`. First move what is specific to this repo (stack, command dirs, secret names, the Never items) into new `## Stack`, `## Secrets` and `## Agent limits` sections of `.claude/session-profile.md` (the hub's profile is the example); then remove each local agent, or list it under `## Local agents` with the reason. The local `reviewer` (from sertantai-legal) needs a decision too. Update CLAUDE.md's Agent Orchestration table.
+The hub's `devkit/drift.sh --repo enforcement` (2026-12-01) shows **INDEX DRIFT** and **AGENTS DRIFT:local+pr**:
+- **INDEX:** `scripts/maintenance/session_index.py` is the 2026-11-27 copy, not the fleet master `devkit/sessions/session_index.py`. The master, run read-only against this repo, fails 15 docs:
+  - 11 with a scalar `depends_on`;
+  - 2 with an unquoted `: ` in a list item;
+  - 1 with topics not in `topics.conf`.
 
-## Todo (draft, to plan)
+  The legacy docs pass, so no `session-index.conf` is needed.
+- **AGENTS:** the five local `.claude/agents/{clerk,code-reviewer,debugger,plan-reviewer,summariser}.md` shadow the plugin's `sertantai:*`. Those read the profile's `## Stack`, `## Secrets` and `## Agent limits`, which this repo lacks. The local `reviewer` (from legal) has no plugin twin and stays under `## Local agents`.
 
-- ⬜ Prepare: diff the local agents against the plugin's; read the hub's profile
-- ⬜ Run: the index master and `session-index.conf`; `--check` clean
-- ⬜ Run: the profile sections, then the agents removed or listed; CLAUDE.md
-- ⬜ Smoke-test: `drift.sh --repo enforcement` shows INDEX and AGENTS PASS
+**Aim:** INDEX PASS and AGENTS PASS, with the plugin agents carrying this repo's facts and limits.
+
+## Scope
+
+- **In:**
+  - `scripts/maintenance/session_index.py`;
+  - the 15 docs' frontmatter;
+  - `.claude/session-profile.md`;
+  - removing the five local agents;
+  - `CLAUDE.md` and `.claude/sessions/README.md`.
+- **Out:**
+  - code, tests and config;
+  - the hub's masters and `topics.conf` (stop if needed);
+  - doc bodies;
+  - `--archive`;
+  - VERSIONS.
+- **Image role:** none. **Cross-service:** none.
+
+## Pass rule (fixed)
+
+1. `drift.sh --repo enforcement`: INDEX PASS and AGENTS PASS. VERSIONS stays BEHIND:3; every other column PASS.
+2. `session_index.py --check` exits 0. The rebuild has 0 warnings and the same session count.
+3. `.claude/agents/` holds only `reviewer.md`. The profile has `## Stack`, `## Secrets`, `## Agent limits` and `## Local agents`.
+4. Every Never item from the five removed agents is in `## Agent limits` or the plugin agent's own rules (side-by-side below).
+5. The hooks pass on every commit.
+
+**The stop:**
+- a hub master or `topics.conf` change is needed;
+- a frontmatter fix would change meaning;
+- it reaches 1.5 hours.
+
+## Todo
+
+- ⬜ Prepare: side-by-side of the five local agents against the plugin's, listing the repo facts and Never items to move
+- ⬜ Run: INDEX: copy the master; fix the 15 docs' frontmatter; `--check` and rebuild
+- ⬜ Run: AGENTS: the profile's `## Stack`, `## Secrets`, `## Agent limits` and `## Local agents`; remove the five local agents
+- ⬜ Run: docs: CLAUDE.md's Agent Orchestration and index lines; the sessions README
+- ⬜ Smoke-test: `drift.sh --repo enforcement`; `--check`; the hooks
 - ⬜ Close
+
+**Runs that write (Jason's go):** the push to GitHub.
+
+**Time box:** 1.5 hours.
 
 ## Parking list
 
