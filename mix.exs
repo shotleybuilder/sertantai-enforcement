@@ -81,7 +81,7 @@ defmodule EhsEnforcement.MixProject do
       {:igniter, "~> 0.6", only: [:dev, :test]},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
-      {:phoenix_live_view, "~> 1.0"},
+      {:phoenix_live_view, "~> 1.1.0"},
       {:floki, ">= 0.30.0"},
       {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
       {:tailwind, "~> 0.2.0", runtime: Mix.env() == :dev},
@@ -103,16 +103,14 @@ defmodule EhsEnforcement.MixProject do
       {:bandit, "~> 1.5"},
       {:cors_plug, "~> 3.0"},
       # Ash framework dependencies
-      {:ash, "~> 3.7"},
-      {:ash_phoenix, "~> 2.3"},
-      {:ash_postgres, "~> 2.6"},
-      # 2.0.4 is the newest that allows Ash 3.7 (2.0.5 needs ~> 3.34, see #12)
-      {:ash_archival, "== 2.0.4"},
-      {:ash_json_api, "~> 1.4"},
+      {:ash, "~> 3.38"},
+      {:ash_phoenix, "~> 2.3 and >= 2.3.26"},
+      {:ash_postgres, "~> 2.16"},
+      {:ash_archival, "~> 2.0 and >= 2.0.5"},
+      {:ash_json_api, "~> 1.8"},
       # Additional dependencies from original project
       {:req, "~> 0.5"},
       {:csv, "~> 3.0"},
-      {:number, "~> 1.0"},
       {:ex_prompt, "~> 0.2.0"},
       {:dotenv, "~> 3.1.0", only: [:dev, :test]},
       {:lazy_html, ">= 0.1.0", only: :test},
@@ -126,10 +124,11 @@ defmodule EhsEnforcement.MixProject do
       # Backup pure Elixir SAT solver (can be removed if PicoSAT works)
       {:simple_sat, "~> 0.1"},
       # Background job processing for Ash
-      {:ash_oban, "~> 0.5"},
-      {:oban, "~> 2.20"},
+      # 0.10.3+ needs oban 2.24 and its v14 migration (parked; session 2026-12-01-dependency-upgrades)
+      {:ash_oban, "~> 0.10.0"},
+      {:oban, "~> 2.20.0"},
       # Event tracking for Ash
-      {:ash_events, "~> 0.5"},
+      {:ash_events, "~> 0.8"},
       # Documentation generation
       {:ex_doc, "~> 0.31", only: :dev, runtime: false},
       # Diagram generation for Ash resources (dev-only, brings in ex_cmd ~> 0.16.0)

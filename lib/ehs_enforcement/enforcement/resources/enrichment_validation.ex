@@ -66,12 +66,12 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidation do
         "enrichment_id IS NOT NULL AND validated_by_login IS NOT NULL AND section IS NOT NULL"
     )
 
+    # Maps the database's check constraint to a field error:
+    # check_constraint(attribute, constraint_name). No `check:`, so codegen
+    # leaves it to the migration that created it.
     check_constraints do
-      check_constraint(
-        :rating_range,
-        "rating >= 1 AND rating <= 5",
-        message: "Rating must be between 1 and 5 stars"
-      )
+      # rating >= 1 AND rating <= 5
+      check_constraint(:rating, "rating_range", message: "Rating must be between 1 and 5 stars")
     end
 
     custom_indexes do

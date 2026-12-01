@@ -314,8 +314,6 @@ defmodule EhsEnforcement.Enforcement.Offence do
           end
         )
       )
-
-      load([:legislation])
     end
 
     calculate :parent_type, :string do
@@ -344,8 +342,6 @@ defmodule EhsEnforcement.Enforcement.Offence do
           end
         )
       )
-
-      load([:case, :notice])
     end
 
     calculate :severity_category, :string do

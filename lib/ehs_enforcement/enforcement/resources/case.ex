@@ -19,19 +19,23 @@ defmodule EhsEnforcement.Enforcement.Case do
 
     identity_wheres_to_sql(unique_case_reference: "case_reference IS NOT NULL")
 
-    # R4.1: Data validation constraints
+    # Maps the database's check constraints (migration 20251024091249) to field
+    # errors: check_constraint(attribute, constraint_name). No `check:`, so
+    # codegen leaves them to that migration.
     check_constraints do
-      check_constraint(:offence_fine_non_negative, "offence_fine IS NULL OR offence_fine >= 0",
+      # offence_fine IS NULL OR offence_fine >= 0
+      check_constraint(:offence_fine, "offence_fine_non_negative",
         message: "Fine amount must be non-negative"
       )
 
-      check_constraint(:offence_costs_non_negative, "offence_costs IS NULL OR offence_costs >= 0",
+      # offence_costs IS NULL OR offence_costs >= 0
+      check_constraint(:offence_costs, "offence_costs_non_negative",
         message: "Costs amount must be non-negative"
       )
 
-      check_constraint(
-        :dates_logical_order,
-        "offence_hearing_date IS NULL OR offence_action_date IS NULL OR offence_hearing_date >= offence_action_date",
+      # offence_hearing_date IS NULL OR offence_action_date IS NULL
+      #   OR offence_hearing_date >= offence_action_date
+      check_constraint(:offence_hearing_date, "dates_logical_order",
         message: "Hearing date must be on or after action date"
       )
     end

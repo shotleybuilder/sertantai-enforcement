@@ -54,10 +54,12 @@ defmodule EhsEnforcement.Enforcement.Enrichment do
     repo(EhsEnforcement.Repo)
 
     # Database constraint: exactly one parent (case XOR notice)
+    # Maps the database's check constraint to a field error:
+    # check_constraint(attribute, constraint_name). No `check:`, so codegen
+    # leaves it to the migration that created it.
     check_constraints do
-      check_constraint(
-        :must_have_one_parent,
-        "(case_id IS NOT NULL AND notice_id IS NULL) OR (case_id IS NULL AND notice_id IS NOT NULL)",
+      # (case_id IS NOT NULL AND notice_id IS NULL) OR (case_id IS NULL AND notice_id IS NOT NULL)
+      check_constraint(:case_id, "must_have_one_parent",
         message: "Enrichment must belong to either a case or notice, but not both"
       )
     end

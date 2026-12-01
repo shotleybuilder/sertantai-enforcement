@@ -21,17 +21,17 @@ defmodule EhsEnforcement.Enforcement.Notice do
       unique_regulator_per_agency: "regulator_id IS NOT NULL AND regulator_id != ''"
     )
 
-    # R4.1: Data validation constraints
+    # Maps the database's check constraints (migration 20251024091249) to field
+    # errors: check_constraint(attribute, constraint_name). No `check:`, so
+    # codegen leaves them to that migration.
     check_constraints do
-      check_constraint(
-        :dates_logical_order,
-        "compliance_date IS NULL OR notice_date IS NULL OR compliance_date >= notice_date",
+      # compliance_date IS NULL OR notice_date IS NULL OR compliance_date >= notice_date
+      check_constraint(:compliance_date, "dates_logical_order",
         message: "Compliance date must be on or after notice date"
       )
 
-      check_constraint(
-        :operative_date_after_notice,
-        "operative_date IS NULL OR notice_date IS NULL OR operative_date >= notice_date",
+      # operative_date IS NULL OR notice_date IS NULL OR operative_date >= notice_date
+      check_constraint(:operative_date, "operative_date_after_notice",
         message: "Operative date must be on or after notice date"
       )
     end

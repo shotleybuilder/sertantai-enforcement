@@ -135,6 +135,10 @@ config :phoenix, :json_library, Jason
 # Ash configuration
 config :ash, :utc_datetime_type, :datetime
 config :ash, :disable_async?, true
+# Required since Ash 3.3x. :mixed keeps the pre-upgrade behaviour (graphemes in
+# Elixir, the data layer's own count in atomic updates); :codepoints is Ash's
+# recommendation, left for a later session (#12, 2026-12-01).
+config :ash, default_string_length_count: :mixed
 
 # Configure AshPostgres
 config :ehs_enforcement, EhsEnforcement.Repo, extensions: [AshPostgres.Repo]
