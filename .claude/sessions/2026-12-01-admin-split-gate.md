@@ -20,12 +20,12 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-01.
 
 ## Todo
 
-- ⬜ Design: confirm the header contract and the 8a–8d split in the design doc (§4.6, §6)
-- ⬜ Build: `AdminGate` + compile-time plug choice + runtime env
-- ⬜ Build: the admin image serves `build-admin` (Dockerfile stage, endpoint)
-- ⬜ Test: the gate's negative tests, the router 403, the static fallback; both role runs
+- ✅ Design: confirm the header contract and the 8a–8d split in the design doc (§4.6, §6)
+- ✅ Build: `AdminGate` + compile-time plug choice + runtime env
+- ✅ Build: the admin image serves `build-admin` (Dockerfile stage, endpoint)
+- ✅ Test: the gate's negative tests, the router 403, the static fallback; both role runs
 - ⬜ Test: local image smoke (`build.sh --force-unreleased`, `test-container.sh`) — Jason's go
-- ⬜ Docs: design doc, CLAUDE.md, deployment README; stubs 8b, 8c, 8d
+- ✅ Docs: design doc, CLAUDE.md, deployment README; stubs 8b, 8c, 8d
 - ⬜ Close
 
 ## Pass rule (fixed)
@@ -61,6 +61,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-01.
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Minor | `plugs/admin_spa.ex` | Sobelow flagged the first two versions: `send_file` (Traversal.SendFile, low) and then `send_resp` of the read file (XSS.SendResp, medium). Both were false positives (a fixed path), but adding an ignore would hide real ones elsewhere | Fixed | The plug rewrites the path to `200.html` and lets `Plug.Static` serve it; Sobelow exits 0 with no new ignore |
+| 2 | Note | `endpoint.ex`, the SvelteKit base path | The admin build's assets are at `/_app/*`, not under `/admin`, because its base path is `/`. So the admin endpoint serves `/_app` at the root, before the shared static files. `/` on the admin host stays `PageController :home` | Noted | §4.7 "As built" (v1.16). A redirect from `/` to `/admin` would be a route change: left for 8d if wanted |
+| 3 | Note | `build-frontend.sh`, `deploy-frontend.sh` | They still build and could rsync `build-admin`, which is now in the admin image | Deferred | the 8b stub (`2026-12-01-admin-split-deploy-tooling`) |
 
 ## Agent use
 
