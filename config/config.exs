@@ -162,17 +162,6 @@ config :ehs_enforcement, Oban,
   # 2026-11-28-metrics-refresh-trigger, #22).
   plugins: [{Oban.Plugins.Cron, []}, {Oban.Plugins.Pruner, max_age: 604_800}]
 
-# Hammer rate limiting configuration
-config :hammer,
-  backend:
-    {Hammer.Backend.ETS,
-     [
-       # 2 hours
-       expiry_ms: 60_000 * 60 * 2,
-       # 10 minutes
-       cleanup_interval_ms: 60_000 * 10
-     ]}
-
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
