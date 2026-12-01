@@ -99,4 +99,6 @@ EXPOSE 4002
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD curl -f http://localhost:4002/health || exit 1
 
-CMD ["/app/bin/ehs_enforcement", "start"]
+# Compose passes SENTRY_DSN="" when no DSN is set, and Sentry rejects "", so an
+# empty one is unset (#25; the hub's devkit/errors).
+CMD ["/bin/sh", "-c", "[ -n \"${SENTRY_DSN:-}\" ] || unset SENTRY_DSN; exec /app/bin/ehs_enforcement start"]

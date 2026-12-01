@@ -49,6 +49,13 @@ defmodule EhsEnforcementWeb.Endpoint do
     pass: ["*/*"],
     json_decoder: Phoenix.json_library()
 
+  # Error reports (GlitchTip, #25): each request starts with an empty context
+  # (Bandit reuses a process across keep-alive requests), then scrubbed request
+  # data (the fleet master Sertantai.ErrorTracking: no body secrets, cookies,
+  # auth headers or client IP).
+  plug :clear_error_context
+  plug Sentry.PlugContext, Sertantai.ErrorTracking.plug_context_opts()
+
   plug Plug.MethodOverride
   plug Plug.Head
 
@@ -66,4 +73,9 @@ defmodule EhsEnforcementWeb.Endpoint do
 
   plug Plug.Session, @session_options
   plug EhsEnforcementWeb.Router
+
+  defp clear_error_context(conn, _opts) do
+    Sentry.Context.clear_all()
+    conn
+  end
 end

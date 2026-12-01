@@ -40,6 +40,11 @@ defmodule EhsEnforcementWeb.Plugs.JwtAuth do
     with {:ok, token} <- bearer(conn),
          {:ok, claims} <- verify(token),
          {:ok, actor} <- Actor.from_claims(claims) do
+      # Error reports (#25) carry the pseudonymous user and org IDs, never the
+      # email or the token.
+      Sentry.Context.set_user_context(%{id: actor.sub})
+      Sentry.Context.set_tags_context(%{organization_id: actor.org_id})
+
       conn
       |> Ash.PlugHelpers.set_actor(actor)
       |> assign(:current_tenant_sub, actor.sub)

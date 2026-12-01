@@ -7,6 +7,19 @@ defmodule EhsEnforcement.Application do
 
   @impl true
   def start(_type, _args) do
+    # Crashes (including request errors under Bandit) and Logger.error calls go
+    # to GlitchTip (#25). It does nothing when no DSN is configured. An
+    # {:error, {:already_exist, _}} on an application restart is harmless.
+    _ =
+      :logger.add_handler(:sentry_handler, Sentry.LoggerHandler, %{
+        config: %{
+          metadata: [:request_id],
+          capture_log_messages: true,
+          level: :error,
+          rate_limiting: [max_events: 10, interval: 1_000]
+        }
+      })
+
     children = [
       EhsEnforcementWeb.Telemetry,
       EhsEnforcement.Repo,

@@ -81,3 +81,6 @@ config :ehs_enforcement,
   electric_req_plug: {Req.Test, EhsEnforcementWeb.Api.ElectricProxyController},
   # HSE's register APIs: no test calls them live (#23)
   hse_req_plug: {Req.Test, EhsEnforcement.Scraping.Hse.Api}
+
+# Never report errors from tests, even if SENTRY_DSN is set in the shell.
+config :sentry, dsn: nil, test_mode: true

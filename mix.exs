@@ -114,6 +114,9 @@ defmodule EhsEnforcement.MixProject do
       {:ex_prompt, "~> 0.2.0"},
       {:dotenv, "~> 3.1.0", only: [:dev, :test]},
       {:lazy_html, ">= 0.1.0", only: :test},
+      # Error tracking to GlitchTip (the hub's devkit/errors, #25); Bypass for Sentry.Test
+      {:sentry, "~> 13.5"},
+      {:bypass, "~> 2.1", only: :test},
       # Ash Authentication
       # JWT token verification for Electric SQL
       {:joken, "~> 2.6"},

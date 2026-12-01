@@ -41,6 +41,15 @@ config :ehs_enforcement,
 
 config :ash_oban, pro?: false
 
+# Error tracking: GlitchTip (Sentry-compatible; the hub's devkit/errors, #25). Off
+# unless SENTRY_DSN is set (prod, see runtime.exs). Every event is tagged with the
+# release version, and its text loses email- and JWT-shaped strings before it
+# leaves (the fleet master Sertantai.ErrorTracking). Only the admin image runs Oban.
+config :sentry,
+  release: Mix.Project.config()[:version],
+  before_send: {Sertantai.ErrorTracking, :before_send},
+  integrations: if(enforcement_role == :admin, do: [oban: [capture_errors: true]], else: [])
+
 # Ash authorisation (admin-production-split.md §4.6). Both images are strict:
 # every call is authorised, so a call without an actor is refused. The tenant
 # image's policies let anonymous reads of the published resources pass; the
