@@ -45,7 +45,7 @@ Deploying is split step 8's: today's `deploy-prod.sh` still deploys the pre-spli
 | **push.sh** | Push the role images to GHCR |
 | **deploy-prod.sh** | Deploy to production (pre-split; replaced in step 8) |
 | **deploy-frontend.sh** | Deploy the tenant frontend via rsync |
-| **test-container.sh** | Local test environment (see its own warning) |
+| **test-container.sh** | Smoke-test the role images in isolation |
 
 ## Script Details
 
@@ -164,26 +164,15 @@ Deploy frontend static files to production via rsync.
 
 ### test-container.sh
 
-Test production builds locally before deployment.
+Smoke-tests the built role images in isolation, before a push:
 
 ```bash
-./scripts/deployment/test-container.sh [options]
-
-# Options:
-#   --backend-only   Test only Docker image
-#   --frontend-only  Test only frontend build
-#   --skip-electric  Skip ElectricSQL in tests
-#   --clean          Clean up test containers
-
-# Examples:
-./scripts/deployment/test-container.sh                 # Test full stack
-./scripts/deployment/test-container.sh --backend-only  # Backend only
-./scripts/deployment/test-container.sh --clean         # Clean up
+./scripts/deployment/test-container.sh <tag> [--role tenant|admin|both] [--keep]
 ```
 
-**Note:** For development, use `./scripts/development/sert-enf-start` instead.
+For each image: the labels match the tag and this commit's version; it boots with `SENTRY_DSN=""`, which the CMD unsets; `/health` reports the database connected; and the tenant image has no admin routes. The admin image first runs `bin/migrate` on a fresh database.
 
----
+It runs on its own `--internal` Docker network, so nothing goes out: no scrape reaches a regulator, and no report reaches GlitchTip. The throwaway Postgres keeps its data on tmpfs. It never touches a compose file, the dev stack or a named volume. Before 2026-12-01 it drove `docker-compose.yml` under the dev stack's compose project, with `down -v`, and never ran the image.
 
 ## Typical Workflows
 

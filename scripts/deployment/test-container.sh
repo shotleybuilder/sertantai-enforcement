@@ -1,298 +1,199 @@
 #!/bin/bash
 #
-# test-container.sh - Test Sertantai Enforcement full stack locally
-#
-# This script tests the production build locally before deploying.
-# It uses docker-compose.yml to create a local test environment with:
-#   - PostgreSQL with logical replication
-#   - ElectricSQL sync service
-#   - Phoenix backend (production Docker image)
-#   - Frontend (served via npm preview or separate check)
+# test-container.sh - Smoke-test the built role images in isolation, before a push.
 #
 # Usage:
-#   ./scripts/deployment/test-container.sh [options]
+#   ./scripts/deployment/test-container.sh <tag> [--role tenant|admin|both] [--keep]
 #
-# Options:
-#   --backend-only   Test only the Phoenix backend
-#   --frontend-only  Test only the frontend build
-#   --skip-electric  Skip ElectricSQL startup (faster, but no sync testing)
-#   --clean          Clean up and remove test environment
-#   --help           Show this help message
+#   <tag> is a build.sh tag (an -unreleased one is fine). For each role image it checks:
+#     - the revision label matches the tag's commit, and the version label is this
+#       commit's release version (lib.sh);
+#     - it boots with SENTRY_DSN="" (as compose passes it) and the CMD unsets it;
+#     - /health reports the database connected;
+#     - the tenant image has no admin routes (/api/admin/releases is 404).
+#   The admin image first runs bin/migrate on a fresh database (both passes).
 #
-# Prerequisites:
-#   - Docker image built: ./scripts/deployment/build.sh --backend-only
-#   - Frontend built: ./scripts/deployment/build-frontend.sh
-#   - docker-compose.yml exists (development compose file)
+#   --keep  Leave the containers and network up for a look; the script prints the
+#           command that removes them.
 #
-# What it does:
-#   - Starts PostgreSQL with logical replication
-#   - Starts ElectricSQL for sync testing
-#   - Runs the production Docker image
-#   - Tests health endpoints
-#   - Optionally previews frontend
-#
-# Note: For day-to-day development, use ./scripts/development/sert-enf-start instead.
-# This script is specifically for testing production builds before deployment.
-#
+# Isolation (2026-12-01, Finding 1 of session devkit-deploy-errors): everything runs on
+# its own --internal Docker network (no outbound access, so no scrape reaches a
+# regulator and no report reaches GlitchTip), with a throwaway Postgres whose data is
+# tmpfs. It never uses a compose file, the dev stack's containers or any named volume.
 
-set -e  # Exit on any error
+set -euo pipefail
+# shellcheck source=scripts/deployment/lib.sh
+source "$(dirname "$0")/lib.sh"
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+usage() {
+    sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+}
 
-# Configuration
-COMPOSE_FILE="docker-compose.yml"
-IMAGE_NAME="ghcr.io/shotleybuilder/sertantai-enforcement:latest"
-FRONTEND_BUILD="frontend/build"
+TAG=""
+ROLE="both"
+KEEP=false
 
-# Parse command line options
-TEST_BACKEND=true
-TEST_FRONTEND=true
-SKIP_ELECTRIC=false
-CLEAN_ONLY=false
-
-while [[ $# -gt 0 ]]; do
-    case $1 in
-        --backend-only)
-            TEST_FRONTEND=false
-            shift
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h | --help) usage ;;
+        --role)
+            ROLE="${2:-}"
+            [ $# -gt 1 ] && shift
             ;;
-        --frontend-only)
-            TEST_BACKEND=false
-            shift
-            ;;
-        --skip-electric)
-            SKIP_ELECTRIC=true
-            shift
-            ;;
-        --clean)
-            CLEAN_ONLY=true
-            shift
-            ;;
-        --help)
-            echo "Usage: $0 [options]"
-            echo ""
-            echo "Options:"
-            echo "  --backend-only   Test only the Phoenix backend"
-            echo "  --frontend-only  Test only the frontend build"
-            echo "  --skip-electric  Skip ElectricSQL startup"
-            echo "  --clean          Clean up test environment"
-            echo "  --help           Show this help message"
-            echo ""
-            echo "Note: For development, use ./scripts/development/sert-enf-start"
-            echo "      This script tests production builds before deployment."
-            echo ""
-            exit 0
-            ;;
+        --keep) KEEP=true ;;
+        -*) die "Unknown option: $1" ;;
         *)
-            echo -e "${RED}Unknown option: $1${NC}"
-            echo "Use --help for usage information"
-            exit 1
+            [ -z "$TAG" ] || die "Only one tag, please"
+            TAG="$1"
             ;;
     esac
+    shift
 done
 
-# Navigate to project root (two levels up from scripts/deployment/)
-cd "$(dirname "$0")/../.."
+[ -n "$TAG" ] || die "A tag is required (from build.sh), e.g. $(build_tag unreleased)"
+case "$ROLE" in
+    tenant) ROLES=(tenant) ;;
+    admin) ROLES=(admin) ;;
+    both) ROLES=(admin tenant) ;; # admin first: it migrates the fresh database
+    *) die "--role must be tenant, admin or both (got '${ROLE}')" ;;
+esac
 
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BLUE}  Sertantai Enforcement - Production Build Test${NC}"
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+require_docker
+
+RUN_ID="sert-enf-smoke-$$"
+NET="$RUN_ID"
+DB_CTR="${RUN_ID}-db"
+DB_URL="ecto://postgres:smoke@${DB_CTR}/sertantai_enforcement_smoke"
+PG_IMAGE="postgres:16"
+FAILED=0
+
+cleanup() {
+    if [ "$KEEP" = true ]; then
+        warn "Kept: docker rm -f \$(docker ps -aq --filter name=${RUN_ID}); docker network rm ${NET}"
+        return
+    fi
+    docker ps -aq --filter "name=${RUN_ID}" | xargs -r docker rm -f > /dev/null 2>&1 || true
+    docker network rm "$NET" > /dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+pass() { ok "$1"; }
+fail() {
+    echo -e "${RED}✗ $1${NC}${2:+ ($2)}"
+    FAILED=$((FAILED + 1))
+}
+
+role_image() {
+    case "$1" in
+        tenant) echo "$BACKEND_IMAGE" ;;
+        admin) echo "$ADMIN_IMAGE" ;;
+    esac
+}
+
+# The env a prod container needs to boot (config/runtime.exs). Dummy values: the
+# network is internal, so nothing outside is reached.
+app_env() {
+    local role="$1"
+    echo "-e DATABASE_URL=${DB_URL} -e SECRET_KEY_BASE=$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=')$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=')"
+    echo "-e PHX_HOST=localhost -e PORT=4002 -e SENTRY_DSN= -e ENFORCEMENT_ROLE=${role}"
+    echo "-e SERTANTAI_AUTH_URL=http://auth.invalid -e ELECTRIC_URL=http://electric.invalid -e ELECTRIC_SECRET=smoke"
+    echo "-e AI_ENRICHMENT_PROVIDER=mock"
+}
+
+banner "Sertantai Enforcement - Image Smoke Test"
+echo -e "${YELLOW}Tag:${NC}   ${TAG}"
+echo -e "${YELLOW}Roles:${NC} ${ROLES[*]}"
 echo ""
 
-# Clean up mode
-if [ "$CLEAN_ONLY" = true ]; then
-    echo -e "${BLUE}Cleaning up test environment...${NC}"
-    docker compose -f "${COMPOSE_FILE}" down -v > /dev/null 2>&1 || true
-    echo -e "${GREEN}✓ Test environment cleaned up${NC}"
-    exit 0
-fi
-
-# Show what will be tested
-if [ "$TEST_BACKEND" = true ] && [ "$TEST_FRONTEND" = true ]; then
-    echo -e "${YELLOW}Testing:${NC} Full stack (backend + frontend)"
-elif [ "$TEST_BACKEND" = true ]; then
-    echo -e "${YELLOW}Testing:${NC} Backend only"
-else
-    echo -e "${YELLOW}Testing:${NC} Frontend only"
-fi
+# -- Labels ------------------------------------------------------------------------
+want_version=$(release_version) || exit 1
+tag_sha="${TAG%-unreleased}"
+tag_sha="${tag_sha##*-}"
+for role in "${ROLES[@]}"; do
+    image=$(role_image "$role")
+    docker image inspect "${image}:${TAG}" > /dev/null 2>&1 || die "Image not found locally: ${image}:${TAG} (build.sh first)"
+    rev=$(docker image inspect --format "{{ index .Config.Labels \"${REVISION_LABEL}\" }}" "${image}:${TAG}")
+    ver=$(docker image inspect --format "{{ index .Config.Labels \"${VERSION_LABEL}\" }}" "${image}:${TAG}")
+    case "$rev" in
+        "${tag_sha}"*) pass "${role}: revision label ${rev:0:12} matches the tag" ;;
+        *) fail "${role}: revision label '${rev:-none}' doesn't match the tag's ${tag_sha}" ;;
+    esac
+    [ "$ver" = "$want_version" ] && pass "${role}: version label ${ver}" ||
+        fail "${role}: version label '${ver:-none}', this commit is ${want_version}"
+done
 echo ""
 
-# ============================================================
-# TEST FRONTEND
-# ============================================================
-if [ "$TEST_FRONTEND" = true ]; then
-    echo -e "${BLUE}┌─────────────────────────────────────────────────────────┐${NC}"
-    echo -e "${BLUE}│  Testing Frontend Build                                 │${NC}"
-    echo -e "${BLUE}└─────────────────────────────────────────────────────────┘${NC}"
-    echo ""
+# -- An isolated network and a throwaway database ---------------------------------
+info "Starting a throwaway Postgres on an internal network (${NET}) ..."
+docker network create --internal "$NET" > /dev/null
+docker run -d --name "$DB_CTR" --network "$NET" --tmpfs /var/lib/postgresql/data \
+    -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=sertantai_enforcement_smoke "$PG_IMAGE" > /dev/null
+for _ in $(seq 1 30); do
+    docker exec "$DB_CTR" pg_isready -U postgres -d sertantai_enforcement_smoke > /dev/null 2>&1 && break
+    sleep 1
+done
+docker exec "$DB_CTR" pg_isready -U postgres -d sertantai_enforcement_smoke > /dev/null 2>&1 ||
+    die "The throwaway Postgres didn't start"
+pass "Throwaway Postgres ready (tmpfs, no volume)"
+echo ""
 
-    if [ ! -d "${FRONTEND_BUILD}" ]; then
-        echo -e "${RED}✗ Frontend build not found: ${FRONTEND_BUILD}${NC}"
-        echo -e "${YELLOW}  Build first: ./scripts/deployment/build-frontend.sh${NC}"
-        echo ""
-    else
-        FILE_COUNT=$(find "${FRONTEND_BUILD}" -type f | wc -l)
-        BUILD_SIZE=$(du -sh "${FRONTEND_BUILD}" | cut -f1)
-        echo -e "${GREEN}✓ Frontend build found${NC}"
-        echo -e "${YELLOW}  Files:${NC} ${FILE_COUNT}"
-        echo -e "${YELLOW}  Size:${NC} ${BUILD_SIZE}"
+# -- Each role -----------------------------------------------------------------------
+health_of() {
+    docker exec "$1" curl -fsS http://localhost:4002/health 2> /dev/null || true
+}
 
-        # Check for index.html
-        if [ -f "${FRONTEND_BUILD}/index.html" ]; then
-            echo -e "${GREEN}✓ index.html present${NC}"
+for role in "${ROLES[@]}"; do
+    image=$(role_image "$role")
+    ctr="${RUN_ID}-${role}"
+    env_flags=$(app_env "$role")
+
+    if [ "$role" = admin ]; then
+        info "admin: bin/migrate on the fresh database ..."
+        log=$(mktemp)
+        # shellcheck disable=SC2086
+        if docker run --rm --network "$NET" $env_flags "${image}:${TAG}" /app/bin/migrate > "$log" 2>&1; then
+            pass "admin: migrations ran ($(grep -c 'migration(s)' "$log") passes)"
         else
-            echo -e "${RED}✗ index.html missing${NC}"
+            fail "admin: bin/migrate failed" "$(tail -3 "$log" | tr '\n' ' ')"
         fi
-
-        # Check for _app directory (SvelteKit output)
-        if [ -d "${FRONTEND_BUILD}/_app" ]; then
-            echo -e "${GREEN}✓ _app directory present (SvelteKit assets)${NC}"
-        fi
-
-        echo ""
-        echo -e "${BLUE}To preview frontend locally:${NC}"
-        echo -e "  ${YELLOW}cd frontend && npm run preview${NC}"
-        echo ""
+        rm -f "$log"
     fi
-fi
 
-# ============================================================
-# TEST BACKEND
-# ============================================================
-if [ "$TEST_BACKEND" = true ]; then
-    echo -e "${BLUE}┌─────────────────────────────────────────────────────────┐${NC}"
-    echo -e "${BLUE}│  Testing Backend (Docker Container)                     │${NC}"
-    echo -e "${BLUE}└─────────────────────────────────────────────────────────┘${NC}"
-    echo ""
+    info "${role}: starting ${image}:${TAG} ..."
+    # shellcheck disable=SC2086
+    docker run -d --name "$ctr" --network "$NET" $env_flags "${image}:${TAG}" > /dev/null
 
-    # Check if Docker image exists
-    if ! docker images --format "{{.Repository}}:{{.Tag}}" | grep -q "^${IMAGE_NAME}$"; then
-        echo -e "${RED}✗ Docker image not found: ${IMAGE_NAME}${NC}"
-        echo -e "${YELLOW}  Build first: ./scripts/deployment/build.sh --backend-only${NC}"
-        exit 1
-    fi
-    echo -e "${GREEN}✓ Docker image found${NC}"
-
-    # Show image details
-    IMAGE_SIZE=$(docker images --format "{{.Size}}" "${IMAGE_NAME}" | head -1)
-    IMAGE_ID=$(docker images --format "{{.ID}}" "${IMAGE_NAME}" | head -1)
-    echo -e "${YELLOW}  Size:${NC} ${IMAGE_SIZE}"
-    echo -e "${YELLOW}  ID:${NC} ${IMAGE_ID}"
-    echo ""
-
-    # Check if docker-compose.yml exists
-    if [ ! -f "${COMPOSE_FILE}" ]; then
-        echo -e "${RED}✗ ${COMPOSE_FILE} not found${NC}"
-        echo -e "${YELLOW}  Cannot run container tests without compose file${NC}"
-        exit 1
-    fi
-    echo -e "${GREEN}✓ Found ${COMPOSE_FILE}${NC}"
-    echo ""
-
-    # Clean up any previous test environment
-    echo -e "${BLUE}Cleaning up previous test environment...${NC}"
-    docker compose -f "${COMPOSE_FILE}" down -v > /dev/null 2>&1 || true
-    echo -e "${GREEN}✓ Cleanup complete${NC}"
-    echo ""
-
-    # Start PostgreSQL
-    echo -e "${BLUE}Starting PostgreSQL...${NC}"
-    docker compose -f "${COMPOSE_FILE}" up -d postgres
-
-    # Wait for PostgreSQL
-    echo -e "${BLUE}Waiting for PostgreSQL to be ready...${NC}"
-    for i in {1..30}; do
-        if docker compose -f "${COMPOSE_FILE}" exec -T postgres pg_isready -U postgres > /dev/null 2>&1; then
-            echo -e "${GREEN}✓ PostgreSQL is ready${NC}"
-            break
-        fi
-        if [ $i -eq 30 ]; then
-            echo -e "${RED}✗ PostgreSQL failed to start within 30 seconds${NC}"
-            docker compose -f "${COMPOSE_FILE}" logs postgres
-            docker compose -f "${COMPOSE_FILE}" down -v
-            exit 1
-        fi
+    health=""
+    for _ in $(seq 1 60); do
+        health=$(health_of "$ctr")
+        [ -n "$health" ] && break
+        [ "$(docker inspect --format '{{.State.Running}}' "$ctr" 2> /dev/null)" = true ] || break
         sleep 1
     done
-    echo ""
-
-    # Start ElectricSQL (unless skipped)
-    if [ "$SKIP_ELECTRIC" = false ]; then
-        echo -e "${BLUE}Starting ElectricSQL...${NC}"
-        docker compose -f "${COMPOSE_FILE}" up -d electric
-
-        # Wait for Electric
-        echo -e "${BLUE}Waiting for ElectricSQL to be ready...${NC}"
-        for i in {1..30}; do
-            if curl -s http://localhost:3001/v1/health > /dev/null 2>&1; then
-                echo -e "${GREEN}✓ ElectricSQL is ready${NC}"
-                break
-            fi
-            if [ $i -eq 30 ]; then
-                echo -e "${YELLOW}⚠ ElectricSQL not responding (continuing anyway)${NC}"
-                break
-            fi
-            sleep 1
-        done
-        echo ""
+    if [[ "$health" == *'"database":"connected"'* ]]; then
+        pass "${role}: /health ok, database connected"
     else
-        echo -e "${YELLOW}Skipping ElectricSQL (--skip-electric)${NC}"
-        echo ""
+        fail "${role}: /health" "${health:-no answer; last log: $(docker logs --tail 3 "$ctr" 2>&1 | tr '\n' ' ')}"
     fi
 
-    # Note: The production image test would require a separate compose service
-    # For now, we test with the development setup
-    echo -e "${BLUE}Testing with development compose services...${NC}"
-    echo -e "${YELLOW}Note: Production image testing requires additional setup${NC}"
-    echo ""
-
-    # Check PostgreSQL connection
-    echo -e "${BLUE}Testing database connectivity...${NC}"
-    if docker compose -f "${COMPOSE_FILE}" exec -T postgres psql -U postgres -d sertantai_enforcement_dev -c "SELECT 1" > /dev/null 2>&1; then
-        echo -e "${GREEN}✓ Database connection OK${NC}"
+    if docker exec "$ctr" sh -c 'tr "\0" "\n" < /proc/1/environ | grep -q "^SENTRY_DSN="'; then
+        fail "${role}: an empty SENTRY_DSN reached the app (the CMD should unset it)"
     else
-        echo -e "${YELLOW}⚠ Database may need initialization${NC}"
+        pass "${role}: the empty SENTRY_DSN was unset"
     fi
-    echo ""
 
-    # Summary
-    echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo -e "${GREEN}Test environment is running!${NC}"
-    echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo ""
-    echo -e "${YELLOW}Services:${NC}"
-    echo -e "  PostgreSQL: localhost:5434"
-    if [ "$SKIP_ELECTRIC" = false ]; then
-        echo -e "  ElectricSQL: http://localhost:3001"
+    if [ "$role" = tenant ]; then
+        code=$(docker exec "$ctr" curl -s -o /dev/null -w '%{http_code}' http://localhost:4002/api/admin/releases || true)
+        [ "$code" = 404 ] && pass "tenant: no admin routes (/api/admin/releases is 404)" ||
+            fail "tenant: /api/admin/releases gave ${code}, want 404"
     fi
     echo ""
-    echo -e "${BLUE}Commands:${NC}"
-    echo -e "  View logs:        ${YELLOW}docker compose -f ${COMPOSE_FILE} logs -f${NC}"
-    echo -e "  Check status:     ${YELLOW}docker compose -f ${COMPOSE_FILE} ps${NC}"
-    echo -e "  Stop environment: ${YELLOW}docker compose -f ${COMPOSE_FILE} down${NC}"
-    echo -e "  Clean up:         ${YELLOW}docker compose -f ${COMPOSE_FILE} down -v${NC}"
-    echo ""
-    echo -e "${BLUE}To start the full dev environment:${NC}"
-    echo -e "  ${YELLOW}./scripts/development/sert-enf-start${NC}"
-    echo ""
+done
 
-    # Offer to follow logs
-    read -p "Follow logs? (y/N) " -n 1 -r
-    echo
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        echo -e "${BLUE}Following logs (Ctrl+C to exit)...${NC}"
-        echo ""
-        docker compose -f "${COMPOSE_FILE}" logs -f
-    fi
+if [ "$FAILED" -eq 0 ]; then
+    ok "Smoke test passed: ${TAG}"
+    [[ "$TAG" == *-unreleased ]] || echo -e "${BLUE}Next:${NC} GHCR_TOKEN=\$(gh auth token) ./scripts/deployment/push.sh ${TAG}"
+else
+    die "${FAILED} check(s) failed"
 fi
-
-echo ""
-echo -e "${GREEN}Test complete!${NC}"
-echo ""
-echo -e "${BLUE}To clean up:${NC} ${YELLOW}./scripts/deployment/test-container.sh --clean${NC}"
-echo ""
