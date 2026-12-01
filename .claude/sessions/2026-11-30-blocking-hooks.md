@@ -1,13 +1,49 @@
 ---
 session: Blocking hooks
 type: ops
-status: active
+status: closed
 opened: 2026-11-30
-plan: .claude/plans/blocking-hooks.md   # approved 2026-11-30; restored into the repo 2026-12-01 (the ~/.claude copy was overwritten)
+closed: 2026-12-01
+plan: .claude/plans/blocking-hooks.md   # approved 2026-11-30
 issue: "#19, #36, #12"
+topics: [devkit]
+outcome: success
+summary: >
+  The toolchain is pinned (.tool-versions, read by CI and Docker). The backend and
+  frontend backlogs were cleared to 0: compile warnings, credo, Dialyzer, lint, type
+  check, Vitest and builds, with the frontend moved to Svelte 5. The git hooks now
+  block on every check with CI's own commands (block test 11/11), and CI on main is
+  green (run 46641828139), with credo and deps.audit blocking there too.
+decisions:
+  - what: pin Homebrew's toolchain, no mise (Decision 1)
+    why: mise had nothing installed; every repo runs Homebrew's 1.20.5 / 29.1.3 / 26.13.1
+    result: .tool-versions, CI and Dockerfiles on those versions; the hooks guard them
+  - what: run #12's dependency upgrades first (Decision 2)
+    why: Ash's input/1 warnings and the advisories go only with the upgrades
+    result: .deps-audit-ignore starts empty
+  - what: upgrade the frontend to Svelte 5 (Decision 5)
+    why: /reports used runes on Svelte 4; Jason chose the upgrade
+    result: Svelte 5.59 in legacy mode; TanStack aliased to a Svelte 5 build
+  - what: push early to get CI green, then the hooks (Decision 6)
+    why: CI failure emails from every push
+    result: CI green on 19a2f28c, before the hooks changed
+lessons:
+  - Tests that mock an API the same wrong way as the code hide the bug (Finding 7); mock the library's real shape.
+  - dialyxir fails on unused ignore filters, and CI runs Dialyzer in MIX_ENV=test; .dialyzer_ignore.exs can branch on Mix.env().
+  - $env/static/public needs the PUBLIC_* names at check and build time, so CI needs an env file.
+  - Prove a hook blocks by running it directly on a staged bad change; no bad commit is ever made.
+artifacts:
+  - .tool-versions, .githooks/{pre-commit,pre-push,checks.sh,deps-audit.sh,setup.sh,README.md}, .deps-audit-ignore
+  - .github/workflows/ci.yml (docs.yml removed), Dockerfile, Dockerfile.debug
+  - .dialyzer_ignore.exs, .credo.exs, backend fixes across lib/ and test/
+  - frontend/package.json, package-lock.json, eslint.config.js, vitest.config.ts, src/**
+  - CLAUDE.md, .claude/session-profile.md
+enables:
+  - 2026-12-01-oban-2-24
+  - 2026-11-28-svelte-version-reports
 ---
 
-# Session: Blocking hooks (ACTIVE)
+# Session: Blocking hooks (CLOSED)
 
 ## Resumed 2026-12-01, after #12
 
@@ -46,9 +82,9 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 - ✅ Fix: frontend lint to 0 — 230 → 0 errors (04cf41b5); 106 warnings remain (CI fails on errors only)
 - ✅ Fix: frontend type check (`check` and `check:admin`) to 0; Vitest to 0 failures; both builds; `docs.yml` — Svelte 5 (Decision 5, 38bdb017); check 360 → 0 both; Vitest 419 passed; both builds pass; `docs.yml` removed (Decision 4). Pushed early for CI (Decision 6)
 - ✅ Change (f11451a7): hooks block on everything (the toolchain guard, the backend and frontend gates, scoping, no `advisory`); CI's `deps.audit` `continue-on-error` removed (and credo's); README. Also CLAUDE.md's toolchain-and-hooks section and the profile's Checks
-- 🔄 Verify: the block test for each check ✅ (11/11); a real commit ✅ (f11451a7, through the new hook); push (Jason's go); CI all green
-- ⬜ Docs: `.githooks/README.md`, CLAUDE.md (toolchain and hooks); FYIs to the hub and stack; close #19 and #36 (Jason's go)
-- ⬜ Close
+- ✅ Verify: the block test for each check ✅ (11/11); a real commit ✅ (f11451a7, through the new hook); push ✅ (Jason's go, 604e7f12, through the new pre-push); CI all green ✅ (run 46641828139: 5/5 jobs, with credo and deps.audit now blocking)
+- ✅ Docs: `.githooks/README.md`, CLAUDE.md (toolchain and hooks) (f11451a7); FYIs to the hub and stack ✅ (sent 2026-12-01); close #19 and #36 ✅ (Jason's go, closed with comments)
+- ✅ Close
 
 ## Pass rule (fixed)
 
@@ -179,6 +215,8 @@ A clean pre-push run passed every check (exit 0). `deps.unlock --check-unused` r
 
 ## Parking list
 
+All cleared at close: EA notice updates → Finding 5; `/reports` charts → Finding 11 and the `svelte-version-reports` stub; lint warnings → Finding 12; unused deps → Finding 13 and the Oban stub.
+
 - EA notice updates: `EaNoticeCoordinator` never re-saves an existing notice (Finding 5). A feature session, if wanted.
 - `/reports`' offender and agency charts group by fields the cases rows don't have (Finding 11): in the `svelte-version-reports` stub.
 - 106 frontend lint warnings (mostly `no-explicit-any`): not CI-failing; a ratchet or a later pass.
@@ -199,6 +237,8 @@ A clean pre-push run passed every check (exit 0). `deps.unlock --check-unused` r
 | 9 | Nit | `/agencies`, `/legislation/[id]`, `db/index.client.ts`, `sync-offences.ts` | Async `onMount` cleanups were ignored, so those syncs never stopped; `clearDB` called a missing `getAllKeys`; the offences sync called `unsubscribeAll` on `subscribe()`'s return | Take | sync `onMount`; `keys()`; keep the stream (04cf41b5) |
 | 10 | Nit | Dialyzer | 17 errors under 1.20: unmatched returns, multi-alias in a body, over-wide specs, unreachable clauses; `role.ex` is a compile-time constant | Take | fixed in code; 2 commented ignores for `role.ex` (25278701) |
 | 11 | Nit | `/reports` | The offender and agency charts group by `offender_name` / `agency_name`, which cases rows don't carry | Park | `svelte-version-reports` stub |
+| 12 | Nit | frontend lint | 106 warnings (mostly `no-explicit-any`); CI and the hooks fail on errors only | Parked: a ratchet or a later pass, no owner yet | — |
+| 13 | Nit | `mix.lock` | `libgraph` and `number` are unused (`deps.unlock --check-unused`, report only) | Parked: a todo in `2026-12-01-oban-2-24`, which changes `mix.lock` anyway | — |
 
 ## Changed tests
 
@@ -218,3 +258,24 @@ A clean pre-push run passed every check (exit 0). `deps.unlock --check-unused` r
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
 | 2026-11-30 | Explore | (default) | Legal's and compliance's git hooks compared | 66k | Credo diff ratchet, frontend scoping, `.deps-audit-ignore`, compliance's 1.20.4 pin |
+
+## Outcome
+
+**Success.** CI on `main` is green (604e7f12, run 46641828139), and the hooks now block anything that would turn it red.
+
+**Pass rule:**
+1. PASS: `.tool-versions` exists; a fresh shell prints Elixir 1.20.5 / OTP 29 and Node v26.13.1.
+2. PASS, measured 2026-12-01:
+   - compile warnings 0: dev and test, both roles (dev admin and test both via the hooks; tenant dev compile at close);
+   - `credo --strict` 0; Dialyzer 0 (test env, and dev at 19a2f28c); `deps.audit` 0;
+   - `format:check` passes; lint 0 errors (106 warnings, Finding 12); `check` and `check:admin` 0;
+   - Vitest 419 passed; both builds pass; both `mix test` roles pass with `--warnings-as-errors`.
+3. PASS: no `advisory` in either hook; `continue-on-error: true` is on `deps.unlock` only.
+4. PASS: the block test, 11/11 (the plan's 8 plus toolchain, codegen and Vitest).
+5. PASS: a real commit (f11451a7) and push (604e7f12) through the new hooks, no `--no-verify`.
+6. PASS: CI 5/5 jobs green; `docs.yml` removed (Decision 4).
+7. PASS: every changed test is listed in "Changed tests", none changed in meaning.
+
+**Docs:** CLAUDE.md (toolchain and hooks; Svelte 5), `.githooks/README.md`, the session profile's Checks and Code lines. `ROUTING_ARCHITECTURE.md` needs no change (no route or env change). FYIs went to the hub (toolchain, profile note) and the stack (step 8's base image).
+
+Knowledge: devkit — enforcement's hooks now block on every check with CI's commands, with a toolchain guard against `.tool-versions` and no advisory checks (`.githooks/checks.sh`); left to a hub session.
