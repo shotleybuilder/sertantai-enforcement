@@ -6,7 +6,7 @@ opened: 2026-11-30
 closed: 2026-11-30
 plan: .claude/plans/greedy-wobbling-yao.md
 issue: "#18"
-depends_on: 2026-11-30-admin-split-releases-publish
+depends_on: [2026-11-30-admin-split-releases-publish]
 outcome: success
 summary: >
   The 327 undated rows were dated from their sources (304 through mix ehs.backfill_dates and :correct_dates)

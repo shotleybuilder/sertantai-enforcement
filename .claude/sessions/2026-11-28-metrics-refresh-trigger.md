@@ -6,7 +6,7 @@ opened: 2026-11-28
 closed: 2026-11-29
 plan: .claude/plans/2026-11-28-metrics-refresh-trigger.md   # approved 2026-11-29 (re-plan)
 issue: "#22"
-depends_on: 2026-11-29-admin-split-actor-sweep
+depends_on: [2026-11-29-admin-split-actor-sweep]
 outcome: success
 summary: >
   The 12 scheduled jobs (11 scrapes and the metrics refresh) were AshOban per-record triggers on

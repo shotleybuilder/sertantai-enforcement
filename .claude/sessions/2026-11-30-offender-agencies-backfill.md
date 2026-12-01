@@ -6,7 +6,7 @@ opened: 2026-11-30
 closed: 2026-11-30
 plan: .claude/plans/2026-11-30-offender-agencies-backfill.md   # approved 2026-11-30
 issue: "#30"
-depends_on: 2026-11-29-offender-agencies-pool
+depends_on: [2026-11-29-offender-agencies-pool]
 outcome: success
 summary: >
   OffenderAgencies.backfill/1 reads Agency, Case, Notice and Offender once each and adds

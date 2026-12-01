@@ -6,7 +6,7 @@ opened: 2026-11-30
 closed: 2026-11-30
 plan: .claude/plans/2026-11-30-admin-split-releases-draft.md   # approved 2026-11-30
 issue: "#18"
-depends_on: 2026-11-30-frontend-split
+depends_on: [2026-11-30-frontend-split]
 outcome: success
 summary: >
   Releases can now be drafted from workbench, checked by the v1 check set,

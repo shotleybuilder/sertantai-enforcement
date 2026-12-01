@@ -3,7 +3,7 @@ session: Enforcement Date Provenance
 type: bugfix
 status: pending
 opened: 2026-11-30
-depends_on: 2026-11-30-admin-split-releases-ui
+depends_on: [2026-11-30-admin-split-releases-ui]
 ---
 
 # Session: Enforcement Date Provenance (PENDING)

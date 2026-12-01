@@ -6,7 +6,7 @@ opened: 2026-11-29
 closed: 2026-11-29
 plan: .claude/plans/2026-11-29-admin-split-actor-sweep.md   # approved 2026-11-29
 issue: "#18"
-depends_on: 2026-11-29-admin-split-policies
+depends_on: [2026-11-29-admin-split-policies]
 outcome: success
 summary: >
   Every admin-image Ash call now carries a real actor: threaded from the request,

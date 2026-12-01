@@ -6,7 +6,7 @@ opened: 2026-11-30
 closed: 2026-11-30
 plan: .claude/plans/2026-11-30-admin-split-releases-publish.md   # approved 2026-11-30
 issue: "#18"
-depends_on: 2026-11-30-admin-split-releases-draft
+depends_on: [2026-11-30-admin-split-releases-draft]
 outcome: success
 summary: >
   An approved release now publishes into public in one transaction (hashes

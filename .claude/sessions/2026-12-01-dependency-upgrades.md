@@ -23,7 +23,7 @@ decisions:
     why: keep the upgrade behaviour-neutral
     result: adoption tracked in #39
 lessons:
-  - The tests stub Req with plug:, so a Req option conflict (finch: with connect_options:) passed the suite and only the dev smoke caught it. Smoke the real HTTP path after a Req upgrade.
+  - 'The tests stub Req with plug:, so a Req option conflict (finch: with connect_options:) passed the suite and only the dev smoke caught it. Smoke the real HTTP path after a Req upgrade.'
   - dialyxir drops its warning list when list_unused_filters is on and stale filters exist; run with --no-list-unused-filters for a count.
   - Ash.Resource.record() is defined only on OTP < 29; use Ash.Resource.Record.t().
   - An unused dep (number) pinning decimal 2 silently blocked Ash upgrades; mix deps.tree -i is worth a look before chasing the resolver.

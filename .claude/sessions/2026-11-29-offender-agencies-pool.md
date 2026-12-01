@@ -6,7 +6,7 @@ opened: 2026-11-29
 closed: 2026-11-30
 plan: .claude/plans/2026-11-29-offender-agencies-pool.md   # approved 2026-11-29
 issue: "#26"
-depends_on: 2026-11-28-metrics-refresh-trigger
+depends_on: [2026-11-28-metrics-refresh-trigger]
 outcome: success
 summary: >
   Case's and Notice's create spawned a process per record that read every case and notice to

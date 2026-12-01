@@ -6,7 +6,7 @@ opened: 2026-11-29
 closed: 2026-11-29
 plan: .claude/plans/2026-11-29-admin-split-retire-login.md
 issue: "#18"
-depends_on: 2026-11-29-admin-split-policies
+depends_on: [2026-11-29-admin-split-policies]
 outcome: success
 summary: >
   Enforcement's local GitHub login is gone: the Accounts domain, the auth routes and

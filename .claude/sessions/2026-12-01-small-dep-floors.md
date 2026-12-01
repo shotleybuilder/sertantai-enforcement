@@ -7,7 +7,7 @@ closed: 2026-12-01
 plan: .claude/plans/small-dep-floors.md   # approved 2026-12-01
 issue: "#42"
 outcome: success
-topics: [versions, deps]
+topics: [devkit]
 summary: >
   jose and devalue reached the fleet's floors, and every high or critical npm
   advisory that a non-major upgrade fixes is gone (npm audit fix, plus vitest

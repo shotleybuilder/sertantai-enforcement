@@ -38,7 +38,7 @@ enables:
   - "step 8: serve build-admin from the admin Phoenix; give the hub the admin app's prod origin"
   - "#36 (frontend CI debt)"
 issue: "#18 (step 5), #13"
-depends_on: 2026-11-29-admin-split-actor-sweep
+depends_on: [2026-11-29-admin-split-actor-sweep]
 topics: [dev-stack]
 ---
 

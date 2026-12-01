@@ -38,7 +38,7 @@ artifacts:
   - frontend/src/{hooks.client.ts,app.d.ts,lib/errorTracking/*}; frontend/{vite.config.ts,.env.example,package.json,package-lock.json}
   - docs-dev/architecture/admin-production-split.md (step 8 item j)
 enables:
-  - split step 8 (#18): build, smoke and push with the fleet scripts; GlitchTip setup and the stack DSN (item j)
+  - 'split step 8 (#18): build, smoke and push with the fleet scripts; GlitchTip setup and the stack DSN (item j)'
   - 2026-12-01-devkit-index-agents, 2026-12-01-small-dep-floors, 2026-12-01-sveltekit-3-vite-8 (the rest of the drift)
 ---
 

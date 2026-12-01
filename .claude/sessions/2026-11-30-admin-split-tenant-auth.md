@@ -6,7 +6,7 @@ opened: 2026-11-30
 closed: 2026-11-30
 plan: .claude/plans/admin-split-tenant-auth.md   # approved 2026-11-30 (was ~/.claude/plans/greedy-wobbling-yao.md)
 issue: "#15"
-depends_on: 2026-11-30-admin-split-releases-ui
+depends_on: [2026-11-30-admin-split-releases-ui]
 outcome: success
 topics: [session-tokens, app-access, dev-stack]
 summary: >
