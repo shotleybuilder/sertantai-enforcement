@@ -1,13 +1,29 @@
 ---
 session: Blocking hooks
 type: ops
-status: active
+status: suspended
 opened: 2026-11-30
 plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-30; copied to .claude/plans/blocking-hooks.md at close
 issue: "#19, #36, #12"
 ---
 
-# Session: Blocking hooks (ACTIVE)
+# Session: Blocking hooks (SUSPENDED)
+
+## Suspended 2026-12-01, for #12
+
+Jason chose to run the dependency upgrades (#12) first (Decision 2). Done here, in 993a7410:
+- the toolchain pinned and read by CI and Docker;
+- `docs.yml` removed;
+- the app's compile warnings: 42 → 6, the 6 being Ash's `input/1`, which #12's Ash ≥ 3.20 clears;
+- `credo --strict`: 0;
+- LiveView's dead wiring and two unused dependencies removed;
+- both suites green (admin 1,359 passed; tenant 93 passed) with no test-file warnings.
+
+**On resume:**
+1. Re-measure under the upgraded deps: the compile (both roles, dev and test), credo, Dialyzer, `deps.audit` (write `.deps-audit-ignore` for whatever #12 leaves).
+2. Then the frontend todos, the hooks, and the block test, as planned.
+
+The current hooks are unchanged, so #12's commits aren't blocked.
 
 ## Problem
 
@@ -15,14 +31,14 @@ The git hooks don't stop bad commits or pushes, so CI is the first real check. D
 
 Step 7 showed the cost: it added 2 Dialyzer errors, and its unformatted `.svelte` pages reached CI unseen. CI itself is red on Dialyzer, frontend lint, the type check and the tests (#36).
 
-Jason's choices (2026-11-30): move CI and Docker to Elixir 1.20.4 / OTP 29, as compliance does; every check blocks, and this session fixes every failure; `deps.audit` gets an ignore file, with the upgrades left to #12.
+Jason's choices (2026-11-30): move CI and Docker to Elixir 1.20 / OTP 29, at Homebrew's versions with no mise (Decision 1); every check blocks, and this session fixes every failure; `deps.audit` gets an ignore file, with the upgrades left to #12.
 
 Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Todo
 
-- ⬜ Prepare: `.tool-versions` (erlang 29.1.1, elixir 1.20.4-otp-29, nodejs 26.10.0); `mise install` (Jason's go); clean deps/_build/PLT; CI env and Dockerfiles to 1.20.4 / 29.1.1 / Node 26; credo to 1.7.19
-- ⬜ Fix: backend: 0 compile warnings (both roles, dev and test), `credo --strict` 0, Dialyzer 0, `.deps-audit-ignore` for #12's 36; both suites green
+- ✅ Prepare: `.tool-versions` (erlang 29.1.3, elixir 1.20.5-otp-29, nodejs 26.13.1; Decision 1, no mise); clean deps/_build/PLT; CI and Dockerfiles read or match it; credo to 1.7.19
+- ⬜ Fix (part done, 993a7410: app warnings 42 → 6 Ash, credo 0; left: the 6 after #12, Dialyzer, `.deps-audit-ignore`): backend: 0 compile warnings (both roles, dev and test), `credo --strict` 0, Dialyzer 0, `.deps-audit-ignore` for #12's 36; both suites green
 - ⬜ Fix: frontend lint to 0
 - ⬜ Fix: frontend type check (`check` and `check:admin`) to 0; Vitest to 0 failures; both builds; `docs.yml`
 - ⬜ Change: hooks block on everything (the toolchain guard, the backend and frontend gates, scoping, no `advisory`); CI's `deps.audit` `continue-on-error` removed; README
@@ -32,7 +48,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
 
 ## Pass rule (fixed)
 
-1. `.tool-versions` exists. In a fresh shell in the repo, `elixir --version` prints 1.20.4 / OTP 29 and `node --version` 26.
+1. `.tool-versions` exists. In a fresh shell in the repo, `elixir --version` prints 1.20.5 / OTP 29 and `node --version` 26 (Decision 1).
 2. Every row of the plan's "Backlog to clear" meets its target, run locally under the pinned toolchain:
    - compile warnings 0 (both roles, dev and test);
    - `credo --strict` 0;
@@ -73,24 +89,80 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
   - prod.
 - **Image role:** both.
 - **Cross-service:**
-  - **hub:** the profile's stale `format:check` note, and enforcement now on 1.20.4 (an FYI);
-  - **stack:** step 8's image is built on 1.20.4 / OTP 29.
+  - **hub:** the profile's stale `format:check` note, and enforcement now on 1.20.5 / 29.1.3, compliance's file says 1.20.4 / 29.1.1 (an FYI for the audit);
+  - **stack:** step 8's image is built on 1.20.5 / OTP 29.1.3 (`bookworm-20261123-slim`).
 
 ## Dependencies
 
 - ✅ Step 7 closed (`2026-11-30-admin-split-tenant-auth`). Its local commits 90dc9f00 and 6cbda0b2 aren't pushed yet.
 
+## Decision 1: the toolchain, with or without mise
+
+**Question:** the plan pinned 1.20.4 / 29.1.1 (compliance's file) and installed it with `mise`. But mise has nothing installed on this machine: every repo, compliance included, runs Homebrew's Elixir 1.20.5, OTP 29.1.3 and Node 26.13.1. Install mise's versions, or pin to Homebrew's?
+
+**Options:** (a) no mise: `.tool-versions`, CI and Docker pinned to Homebrew's versions, with the hooks' toolchain guard catching a `brew upgrade`; (b) mise installs 1.20.4 / 29.1.1 / 26.10.0 for this repo only.
+
+**Recommendation:** (a). Nothing to install, and every repo here keeps one Elixir.
+
+**Jason (2026-12-01):** "W/o mise". So the pins are erlang 29.1.3, elixir 1.20.5-otp-29, nodejs 26.13.1.
+- CI's `setup-beam` and `setup-node` read `.tool-versions` (`version-file`, `version-type: strict`), and the cache keys hash it.
+- The Dockerfiles are pinned to `hexpm/elixir:1.20.5-erlang-29.1.3-debian-bookworm-20261123-slim` (the tag is checked to exist).
+
+## Decision 2: the Ash warnings, and the order of work
+
+**Question:** 13 of the 42 Elixir 1.20 compile warnings are in library code. 8 came from LiveView's HEEx engine in `core_components.ex`; 6 come from Ash's generated `input/1` on resources with no action arguments (fixed only from Ash 3.20.0; we're on 3.7.6). How should they be handled?
+
+**Jason (2026-12-01):**
+- "We don't use Liveview": the 8 were in unused Phoenix components, so `core_components.ex` is cut to the flash notices and icon (the only components the layouts and home page use). No dependency change.
+- The 6 Ash warnings: "Do #12 first", i.e. the dependency upgrades get their own session before this one finishes.
+- The pause point: "Fix backend first, then #12": fix the app's own compile warnings and `credo --strict` here, commit, then suspend for #12.
+
+## Decision 2a: LiveView's dead wiring
+
+**Jason (2026-12-01):** "We don't use liveview"; asked what to do, "Remove the dead wiring".
+- **Removed:**
+  - the `/live` socket and the LiveDashboard request logger (`endpoint.ex`);
+  - `fetch_live_flash`, which became `fetch_flash`, and the `/dev/dashboard` route (`router.ex`; `/dev/mailbox` stays);
+  - `import Phoenix.LiveView.Router` and the `live_view` / `live_component` helpers (`ehs_enforcement_web.ex`);
+  - the LiveView mount telemetry handlers;
+  - the LiveView-socket log filter (`config/dev.exs`) and the endpoint's `live_view` signing salt;
+  - the deps `phoenix_live_dashboard` and `ash_admin` (used nowhere), and `phoenix_view` with them.
+- **The `phoenix_live_view` package stays.** `ash_phoenix` and `ash_cookie_consent` depend on it, and the HEEx layouts, home page and error pages use `Phoenix.Component`.
+
+## Decision 3: shadowed clauses
+
+**Question:** `CompaniesHouse.search_companies("")` called the API with an empty query, and `TypeCode.type_code(nil)` returned `{:error, "No result for "}`. In both, the clause meant to handle that input was shadowed by an earlier one. Fix them to do what was intended, or keep today's behaviour?
+
+**Jason (2026-12-01):** "Do what was intended". Each clause moved above the one that shadowed it, with a test.
+
+## Decision 4: `docs.yml`
+
+**Jason (2026-12-01):** removed. It hadn't parsed since Aug 2025, and it committed ExDoc to `docs_dev/exdoc`, a folder that doesn't exist. The real output (`docs-dev/exdoc`) was untracked on purpose on 2026-11-28. A CI bot pushing to main would also bypass the hooks.
+
 ## Parking list
+
+- EA notice updates: `EaNoticeCoordinator` never re-saves an existing notice (Finding 5). A feature session, if wanted.
 
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Fact | toolchain | `mise` is installed and activated in `~/.bashrc` but has nothing installed; every repo here, compliance included, runs Homebrew's Elixir 1.20.5 / OTP 29.1.3 / Node 26.13.1. Compliance's `.tool-versions` (1.20.4 / 29.1.1) is never used | Decision 1 | `.tool-versions` pinned to Homebrew's versions |
+| 2 | Major | `Integrations.CompaniesHouse.search_companies/2` | `""` reached the API: the refusing clause sat after the clause matching every string | Take (Decision 3) | clause moved; `companies_house_test.exs` |
+| 3 | Nit | `Legislation.TypeCode.type_code/1` | `nil` hit the atom clause and returned an error; the `{:ok, [""]}` clause was unreachable | Take (Decision 3) | clause moved; `type_code_test.exs` |
+| 4 | Nit | `mix.lock` | `mix deps.update credo` also moved credo's own dependencies: `jason` 1.4.4 → 1.4.5, `file_system` 1.1.0 → 1.1.1, `decimal` 2.3.0 → 2.4.1 (runtime; one of #12's advisories) | Take: the test suites prove it | this session's commit |
+| 5 | Nit | `Scraping.Api.EaNoticeCoordinator` | `needs_update?/2` was a stub returning `false`, so existing EA notices are never re-saved (the "updated" list is always empty). The stub is inlined with its TODO; behaviour unchanged | Parked: the EA notice update logic is feature work | — |
 
 ## Changed tests
 
 | Test | Change | Reason |
 |---|---|---|
+| `test/ehs_enforcement/legislation/type_code_test.exs` | new | Decision 3 |
+| `test/ehs_enforcement/integrations/companies_house_test.exs` | new | Decision 3 |
+| `test/ehs_enforcement/telemetry_test.exs` | 2 LiveView mount tests deleted; the events-list test now refutes the mount event | Decision 2a: the handlers are gone |
+| `test/ehs_enforcement/ai/client_test.exs:167` | `Keyword.keyword?(config) or config == []` → `Keyword.keyword?(config)` | `Keyword.keyword?([])` is true; the `or` was a 1.20 type warning |
+| `test/**` (24 files) | unused `require Ash.Query` / `require Logger` removed | compile warnings |
+| `test/**` (17 files) | credo only: number underscores, alias order, `x != []` (or `[_ | _] =`) for `length(x) > 0`, `map_join`, renamed private `is_enforcement_url?` and the renamed `is_prosecution?` / `is_notice?` calls | `credo --strict`; no assertion changed in meaning |
 
 ## Agent use
 
