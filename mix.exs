@@ -109,7 +109,7 @@ defmodule EhsEnforcement.MixProject do
       {:ash_archival, "~> 2.0 and >= 2.0.5"},
       {:ash_json_api, "~> 1.8"},
       # Additional dependencies from original project
-      {:req, "~> 0.5"},
+      {:req, "~> 0.7"},
       {:csv, "~> 3.0"},
       {:ex_prompt, "~> 0.2.0"},
       {:dotenv, "~> 3.1.0", only: [:dev, :test]},
@@ -131,8 +131,8 @@ defmodule EhsEnforcement.MixProject do
       {:ash_events, "~> 0.8"},
       # Documentation generation
       {:ex_doc, "~> 0.31", only: :dev, runtime: false},
-      # Diagram generation for Ash resources (dev-only, brings in ex_cmd ~> 0.16.0)
-      {:ash_diagram, "~> 0.1.0", only: :dev, runtime: false},
+      # Diagram generation for Ash resources (dev-only)
+      {:ash_diagram, "~> 0.2", only: :dev, runtime: false},
       # Code quality tools
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
