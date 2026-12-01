@@ -8,8 +8,34 @@ ARG ELIXIR_VERSION=1.20.5
 ARG OTP_VERSION=29.1.3
 ARG DEBIAN_VERSION=bookworm-20261123-slim
 
+ARG NODE_VERSION=26.13.1
+
 ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
 ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
+
+# The admin SPA (split step 8a, admin-production-split.md §4.7): built only for
+# ENFORCEMENT_ROLE=admin, then served by the admin Phoenix from
+# priv/static/admin. The tenant image gets an empty directory; its frontend is
+# the static tenant build that nginx serves.
+FROM node:${NODE_VERSION}-bookworm-slim AS admin_spa
+ARG ENFORCEMENT_ROLE
+# $env/static/public values, fixed at build time. Same-origin API on the admin
+# host, so PUBLIC_API_URL is empty. None of these is a secret.
+ARG PUBLIC_API_URL=""
+ARG PUBLIC_HUB_URL="https://sertantai.com"
+ARG PUBLIC_HUB_API_URL="https://sertantai.com"
+ARG PUBLIC_ENV="production"
+ARG VITE_SENTRY_DSN=""
+WORKDIR /frontend
+COPY frontend/ ./
+RUN mkdir -p build-admin && \
+    if [ "$ENFORCEMENT_ROLE" = "admin" ]; then \
+      npm ci --no-audit --no-fund && \
+      PUBLIC_API_URL="$PUBLIC_API_URL" PUBLIC_HUB_URL="$PUBLIC_HUB_URL" \
+      PUBLIC_HUB_API_URL="$PUBLIC_HUB_API_URL" PUBLIC_ENV="$PUBLIC_ENV" \
+      VITE_SENTRY_DSN="$VITE_SENTRY_DSN" npm run build:admin && \
+      test -f build-admin/200.html; \
+    fi
 
 FROM ${BUILDER_IMAGE} AS builder
 
@@ -51,6 +77,10 @@ COPY lib lib
 COPY assets assets
 COPY priv priv
 RUN mix assets.deploy
+
+# The admin SPA (empty for the tenant image), after assets.deploy so phx.digest
+# leaves it alone
+COPY --from=admin_spa /frontend/build-admin priv/static/admin
 
 # compile the release
 RUN mix compile

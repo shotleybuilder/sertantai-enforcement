@@ -12,6 +12,20 @@ defmodule EhsEnforcementWeb.Endpoint do
     secure: Application.compile_env(:ehs_enforcement, :force_ssl, false)
   ]
 
+  # Admin image only (split step 8a, §4.7): the admin SPA's build, copied into
+  # priv/static/admin by the Dockerfile. Its files (/_app/*, and a robots.txt
+  # that disallows everything) come first; AdminSpa answers /admin/* with the
+  # SPA's 200.html.
+  if Application.compile_env!(:ehs_enforcement, :role) == :admin do
+    plug Plug.Static,
+      at: "/",
+      from: {:ehs_enforcement, "priv/static/admin"},
+      gzip: false,
+      only: ~w(_app robots.txt)
+
+    plug EhsEnforcementWeb.Plugs.AdminSpa
+  end
+
   # Serve at "/" the static files from "priv/static" directory.
   #
   # You should set gzip to true if you are running phx.digest

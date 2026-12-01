@@ -7,6 +7,15 @@ defmodule EhsEnforcementWeb.Router do
   # signed-in tenant in the tenant image.
   @read_pipeline if @admin_image?, do: :api, else: :tenant_api
 
+  # The plug that sets the admin actor (admin-production-split.md §4.6): the
+  # stand-in in dev and test, AdminGate (nginx's verified headers) in prod.
+  # Fixed at compile time, so a prod build can't carry the stand-in.
+  @admin_actor_plug Application.compile_env(
+                      :ehs_enforcement,
+                      :admin_actor_plug,
+                      EhsEnforcementWeb.Plugs.AdminGate
+                    )
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -37,17 +46,17 @@ defmodule EhsEnforcementWeb.Router do
   pipeline :api do
     plug :accepts, ["json"]
 
-    # Admin image only: the actor for every request (§4.6). In dev and test the
-    # stand-in builds it; in prod it's unset until step 8's admin_gate.ex.
+    # Admin image only: the actor for every request (§4.6), from
+    # @admin_actor_plug; RequireAdminActor refuses a request without one.
     if @admin_image? do
-      plug EhsEnforcementWeb.Plugs.AdminStandIn
+      plug @admin_actor_plug
       plug EhsEnforcementWeb.Plugs.RequireAdminActor
     end
   end
 
   # Server-sent events (admin image only): no accepts, the actor as for :api
   pipeline :admin_sse do
-    plug EhsEnforcementWeb.Plugs.AdminStandIn
+    plug @admin_actor_plug
     plug EhsEnforcementWeb.Plugs.RequireAdminActor
   end
 

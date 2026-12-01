@@ -10,7 +10,10 @@
 #       commit's release version (lib.sh);
 #     - it boots with SENTRY_DSN="" (as compose passes it) and the CMD unsets it;
 #     - /health reports the database connected;
-#     - the tenant image has no admin routes (/api/admin/releases is 404).
+#     - the tenant image has no admin routes (/api/admin/releases is 404);
+#     - the admin image's gate (split step 8a): /api/admin/releases is 403 without
+#       nginx's headers, with a forged token or a login off the allowlist, and 200
+#       with the token and an allowed login; /admin/releases serves the admin SPA.
 #   The admin image first runs bin/migrate on a fresh database (both passes).
 #
 #   --keep  Leave the containers and network up for a look; the script prints the
@@ -26,7 +29,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
 usage() {
-    sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
 }
 
@@ -62,6 +65,9 @@ esac
 require_docker
 
 RUN_ID="sert-enf-smoke-$$"
+# The admin gate's values for this run only (never a real secret)
+PROXY_TOKEN="smoke-$(head -c 32 /dev/urandom | base64 | tr -d '\n/+=')"
+GATE_LOGIN="smoke-admin"
 NET="$RUN_ID"
 DB_CTR="${RUN_ID}-db"
 DB_URL="ecto://postgres:smoke@${DB_CTR}/sertantai_enforcement_smoke"
@@ -99,6 +105,8 @@ app_env() {
     echo "-e PHX_HOST=localhost -e PORT=4002 -e SENTRY_DSN= -e ENFORCEMENT_ROLE=${role}"
     echo "-e SERTANTAI_AUTH_URL=http://auth.invalid -e ELECTRIC_URL=http://electric.invalid -e ELECTRIC_SECRET=smoke"
     echo "-e AI_ENRICHMENT_PROVIDER=mock"
+    [ "$role" = admin ] && echo "-e ADMIN_PROXY_TOKEN=${PROXY_TOKEN} -e ADMIN_GITHUB_LOGINS=${GATE_LOGIN}"
+    return 0
 }
 
 banner "Sertantai Enforcement - Image Smoke Test"
@@ -139,6 +147,12 @@ pass "Throwaway Postgres ready (tmpfs, no volume)"
 echo ""
 
 # -- Each role -----------------------------------------------------------------------
+status_of() {
+    local ctr="$1"
+    shift
+    docker exec "$ctr" curl -s -o /dev/null -w '%{http_code}' "$@" || true
+}
+
 health_of() {
     docker exec "$1" curl -fsS http://localhost:4002/health 2> /dev/null || true
 }
@@ -181,6 +195,21 @@ for role in "${ROLES[@]}"; do
         fail "${role}: an empty SENTRY_DSN reached the app (the CMD should unset it)"
     else
         pass "${role}: the empty SENTRY_DSN was unset"
+    fi
+
+    if [ "$role" = admin ]; then
+        api=http://localhost:4002/api/admin/releases
+        code=$(status_of "$ctr" "$api")
+        [ "$code" = 403 ] && pass "admin: no gate headers, 403" || fail "admin: no gate headers gave ${code}, want 403"
+        code=$(status_of "$ctr" -H "X-Admin-Proxy-Token: forged" -H "X-Auth-Request-User: ${GATE_LOGIN}" "$api")
+        [ "$code" = 403 ] && pass "admin: a forged proxy token, 403" || fail "admin: a forged proxy token gave ${code}, want 403"
+        code=$(status_of "$ctr" -H "X-Admin-Proxy-Token: ${PROXY_TOKEN}" -H "X-Auth-Request-User: intruder" "$api")
+        [ "$code" = 403 ] && pass "admin: a login off the allowlist, 403" || fail "admin: a login off the allowlist gave ${code}, want 403"
+        code=$(status_of "$ctr" -H "X-Admin-Proxy-Token: ${PROXY_TOKEN}" -H "X-Auth-Request-User: ${GATE_LOGIN}" "$api")
+        [ "$code" = 200 ] && pass "admin: the token and an allowed login, 200" || fail "admin: the gate's headers gave ${code}, want 200"
+        page=$(docker exec "$ctr" curl -s http://localhost:4002/admin/releases || true)
+        [[ "$page" == *"<html"* && "$page" == *"/_app/"* ]] && pass "admin: /admin/releases serves the admin SPA" ||
+            fail "admin: /admin/releases didn't serve the admin SPA"
     fi
 
     if [ "$role" = tenant ]; then

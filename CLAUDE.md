@@ -124,7 +124,7 @@ In the tenant image, the actor is an `EhsEnforcement.Tenant.Actor` (from the hub
 - **The SPA:** use `authFetch` (`frontend/src/lib/auth/client.ts`) for every tenant API call, and `SHAPE_URL` with `shapeFetch` (`$lib/electric/shape`) for every shape. Never read or store the token in JS.
 - **Tests:** `EhsEnforcement.TenantSession` (`test/support/tenant_session.ex`) signs test tokens and installs the key; `TenantSession.with_session(conn)` adds the cookie.
 
-- **Requests:** the actor comes from the conn: `Ash.PlugHelpers.get_actor(conn)`, never `conn.assigns[:current_user]`. In dev and test, the stand-in sets `admin("dev-admin")` or `admin("test-admin")`.
+- **Requests:** the actor comes from the conn: `Ash.PlugHelpers.get_actor(conn)`, never `conn.assigns[:current_user]`. In dev and test, the stand-in sets `admin("dev-admin")` or `admin("test-admin")`; in prod, `Plugs.AdminGate` builds it from nginx's verified headers (`X-Admin-Proxy-Token`, `X-Auth-Request-User`; `ADMIN_PROXY_TOKEN`, `ADMIN_GITHUB_LOGINS`). The choice is compile-time (`:admin_actor_plug`, split step 8a).
 - **Both images are `:by_default` (since step 4c):** every Ash call is authorised, so a call with no actor is refused.
   - Deep code takes the actor as an argument or an `:actor` opt and passes it on; Ash changes and validations use `context.actor`.
   - Entry points with no person behind them default a missing actor with `Actor.or_system/2` or `Actor.put_default/2`; mix tasks and backfills use their own `Actor.system("mix:<task>")`.
@@ -368,7 +368,7 @@ This is a Phoenix LiveView application for collecting and managing UK environmen
 
 - Database configuration in `config/` directory
 - Agency-specific settings in `config/runtime.exs`
-- Environment variables for external services. There is no local login since 2026-11-29 (split step 4b): admin access is the stand-in actor in dev and test, and the oauth2-proxy gate from step 8
+- Environment variables for external services. There is no local login since 2026-11-29 (split step 4b): admin access is the stand-in actor in dev and test, and in prod `Plugs.AdminGate` behind nginx and oauth2-proxy (step 8a; wired in 8d)
 
 ### Testing
 

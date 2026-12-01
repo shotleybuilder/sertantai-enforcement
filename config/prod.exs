@@ -36,5 +36,10 @@ config :ash, :disable_async?, false
 # Production environment marker
 config :ehs_enforcement, :environment, :prod
 
+# The admin image's actor comes from nginx's verified headers (split step 8a,
+# admin-production-split.md §4.6), never the dev stand-in. The router reads
+# this at compile time; ADMIN_PROXY_TOKEN and ADMIN_GITHUB_LOGINS are runtime.
+config :ehs_enforcement, :admin_actor_plug, EhsEnforcementWeb.Plugs.AdminGate
+
 # Runtime production configuration, including reading
 # of environment variables, is done on config/runtime.exs.

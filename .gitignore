@@ -32,6 +32,9 @@ ehs_enforcement-*.tar
 # Ignore digested assets cache.
 /priv/static/cache_manifest.json
 
+# The admin SPA build, copied in by the Dockerfile (split step 8a)
+/priv/static/admin/
+
 # In case you use Node.js/npm, you want to ignore these.
 npm-debug.log
 /assets/node_modules/

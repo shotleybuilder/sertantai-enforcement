@@ -270,6 +270,17 @@ SERTANTAI_ENFORCEMENT_POOL_SIZE=10
 SHARED_TOKEN_SECRET=<must match sertantai-auth>
 ```
 
+### The admin container (split step 8a; wired in step 8d)
+
+The admin image refuses to boot without these (`config/runtime.exs`):
+
+```bash
+ADMIN_PROXY_TOKEN=<at least 32 bytes; the same secret nginx sends as X-Admin-Proxy-Token>
+ADMIN_GITHUB_LOGINS=<comma-separated GitHub logins, behind oauth2-proxy's own allowlist>
+```
+
+The admin SPA is built into the admin image (the Dockerfile's `admin_spa` stage), so `frontend/build-admin` isn't deployed by rsync. Its `PUBLIC_*` values are build args with prod defaults (`PUBLIC_API_URL` empty: same origin).
+
 ---
 
 ## Prerequisites

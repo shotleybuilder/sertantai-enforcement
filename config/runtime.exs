@@ -160,6 +160,31 @@ if config_env() == :prod do
       System.get_env("ELECTRIC_SECRET") ||
         raise("ELECTRIC_SECRET environment variable is missing")
 
+  # The admin gate (split step 8a, §4.6): the secret nginx sends in
+  # X-Admin-Proxy-Token, and the GitHub logins allowed behind oauth2-proxy's
+  # own allowlist. Admin image only; the tenant image has no admin routes.
+  if System.get_env("ENFORCEMENT_ROLE") == "admin" do
+    admin_proxy_token =
+      System.get_env("ADMIN_PROXY_TOKEN") ||
+        raise("ADMIN_PROXY_TOKEN environment variable is missing")
+
+    if byte_size(admin_proxy_token) < 32,
+      do: raise("ADMIN_PROXY_TOKEN must be at least 32 bytes")
+
+    admin_github_logins =
+      (System.get_env("ADMIN_GITHUB_LOGINS") || "")
+      |> String.split(",", trim: true)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+
+    if admin_github_logins == [],
+      do: raise("ADMIN_GITHUB_LOGINS environment variable is missing or empty")
+
+    config :ehs_enforcement,
+      admin_proxy_token: admin_proxy_token,
+      admin_github_logins: admin_github_logins
+  end
+
   # Companies House API configuration for production
   config :ehs_enforcement, :companies_house, api_key: System.get_env("COMPANIES_HOUSE_API_KEY")
 
