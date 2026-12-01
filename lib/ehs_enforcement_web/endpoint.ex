@@ -33,7 +33,12 @@ defmodule EhsEnforcementWeb.Endpoint do
     socket "/phoenix/live_reload/socket", Phoenix.LiveReloader.Socket
     plug Phoenix.LiveReloader
     plug Phoenix.CodeReloader
-    plug Phoenix.Ecto.CheckRepoStatus, otp_app: :ehs_enforcement
+
+    # Only the admin image migrates. The tenant role can't see workbench's
+    # schema_migrations, so the check would log an error on every request.
+    if Application.compile_env!(:ehs_enforcement, :role) == :admin do
+      plug Phoenix.Ecto.CheckRepoStatus, otp_app: :ehs_enforcement
+    end
   end
 
   plug Plug.RequestId

@@ -20,7 +20,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Rollback do
 
   @timeout :timer.minutes(10)
 
-  @spec run(Ash.Resource.record(), term()) :: {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec run(Ash.Resource.Record.t(), term()) :: {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def run(%Release{} = release, %Actor{role: :admin} = actor) do
     with :ok <- newest_published(release, actor),
          {:ok, items} <- Releases.items(release, actor) do

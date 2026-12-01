@@ -30,7 +30,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
 
   @timeout :timer.minutes(10)
 
-  @spec run(Ash.Resource.record(), term()) :: {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec run(Ash.Resource.Record.t(), term()) :: {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def run(%Release{} = release, actor) do
     with {:ok, release} <- update(release, :start_publishing, %{}, actor),
          {:ok, items} <- Releases.items(release, actor) do

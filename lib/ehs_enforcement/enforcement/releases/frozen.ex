@@ -9,7 +9,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Frozen do
   """
 
   @doc "The frozen JSON copy of a record: every attribute of its resource."
-  @spec freeze(Ash.Resource.record()) :: map()
+  @spec freeze(Ash.Resource.Record.t()) :: map()
   def freeze(%resource{} = record) do
     resource
     |> Ash.Resource.Info.attributes()

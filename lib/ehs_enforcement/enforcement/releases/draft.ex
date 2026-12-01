@@ -46,7 +46,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
   @doc "The resource for a release table name."
   def resource!(table), do: @resources |> List.keyfind!(table, 0) |> elem(1)
 
-  @spec run(term()) :: {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec run(term()) :: {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def run(actor) do
     with :ok <- refuse_if_open(actor),
          {:ok, last_watermark} <- last_watermark(actor),

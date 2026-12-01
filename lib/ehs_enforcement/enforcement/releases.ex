@@ -34,7 +34,7 @@ defmodule EhsEnforcement.Enforcement.Releases do
   }
 
   @doc "Drafts a release from `workbench`. See `EhsEnforcement.Enforcement.Releases.Draft`."
-  @spec draft(Actor.t()) :: {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec draft(Actor.t()) :: {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def draft(actor), do: Draft.run(actor)
 
   @doc """
@@ -42,8 +42,8 @@ defmodule EhsEnforcement.Enforcement.Releases do
   `checks_failed` on any block, `awaiting_approval` on any warning, else
   `approved` by `"auto"` once the items' hashes verify.
   """
-  @spec run_checks(Ash.Resource.record(), Actor.t()) ::
-          {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec run_checks(Ash.Resource.Record.t(), Actor.t()) ::
+          {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def run_checks(%Release{} = release, actor) do
     with {:ok, release} <- update(release, :start_checks, %{}, actor),
          {:ok, items} <- items(release, actor) do
@@ -88,28 +88,28 @@ defmodule EhsEnforcement.Enforcement.Releases do
   end
 
   @doc "A person approves a release held by a warning (an admin actor only)."
-  @spec approve(Ash.Resource.record(), Actor.t()) ::
-          {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec approve(Ash.Resource.Record.t(), Actor.t()) ::
+          {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def approve(%Release{} = release, actor),
     do: release |> update(:approve, %{}, actor) |> enqueue_publish_if_approved()
 
   @doc "A person rejects a release held by a warning (an admin actor only)."
-  @spec reject(Ash.Resource.record(), Actor.t()) ::
-          {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec reject(Ash.Resource.Record.t(), Actor.t()) ::
+          {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def reject(%Release{} = release, actor), do: update(release, :reject, %{}, actor)
 
   @doc "Publishes an approved release into `public`. See `Releases.Publish`."
-  @spec publish(Ash.Resource.record(), Actor.t()) ::
-          {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec publish(Ash.Resource.Record.t(), Actor.t()) ::
+          {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def publish(%Release{} = release, actor), do: Publish.run(release, actor)
 
   @doc "Rolls back the newest published release (an admin actor). See `Releases.Rollback`."
-  @spec rollback(Ash.Resource.record(), Actor.t()) ::
-          {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec rollback(Ash.Resource.Record.t(), Actor.t()) ::
+          {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def rollback(%Release{} = release, actor), do: Rollback.run(release, actor)
 
   @doc "A person asks for the newest published release to be rolled back, as a job."
-  @spec request_rollback(Ash.Resource.record(), Actor.t()) ::
+  @spec request_rollback(Ash.Resource.Record.t(), Actor.t()) ::
           {:ok, Oban.Job.t()} | {:error, term()}
   def request_rollback(%Release{} = release, %Actor{role: :admin, login: login}),
     do: %{release_id: release.id, login: login} |> Workers.RollbackRelease.new() |> Oban.insert()
@@ -134,7 +134,7 @@ defmodule EhsEnforcement.Enforcement.Releases do
 
   Returns `%{table => [%{item: item, before: map | nil}]}`.
   """
-  @spec sample(Ash.Resource.record(), Actor.t(), keyword()) :: {:ok, map()} | {:error, term()}
+  @spec sample(Ash.Resource.Record.t(), Actor.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def sample(%Release{} = release, actor, opts \\ []) do
     per_table = Keyword.get(opts, :per_table, 50)
     seed = to_string(release.sample_seed || 0)
@@ -172,8 +172,8 @@ defmodule EhsEnforcement.Enforcement.Releases do
   end
 
   @doc "The release's items."
-  @spec items(Ash.Resource.record(), Actor.t()) ::
-          {:ok, [Ash.Resource.record()]} | {:error, term()}
+  @spec items(Ash.Resource.Record.t(), Actor.t()) ::
+          {:ok, [Ash.Resource.Record.t()]} | {:error, term()}
   def items(%Release{id: id}, actor) do
     ReleaseItem
     |> Ash.Query.for_read(:for_release, %{release_id: id}, actor: actor)
@@ -184,7 +184,7 @@ defmodule EhsEnforcement.Enforcement.Releases do
   Re-hashes every item from its frozen row and recomputes the release's
   `items_hash`: `:ok` only if both match what the draft stored.
   """
-  @spec verify_hash(Ash.Resource.record(), Actor.t()) :: :ok | {:error, String.t()}
+  @spec verify_hash(Ash.Resource.Record.t(), Actor.t()) :: :ok | {:error, String.t()}
   def verify_hash(%Release{} = release, actor) do
     with {:ok, items} <- items(release, actor) do
       tampered = Enum.reject(items, &(Frozen.hash(&1.row) == &1.sha256))

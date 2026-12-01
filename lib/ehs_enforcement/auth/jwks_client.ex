@@ -180,8 +180,12 @@ defmodule EhsEnforcement.Auth.JwksClient do
     plug = state.req_plug || Application.get_env(:ehs_enforcement, :jwks_req_plug)
 
     opts = [
-      connect_options: [timeout: @fetch_timeout],
-      pool_timeout: @fetch_timeout,
+      # Req 0.7: `finch:` can't be combined with `connect_options:`, so the
+      # connect timeout goes in Finch's conn_opts.
+      finch: [
+        pool_timeout: @fetch_timeout,
+        conn_opts: [transport_opts: [timeout: @fetch_timeout]]
+      ],
       receive_timeout: @fetch_timeout,
       retry: false,
       plug: plug
