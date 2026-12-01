@@ -34,6 +34,9 @@ defmodule EhsEnforcement.Scraping.Hse.Api do
   @case_search_blank ~w(defendant caseSummary caseNumber location localAuthority industry mainActivity fatality region)
   @notice_search_blank ~w(recipient noticesummary noticeno locationname dateissuedtype dateissuedfrom dateissuedto localauthority industry country mainactivity multiplesites fatality region)
 
+  @typedoc "A decoded JSON body"
+  @type json :: map() | list()
+
   @typedoc "The app's HSE case `database` option"
   @type database :: String.t()
 
@@ -60,15 +63,15 @@ defmodule EhsEnforcement.Scraping.Hse.Api do
     end
   end
 
-  @spec case_by_id(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
+  @spec case_by_id(String.t(), keyword()) :: {:ok, json()} | {:error, term()}
   def case_by_id(case_no, opts \\ []),
     do: get(@cases_api <> "/GetCaseById/" <> enc(case_no), opts)
 
-  @spec case_breaches(String.t(), keyword()) :: {:ok, list()} | {:error, term()}
+  @spec case_breaches(String.t(), keyword()) :: {:ok, json()} | {:error, term()}
   def case_breaches(case_no, opts \\ []),
     do: get(@cases_api <> "/GetBreachesByCaseId/" <> enc(case_no), opts)
 
-  @spec linked_cases(String.t(), keyword()) :: {:ok, list()} | {:error, term()}
+  @spec linked_cases(String.t(), keyword()) :: {:ok, json()} | {:error, term()}
   def linked_cases(case_no, opts \\ []),
     do: get(@cases_api <> "/GetLinkedCasesByCaseId/" <> enc(case_no), opts)
 
@@ -95,11 +98,11 @@ defmodule EhsEnforcement.Scraping.Hse.Api do
     get(@notices_api <> "/GetNotices?" <> URI.encode_query(params), opts)
   end
 
-  @spec notice_by_id(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
+  @spec notice_by_id(String.t(), keyword()) :: {:ok, json()} | {:error, term()}
   def notice_by_id(notice_no, opts \\ []),
     do: get(@notices_api <> "/GetNoticeById/" <> enc(notice_no), opts)
 
-  @spec notice_breaches(String.t(), keyword()) :: {:ok, list()} | {:error, term()}
+  @spec notice_breaches(String.t(), keyword()) :: {:ok, json()} | {:error, term()}
   def notice_breaches(notice_no, opts \\ []),
     do: get(@notices_api <> "/GetBreachesByNoticeNo/" <> enc(notice_no), opts)
 
@@ -171,12 +174,11 @@ defmodule EhsEnforcement.Scraping.Hse.Api do
 
   defp retryable?({:http_error, status}), do: status == 429 or status >= 500
   defp retryable?({:network_timeout, _}), do: true
-  defp retryable?(:rate_limited), do: true
-  defp retryable?(%{__exception__: true}), do: true
+  defp retryable?(reason) when is_exception(reason), do: true
   defp retryable?(_), do: false
 
   defp retry_delay(reason, opts) do
     base = Keyword.get(opts, :retry_delay_ms, @retry_delay_ms)
-    if reason in [:rate_limited, {:http_error, 429}], do: base * 3, else: base
+    if reason == {:http_error, 429}, do: base * 3, else: base
   end
 end

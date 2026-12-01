@@ -24,7 +24,6 @@ base = [
   {"lib/ehs_enforcement/scraping/agencies/hse.ex", :pattern_match},
 
   # HSE case scraper retry logic - pattern match on rate limit error
-  {"lib/ehs_enforcement/scraping/hse/case_scraper.ex", :pattern_match},
 
   # Unused helper functions - may be used in future or kept for reference
   {"lib/ehs_enforcement/scraping/ea/notice_processor.ex", :unused_fun},

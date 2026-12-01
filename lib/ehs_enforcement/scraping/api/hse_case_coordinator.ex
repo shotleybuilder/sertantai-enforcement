@@ -255,9 +255,6 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
         )
 
         basic_case
-
-      _ ->
-        basic_case
     end
   end
 

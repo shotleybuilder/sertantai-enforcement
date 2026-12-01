@@ -241,19 +241,9 @@ defmodule EhsEnforcement.Scraping.Api.HseNoticeCoordinator do
   defp enrich_notice(basic_notice) do
     regulator_id = basic_notice.regulator_id
 
-    # Enrich with details
-    details =
-      case NoticeScraper.get_notice_details(regulator_id) do
-        details when is_map(details) -> details
-        _ -> %{}
-      end
-
-    # Enrich with breaches
-    breaches =
-      case NoticeScraper.get_notice_breaches(regulator_id) do
-        %{offence_breaches: breaches} when is_list(breaches) -> %{offence_breaches: breaches}
-        _ -> %{offence_breaches: []}
-      end
+    # Both are a map even on error (%{} and %{offence_breaches: []})
+    details = NoticeScraper.get_notice_details(regulator_id)
+    breaches = NoticeScraper.get_notice_breaches(regulator_id)
 
     # Merge all data
     basic_notice

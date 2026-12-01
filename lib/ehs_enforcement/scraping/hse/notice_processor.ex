@@ -57,10 +57,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
             basic_notice
 
           regulator_id ->
-            case NoticeScraper.get_notice_details(regulator_id) do
-              details when is_map(details) -> Map.merge(basic_notice, details)
-              _ -> basic_notice
-            end
+            # %{} on error
+            Map.merge(basic_notice, NoticeScraper.get_notice_details(regulator_id))
         end
 
       # Get breach details if available
@@ -73,13 +71,9 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
             enriched_notice
 
           regulator_id ->
-            case NoticeScraper.get_notice_breaches(regulator_id) do
-              %{offence_breaches: breaches} when is_list(breaches) ->
-                Map.put(enriched_notice, :offence_breaches, breaches)
-
-              _ ->
-                enriched_notice
-            end
+            # [] on error
+            %{offence_breaches: breaches} = NoticeScraper.get_notice_breaches(regulator_id)
+            Map.put(enriched_notice, :offence_breaches, breaches)
         end
 
       processed = %ProcessedNotice{

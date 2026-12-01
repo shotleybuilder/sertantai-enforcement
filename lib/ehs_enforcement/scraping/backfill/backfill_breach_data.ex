@@ -242,56 +242,8 @@ defmodule EhsEnforcement.Scraping.Backfill.BackfillBreachData do
     end
   end
 
-  defp extract_breach_text(details) do
-    # Details may contain breach info in various formats
-    cond do
-      is_map(details) && Map.has_key?(details, :offence_breaches) ->
-        details.offence_breaches
-
-      is_map(details) && Map.has_key?(details, "offence_breaches") ->
-        details["offence_breaches"]
-
-      is_map(details) && Map.has_key?(details, :breaches) ->
-        format_breaches(details.breaches)
-
-      is_map(details) && Map.has_key?(details, "breaches") ->
-        format_breaches(details["breaches"])
-
-      true ->
-        nil
-    end
-  end
-
-  defp format_breaches(breaches) when is_list(breaches) do
-    breaches
-    |> Enum.map(&breach_to_string/1)
-    |> Enum.reject(&is_nil/1)
-    |> Enum.join("; ")
-  end
-
-  defp format_breaches(breach) when is_binary(breach), do: breach
-  defp format_breaches(_), do: nil
-
-  defp breach_to_string(breach) when is_map(breach) do
-    act = breach[:act] || breach["act"]
-    section = breach[:section] || breach["section"]
-    mode = breach[:mode] || breach["mode"]
-
-    cond do
-      act && section -> "#{act}, #{section}"
-      act -> act
-      true -> nil
-    end
-    |> maybe_append_mode(mode)
-  end
-
-  defp breach_to_string(breach) when is_binary(breach), do: breach
-  defp breach_to_string(_), do: nil
-
-  defp maybe_append_mode(nil, _), do: nil
-  defp maybe_append_mode(text, nil), do: text
-  defp maybe_append_mode(text, ""), do: text
-  defp maybe_append_mode(text, mode), do: "#{text} (#{mode})"
+  # CaseScraper.scrape_case_details/2 gives the joined breach text (#23)
+  defp extract_breach_text(details), do: Map.get(details, :offence_breaches)
 
   defp update_case_breaches(case, breach_text) do
     Ash.update(case, %{offence_breaches: breach_text},
