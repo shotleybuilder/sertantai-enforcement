@@ -8,8 +8,8 @@ Copied from sertantai-hub's (2026-11-27), which was adapted from sertantai-auth'
 
 ## Index and validation
 
-- `scripts/maintenance/session_index.py` builds `sessions.db` (gitignored) from every doc's frontmatter; `--check` validates.
-- Run `--check` before committing a session doc: it fails one whose frontmatter doesn't parse or lacks `session`, `status` or `opened` (plus `closed` and `outcome` once closed). Enforcement has no pre-commit hook for it yet.
+- `scripts/maintenance/session_index.py` builds `sessions.db` (gitignored) from every doc's frontmatter; `--check` validates. Since 2026-12-01 it is a byte-identical copy of the hub's fleet master (`devkit/sessions/session_index.py`; the hub's `drift.sh` INDEX column checks it). Never edit it here: change the master. A repo difference would go in `scripts/maintenance/session-index.conf`; enforcement has none.
+- Run `--check` before committing a session doc: it fails one whose frontmatter doesn't parse or lacks `session`, `status` or `opened` (plus `closed` and `outcome` once closed). It also checks `type` (`review`, `bugfix`, `feature`, `ops`, `meta`), that `depends_on` and `enables` are lists of strings, and that `topics` are slugs from the hub's `devkit/knowledge/topics.conf`. Enforcement has no pre-commit hook for it yet.
 - Quote YAML values that contain `: `, a leading backtick or a leading quote; hub and SIF docs have silently dropped out of the index on exactly these.
 - `lessons` items may be plain strings or `{title, detail, tag}`.
 - At close, the plan is copied into `.claude/plans/<name>.md` and `plan:` points at the copy.

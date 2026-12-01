@@ -191,7 +191,7 @@ Adopted from sertantai-auth / sertantai-hub on 2026-11-27 (#14).
 - The main session keeps the doc up to date: tick todos as they're done, and log findings as they're found.
 - Close with `/sertantai:session-close`. `/housekeeping` (stale files, images, unpushed commits, open issues and sessions) is optional: run it when Jason asks or when it's been a while.
 - **Session docs and plans are committed** (GitHub is their only off-machine copy). At close, the plan is copied into `.claude/plans/`.
-- **The index:** `scripts/maintenance/session_index.py` rebuilds the gitignored `.claude/sessions/sessions.db` from the docs' frontmatter. `--check` validates the frontmatter: run it before committing a session doc, and quote YAML values that contain `: `.
+- **The index:** `scripts/maintenance/session_index.py` (a byte-identical copy of the hub's master `devkit/sessions/session_index.py`; never edit it here) rebuilds the gitignored `.claude/sessions/sessions.db` from the docs' frontmatter. `--check` validates the frontmatter: run it before committing a session doc, and quote YAML values that contain `: `.
 
 **⚠️ Git rules**
 - **NEVER** use `git add -f` to force-add files in `.gitignore`. `.claude/settings.local.json`, `sessions.db` and env files stay ignored.
@@ -200,16 +200,16 @@ Adopted from sertantai-auth / sertantai-hub on 2026-11-27 (#14).
 
 ### Agent Orchestration (models per part)
 
-The main session (Opus 5.5) does the coding by default. It plans, writes and fixes code, puts decisions to Jason, and gives the pass/fail verdict on every hand-back. Named subagents in `.claude/agents/` do the other parts, each with its model fixed in its frontmatter.
+The main session (Opus 5.5) does the coding by default. It plans, writes and fixes code, puts decisions to Jason, and gives the pass/fail verdict on every hand-back. Named subagents do the other parts, each with its model fixed in its frontmatter. Since 2026-12-01 they are the devkit plugin's shared agents (`sertantai:*`, master in `sertantai-hub/devkit/plugins/sertantai/agents/`), which read this repo's facts and limits from `.claude/session-profile.md` (`## Stack`, `## Secrets`, `## Agent limits`). Only `reviewer` is local (`.claude/agents/reviewer.md`, listed under the profile's `## Local agents`).
 
 | Agent | Model | When | Job |
 |---|---|---|---|
-| `summariser` | Haiku | Automatically | Reads one long output (`mix test --trace`, credo/dialyzer/sobelow, vitest, svelte-check, playwright, logs) and answers a specific question with the figures. Never judges. |
-| `clerk` | Sonnet | Automatically, for **large** paperwork only | Writes or restructures a long session doc or report from dictated content. Never decides, commits or pushes. **Not for commits or small edits**: the main session does those by path. |
-| `code-reviewer` | Fable | **Only when Jason directs** | A fresh-context review of one diff against `.claude/review-standards/code.md`. |
-| `plan-reviewer` | Fable | **Only when Jason directs** | A fresh-context review of one plan against `.claude/review-standards/plan.md`. |
-| `reviewer` | Fable | **Only when Jason directs** | sertantai-legal's reviewer (adopted 2026-11-30): a fresh-context review of one document against named standards (`plan`, `design`). Use it when a plan carries design decisions. |
-| `debugger` | Fable | **Only when Jason directs** | Takes one intractable bug: reproduces it with a failing test (ExUnit or Vitest), finds the cause, fixes it, and reports the reach. |
+| `sertantai:summariser` | Haiku | Automatically | Reads one long output (`mix test --trace`, credo/dialyzer/sobelow, vitest, svelte-check, playwright, logs) and answers a specific question with the figures. Never judges. |
+| `sertantai:clerk` | Sonnet | Automatically, for **large** paperwork only | Writes or restructures a long session doc or report from dictated content. Never decides, commits or pushes. **Not for commits or small edits**: the main session does those by path. |
+| `sertantai:code-reviewer` | Fable | **Only when Jason directs** | A fresh-context review of one diff against `.claude/review-standards/code.md`. |
+| `sertantai:plan-reviewer` | Fable | **Only when Jason directs** | A fresh-context review of one plan against `.claude/review-standards/plan.md`. |
+| `reviewer` (local) | Fable | **Only when Jason directs** | sertantai-legal's reviewer (adopted 2026-11-30): a fresh-context review of one document against named standards (`plan`, `design`). Use it when a plan carries design decisions. |
+| `sertantai:debugger` | Fable | **Only when Jason directs** | Takes one intractable bug: reproduces it with a failing test (ExUnit or Vitest), finds the cause, fixes it, and reports the reach. |
 
 Rules:
 - **Never call a Fable agent unprompted.** When a bug resists two honest attempts, or a diff or plan looks risky, *suggest* one to Jason and wait for his go.

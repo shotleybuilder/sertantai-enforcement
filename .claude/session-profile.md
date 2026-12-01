@@ -16,7 +16,32 @@ Name the Ash resources and actions, routes, plugs, controllers, scrapers, Svelte
 - **the cross-service impact**: auth's claims and JWKS, the hub's tile and sign-in, infrastructure (stack nginx, env vars, `~/Desktop/sertantai-stack/docs/ROUTING_ARCHITECTURE.md`).
 
 ## Agents
-`summariser` (Haiku) can be planned freely, and so can `clerk` (Sonnet) for large paperwork only, never for commits. `code-reviewer`, `plan-reviewer` and `debugger` (Fable) only when Jason has asked; approving the plan is the go for those calls. Record each call in the doc's "Agent use" table. CLAUDE.md's Agent Orchestration table is the reference.
+The plugin's `sertantai:summariser` (Haiku) can be planned freely, and so can `sertantai:clerk` (Sonnet) for large paperwork only, never for commits. `sertantai:code-reviewer`, `sertantai:plan-reviewer`, `sertantai:debugger` and the local `reviewer` (Fable) only when Jason has asked; approving the plan is the go for those calls. Record each call in the doc's "Agent use" table. CLAUDE.md's Agent Orchestration table is the reference.
+
+## Stack
+Read by the plugin's agents.
+- A Phoenix/Ash backend at the **repo root**: `lib/ehs_enforcement/` (Ash domains: `Enforcement`, `Scraping`, `Configuration`, `Events`, `Consent`), `lib/ehs_enforcement_web/` (router, controllers, the plugs `JwtAuth`, `LoadFromCookie`, `RequireOrigin`, `RequireAdminActor` and `AdminStandIn`), `test/`, `config/`, `priv/repo/migrations/`, `priv/resource_snapshots/`. It verifies sertantai-auth's EdDSA JWTs through JWKS (`JwksClient`).
+- Scrapers for the regulators (HSE, EA, SEPA, NRW, ORR, MCA, CAA, FRA, OPSS) under `lib/ehs_enforcement/scraping/` and `lib/ehs_enforcement/agencies/`, tested against saved fixtures.
+- Two role images from one tree (`ENFORCEMENT_ROLE`, `admin-production-split.md`): `admin` (the working copy in the `workbench` schema, Oban, releases) and `tenant` (reads only the published `public` copy).
+- A SvelteKit/TypeScript frontend (`frontend/`), two static builds (`src/routes` tenant, `src/routes-admin` admin), using TanStack and ElectricSQL.
+- Commands: `mix` from the repo root (not `backend/`), `npm` from `frontend/`. The tenant test run: `ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/test_tenant mix test`.
+- Search: `lib/`, `test/`, `config/`, `priv/`, `frontend/src/`, `frontend/tests/`, `docs-dev/`, `scripts/`.
+- The route contract between nginx, the hub, auth and enforcement: `~/Desktop/sertantai-stack/docs/ROUTING_ARCHITECTURE.md`.
+
+## Secrets
+`.env*`, `SECRET_KEY_BASE`, `ELECTRIC_SECRET`, `SENTRY_DSN`, `VITE_SENTRY_DSN`, AI provider keys (`RUNPOD_API_KEY`, `OPENAI_API_KEY`), `GHCR_TOKEN`, database URLs with credentials, real JWTs and `sertantai_token`/`sertantai_refresh` cookie values.
+
+## Agent limits
+- Never write to the dev database (`sertantai_enforcement_dev` on :5434): no `mix ash.migrate`, `ash.reset`, `ecto.rollback`, `ecto.reset`, seeds or imports. Never use `ehs_enforcement_dev`. Never touch a Docker volume, above all `sertantai-enforcement_postgres_data` (CLAUDE.md has the data-loss history).
+- Never run a scraper against a live regulator site; use saved fixtures.
+- Never edit `../sertantai-auth`, `../sertantai-hub` or `~/Desktop/sertantai-stack`.
+- Never change an `/api` route's path or response shape that the frontend or `ROUTING_ARCHITECTURE.md` depends on.
+- Never weaken: the JWT signature, `alg`, `exp`, `nbf`, `iss` or `aud` checks; the `Admin.Actor` / `Tenant.Actor` checks; an Ash policy; the Electric proxy's table allow-list.
+- Ash patterns only (CLAUDE.md): `Ash.read/create/update/destroy` with `actor:`, `AshPhoenix.Form`, no `Repo` or Ecto changesets, never `authorize?: false` in tests.
+- Playwright only if the caller says the dev servers are running; reviewers never run it.
+
+## Local agents
+- `reviewer`: from sertantai-legal (2026-11-30), Fable; reviews one document against named `.claude/review-standards/` (plan, design). No plugin agent of that name.
 
 ## Checks
 All of these pass at 0 since 2026-12-01 (`2026-11-30-blocking-hooks`), and the git hooks block on each, so a FAIL is a FAIL, not "against the baseline".
