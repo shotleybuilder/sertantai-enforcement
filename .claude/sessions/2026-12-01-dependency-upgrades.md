@@ -1,13 +1,55 @@
 ---
 session: Dependency upgrades
 type: ops
-status: active
+status: closed
 opened: 2026-12-01
-plan: ~/.claude/plans/dependency-upgrades-12.md   # approved 2026-12-01; copied to .claude/plans/ at close
+closed: 2026-12-01
+plan: .claude/plans/2026-12-01-dependency-upgrades.md   # approved 2026-12-01
 issue: "#12"
+outcome: success
+summary: >
+  Cleared every advisory in #12 by removing six unused packages (tesla, hackney,
+  ash_graphql, ash_rate_limiter, hammer, number) and upgrading the HTTP stack, the
+  Ash family (3.7 to 3.38), ecto 3.15, decimal 3 and req 0.7. mix deps.audit reports
+  no vulnerabilities with no ignores, so blocking-hooks can start .deps-audit-ignore empty.
+decisions:
+  - what: Remove ash_graphql, ash_rate_limiter and hammer rather than upgrade them
+    why: none was wired to anything; absinthe_plug had no patched release
+    result: 3 advisories gone, including the unpatchable one
+  - what: Hold Oban at 2.20 and ash_oban at 0.10.0-0.10.2
+    why: Oban 2.21+ needs its v14 migration, which is a write needing its own session
+    result: no migration in this session; pending stub 2026-12-01-oban-2-24
+  - what: default_string_length_count set to :mixed; other Ash opt-in flags left at the old behaviour
+    why: keep the upgrade behaviour-neutral
+    result: adoption tracked in #39
+lessons:
+  - The tests stub Req with plug:, so a Req option conflict (finch: with connect_options:) passed the suite and only the dev smoke caught it. Smoke the real HTTP path after a Req upgrade.
+  - dialyxir drops its warning list when list_unused_filters is on and stale filters exist; run with --no-list-unused-filters for a count.
+  - Ash.Resource.record() is defined only on OTP < 29; use Ash.Resource.Record.t().
+  - An unused dep (number) pinning decimal 2 silently blocked Ash upgrades; mix deps.tree -i is worth a look before chasing the resolver.
+artifacts:
+  - mix.exs
+  - mix.lock
+  - .formatter.exs
+  - config/config.exs
+  - lib/ehs_enforcement/configuration.ex
+  - lib/ehs_enforcement/enforcement/resources/case.ex
+  - lib/ehs_enforcement/enforcement/resources/notice.ex
+  - lib/ehs_enforcement/enforcement/resources/enrichment.ex
+  - lib/ehs_enforcement/enforcement/resources/enrichment_validation.ex
+  - lib/ehs_enforcement/enforcement/resources/offence.ex
+  - lib/ehs_enforcement/auth/jwks_client.ex
+  - lib/ehs_enforcement_web/endpoint.ex
+  - lib/ehs_enforcement/enforcement/releases.ex and releases/{frozen,rollback,publish,draft}.ex
+  - CLAUDE.md
+  - .claude/plans/blocking-hooks.md
+  - .claude/sessions/2026-12-01-oban-2-24.md
+enables:
+  - 2026-11-30-blocking-hooks (resume; deps.audit can block with an empty ignore file)
+  - 2026-12-01-oban-2-24
 ---
 
-# Session: Dependency upgrades (ACTIVE)
+# Session: Dependency upgrades (CLOSED)
 
 ## Problem
 
@@ -22,7 +64,7 @@ Plan: `~/.claude/plans/dependency-upgrades-12.md`, approved 2026-12-01.
 - ✅ Change: `req` 0.7; `decimal` 3 / `absinthe_plug` if reachable, else documented exceptions — req 0.7.5 (with `ash_diagram` 0.2.3, whose 0.1 pinned req 0.5); decimal 3.2 came with Ash; absinthe_plug went with ash_graphql. **`mix deps.audit`: No vulnerabilities found**, so there are no exceptions and `.deps-audit-ignore` can start empty
 - ✅ Verify: pass rule 1–5, 7; dev smoke in both roles — audit clean; 4 builds `--warnings-as-errors`; admin 1,359 / tenant 93 (`--warnings-as-errors`); codegen clean; format, credo 0; Dialyzer 17 (baseline 18, none new, Finding 11); smoke below. signed-in tenant read through the hub done (Jason, 2026-12-01)
 - ✅ Docs: #12 comment with what moved and the exceptions (Jason's go); session doc; CLAUDE.md "Key Dependencies" if versions named there change — CLAUDE.md updated (b7ca29b7); 12 commits pushed and the #12 comment posted, #12 closed (Jason's go, 2026-12-01)
-- ⬜ Close; then resume `2026-11-30-blocking-hooks`
+- ✅ Close; then resume `2026-11-30-blocking-hooks`
 
 ## Pass rule (fixed)
 
@@ -48,12 +90,12 @@ Plan: `~/.claude/plans/dependency-upgrades-12.md`, approved 2026-12-01.
 - ✅ Admin split step 4b (removed `ash_authentication`) and step 7 (tenant auth), closed.
 - ⏸️ `2026-11-30-blocking-hooks`: suspended for this session; resumes after close.
 
-## Parking list
+## Parking list (cleared at close)
 
-- **Ash's new-behaviour flags** (`deps/ash/documentation/topics/development/backwards-compatibility-config.md`): `keyset_signing_secret` (signed pagination keysets: real security value for the JSON:API), `default_string_length_count: :codepoints`, `policies.no_filter_static_forbidden_reads?: false`, and the rest. Each can change behaviour; a later session should adopt them one by one, with tests.
-- **Unmounted JSON:API** (Finding 10): `AshJsonApi.Domain` blocks (e.g. `Configuration`'s `/api/configuration`) with no router forward. Remove them or mount them: like Decision 1, worth a decision.
-- **phoenix_live_view 1.2**: held at `~> 1.1.0` (1.1.34); nothing needs 1.2.
-- **Oban 2.20 → 2.24** (with `ash_oban` ≥ 0.10.3): Oban 2.21+ ships migration v14 (adds `suspended` to `oban_job_state`) and lists `suspended` in its unique-job states, so it needs the v14 migration in `workbench` (and `public`) first. No advisory on Oban; held at `~> 2.20.0` here so this session needs no migration. Belongs in its own small session (a migration: Jason's go).
+- **Ash's new-behaviour flags** (incl. `keyset_signing_secret`, `default_string_length_count: :codepoints`): → #39.
+- **Unmounted JSON:API** (Finding 10): → #40.
+- **phoenix_live_view 1.2**: dropped. Nothing uses LiveViews (only `Phoenix.Component` for layouts and error pages), so there is no reason to take a major; revisit only if a dep forces it.
+- **Oban 2.20 → 2.24** (with `ash_oban` ≥ 0.10.3, migration v14): → pending stub `2026-12-01-oban-2-24`.
 
 ## Findings
 
@@ -68,7 +110,7 @@ Plan: `~/.claude/plans/dependency-upgrades-12.md`, approved 2026-12-01.
 | 7 | Nit | `config/config.exs` | Ash 3.38 requires `default_string_length_count`. | Take | `:mixed` (keeps the old behaviour) |
 | 8 | Major | `JwksClient` | Req 0.7 deprecates the top-level `pool_timeout` (a runtime warning on every JWKS fetch). Moving it to `finch:` broke the fetch: `finch:` and `connect_options:` can't be combined (`ArgumentError`, caught by the dev smoke, not the tests, because the tests stub with `plug:`). | Take | `finch: [pool_timeout:, conn_opts: [transport_opts: [timeout:]]]`; checked against auth (200) and an unroutable host (timeout); JwksClient tests 9 passed |
 | 9 | Nit | `endpoint.ex` | In the tenant role, the dev-only `Phoenix.Ecto.CheckRepoStatus` logs "Could not create schema migrations table" on every request (the tenant DB role can't see `workbench.schema_migrations`). Seen after the upgrade (ecto 3.15 / phoenix_ecto 4.7). | Take | the plug is compiled in the admin role only |
-| 10 | Nit | plan | The plan's smoke named "a JSON:API read", but no `AshJsonApi.Router` is mounted: the `json_api` blocks on the domains serve nothing. | Note | none (parked) |
+| 10 | Nit | plan | The plan's smoke named "a JSON:API read", but no `AshJsonApi.Router` is mounted: the `json_api` blocks on the domains serve nothing. | Park | #40 (remove or mount: Jason's decision) |
 | 11 | Major | `Releases` specs | Dialyzer 18 → 39: 22 × `Unknown type: Ash.Resource.record/0`. Ash 3.38 defines `Ash.Resource.record()` only on OTP < 29. | Take | `Ash.Resource.Record.t()` (the same type) in the 5 Releases files; Dialyzer 17, none new |
 
 ## Decision 1: unused dependencies
@@ -91,3 +133,22 @@ The breaking changes in 0.6/0.7, checked against our 27 call sites (`lib/`):
 
 - **Tenant** (`ENFORCEMENT_ROLE=tenant`, :4002, Bandit 1.15): JWKS fetched from auth (1 key); `/api/session` and `/api/electric/v1/shape` 401 without a session; Electric 401 without the secret; no errors or deprecations in the log after Findings 8–9. Signed-in read (Jason through the hub, then `/cases`, `/notices`, `/offenders` on :5174): `/api/session` 200 and 35 shape requests through the proxy, all 200 (the ~20 s ones are Electric's live long-polls); no errors, warnings or 401s.
 - **Admin** (:4003, Oban in `testing: :manual`, so no cron and no queues: the monthly ORR scrape is due at 07:00 today): `/health`, `/api/agencies`, `/api/offences`, `/api/admin/stats`, `/api/scraping/sessions`, `/api/duplicates?type=cases|notices|offenders`, `/api/admin/releases` and a release's detail, `/api/admin/release-holds`, `/api/unified-data`, `/api/public/dashboard/stats`, `/`: all 200 with the dev admin actor. No new errors in the log.
+
+## Outcome
+
+**Success.** `mix deps.audit`: no vulnerabilities, no ignores. Pushed (12 commits, `99f22d3f..a1a4f01d`); #12 commented and closed (Jason's go).
+
+Pass rule (no code changed since the verify runs; the pre-push hook re-ran the suite green):
+1. PASS: `deps.audit` 0 advisories, no exceptions needed.
+2. PASS: `compile --warnings-as-errors` in dev and test, both roles; the 6 Ash `input/1` warnings gone.
+3. PASS: admin 1,359 / tenant 93 passed; format and credo `--strict` 0.
+4. PASS: `ash.codegen --check` no changes; no migration.
+5. PASS: Dialyzer 17 against the baseline's 18, none new (Finding 11).
+6. PASS: dev smoke in both roles, including the signed-in tenant read through the hub (Jason, 2026-12-01).
+7. PASS: no test edited.
+
+Findings: 9 fixed (1, 2, 4–9, 11), 1 noted (3, dialyxir bumped), 1 parked (10 → #40). None contested.
+
+Docs: CLAUDE.md "Key Dependencies" (Req 0.7 opt-ins, Ash 3.38, the Oban hold, LiveView 1.1) and the ash_graphql usage block removed (b7ca29b7). No `/api` route, auth contract or public page changed, so no hub, auth or infrastructure follow-up. Knowledge: no topic covers dependency versions; none changed.
+
+Next: resume `2026-11-30-blocking-hooks` (`.deps-audit-ignore` starts empty).
