@@ -21,7 +21,7 @@ Plan: `~/.claude/plans/dependency-upgrades-12.md`, approved 2026-12-01.
 - ✅ Change: Ash family to latest, `ash_archival` pin dropped; codegen check (migration = Jason's go) — ash 3.38.1, ash_postgres 2.16, ash_json_api 1.8, ash_events 0.8.2, ash_archival 2.0.5, ash_oban 0.10.2 (oban held at 2.20, parked), ecto 3.15, decimal 3.2; `number` removed (Finding 4); codegen: no changes; both suites green, 0 app warnings
 - ✅ Change: `req` 0.7; `decimal` 3 / `absinthe_plug` if reachable, else documented exceptions — req 0.7.5 (with `ash_diagram` 0.2.3, whose 0.1 pinned req 0.5); decimal 3.2 came with Ash; absinthe_plug went with ash_graphql. **`mix deps.audit`: No vulnerabilities found**, so there are no exceptions and `.deps-audit-ignore` can start empty
 - ✅ Verify: pass rule 1–5, 7; dev smoke in both roles — audit clean; 4 builds `--warnings-as-errors`; admin 1,359 / tenant 93 (`--warnings-as-errors`); codegen clean; format, credo 0; Dialyzer 17 (baseline 18, none new, Finding 11); smoke below. Open: a signed-in tenant read through the hub (Jason in the browser)
-- ⬜ Docs: #12 comment with what moved and the exceptions (Jason's go); session doc; CLAUDE.md "Key Dependencies" if versions named there change
+- ✅ Docs: #12 comment with what moved and the exceptions (Jason's go); session doc; CLAUDE.md "Key Dependencies" if versions named there change — CLAUDE.md updated (b7ca29b7); 12 commits pushed and the #12 comment posted, #12 closed (Jason's go, 2026-12-01)
 - ⬜ Close; then resume `2026-11-30-blocking-hooks`
 
 ## Pass rule (fixed)
