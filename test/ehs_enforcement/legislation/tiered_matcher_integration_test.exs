@@ -7,7 +7,10 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
 
   Phase 6 of legislation table CRUD robustness implementation.
   """
-  use EhsEnforcement.DataCase, async: true
+  # Not async: these tests create the same legislation rows (HSWA 1974 and the
+  # rest) as the other matcher tests, under several unique indexes. Two open
+  # sandbox transactions inserting them in different orders deadlock (40P01).
+  use EhsEnforcement.DataCase, async: false
 
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.BreachParser
