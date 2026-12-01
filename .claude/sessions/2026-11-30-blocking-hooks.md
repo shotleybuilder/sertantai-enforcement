@@ -42,9 +42,9 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 ## Todo
 
 - ✅ Prepare: `.tool-versions` (erlang 29.1.3, elixir 1.20.5-otp-29, nodejs 26.13.1; Decision 1, no mise); clean deps/_build/PLT; CI and Dockerfiles read or match it; credo to 1.7.19
-- ⬜ Fix (part done, 993a7410: app warnings 42 → 6 Ash, credo 0; left: the 6 after #12, Dialyzer, `.deps-audit-ignore`): backend: 0 compile warnings (both roles, dev and test), `credo --strict` 0, Dialyzer 0, `.deps-audit-ignore` (empty: #12 cleared every advisory); both suites green
-- ⬜ Fix: frontend lint to 0
-- ⬜ Fix: frontend type check (`check` and `check:admin`) to 0; Vitest to 0 failures; both builds; `docs.yml`
+- ✅ Fix (993a7410: app warnings 42 → 6 Ash, credo 0; #12 cleared the 6; 25278701: Dialyzer 0, the 7 stale filters gone, 2 commented ignores for `role.ex`; `.deps-audit-ignore` is written with the hooks): backend: 0 compile warnings (both roles, dev and test), `credo --strict` 0, Dialyzer 0, `.deps-audit-ignore` (empty: #12 cleared every advisory); both suites green
+- ✅ Fix: frontend lint to 0 — 230 → 0 errors (04cf41b5); 106 warnings remain (CI fails on errors only)
+- ✅ Fix: frontend type check (`check` and `check:admin`) to 0; Vitest to 0 failures; both builds; `docs.yml` — Svelte 5 (Decision 5, 38bdb017); check 360 → 0 both; Vitest 419 passed; both builds pass; `docs.yml` removed (Decision 4). Pushed early for CI (Decision 6)
 - ⬜ Change: hooks block on everything (the toolchain guard, the backend and frontend gates, scoping, no `advisory`); CI's `deps.audit` `continue-on-error` removed; README
 - ⬜ Verify: the block test for each check; a real commit; push (Jason's go); CI all green
 - ⬜ Docs: `.githooks/README.md`, CLAUDE.md (toolchain and hooks); FYIs to the hub and stack; close #19 and #36 (Jason's go)
@@ -144,9 +144,24 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 
 **Jason (2026-12-01):** removed. It hadn't parsed since Aug 2025, and it committed ExDoc to `docs_dev/exdoc`, a folder that doesn't exist. The real output (`docs-dev/exdoc`) was untracked on purpose on 2026-11-28. A CI bot pushing to main would also bypass the hooks.
 
+## Decision 5: Svelte 5
+
+**Question:** `/reports` and its 3 charts are written in Svelte 5 runes, but the app ran Svelte 4.2.20 (pending stub `2026-11-28-svelte-version-reports`). Convert them to Svelte 4, remove the page, or upgrade the app?
+
+**Jason (2026-12-01):** "Upgrade the app to Svelte 5".
+- svelte 5.59, `@sveltejs/vite-plugin-svelte` 4 (Vite stays on 5), `svelte-check` 4. The other components are unchanged and compile in legacy mode.
+- `@tanstack/svelte-table` 8 imports Svelte 4 internals, and `svelte-table-kit` (even 0.15.1) needs that v8 API, so it is aliased and overridden to `tanstack-table-8-svelte-5` (the same store API).
+- Vitest uses `@testing-library/svelte`'s Vite plugin; `svelte-echarts` (unused) removed.
+
+## Decision 6: CI first
+
+**Jason (2026-12-01):** "we can't keep pushing broken code, my inbox is overflowing with CI failure messages … move it". So the CI-facing fixes (Dialyzer, the frontend) were finished and pushed before the hooks; no push until every CI command passed locally.
+
 ## Parking list
 
 - EA notice updates: `EaNoticeCoordinator` never re-saves an existing notice (Finding 5). A feature session, if wanted.
+- `/reports`' offender and agency charts group by fields the cases rows don't have (Finding 11): in the `svelte-version-reports` stub.
+- 106 frontend lint warnings (mostly `no-explicit-any`): not CI-failing; a ratchet or a later pass.
 
 ## Findings
 
@@ -157,6 +172,12 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 | 3 | Nit | `Legislation.TypeCode.type_code/1` | `nil` hit the atom clause and returned an error; the `{:ok, [""]}` clause was unreachable | Take (Decision 3) | clause moved; `type_code_test.exs` |
 | 4 | Nit | `mix.lock` | `mix deps.update credo` also moved credo's own dependencies: `jason` 1.4.4 → 1.4.5, `file_system` 1.1.0 → 1.1.1, `decimal` 2.3.0 → 2.4.1 (runtime; one of #12's advisories) | Take: the test suites prove it | this session's commit |
 | 5 | Nit | `Scraping.Api.EaNoticeCoordinator` | `needs_update?/2` was a stub returning `false`, so existing EA notices are never re-saved (the "updated" list is always empty). The stub is inlined with its TODO; behaviour unchanged | Parked: the EA notice update logic is feature work | — |
+| 6 | Major | `/notices`, `/offences` | XSS: `/notices` built cell HTML from scraped text and rendered it with `{@html}`; `/offences` rendered `severity_category` as HTML | Take | `escapeHtml` (tested) on every `/notices` cell value; `/offences` renders text (04cf41b5) |
+| 7 | Major | admin pages | `.mutate` / `.refetch` called on the svelte-query store, not its value, so they threw `TypeError`: agency save/delete, scraping config create/delete, duplicates delete, review approve/skip/flag, three refresh buttons. Hidden by tests mocking them on the store | Take (as Decision 3) | `$store?.mutate` / `$store?.refetch`; the two test mocks corrected (04cf41b5) |
+| 8 | Nit | `admin/query/agencies.ts` | After a create, the optimistic agency was never removed (`withoutOptimistic` computed, unused) | Take | `removeAgency` (04cf41b5) |
+| 9 | Nit | `/agencies`, `/legislation/[id]`, `db/index.client.ts`, `sync-offences.ts` | Async `onMount` cleanups were ignored, so those syncs never stopped; `clearDB` called a missing `getAllKeys`; the offences sync called `unsubscribeAll` on `subscribe()`'s return | Take | sync `onMount`; `keys()`; keep the stream (04cf41b5) |
+| 10 | Nit | Dialyzer | 17 errors under 1.20: unmatched returns, multi-alias in a body, over-wide specs, unreachable clauses; `role.ex` is a compile-time constant | Take | fixed in code; 2 commented ignores for `role.ex` (25278701) |
+| 11 | Nit | `/reports` | The offender and agency charts group by `offender_name` / `agency_name`, which cases rows don't carry | Park | `svelte-version-reports` stub |
 
 ## Changed tests
 
@@ -167,6 +188,8 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 | `test/ehs_enforcement/telemetry_test.exs` | 2 LiveView mount tests deleted; the events-list test now refutes the mount event | Decision 2a: the handlers are gone |
 | `test/ehs_enforcement/ai/client_test.exs:167` | `Keyword.keyword?(config) or config == []` → `Keyword.keyword?(config)` | `Keyword.keyword?([])` is true; the `or` was a 1.20 type warning |
 | `test/**` (24 files) | unused `require Ash.Query` / `require Logger` removed | compile warnings |
+| `frontend/src/routes/page.test.ts` | rewritten (27 failing → 4 passing) | it tested a stats dashboard the homepage no longer has; now tests the static entry page |
+| `frontend/src/routes-admin/**/page.test.ts`, `src/routes/data/page.test.ts` | mocks: `subscribe` returns a function, `globalThis`, `refetch` on the store's value, mock rows with `agency_code`/`agency_name`; unused imports | type check; the mocks now match svelte-query, no assertion changed |
 | `test/**` (17 files) | credo only: number underscores, alias order, `x != []` (or `[_ | _] =`) for `length(x) > 0`, `map_join`, renamed private `is_enforcement_url?` and the renamed `is_prosecution?` / `is_notice?` calls | `credo --strict`; no assertion changed in meaning |
 
 ## Agent use

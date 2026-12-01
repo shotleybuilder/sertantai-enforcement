@@ -35,4 +35,4 @@ CLAUDE.md, `docs-dev/` (including `docs-dev/architecture/` and `docs-dev/ai/`), 
 - **Runs that write**, each Jason's go: `mix ash.codegen` / `mix ash.migrate` (never `mix ecto.migrate` for Ash migrations), dev DB restores or resets, scrapes that write to the dev DB, Docker builds and pushes, anything touching prod, pushes to GitHub, GitHub issues.
 - **Prod** enforcement is intentionally down until the admin split's step 8: its 502s are not an incident. Verify in dev.
 - **Git:** commit straight to `main` (solo; no feature branches unless Jason asks). Stage by path; never `git add -f`. The git hooks run the shared light check (`.githooks/`), so never name tenants or customers in commits, issues or docs.
-- **Code:** Ash patterns only, never raw Ecto (CLAUDE.md). The frontend is Svelte 4.2.20: no runes.
+- **Code:** Ash patterns only, never raw Ecto (CLAUDE.md). The frontend is Svelte 5 (since 2026-12-01); most components are still Svelte 4 syntax and compile in legacy mode. Don't mix runes into a legacy component: a file is one mode or the other.
