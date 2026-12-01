@@ -1,13 +1,17 @@
 ---
 session: Blocking hooks
 type: ops
-status: suspended
+status: active
 opened: 2026-11-30
 plan: .claude/plans/blocking-hooks.md   # approved 2026-11-30; restored into the repo 2026-12-01 (the ~/.claude copy was overwritten)
 issue: "#19, #36, #12"
 ---
 
-# Session: Blocking hooks (SUSPENDED)
+# Session: Blocking hooks (ACTIVE)
+
+## Resumed 2026-12-01, after #12
+
+#12 closed (`2026-12-01-dependency-upgrades`, a5ce1276): `mix deps.audit` reports no vulnerabilities, so `.deps-audit-ignore` starts empty; the 6 Ash `input/1` warnings are gone (Ash 3.38); Dialyzer is 17 (plus the 7 stale filters). Oban is held at 2.20 (stub `2026-12-01-oban-2-24`).
 
 ## Suspended 2026-12-01, for #12
 
@@ -38,7 +42,7 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 ## Todo
 
 - ✅ Prepare: `.tool-versions` (erlang 29.1.3, elixir 1.20.5-otp-29, nodejs 26.13.1; Decision 1, no mise); clean deps/_build/PLT; CI and Dockerfiles read or match it; credo to 1.7.19
-- ⬜ Fix (part done, 993a7410: app warnings 42 → 6 Ash, credo 0; left: the 6 after #12, Dialyzer, `.deps-audit-ignore`): backend: 0 compile warnings (both roles, dev and test), `credo --strict` 0, Dialyzer 0, `.deps-audit-ignore` for #12's 36; both suites green
+- ⬜ Fix (part done, 993a7410: app warnings 42 → 6 Ash, credo 0; left: the 6 after #12, Dialyzer, `.deps-audit-ignore`): backend: 0 compile warnings (both roles, dev and test), `credo --strict` 0, Dialyzer 0, `.deps-audit-ignore` (empty: #12 cleared every advisory); both suites green
 - ⬜ Fix: frontend lint to 0
 - ⬜ Fix: frontend type check (`check` and `check:admin`) to 0; Vitest to 0 failures; both builds; `docs.yml`
 - ⬜ Change: hooks block on everything (the toolchain guard, the backend and frontend gates, scoping, no `advisory`); CI's `deps.audit` `continue-on-error` removed; README
@@ -94,7 +98,8 @@ Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 
 ## Dependencies
 
-- ✅ Step 7 closed (`2026-11-30-admin-split-tenant-auth`). Its local commits 90dc9f00 and 6cbda0b2 aren't pushed yet.
+- ✅ Step 7 closed (`2026-11-30-admin-split-tenant-auth`); its commits pushed 2026-12-01.
+- ✅ #12 closed (`2026-12-01-dependency-upgrades`).
 
 ## Decision 1: the toolchain, with or without mise
 
