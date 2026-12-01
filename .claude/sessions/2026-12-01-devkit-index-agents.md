@@ -53,16 +53,32 @@ The hub's `devkit/drift.sh --repo enforcement` (2026-12-01) shows **INDEX DRIFT*
 
 ## Todo
 
-- ⬜ Prepare: side-by-side of the five local agents against the plugin's, listing the repo facts and Never items to move
-- ⬜ Run: INDEX: copy the master; fix the 15 docs' frontmatter; `--check` and rebuild
-- ⬜ Run: AGENTS: the profile's `## Stack`, `## Secrets`, `## Agent limits` and `## Local agents`; remove the five local agents
-- ⬜ Run: docs: CLAUDE.md's Agent Orchestration and index lines; the sessions README
-- ⬜ Smoke-test: `drift.sh --repo enforcement`; `--check`; the hooks
+- ✅ Prepare: side-by-side of the five local agents against the plugin's, listing the repo facts and Never items to move
+- ✅ Run: INDEX: copy the master; fix the 15 docs' frontmatter; `--check` and rebuild
+- ✅ Run: AGENTS: the profile's `## Stack`, `## Secrets`, `## Agent limits` and `## Local agents`; remove the five local agents
+- ✅ Run: docs: CLAUDE.md's Agent Orchestration and index lines; the sessions README
+- ✅ Smoke-test: `drift.sh --repo enforcement`; `--check`; the hooks
 - ⬜ Close
 
 **Runs that write (Jason's go):** the push to GitHub.
 
 **Time box:** 1.5 hours.
+
+## Prepare: the side-by-side (pass rule 4)
+
+The plugin agents already cover the general Never items: no writes to the dev DB or another service's DB, no reset, migrate or rollback, no Docker volume, no prod or `*.sertantai.com` host, no edits to existing migrations or snapshots, no other repo, no secrets, no route-shape change, no weakened security check, and no git. The five removed agents named these repo-specific items, which moved to the profile:
+
+| From the local agent | Now in |
+|---|---|
+| `sertantai_enforcement_dev` named, never `ehs_enforcement_dev`; the volume `sertantai-enforcement_postgres_data` | `## Agent limits` |
+| No scraper against a live regulator site; saved fixtures (debugger, code-reviewer) | `## Agent limits` |
+| Ash patterns only: `Ash.*` with `actor:`, `AshPhoenix.Form`, no `Repo` (debugger) | `## Agent limits` (plus no `authorize?: false` in tests) |
+| No weakened JWT `aud`, the admin check, an Ash policy (debugger) | `## Agent limits` (plus `nbf`, `Tenant.Actor` and the Electric allow-list) |
+| Never edit `../sertantai-auth`, `../sertantai-hub`, `~/Desktop/sertantai-stack` | `## Agent limits` |
+| The `/api` route shapes the frontend depends on | `## Agent limits` |
+| AI provider keys, `SECRET_KEY_BASE`, real JWTs and cookies (all five) | `## Secrets` (plus `ELECTRIC_SECRET`, the Sentry DSNs, `GHCR_TOKEN`) |
+| The layout, commands from the repo root, the backend/frontend split, the auth model | `## Stack` |
+| No Playwright, no server start (code-reviewer, debugger) | the plugin's rules, plus `## Agent limits` |
 
 ## Parking list
 
@@ -70,6 +86,8 @@ The hub's `devkit/drift.sh --repo enforcement` (2026-12-01) shows **INDEX DRIFT*
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Low | this session | The subagent list loaded at this session's start still shows the five local agents; the plugin's `sertantai:*` take over from the next session. Check it there before relying on one. | Noted | — |
+| 2 | Low | the drift brief | The brief's "Then" asks for a refused test commit naming a fake tenant. Ran it with a throwaway `SERTANTAI_TENANT_NAMES` file: the pre-commit refused it ("tenant name in the staged changes"); the probe file was unstaged and removed. | Done | — |
 
 ## Agent use
 
