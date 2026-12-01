@@ -104,7 +104,7 @@ Plan: `.claude/plans/admin-split-gate.md`, approved 2026-12-01.
 4. **PASS:** with Jason's go, `build.sh --force-unreleased` (both roles) and `test-container.sh`: 15 of 15 checks, including the gate's 403 ×3 and 200 and the SPA at `/admin/releases`. The two images were removed afterwards (Jason's go).
 5. **PASS:** the 8b, 8c and 8d stubs pass `session_index.py --check`.
 
-**Findings:** 1 and 4 fixed; 2 noted (§4.7); 3 deferred to 8b.
+**Findings:** 1, 4 and 5 fixed (5: a pre-existing deadlock flake that blocked the push); 2 noted (§4.7); 3 deferred to 8b.
 
 **Docs:** `admin-production-split.md` v1.16 (§4.6 and §4.7 "As built", §6 row 8 split), CLAUDE.md (the actor in prod), `scripts/deployment/README.md` (the admin container's env). **Cross-service:** the nginx header contract (§4.6, v1.16) is for 8d's stack session and `ROUTING_ARCHITECTURE.md`.
 
@@ -122,6 +122,7 @@ None.
 | 2 | Note | `endpoint.ex`, the SvelteKit base path | The admin build's assets are at `/_app/*`, not under `/admin`, because its base path is `/`. So the admin endpoint serves `/_app` at the root, before the shared static files. `/` on the admin host stays `PageController :home` | Noted | §4.7 "As built" (v1.16). A redirect from `/` to `/admin` would be a route change: left for 8d if wanted |
 | 3 | Note | `build-frontend.sh`, `deploy-frontend.sh` | They still build and could rsync `build-admin`, which is now in the admin image | Deferred | the 8b stub (`2026-12-01-admin-split-deploy-tooling`) |
 | 4 | Minor | `Dockerfile` (`admin_spa`) | The first image build failed: `vite build` couldn't resolve `.svelte-kit/tsconfig.json`, which only `svelte-kit sync` creates (locally `npm run check` had made it) | Fixed | `svelte-kit sync` for both roles before `build:admin`; then `test-container.sh` passed all 15 checks, and the admin image's router references `AdminGate` and not `AdminStandIn` |
+| 5 | Major | `test/` (four legislation-writing files) | At push, the pre-push admin run failed on a Postgres deadlock (40P01) in `LegislationMatcherTest`, which had also failed CI on `f1202a77` (docs only). Four async files create the same legislation rows under several unique indexes, in different orders, in open sandbox transactions. Not from 8a | Fixed (Jason's choice: fix, then push) | `legislation_matcher`, `tiered_matcher`, `tiered_matcher_integration` and `mca_prosecution_processor` tests are `async: false`, with the reason in a comment; 5 admin runs in a row pass (1397) |
 
 ## Agent use
 
