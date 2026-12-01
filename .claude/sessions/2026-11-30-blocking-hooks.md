@@ -3,7 +3,7 @@ session: Blocking hooks
 type: ops
 status: suspended
 opened: 2026-11-30
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-11-30; copied to .claude/plans/blocking-hooks.md at close
+plan: .claude/plans/blocking-hooks.md   # approved 2026-11-30; restored into the repo 2026-12-01 (the ~/.claude copy was overwritten)
 issue: "#19, #36, #12"
 ---
 
@@ -33,7 +33,7 @@ Step 7 showed the cost: it added 2 Dialyzer errors, and its unformatted `.svelte
 
 Jason's choices (2026-11-30): move CI and Docker to Elixir 1.20 / OTP 29, at Homebrew's versions with no mise (Decision 1); every check blocks, and this session fixes every failure; `deps.audit` gets an ignore file, with the upgrades left to #12.
 
-Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-11-30.
+Plan: `.claude/plans/blocking-hooks.md`, approved 2026-11-30.
 
 ## Todo
 
