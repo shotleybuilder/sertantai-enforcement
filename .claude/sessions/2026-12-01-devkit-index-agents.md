@@ -1,13 +1,28 @@
 ---
 session: Devkit Index and Agents
 type: ops
-status: active
+status: closed
 opened: 2026-12-01
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-01; copied to .claude/plans/ at close
+closed: 2026-12-01
+plan: .claude/plans/devkit-index-agents.md   # approved 2026-12-01
+outcome: success
 topics: [devkit]
+summary: >
+  The session index script is now the fleet master (14 docs' frontmatter fixed
+  in form only), and the devkit plugin's shared agents replace the five local
+  ones, with this repo's facts and limits moved into the profile's Stack,
+  Secrets and Agent limits. drift shows every column PASS except VERSIONS
+  (BEHIND:3, the SvelteKit 3 session).
+decisions:
+  - what: No session-index.conf
+    why: the master passes the legacy docs as they are (they got frontmatter on 2026-11-28)
+    result: none needed; the README says so
+  - what: Keep the local reviewer, listed under ## Local agents
+    why: sertantai-legal's document reviewer has no plugin twin
+    result: drift AGENTS PASS with it listed
 ---
 
-# Session: Devkit Index and Agents (ACTIVE)
+# Session: Devkit Index and Agents (CLOSED)
 
 ## Problem
 
@@ -58,7 +73,7 @@ The hub's `devkit/drift.sh --repo enforcement` (2026-12-01) shows **INDEX DRIFT*
 - ✅ Run: AGENTS: the profile's `## Stack`, `## Secrets`, `## Agent limits` and `## Local agents`; remove the five local agents
 - ✅ Run: docs: CLAUDE.md's Agent Orchestration and index lines; the sessions README
 - ✅ Smoke-test: `drift.sh --repo enforcement`; `--check`; the hooks
-- ⬜ Close
+- ✅ Close
 
 **Runs that write (Jason's go):** the push to GitHub.
 
@@ -93,3 +108,23 @@ The plugin agents already cover the general Never items: no writes to the dev DB
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Outcome
+
+**Success.** Commits: `dd0175d8` (the doc), `22280432` (the master index and the frontmatter), `99d6f5d2` (the profile, the five agents removed, CLAUDE.md and the sessions README), `a6a2ec53` (the doc).
+
+**Pass rule:**
+1. **PASS:** `drift.sh --repo enforcement`: INDEX PASS, AGENTS PASS. Every other column PASS, VERSIONS BEHIND:3.
+2. **PASS:** `--check` exit 0; the rebuild indexed 76 sessions (the old script's count too) with 0 that don't parse.
+3. **PASS:** `.claude/agents/` holds only `reviewer.md`; the profile has `## Stack`, `## Secrets`, `## Agent limits` and `## Local agents`.
+4. **PASS:** the side-by-side above.
+5. **PASS:** the hooks passed on every commit (light check). The brief's fake-tenant commit was refused (Finding 2).
+
+**Findings:** 1 noted (the plugin agents take over from the next session; this one already shows the local five gone), 2 done.
+
+**Docs:** CLAUDE.md (Agent Orchestration, the index line), `.claude/sessions/README.md` (the index), `.claude/session-profile.md`.
+
+Knowledge: devkit — enforcement's row in the drift table is stale: INDEX, AGENTS and DEPLOY now PASS (2026-12-01); only VERSIONS is BEHIND:3 (#42); #24 is closed.
+
+**Next:** split step 8 (#18); `2026-12-01-sveltekit-3-vite-8` closes #42.
+
