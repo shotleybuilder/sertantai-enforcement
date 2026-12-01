@@ -31,6 +31,7 @@ COPY frontend/ ./
 RUN mkdir -p build-admin && \
     if [ "$ENFORCEMENT_ROLE" = "admin" ]; then \
       npm ci --no-audit --no-fund && \
+      npx svelte-kit sync && APP_ROLE=admin npx svelte-kit sync && \
       PUBLIC_API_URL="$PUBLIC_API_URL" PUBLIC_HUB_URL="$PUBLIC_HUB_URL" \
       PUBLIC_HUB_API_URL="$PUBLIC_HUB_API_URL" PUBLIC_ENV="$PUBLIC_ENV" \
       VITE_SENTRY_DSN="$VITE_SENTRY_DSN" npm run build:admin && \
