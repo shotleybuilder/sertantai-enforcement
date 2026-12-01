@@ -46,7 +46,7 @@ Enforcement's build, push and test scripts follow the fleet's shared `lib.sh` an
 - ✅ Run: DEPLOY: copy `lib.sh` and `release.sh`; add `deploy.conf`; rework `build.sh`, `build-frontend.sh` and `push.sh`; source the lib in `test-container.sh` and `deploy-prod.sh`; the CI step; the profile's `## Deploy` and the README
 - ✅ Run: ERRORS backend: the dependency, the copies, the config, the logger handler, the endpoint and `JwtAuth`, the Dockerfile; the request test
 - ✅ Run: ERRORS frontend: `@sentry/svelte`, the copies, `hooks.client.ts`, `__APP_VERSION__`, `.env.example`
-- ⬜ Smoke-test: `drift.sh` shows DEPLOY and ERRORS PASS; a local `build.sh --unreleased` of both roles and `test-container.sh` (Jason's go); the profile's Checks
+- ✅ Smoke-test: `drift.sh` shows DEPLOY and ERRORS PASS; a local `build.sh --unreleased` of both roles and `test-container.sh` (Jason's go); the profile's Checks
 - ⬜ Docs: step 8's item list in `admin-production-split.md` (the GlitchTip setup, the stack DSN and CSP, source maps, the shared `deploy-prod.sh`); #25 comment and close (Jason's go)
 - ⬜ Close
 
@@ -57,13 +57,17 @@ Enforcement's build, push and test scripts follow the fleet's shared `lib.sh` an
 3. The #25 comment and close.
 4. Not in this session: `glitchtip.sh setup enforcement` (hub) and the stack's DSN.
 
+## Progress
+
+- 2026-12-01: `60484f7e` (DEPLOY), `0f38a328` (ERRORS), `9c7e43ac` (the smoke), `cdef7376` (step 8 item j). `drift.sh --repo enforcement`: DEPLOY PASS, ERRORS PASS. The profile's Checks: all green (Dialyzer after Finding 6). Local images `sertantai-enforcement-{admin,tenant}:2026-12-01-485c591-unreleased` (295 MB each): `test-container.sh` passes every check; `push.sh` refuses `latest`, `-unreleased` and a retagged image with a mismatched revision; the dev Postgres stayed up on its volume.
+
 ## Parking list
 
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
-| 1 | High | `scripts/deployment/test-container.sh` | It drives `docker-compose.yml` under the same compose project (`sertantai-enforcement`) and container names as the dev stack (`docker-compose.dev.yml`, Postgres in `sertantai-enforcement_postgres_data`), and runs `down -v` at its start and on `--clean`: it would remove the dev Postgres container and start one on another volume (the 2025-12-17 confusion). It also never runs the built image (its own comment, line 248). Not run | Rewrite as an isolated smoke (Jason, 2026-12-01) | |
+| 1 | High | `scripts/deployment/test-container.sh` | It drives `docker-compose.yml` under the same compose project (`sertantai-enforcement`) and container names as the dev stack (`docker-compose.dev.yml`, Postgres in `sertantai-enforcement_postgres_data`), and runs `down -v` at its start and on `--clean`: it would remove the dev Postgres container and start one on another volume (the 2025-12-17 confusion). It also never runs the built image (its own comment, line 248). Not run | Rewrite as an isolated smoke (Jason, 2026-12-01) | `9c7e43ac`: its own `--internal` network, a tmpfs Postgres, no compose or volume; passes on both images |
 | 2 | Low | pass rule 2 | `shellcheck` isn't installed, and the fleet doesn't run it: the hub's CI checks `bash -n` only, and sif and compliance run this deploy workflow without it (Jason, 2026-12-01). Pass rule 2's shellcheck clause is dropped; `bash -n` stays, now also in CI | Dropped (Jason) | the CI parse step |
 | 3 | Nit | `test/sertantai/error_tracking_test.exs` | The fleet copy can't carry a role tag (it must stay byte-identical), so its 11 tests run in the admin role only; the request test's `:tenant` tests cover both | Accepted | none |
 | 5 | Low | `mix deps.unlock --check-unused` | Locally it lists `libgraph` and `number` as unused, on HEAD too (before this session); CI's check passes. Not this session's | Parked: noted for `/housekeeping` | |
