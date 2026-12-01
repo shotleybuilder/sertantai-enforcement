@@ -160,7 +160,7 @@ defmodule EhsEnforcement.Legislation.LookupTableTest do
       entries = LookupTable.all_entries()
 
       assert is_list(entries)
-      assert length(entries) > 0
+      assert entries != []
     end
 
     test "each entry has required fields" do

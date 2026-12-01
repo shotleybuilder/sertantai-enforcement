@@ -125,6 +125,9 @@ defmodule EhsEnforcement.Integrations.CompaniesHouse do
   """
   def search_companies(company_name, opts \\ [])
 
+  def search_companies(nil, _opts), do: {:error, :invalid_company_name}
+  def search_companies("", _opts), do: {:error, :invalid_company_name}
+
   def search_companies(company_name, opts) when is_binary(company_name) do
     items_per_page = Keyword.get(opts, :items_per_page, 5)
     start_index = Keyword.get(opts, :start_index, 0)
@@ -171,9 +174,6 @@ defmodule EhsEnforcement.Integrations.CompaniesHouse do
         error
     end
   end
-
-  def search_companies(nil, _opts), do: {:error, :invalid_company_name}
-  def search_companies("", _opts), do: {:error, :invalid_company_name}
 
   @doc """
   Validate that a company number matches an expected name.

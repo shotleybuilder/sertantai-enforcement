@@ -464,7 +464,7 @@ defmodule EhsEnforcement.LoggerTest do
 
       assert report.total_logs == 11
       assert report.error_rate < 0.1
-      assert length(report.top_operations) > 0
+      assert [_ | _] = report.top_operations
       assert is_binary(report.generated_at)
     end
   end

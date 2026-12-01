@@ -154,26 +154,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaNoticeProcessor do
               last_synced_at: DateTime.utc_now()
             }
 
-            case EhsEnforcement.Enforcement.Notice
-                 |> Ash.Changeset.for_create(:create, notice_attrs, actor: actor)
-                 |> Ash.create(actor: actor) do
-              {:ok, created_notice} ->
-                {:ok, created_notice}
-
-              {:error, %Ash.Error.Invalid{} = ash_error} ->
-                # Check if it's a duplicate
-                if duplicate_error?(ash_error) do
-                  Logger.debug("CAA: Notice already exists: #{processed.regulator_id}")
-                  {:ok, :duplicate}
-                else
-                  Logger.error("CAA: Failed to create notice: #{inspect(ash_error)}")
-                  {:error, ash_error}
-                end
-
-              {:error, reason} ->
-                Logger.error("CAA: Failed to create notice: #{inspect(reason)}")
-                {:error, {:notice_creation_error, reason}}
-            end
+            insert_notice(notice_attrs, processed.regulator_id, actor)
 
           {:error, reason} ->
             Logger.error("CAA: Failed to find/create offender: #{inspect(reason)}")
@@ -185,6 +166,29 @@ defmodule EhsEnforcement.Scraping.Caa.CaaNoticeProcessor do
 
       {:error, reason} ->
         {:error, {:agency_error, reason}}
+    end
+  end
+
+  defp insert_notice(notice_attrs, regulator_id, actor) do
+    case EhsEnforcement.Enforcement.Notice
+         |> Ash.Changeset.for_create(:create, notice_attrs, actor: actor)
+         |> Ash.create(actor: actor) do
+      {:ok, created_notice} ->
+        {:ok, created_notice}
+
+      {:error, %Ash.Error.Invalid{} = ash_error} ->
+        # Check if it's a duplicate
+        if duplicate_error?(ash_error) do
+          Logger.debug("CAA: Notice already exists: #{regulator_id}")
+          {:ok, :duplicate}
+        else
+          Logger.error("CAA: Failed to create notice: #{inspect(ash_error)}")
+          {:error, ash_error}
+        end
+
+      {:error, reason} ->
+        Logger.error("CAA: Failed to create notice: #{inspect(reason)}")
+        {:error, {:notice_creation_error, reason}}
     end
   end
 
@@ -332,6 +336,4 @@ defmodule EhsEnforcement.Scraping.Caa.CaaNoticeProcessor do
       end
     end)
   end
-
-  defp duplicate_error?(_), do: false
 end

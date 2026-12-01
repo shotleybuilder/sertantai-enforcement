@@ -238,8 +238,7 @@ defmodule EhsEnforcement.Config.ConfigManager do
   end
 
   defp get_environment_config_value([:agencies, :hse], key, default) do
-    config = Settings.get_agency_config(:hse)
-    if config, do: Map.get(config, key, default), else: default
+    Map.get(Settings.get_agency_config(:hse), key, default)
   end
 
   defp get_environment_config_value(:features, key, default) do

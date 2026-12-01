@@ -9,8 +9,6 @@ defmodule EhsEnforcement.Legislation.TieredMatcherIntegrationTest do
   """
   use EhsEnforcement.DataCase, async: true
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.BreachParser
   alias EhsEnforcement.Enforcement.LegislationMatcher

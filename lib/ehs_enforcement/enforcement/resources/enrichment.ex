@@ -334,10 +334,10 @@ defmodule EhsEnforcement.Enforcement.Enrichment do
 
       calculation(
         expr(
-          if not is_nil(case_id) do
-            :case
-          else
+          if is_nil(case_id) do
             :notice
+          else
+            :case
           end
         )
       )
@@ -348,10 +348,10 @@ defmodule EhsEnforcement.Enforcement.Enrichment do
 
       calculation(
         expr(
-          if not is_nil(case_id) do
-            case_id
-          else
+          if is_nil(case_id) do
             notice_id
+          else
+            case_id
           end
         )
       )

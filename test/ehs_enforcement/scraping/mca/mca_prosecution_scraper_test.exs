@@ -399,7 +399,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionScraperTest do
         |> Enum.map(fn a -> Floki.attribute(a, "href") |> List.first() end)
         |> Enum.reject(&is_nil/1)
 
-      assert length(pdf_links) >= 1
+      assert pdf_links != []
       assert Enum.any?(pdf_links, &String.contains?(&1, "mca-prosecutions-2019.pdf"))
     end
   end
@@ -414,7 +414,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionScraperTest do
       assert {:ok, prosecutions} = McaProsecutionScraper.scrape_year(2024)
       assert is_list(prosecutions)
 
-      if length(prosecutions) > 0 do
+      if prosecutions != [] do
         [first | _] = prosecutions
         assert %ScrapedProsecution{} = first
         assert first.year == 2024

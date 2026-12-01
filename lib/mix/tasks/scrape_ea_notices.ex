@@ -9,10 +9,8 @@ defmodule Mix.Tasks.ScrapeEaNotices do
   """
   use Mix.Task
 
-  require Logger
-
-  alias EhsEnforcement.Scraping.Ea.NoticeScraper
   alias EhsEnforcement.Scraping.Ea.NoticeProcessor
+  alias EhsEnforcement.Scraping.Ea.NoticeScraper
 
   @shortdoc "Scrape EA enforcement notices for a given year"
 

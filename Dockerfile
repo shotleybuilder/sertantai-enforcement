@@ -4,9 +4,9 @@
 # https://pkgs.org/ - resource for finding needed packages
 # https://hub.docker.com/r/hexpm/elixir/tags - for Elixir/Erlang combos
 
-ARG ELIXIR_VERSION=1.18.2
-ARG OTP_VERSION=27.2
-ARG DEBIAN_VERSION=bookworm-20250113-slim
+ARG ELIXIR_VERSION=1.20.5
+ARG OTP_VERSION=29.1.3
+ARG DEBIAN_VERSION=bookworm-20261123-slim
 
 ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
 ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"

@@ -32,7 +32,6 @@ defmodule EhsEnforcement.Agencies.Ea.RoofingSpecialistsBugTest do
   use EhsEnforcementWeb.ConnCase
 
   require Logger
-  require Ash.Query
 
   alias EhsEnforcement.Agencies.Ea.DataTransformer
   alias EhsEnforcement.Enforcement

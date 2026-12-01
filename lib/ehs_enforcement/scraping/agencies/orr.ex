@@ -28,12 +28,12 @@ defmodule EhsEnforcement.Scraping.Agencies.Orr do
 
   require Logger
 
+  alias EhsEnforcement.Scraping.Orr.OrrNoticeProcessor
+  alias EhsEnforcement.Scraping.Orr.OrrNoticeScraper
+  alias EhsEnforcement.Scraping.Orr.OrrProsecutionProcessor
+  alias EhsEnforcement.Scraping.Orr.OrrProsecutionScraper
   alias EhsEnforcement.Scraping.ProcessingLog
   alias EhsEnforcement.Scraping.ScrapeSession
-  alias EhsEnforcement.Scraping.Orr.OrrProsecutionScraper
-  alias EhsEnforcement.Scraping.Orr.OrrProsecutionProcessor
-  alias EhsEnforcement.Scraping.Orr.OrrNoticeScraper
-  alias EhsEnforcement.Scraping.Orr.OrrNoticeProcessor
 
   @impl true
   def validate_params(opts) do
@@ -49,17 +49,11 @@ defmodule EhsEnforcement.Scraping.Agencies.Orr do
     # Validate data_type
     valid_data_types = [:all, :prosecutions, :notices]
 
-    if data_type not in valid_data_types do
-      {:error,
-       "Invalid data_type: #{inspect(data_type)}. Valid types: #{inspect(valid_data_types)}"}
-    else
+    if data_type in valid_data_types do
       # Validate notice_type if specified
       valid_notice_types = [:improvement, :prohibition, nil]
 
-      if notice_type not in valid_notice_types do
-        {:error,
-         "Invalid notice_type: #{inspect(notice_type)}. Valid types: #{inspect(valid_notice_types)}"}
-      else
+      if notice_type in valid_notice_types do
         validated_params = %{
           data_type: data_type,
           years: years,
@@ -70,7 +64,13 @@ defmodule EhsEnforcement.Scraping.Agencies.Orr do
 
         Logger.debug("ORR: Parameters validated successfully")
         {:ok, validated_params}
+      else
+        {:error,
+         "Invalid notice_type: #{inspect(notice_type)}. Valid types: #{inspect(valid_notice_types)}"}
       end
+    else
+      {:error,
+       "Invalid data_type: #{inspect(data_type)}. Valid types: #{inspect(valid_data_types)}"}
     end
   end
 

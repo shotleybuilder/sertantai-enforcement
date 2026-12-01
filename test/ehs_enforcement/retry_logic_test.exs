@@ -651,7 +651,7 @@ defmodule EhsEnforcement.RetryLogicTest do
       assert report.total_operations == 8
       # 3 successes out of 8 operations
       assert report.overall_success_rate == 0.375
-      assert length(report.most_retried_operations) > 0
+      assert report.most_retried_operations != []
       assert is_float(report.average_attempts_per_operation)
     end
   end

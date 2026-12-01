@@ -10,7 +10,6 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
   """
 
   require Logger
-  require Ash.Query
 
   alias EhsEnforcement.Agencies.Hse.OffenderBuilder
   alias EhsEnforcement.Scraping.Hse.NoticeScraper

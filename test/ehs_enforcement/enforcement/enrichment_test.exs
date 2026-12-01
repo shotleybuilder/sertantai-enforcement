@@ -1,8 +1,6 @@
 defmodule EhsEnforcement.Enforcement.EnrichmentTest do
   use EhsEnforcement.DataCase, async: true
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
 
   setup do
@@ -77,7 +75,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
           }
         ],
         benchmark_analysis: %{
-          "average_fine" => 15000,
+          "average_fine" => 15_000,
           "percentile_ranking" => 65,
           "similar_cases_count" => 42
         },
@@ -103,7 +101,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
       assert enrichment.case_id == test_case.id
       assert enrichment.notice_id == nil
       assert length(enrichment.regulation_links) == 1
-      assert enrichment.benchmark_analysis["average_fine"] == 15000
+      assert enrichment.benchmark_analysis["average_fine"] == 15_000
       assert enrichment.layperson_summary =~ "workplace safety"
       assert enrichment.professional_summary =~ "adequate safety measures"
       assert length(enrichment.auto_tags) == 3
@@ -563,7 +561,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
           "subsection" => "a",
           "relevance_score" => 0.95,
           "summary" => "General duty of employers to employees",
-          "penalty_range" => %{"min" => 1000, "max" => 50000}
+          "penalty_range" => %{"min" => 1000, "max" => 50_000}
         },
         %{
           "act" => "Management of Health and Safety at Work Regulations 1999",
@@ -591,14 +589,14 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
       assert found.regulation_links
              |> List.first()
              |> Map.get("penalty_range")
-             |> Map.get("max") == 50000
+             |> Map.get("max") == 50_000
     end
 
     test "stores and retrieves nested benchmark_analysis", %{test_case: test_case} do
       benchmarks = %{
         "financial" => %{
-          "average_fine" => 15000,
-          "median_fine" => 12000,
+          "average_fine" => 15_000,
+          "median_fine" => 12_000,
           "percentile_ranking" => 65,
           "similar_cases_count" => 42
         },
@@ -607,8 +605,8 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
           "trend" => "increasing"
         },
         "comparative" => %{
-          "industry_average" => 18000,
-          "regional_average" => 14500
+          "industry_average" => 18_000,
+          "regional_average" => 14_500
         }
       }
 
@@ -624,9 +622,9 @@ defmodule EhsEnforcement.Enforcement.EnrichmentTest do
         )
 
       found = Enforcement.get_enrichment!(enrichment.id, actor: test_actor())
-      assert found.benchmark_analysis["financial"]["average_fine"] == 15000
+      assert found.benchmark_analysis["financial"]["average_fine"] == 15_000
       assert found.benchmark_analysis["temporal"]["trend"] == "increasing"
-      assert found.benchmark_analysis["comparative"]["regional_average"] == 14500
+      assert found.benchmark_analysis["comparative"]["regional_average"] == 14_500
     end
   end
 end

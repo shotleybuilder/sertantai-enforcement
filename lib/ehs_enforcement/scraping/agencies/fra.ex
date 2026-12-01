@@ -27,10 +27,10 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
 
   require Logger
 
-  alias EhsEnforcement.Scraping.ProcessingLog
-  alias EhsEnforcement.Scraping.ScrapeSession
   alias EhsEnforcement.Scraping.Fra.FraNoticeProcessor
   alias EhsEnforcement.Scraping.Fra.FraNoticeScraper
+  alias EhsEnforcement.Scraping.ProcessingLog
+  alias EhsEnforcement.Scraping.ScrapeSession
 
   @default_page_size 100
 
@@ -50,10 +50,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
     # Validate notice_type parameter
     valid_notice_types = [nil, "PROHIBITION", "ENFORCEMENT", "ALTERATIONS"]
 
-    if notice_type not in valid_notice_types do
-      {:error,
-       "Invalid notice_type: #{notice_type}. Must be one of: #{inspect(valid_notice_types)}"}
-    else
+    if notice_type in valid_notice_types do
       validated_params = %{
         notice_type: notice_type,
         frs: frs,
@@ -66,6 +63,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
 
       Logger.debug("FRA: Parameters validated successfully")
       {:ok, validated_params}
+    else
+      {:error,
+       "Invalid notice_type: #{notice_type}. Must be one of: #{inspect(valid_notice_types)}"}
     end
   end
 

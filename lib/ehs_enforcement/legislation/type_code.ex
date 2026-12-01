@@ -23,6 +23,8 @@ defmodule EhsEnforcement.Legislation.TypeCode do
     ~w[ukpga uksi asp ssi asc uksi nia apni nisi nisr nisro anaw mwa wsi ukla eur eudr eudn]
   end
 
+  def type_code(nil), do: {:ok, [""]}
+
   def type_code(type_code) when is_atom(type_code) do
     case Map.get(%__MODULE__{}, type_code) do
       nil -> {:error, "No result for #{type_code}"}
@@ -32,8 +34,6 @@ defmodule EhsEnforcement.Legislation.TypeCode do
   end
 
   def type_code(type_code) when is_list(type_code), do: {:ok, type_code}
-
-  def type_code(nil), do: {:ok, [""]}
 
   def type_code(type_code) when is_binary(type_code), do: {:ok, [type_code]}
 

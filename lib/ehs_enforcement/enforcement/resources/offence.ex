@@ -285,7 +285,7 @@ defmodule EhsEnforcement.Enforcement.Offence do
 
           success_msg = "Bulk create completed: #{final_results.created} offences created"
 
-          if length(final_results.errors) > 0 do
+          if final_results.errors != [] do
             error_msg = "#{success_msg}, #{length(final_results.errors)} errors"
             Ash.Changeset.add_error(changeset, field: :bulk_errors, message: error_msg)
           else
@@ -356,7 +356,7 @@ defmodule EhsEnforcement.Enforcement.Offence do
           cond do
             is_nil(fine) or fine == 0 -> "None"
             fine < 1000 -> "Low"
-            fine < 10000 -> "Medium"
+            fine < 10_000 -> "Medium"
             true -> "High"
           end
         )

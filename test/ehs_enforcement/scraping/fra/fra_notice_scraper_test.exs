@@ -238,7 +238,7 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraperTest do
     test "fetches notices from NFCC register" do
       assert {:ok, notices} = FraNoticeScraper.scrape_all(max_pages: 1, page_size: 5)
       assert is_list(notices)
-      assert length(notices) > 0
+      assert notices != []
 
       [first | _] = notices
       assert %ScrapedNotice{} = first

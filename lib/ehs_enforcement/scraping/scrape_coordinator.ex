@@ -11,7 +11,6 @@ defmodule EhsEnforcement.Scraping.ScrapeCoordinator do
   """
 
   require Logger
-  require Ash.Query
 
   alias EhsEnforcement.Configuration.ScrapingConfig
   alias EhsEnforcement.Scraping.AgencyBehavior

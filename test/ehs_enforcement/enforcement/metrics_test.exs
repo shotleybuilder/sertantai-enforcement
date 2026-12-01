@@ -1,8 +1,6 @@
 defmodule EhsEnforcement.Enforcement.MetricsTest do
   use EhsEnforcement.DataCase, async: false
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.Metrics
 
@@ -272,7 +270,7 @@ defmodule EhsEnforcement.Enforcement.MetricsTest do
         )
 
       # Should have recent activity entries
-      assert length(week_all.recent_activity) > 0
+      assert week_all.recent_activity != []
 
       # Should have at most 100 entries (our limit)
       assert length(week_all.recent_activity) <= 100

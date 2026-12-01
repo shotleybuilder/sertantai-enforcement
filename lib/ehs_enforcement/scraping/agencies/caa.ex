@@ -30,13 +30,13 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
 
   require Logger
 
+  alias EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor
+  alias EhsEnforcement.Scraping.Caa.CaaNoticeProcessor
+  alias EhsEnforcement.Scraping.Caa.CaaProsecutionProcessor
+  alias EhsEnforcement.Scraping.Caa.CaaProsecutionScraper
+  alias EhsEnforcement.Scraping.Caa.CaaUndertakingScraper
   alias EhsEnforcement.Scraping.ProcessingLog
   alias EhsEnforcement.Scraping.ScrapeSession
-  alias EhsEnforcement.Scraping.Caa.CaaProsecutionScraper
-  alias EhsEnforcement.Scraping.Caa.CaaProsecutionProcessor
-  alias EhsEnforcement.Scraping.Caa.CaaUndertakingScraper
-  alias EhsEnforcement.Scraping.Caa.CaaNoticeProcessor
-  alias EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor
 
   @impl true
   def validate_params(opts) do
@@ -53,10 +53,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
     # Validate data_type
     valid_data_types = [:all, :prosecutions, :undertakings]
 
-    if data_type not in valid_data_types do
-      {:error,
-       "Invalid data_type: #{inspect(data_type)}. Valid types: #{inspect(valid_data_types)}"}
-    else
+    if data_type in valid_data_types do
       validated_params = %{
         data_type: data_type,
         years: years,
@@ -67,6 +64,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
 
       Logger.debug("CAA: Parameters validated successfully")
       {:ok, validated_params}
+    else
+      {:error,
+       "Invalid data_type: #{inspect(data_type)}. Valid types: #{inspect(valid_data_types)}"}
     end
   end
 
@@ -179,9 +179,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
   - :actor - Actor for Ash operations
   """
   def scrape_legacy_prosecutions_with_ai(opts \\ []) do
-    if not CaaProsecutionScraper.ai_parsing_available?() do
-      {:error, "AI parsing not available - check AI client configuration"}
-    else
+    if CaaProsecutionScraper.ai_parsing_available?() do
       opts =
         opts
         |> Keyword.put(:data_type, :prosecutions)
@@ -191,6 +189,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
       with {:ok, validated_params} <- validate_params(opts) do
         start_scraping(validated_params, %{})
       end
+    else
+      {:error, "AI parsing not available - check AI client configuration"}
     end
   end
 
@@ -286,7 +286,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
 
     # Process modern format years with standard parser
     session =
-      if length(modern_years) > 0 do
+      if modern_years != [] do
         Logger.info(
           "CAA: Processing #{length(modern_years)} modern format years with regex parser"
         )
@@ -297,7 +297,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Caa do
       end
 
     # Process legacy format years with AI parser
-    if length(legacy_years) > 0 do
+    if legacy_years != [] do
       Logger.info("CAA: Processing #{length(legacy_years)} legacy format years with AI parser")
       scrape_legacy_years_with_ai(session, legacy_years, actor)
     else

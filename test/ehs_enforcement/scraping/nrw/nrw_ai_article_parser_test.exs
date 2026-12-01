@@ -290,7 +290,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwAiArticleParserTest do
 
   describe "decimal parsing" do
     test "parses integer values" do
-      assert Decimal.equal?(parse_decimal(10000), Decimal.new("10000"))
+      assert Decimal.equal?(parse_decimal(10_000), Decimal.new("10000"))
       assert Decimal.equal?(parse_decimal(0), Decimal.new("0"))
     end
 

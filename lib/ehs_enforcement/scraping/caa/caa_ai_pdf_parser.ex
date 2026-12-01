@@ -436,7 +436,6 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiPdfParser do
   defp build_parsed_prosecution_from_defendants(_, _), do: nil
 
   # Parse a penalty string like "£5,000 fine" or "12 months imprisonment, suspended for 24 months"
-  defp parse_penalty_string(nil), do: {nil, nil, nil, nil, nil}
   defp parse_penalty_string(""), do: {nil, nil, nil, nil, nil}
 
   defp parse_penalty_string(penalty) when is_binary(penalty) do
@@ -530,12 +529,11 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiPdfParser do
 
   defp parse_offences_field(offences) when is_list(offences) do
     offences
-    |> Enum.map(fn
+    |> Enum.map_join("; ", fn
       item when is_binary(item) -> item
       item when is_map(item) -> item["description"] || item["offence"] || inspect(item)
       item -> inspect(item)
     end)
-    |> Enum.join("; ")
   end
 
   defp parse_offences_field(_), do: nil

@@ -5,8 +5,6 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessorTest do
   alias EhsEnforcement.Scraping.Fra.FraNoticeProcessor.ProcessedNotice
   alias EhsEnforcement.Scraping.Fra.FraNoticeScraper.ScrapedNotice
 
-  require Ash.Query
-
   describe "process_notice/1" do
     test "transforms scraped notice to processed format" do
       scraped = build_scraped_notice()

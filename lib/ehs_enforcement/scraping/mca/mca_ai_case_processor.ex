@@ -136,7 +136,9 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
   defp update_offender_agencies(offender, agency, actor) do
     current_agencies = offender.agencies || []
 
-    unless agency.name in current_agencies do
+    if agency.name in current_agencies do
+      {:ok, offender}
+    else
       updated_agencies = [agency.name | current_agencies]
 
       case Ash.update(offender, %{agencies: updated_agencies}, actor: actor) do
@@ -151,8 +153,6 @@ defmodule EhsEnforcement.Scraping.Mca.McaAiCaseProcessor do
           Logger.warning("Failed to update offender agencies: #{inspect(reason)}")
           {:ok, offender}
       end
-    else
-      {:ok, offender}
     end
   end
 

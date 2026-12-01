@@ -191,29 +191,7 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
         # Fetch remaining pages if needed
         if pages_to_fetch > 1 do
           remaining_notices =
-            2..pages_to_fetch
-            |> Enum.reduce_while([], fn page_num, acc ->
-              # Rate limiting: wait 3 seconds between requests for ethical scraping
-              Logger.debug(
-                "FRA: Rate limiting - waiting #{@rate_limit_delay_ms}ms before next request"
-              )
-
-              Process.sleep(@rate_limit_delay_ms)
-
-              start = (page_num - 1) * page_size
-
-              Logger.debug("FRA: Fetching page #{page_num}/#{pages_to_fetch} (start: #{start})")
-
-              case fetch_page(nonce, start, page_size, filters) do
-                {:ok, %{"data" => data}} ->
-                  notices = parse_data_rows(data, timestamp)
-                  {:cont, acc ++ notices}
-
-                {:error, reason} ->
-                  Logger.error("FRA: Failed to fetch page #{page_num}: #{inspect(reason)}")
-                  {:halt, {:error, reason}}
-              end
-            end)
+            fetch_remaining_pages(nonce, page_size, pages_to_fetch, filters, timestamp)
 
           case remaining_notices do
             {:error, _} = error -> error
@@ -226,6 +204,31 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
       {:error, reason} ->
         {:error, reason}
     end
+  end
+
+  # Pages 2..pages_to_fetch, rate-limited; the notices in page order, or the first error.
+  defp fetch_remaining_pages(nonce, page_size, pages_to_fetch, filters, timestamp) do
+    2..pages_to_fetch
+    |> Enum.reduce_while([], fn page_num, acc ->
+      # Rate limiting: wait 3 seconds between requests for ethical scraping
+      Logger.debug("FRA: Rate limiting - waiting #{@rate_limit_delay_ms}ms before next request")
+
+      Process.sleep(@rate_limit_delay_ms)
+
+      start = (page_num - 1) * page_size
+
+      Logger.debug("FRA: Fetching page #{page_num}/#{pages_to_fetch} (start: #{start})")
+
+      case fetch_page(nonce, start, page_size, filters) do
+        {:ok, %{"data" => data}} ->
+          notices = parse_data_rows(data, timestamp)
+          {:cont, acc ++ notices}
+
+        {:error, reason} ->
+          Logger.error("FRA: Failed to fetch page #{page_num}: #{inspect(reason)}")
+          {:halt, {:error, reason}}
+      end
+    end)
   end
 
   defp fetch_page(nonce, start, length, filters) do

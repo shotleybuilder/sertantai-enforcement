@@ -7,8 +7,6 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
 
   alias EhsEnforcement.Enforcement
 
-  require Ash.Query
-
   describe "find_or_create_legislation/4" do
     test "creates new legislation when none exists" do
       title = "Test Environmental Protection Act"
@@ -204,7 +202,7 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
       assert {:ok, matches} =
                Enforcement.search_legislation_fuzzy("Health and Safety at Work etc. Act")
 
-      assert length(matches) >= 1
+      assert matches != []
 
       assert Enum.any?(matches, fn leg ->
                String.contains?(leg.legislation_title, "Health and Safety")
@@ -215,7 +213,7 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
       assert {:ok, matches} =
                Enforcement.search_legislation_fuzzy("HEALTH AND SAFETY AT WORK ACT")
 
-      assert length(matches) >= 1
+      assert matches != []
 
       assert Enum.any?(matches, fn leg ->
                String.contains?(leg.legislation_title, "Health and Safety")
@@ -301,7 +299,7 @@ defmodule EhsEnforcement.Enforcement.LegislationDeduplicationTest do
 
       # Should detect the duplicate
       duplicate_groups = stats.potential_duplicates
-      assert length(duplicate_groups) >= 1
+      assert duplicate_groups != []
 
       complete_act_duplicate =
         Enum.find(

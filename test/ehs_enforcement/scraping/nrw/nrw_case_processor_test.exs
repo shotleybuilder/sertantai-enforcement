@@ -1,9 +1,9 @@
 defmodule EhsEnforcement.Scraping.Nrw.NrwCaseProcessorTest do
   use ExUnit.Case, async: true
 
+  alias EhsEnforcement.Scraping.Nrw.NrwAiArticleParser.ParsedCase
   alias EhsEnforcement.Scraping.Nrw.NrwCaseProcessor
   alias EhsEnforcement.Scraping.Nrw.NrwCaseProcessor.ProcessedCase
-  alias EhsEnforcement.Scraping.Nrw.NrwAiArticleParser.ParsedCase
 
   describe "process_case/1" do
     test "processes a basic individual case" do

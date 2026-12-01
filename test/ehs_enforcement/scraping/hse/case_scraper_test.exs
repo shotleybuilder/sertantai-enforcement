@@ -1,8 +1,6 @@
 defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
   use EhsEnforcement.DataCase
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Scraping.Hse.CaseScraper
   alias EhsEnforcement.Scraping.Hse.CaseScraper.ScrapedCase
@@ -325,8 +323,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraperTest do
                   value
                   |> String.downcase()
                   |> String.split()
-                  |> Enum.map(&String.capitalize/1)
-                  |> Enum.join(" ")
+                  |> Enum.map_join(" ", &String.capitalize/1)
 
                 Map.put(acc, :regulator_function, formatted_value)
 

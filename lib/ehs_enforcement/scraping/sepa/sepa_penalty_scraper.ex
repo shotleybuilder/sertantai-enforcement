@@ -137,27 +137,25 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper do
   end
 
   defp parse_all_sections(html) do
-    try do
-      {:ok, document} = Floki.parse_document(html)
-      timestamp = DateTime.utc_now()
+    {:ok, document} = Floki.parse_document(html)
+    timestamp = DateTime.utc_now()
 
-      # Parse each section
-      penalties = parse_penalties_section(document, timestamp)
-      undertakings = parse_undertakings_section(document, timestamp)
-      costs_recovery = parse_costs_recovery_section(document, timestamp)
+    # Parse each section
+    penalties = parse_penalties_section(document, timestamp)
+    undertakings = parse_undertakings_section(document, timestamp)
+    costs_recovery = parse_costs_recovery_section(document, timestamp)
 
-      all_records = penalties ++ undertakings ++ costs_recovery
+    all_records = penalties ++ undertakings ++ costs_recovery
 
-      Logger.info(
-        "SEPA: Parsed #{length(penalties)} penalties, #{length(undertakings)} undertakings, #{length(costs_recovery)} costs recovery notices"
-      )
+    Logger.info(
+      "SEPA: Parsed #{length(penalties)} penalties, #{length(undertakings)} undertakings, #{length(costs_recovery)} costs recovery notices"
+    )
 
-      {:ok, all_records}
-    rescue
-      error ->
-        Logger.error("SEPA: Failed to parse HTML: #{inspect(error)}")
-        {:error, {:parse_error, error}}
-    end
+    {:ok, all_records}
+  rescue
+    error ->
+      Logger.error("SEPA: Failed to parse HTML: #{inspect(error)}")
+      {:error, {:parse_error, error}}
   end
 
   defp parse_penalties_section(document, timestamp) do
@@ -335,6 +333,8 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper do
     end
   end
 
+  defp href(attrs), do: Enum.find_value(attrs, fn {k, v} -> if k == "href", do: v end)
+
   defp get_cell_link(cells, index) do
     case Enum.at(cells, index) do
       nil ->
@@ -343,7 +343,7 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper do
       cell ->
         case Floki.find(cell, "a") do
           [] -> nil
-          [{"a", attrs, _} | _] -> Enum.find_value(attrs, fn {k, v} -> if k == "href", do: v end)
+          [{"a", attrs, _} | _] -> href(attrs)
           _ -> nil
         end
     end

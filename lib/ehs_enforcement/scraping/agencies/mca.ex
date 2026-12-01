@@ -29,10 +29,10 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
 
   require Logger
 
-  alias EhsEnforcement.Scraping.ProcessingLog
-  alias EhsEnforcement.Scraping.ScrapeSession
   alias EhsEnforcement.Scraping.Mca.McaProsecutionProcessor
   alias EhsEnforcement.Scraping.Mca.McaProsecutionScraper
+  alias EhsEnforcement.Scraping.ProcessingLog
+  alias EhsEnforcement.Scraping.ScrapeSession
 
   @impl true
   def validate_params(opts) do
@@ -48,7 +48,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
     valid_html_years = McaProsecutionScraper.available_html_years()
     invalid_years = Enum.filter(years, &(&1 not in valid_html_years and &1 not in 2010..2019))
 
-    if length(invalid_years) > 0 do
+    if invalid_years != [] do
       {:error,
        "Invalid years: #{inspect(invalid_years)}. Valid HTML years: #{inspect(valid_html_years)}"}
     else

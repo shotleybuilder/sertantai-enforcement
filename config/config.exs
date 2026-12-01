@@ -72,8 +72,7 @@ config :ehs_enforcement, EhsEnforcementWeb.Endpoint,
     formats: [html: EhsEnforcementWeb.ErrorHTML, json: EhsEnforcementWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: EhsEnforcement.PubSub,
-  live_view: [signing_salt: "TcQJOqoT"]
+  pubsub_server: EhsEnforcement.PubSub
 
 # Configures the mailer
 #

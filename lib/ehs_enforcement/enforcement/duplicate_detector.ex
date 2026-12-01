@@ -13,33 +13,31 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   This matches the unique constraint: (regulator_id, agency_id).
   """
   def find_duplicate_cases(actor) do
-    try do
-      # Load cases with offender and agency relationships for display in UI
-      query = Case |> Ash.Query.load([:offender, :agency])
+    # Load cases with offender and agency relationships for display in UI
+    query = Case |> Ash.Query.load([:offender, :agency])
 
-      # Find cases with same regulator_id within the same agency
-      duplicates =
-        case Ash.read(query, actor: actor) do
-          {:ok, cases} ->
-            cases
-            |> Enum.filter(fn case ->
-              case.regulator_id && String.trim(case.regulator_id) != "" && case.agency_id
-            end)
-            |> Enum.group_by(fn case ->
-              {case.agency_id, String.trim(case.regulator_id)}
-            end)
-            |> Enum.filter(fn {_key, cases} -> length(cases) > 1 end)
-            |> Enum.map(fn {_key, cases} -> cases end)
+    # Find cases with same regulator_id within the same agency
+    duplicates =
+      case Ash.read(query, actor: actor) do
+        {:ok, cases} ->
+          cases
+          |> Enum.filter(fn case ->
+            case.regulator_id && String.trim(case.regulator_id) != "" && case.agency_id
+          end)
+          |> Enum.group_by(fn case ->
+            {case.agency_id, String.trim(case.regulator_id)}
+          end)
+          |> Enum.filter(fn {_key, cases} -> length(cases) > 1 end)
+          |> Enum.map(fn {_key, cases} -> cases end)
 
-          {:error, _error} ->
-            []
-        end
+        {:error, _error} ->
+          []
+      end
 
-      {:ok, duplicates}
-    rescue
-      error ->
-        {:error, error}
-    end
+    {:ok, duplicates}
+  rescue
+    error ->
+      {:error, error}
   end
 
   @doc """
@@ -49,54 +47,52 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   This matches the unique constraint: (regulator_id, agency_id).
   """
   def find_duplicate_notices(actor) do
-    try do
-      # Load notices with offender and agency relationships for display in UI
-      query = Notice |> Ash.Query.load([:offender, :agency])
+    # Load notices with offender and agency relationships for display in UI
+    query = Notice |> Ash.Query.load([:offender, :agency])
 
-      # Strategy 1: Find notices with same regulator_id within the same agency
-      regulator_id_duplicates =
-        case Ash.read(query, actor: actor) do
-          {:ok, notices} ->
-            notices
-            |> Enum.filter(fn notice ->
-              notice.regulator_id && String.trim(notice.regulator_id) != "" && notice.agency_id
-            end)
-            |> Enum.group_by(fn notice ->
-              {notice.agency_id, String.trim(notice.regulator_id)}
-            end)
-            |> Enum.filter(fn {_key, notices} -> length(notices) > 1 end)
-            |> Enum.map(fn {_key, notices} -> notices end)
+    # Strategy 1: Find notices with same regulator_id within the same agency
+    regulator_id_duplicates =
+      case Ash.read(query, actor: actor) do
+        {:ok, notices} ->
+          notices
+          |> Enum.filter(fn notice ->
+            notice.regulator_id && String.trim(notice.regulator_id) != "" && notice.agency_id
+          end)
+          |> Enum.group_by(fn notice ->
+            {notice.agency_id, String.trim(notice.regulator_id)}
+          end)
+          |> Enum.filter(fn {_key, notices} -> length(notices) > 1 end)
+          |> Enum.map(fn {_key, notices} -> notices end)
 
-          {:error, _error} ->
-            []
-        end
+        {:error, _error} ->
+          []
+      end
 
-      # Strategy 2: Find notices with same regulator_ref_number (if available)
-      ref_number_duplicates =
-        case Ash.read(query, actor: actor) do
-          {:ok, notices} ->
-            notices
-            |> Enum.filter(fn notice ->
-              notice.regulator_ref_number && String.trim(notice.regulator_ref_number) != ""
-            end)
-            |> Enum.group_by(fn notice -> String.trim(notice.regulator_ref_number) end)
-            |> Enum.filter(fn {_ref, notices} -> length(notices) > 1 end)
-            |> Enum.map(fn {_ref, notices} -> notices end)
+    # Strategy 2: Find notices with same regulator_ref_number (if available)
+    ref_number_duplicates =
+      case Ash.read(query, actor: actor) do
+        {:ok, notices} ->
+          notices
+          |> Enum.filter(fn notice ->
+            notice.regulator_ref_number && String.trim(notice.regulator_ref_number) != ""
+          end)
+          |> Enum.group_by(fn notice -> String.trim(notice.regulator_ref_number) end)
+          |> Enum.filter(fn {_ref, notices} -> length(notices) > 1 end)
+          |> Enum.map(fn {_ref, notices} -> notices end)
 
-          {:error, _error} ->
-            []
-        end
+        {:error, _error} ->
+          []
+      end
 
-      # Combine all duplicate groups and remove overlaps
-      all_duplicates = regulator_id_duplicates ++ ref_number_duplicates
+    # Combine all duplicate groups and remove overlaps
+    all_duplicates = regulator_id_duplicates ++ ref_number_duplicates
 
-      unique_groups = remove_overlapping_groups(all_duplicates)
+    unique_groups = remove_overlapping_groups(all_duplicates)
 
-      {:ok, unique_groups}
-    rescue
-      error ->
-        {:error, error}
-    end
+    {:ok, unique_groups}
+  rescue
+    error ->
+      {:error, error}
   end
 
   @doc """
@@ -144,32 +140,30 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
   Find duplicate offenders using multiple strategies.
   """
   def find_duplicate_offenders(actor) do
-    try do
-      # Use a more efficient query with limit and timeout
-      # Smaller limit for offenders
-      query = Offender |> Ash.Query.limit(500)
+    # Use a more efficient query with limit and timeout
+    # Smaller limit for offenders
+    query = Offender |> Ash.Query.limit(500)
 
-      case Ash.read(query, actor: actor, timeout: 15_000) do
-        {:ok, offenders} ->
-          # Strategy 1: Find offenders with exact name matches (case-insensitive)
-          name_duplicates =
-            offenders
-            |> Enum.filter(fn offender -> offender.name && String.trim(offender.name) != "" end)
-            |> Enum.group_by(fn offender -> String.downcase(String.trim(offender.name)) end)
-            |> Enum.filter(fn {_key, group} -> length(group) > 1 end)
-            |> Enum.map(fn {_key, group} -> group end)
+    case Ash.read(query, actor: actor, timeout: 15_000) do
+      {:ok, offenders} ->
+        # Strategy 1: Find offenders with exact name matches (case-insensitive)
+        name_duplicates =
+          offenders
+          |> Enum.filter(fn offender -> offender.name && String.trim(offender.name) != "" end)
+          |> Enum.group_by(fn offender -> String.downcase(String.trim(offender.name)) end)
+          |> Enum.filter(fn {_key, group} -> length(group) > 1 end)
+          |> Enum.map(fn {_key, group} -> group end)
 
-          # Skip fuzzy matching for now as it's computationally expensive
-          # Can be re-enabled later with better algorithms
+        # Skip fuzzy matching for now as it's computationally expensive
+        # Can be re-enabled later with better algorithms
 
-          {:ok, name_duplicates}
+        {:ok, name_duplicates}
 
-        {:error, error} ->
-          {:error, error}
-      end
-    rescue
-      error -> {:error, error}
+      {:error, error} ->
+        {:error, error}
     end
+  rescue
+    error -> {:error, error}
   end
 
   # Private helper functions

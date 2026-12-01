@@ -111,7 +111,7 @@ defmodule Mix.Tasks.PopulateLegislationAggregates do
         LIMIT 10;
       """)
 
-    if length(top_legislation.rows) > 0 do
+    if top_legislation.rows != [] do
       Logger.info("\n=== Top 10 Most Referenced Legislation ===")
 
       Enum.each(top_legislation.rows, fn [title, year, offences, cases, notices] ->

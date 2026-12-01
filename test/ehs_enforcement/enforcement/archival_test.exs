@@ -5,7 +5,6 @@ defmodule EhsEnforcement.Enforcement.ArchivalTest do
   """
   use EhsEnforcement.DataCase, async: false
 
-  require Ash.Query
   import EhsEnforcement.ArchivalFixtures
 
   alias EhsEnforcement.Enforcement.{

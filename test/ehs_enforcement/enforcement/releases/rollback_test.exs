@@ -6,8 +6,6 @@ defmodule EhsEnforcement.Enforcement.Releases.RollbackTest do
   import EhsEnforcement.ArchivalFixtures
   import EhsEnforcement.ReleaseFixtures
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.Releases
   alias EhsEnforcement.Enforcement.Releases.{Frozen, ReleaseHold, Workers}

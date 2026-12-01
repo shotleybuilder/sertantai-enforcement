@@ -18,8 +18,8 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
   require Logger
   require Ash.Query
 
-  alias EhsEnforcement.Scraping.Nrw.{NrwNewsScraper, NrwAiArticleParser, NrwCaseProcessor}
   alias EhsEnforcement.Enforcement.Case
+  alias EhsEnforcement.Scraping.Nrw.{NrwAiArticleParser, NrwCaseProcessor, NrwNewsScraper}
   alias Phoenix.PubSub
 
   @doc """

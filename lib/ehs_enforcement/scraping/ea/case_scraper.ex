@@ -377,23 +377,21 @@ defmodule EhsEnforcement.Scraping.Ea.CaseScraper do
   # HTML parsing functions
 
   defp parse_summary_page(html, action_type) do
-    try do
-      {:ok, document} = Floki.parse_document(html)
+    {:ok, document} = Floki.parse_document(html)
 
-      # Find the results table - EA returns ALL results on a single page
-      records =
-        document
-        # Find table rows
-        |> Floki.find("table tbody tr")
-        |> parse_summary_table_rows(action_type)
+    # Find the results table - EA returns ALL results on a single page
+    records =
+      document
+      # Find table rows
+      |> Floki.find("table tbody tr")
+      |> parse_summary_table_rows(action_type)
 
-      Logger.debug("Parsed #{length(records)} records from EA results page")
-      {:ok, records}
-    rescue
-      error ->
-        Logger.error("Failed to parse summary page HTML: #{inspect(error)}")
-        {:error, {:parse_error, error}}
-    end
+    Logger.debug("Parsed #{length(records)} records from EA results page")
+    {:ok, records}
+  rescue
+    error ->
+      Logger.error("Failed to parse summary page HTML: #{inspect(error)}")
+      {:error, {:parse_error, error}}
   end
 
   defp parse_summary_table_rows(rows, action_type) do
@@ -410,141 +408,103 @@ defmodule EhsEnforcement.Scraping.Ea.CaseScraper do
   end
 
   defp extract_summary_record_from_row(row, action_type, timestamp) do
-    try do
-      cells = Floki.find(row, "td")
+    cells = Floki.find(row, "td")
 
-      # EA table structure: [Name, Address, Date] with detail link in name cell
-      case cells do
-        [name_cell, address_cell, date_cell | _] ->
-          # Extract offender name
-          offender_name = name_cell |> Floki.text() |> String.trim()
+    # EA table structure: [Name, Address, Date] with detail link in name cell
+    case cells do
+      [name_cell, address_cell, date_cell | _] ->
+        # Extract address (may be empty for some records)
+        address = address_cell |> Floki.text() |> String.trim()
+        summary_address = if(address != "", do: address, else: nil)
+        summary_record(name_cell, date_cell, summary_address, action_type, timestamp, "")
 
-          # Extract address (may be empty for some records)
-          address = address_cell |> Floki.text() |> String.trim()
+      [name_cell, date_cell | _] ->
+        # Fallback for 2-column format (no address column)
+        summary_record(name_cell, date_cell, nil, action_type, timestamp, " (2-col)")
 
-          # Extract action date from third cell
-          action_date_str = date_cell |> Floki.text() |> String.trim()
-          action_date = parse_ea_date(action_date_str)
+      _ ->
+        Logger.debug("Invalid table structure: found #{length(cells)} cells")
+        {:error, :invalid_table_structure}
+    end
+  rescue
+    error ->
+      Logger.error("Row parse error: #{inspect(error)}")
+      {:error, {:row_parse_error, error}}
+  end
 
-          # Extract detail URL from the name cell link
-          detail_url =
-            case Floki.find(name_cell, "a") do
-              [{"a", attrs, _}] ->
-                case List.keyfind(attrs, "href", 0) do
-                  {"href", href} -> build_absolute_detail_url(href)
-                  nil -> nil
-                end
+  # An EaSummaryRecord from a row's name and date cells, or {:error, :insufficient_data}.
+  # log_label tells the 3-column and 2-column formats apart in the debug log.
+  defp summary_record(name_cell, date_cell, summary_address, action_type, timestamp, log_label) do
+    offender_name = name_cell |> Floki.text() |> String.trim()
+    action_date = date_cell |> Floki.text() |> String.trim() |> parse_ea_date()
 
-              _ ->
-                nil
-            end
+    # Extract detail URL from the name cell link, and the EA record ID from it
+    detail_url = detail_url_from(name_cell)
+    ea_record_id = extract_record_id_from_url(detail_url)
 
-          # Extract EA record ID from detail URL
-          ea_record_id = extract_record_id_from_url(detail_url)
+    if offender_name != "" && action_date && detail_url && ea_record_id do
+      record = %EaSummaryRecord{
+        ea_record_id: ea_record_id,
+        offender_name: offender_name,
+        summary_address: summary_address,
+        action_date: action_date,
+        action_type: action_type,
+        detail_url: detail_url,
+        scraped_at: timestamp
+      }
 
-          if offender_name != "" && action_date && detail_url && ea_record_id do
-            record = %EaSummaryRecord{
-              ea_record_id: ea_record_id,
-              offender_name: offender_name,
-              summary_address: if(address != "", do: address, else: nil),
-              action_date: action_date,
-              action_type: action_type,
-              detail_url: detail_url,
-              scraped_at: timestamp
-            }
+      {:ok, record}
+    else
+      Logger.debug(
+        "Insufficient data for EA record#{log_label}: name='#{offender_name}', date=#{inspect(action_date)}, url=#{detail_url}, id=#{ea_record_id}"
+      )
 
-            {:ok, record}
-          else
-            Logger.debug(
-              "Insufficient data for EA record: name='#{offender_name}', date=#{inspect(action_date)}, url=#{detail_url}, id=#{ea_record_id}"
-            )
+      {:error, :insufficient_data}
+    end
+  end
 
-            {:error, :insufficient_data}
-          end
+  defp detail_url_from(name_cell) do
+    case Floki.find(name_cell, "a") do
+      [{"a", attrs, _}] ->
+        case List.keyfind(attrs, "href", 0) do
+          {"href", href} -> build_absolute_detail_url(href)
+          nil -> nil
+        end
 
-        [name_cell, date_cell | _] ->
-          # Fallback for 2-column format (no address column)
-          offender_name = name_cell |> Floki.text() |> String.trim()
-          action_date_str = date_cell |> Floki.text() |> String.trim()
-          action_date = parse_ea_date(action_date_str)
-
-          detail_url =
-            case Floki.find(name_cell, "a") do
-              [{"a", attrs, _}] ->
-                case List.keyfind(attrs, "href", 0) do
-                  {"href", href} -> build_absolute_detail_url(href)
-                  nil -> nil
-                end
-
-              _ ->
-                nil
-            end
-
-          ea_record_id = extract_record_id_from_url(detail_url)
-
-          if offender_name != "" && action_date && detail_url && ea_record_id do
-            record = %EaSummaryRecord{
-              ea_record_id: ea_record_id,
-              offender_name: offender_name,
-              # No address in 2-column format
-              summary_address: nil,
-              action_date: action_date,
-              action_type: action_type,
-              detail_url: detail_url,
-              scraped_at: timestamp
-            }
-
-            {:ok, record}
-          else
-            Logger.debug(
-              "Insufficient data for EA record (2-col): name='#{offender_name}', date=#{inspect(action_date)}, url=#{detail_url}, id=#{ea_record_id}"
-            )
-
-            {:error, :insufficient_data}
-          end
-
-        _ ->
-          Logger.debug("Invalid table structure: found #{length(cells)} cells")
-          {:error, :invalid_table_structure}
-      end
-    rescue
-      error ->
-        Logger.error("Row parse error: #{inspect(error)}")
-        {:error, {:row_parse_error, error}}
+      _ ->
+        nil
     end
   end
 
   defp parse_detail_page(html) do
-    try do
-      {:ok, document} = Floki.parse_document(html)
+    {:ok, document} = Floki.parse_document(html)
 
-      # Extract all detail fields from the EA detail page structure
-      detail_data = %{
-        company_registration_number: extract_field(document, "Company No."),
-        industry_sector: extract_field(document, "Industry Sector"),
-        address: extract_field(document, "Address"),
-        town: extract_field(document, "Town"),
-        county: extract_field(document, "County"),
-        postcode: extract_field(document, "Postcode"),
-        total_fine: extract_and_parse_fine(document, "Total Fine"),
-        offence_description: extract_field(document, "Offence"),
-        case_reference: extract_field(document, "Case Reference"),
-        event_reference: extract_field(document, "Event Reference"),
-        agency_function: extract_field(document, "Agency Function"),
-        water_impact: extract_field(document, "Water Impact"),
-        land_impact: extract_field(document, "Land Impact"),
-        air_impact: extract_field(document, "Air Impact"),
-        act: extract_field(document, "Act"),
-        section: extract_field(document, "Section"),
-        legal_reference: extract_legal_reference(document)
-      }
+    # Extract all detail fields from the EA detail page structure
+    detail_data = %{
+      company_registration_number: extract_field(document, "Company No."),
+      industry_sector: extract_field(document, "Industry Sector"),
+      address: extract_field(document, "Address"),
+      town: extract_field(document, "Town"),
+      county: extract_field(document, "County"),
+      postcode: extract_field(document, "Postcode"),
+      total_fine: extract_and_parse_fine(document, "Total Fine"),
+      offence_description: extract_field(document, "Offence"),
+      case_reference: extract_field(document, "Case Reference"),
+      event_reference: extract_field(document, "Event Reference"),
+      agency_function: extract_field(document, "Agency Function"),
+      water_impact: extract_field(document, "Water Impact"),
+      land_impact: extract_field(document, "Land Impact"),
+      air_impact: extract_field(document, "Air Impact"),
+      act: extract_field(document, "Act"),
+      section: extract_field(document, "Section"),
+      legal_reference: extract_legal_reference(document)
+    }
 
-      {:ok, detail_data}
-    rescue
-      error ->
-        Logger.error("Failed to parse detail page HTML: #{inspect(error)}")
-        {:error, {:parse_detail_error, error}}
-    end
+    {:ok, detail_data}
+  rescue
+    error ->
+      Logger.error("Failed to parse detail page HTML: #{inspect(error)}")
+      {:error, {:parse_detail_error, error}}
   end
 
   # Helper functions for detail page parsing

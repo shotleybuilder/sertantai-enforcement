@@ -38,11 +38,9 @@ defmodule EhsEnforcementWeb.HealthController do
   end
 
   defp check_database do
-    try do
-      _ = EhsEnforcement.Repo.query!("SELECT 1", [])
-      :ok
-    rescue
-      error -> {:error, error}
-    end
+    _ = EhsEnforcement.Repo.query!("SELECT 1", [])
+    :ok
+  rescue
+    error -> {:error, error}
   end
 end

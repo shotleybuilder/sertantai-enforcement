@@ -202,12 +202,10 @@ defmodule EhsEnforcement.Scraping.Strategies.EA.CaseStrategy do
   end
 
   defp validate_action_types(type) when is_binary(type) do
-    try do
-      atom_type = String.to_existing_atom(type)
-      validate_action_types([atom_type])
-    rescue
-      ArgumentError -> {:error, "Unknown action type: #{type}"}
-    end
+    atom_type = String.to_existing_atom(type)
+    validate_action_types([atom_type])
+  rescue
+    ArgumentError -> {:error, "Unknown action type: #{type}"}
   end
 
   defp validate_action_types(_), do: {:error, "action_types must be a list of valid action types"}

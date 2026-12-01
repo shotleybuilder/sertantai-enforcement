@@ -18,8 +18,6 @@ defmodule EhsEnforcement.Enforcement.BreachParser do
   "Environmental Permitting (England and Wales) Regulations 2016, Regulation 38(1)"
   """
 
-  require Logger
-
   @doc """
   Parse a single breach description into structured offence data.
 

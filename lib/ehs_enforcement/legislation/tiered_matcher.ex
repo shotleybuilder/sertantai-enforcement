@@ -148,17 +148,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
     type = Map.get(input, :type)
 
     # Try to extract from URL first (highest confidence)
-    {url_type_code, url_year, url_number} =
-      case url do
-        nil ->
-          {nil, nil, nil}
-
-        url_string ->
-          case Utility.parse_legislation_url(url_string) do
-            {:ok, %{type_code: tc, year: y, number: n}} -> {tc, y, n}
-            {:error, _} -> {nil, nil, nil}
-          end
-      end
+    {url_type_code, url_year, url_number} = url_parts(url)
 
     # Try lookup table if we don't have type_code/number
     {lookup_type_code, lookup_number, lookup_year} =
@@ -174,17 +164,7 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
     final_type = type || Utility.determine_legislation_type(title)
 
     # Build URL if we have all the parts
-    final_url =
-      cond do
-        url != nil ->
-          url
-
-        final_type_code && final_year && final_number ->
-          Utility.build_legislation_url(final_type_code, final_year, final_number)
-
-        true ->
-          nil
-      end
+    final_url = url || build_url(final_type_code, final_year, final_number)
 
     %{
       title: normalized_title,
@@ -196,6 +176,23 @@ defmodule EhsEnforcement.Legislation.TieredMatcher do
       type: final_type,
       url: final_url
     }
+  end
+
+  # {type_code, year, number} from a legislation.gov.uk URL, or all nil
+  defp url_parts(nil), do: {nil, nil, nil}
+
+  defp url_parts(url) do
+    case Utility.parse_legislation_url(url) do
+      {:ok, %{type_code: tc, year: y, number: n}} -> {tc, y, n}
+      {:error, _} -> {nil, nil, nil}
+    end
+  end
+
+  # A URL only when all three parts are known
+  defp build_url(type_code, year, number) do
+    if type_code && year && number do
+      Utility.build_legislation_url(type_code, year, number)
+    end
   end
 
   # Try all matching tiers in order

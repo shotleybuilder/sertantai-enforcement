@@ -1,11 +1,9 @@
 defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessorTest do
   use EhsEnforcement.DataCase
 
-  require Ash.Query
-
-  alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper.ScrapedPenalty
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor.ProcessedPenalty
+  alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper.ScrapedPenalty
 
   describe "process_penalty/1" do
     test "processes a fixed monetary penalty correctly" do

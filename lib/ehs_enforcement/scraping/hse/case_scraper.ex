@@ -163,20 +163,18 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   Returns {:ok, %{regulator_id => boolean}} or {:error, reason}
   """
   def cases_exist?(regulator_ids, actor) when is_list(regulator_ids) do
-    try do
-      results =
-        Enum.reduce(regulator_ids, %{}, fn regulator_id, acc ->
-          case case_exists?(regulator_id, actor) do
-            {:ok, exists?} -> Map.put(acc, regulator_id, exists?)
-            # Assume doesn't exist on error
-            {:error, _} -> Map.put(acc, regulator_id, false)
-          end
-        end)
+    results =
+      Enum.reduce(regulator_ids, %{}, fn regulator_id, acc ->
+        case case_exists?(regulator_id, actor) do
+          {:ok, exists?} -> Map.put(acc, regulator_id, exists?)
+          # Assume doesn't exist on error
+          {:error, _} -> Map.put(acc, regulator_id, false)
+        end
+      end)
 
-      {:ok, results}
-    rescue
-      error -> {:error, error}
-    end
+    {:ok, results}
+  rescue
+    error -> {:error, error}
   end
 
   # Private functions
@@ -252,21 +250,19 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   end
 
   defp parse_cases_from_html(html, page_number) do
-    try do
-      {:ok, document} = Floki.parse_document(html)
+    {:ok, document} = Floki.parse_document(html)
 
-      cases =
-        document
-        |> Floki.find("tr")
-        |> extract_table_data()
-        |> parse_case_rows(page_number)
+    cases =
+      document
+      |> Floki.find("tr")
+      |> extract_table_data()
+      |> parse_case_rows(page_number)
 
-      {:ok, cases}
-    rescue
-      error ->
-        Logger.error("Failed to parse HTML: #{inspect(error)}")
-        {:error, {:parse_error, error}}
-    end
+    {:ok, cases}
+  rescue
+    error ->
+      Logger.error("Failed to parse HTML: #{inspect(error)}")
+      {:error, {:parse_error, error}}
   end
 
   defp extract_table_data(tr_elements) do
@@ -306,20 +302,18 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   end
 
   defp enrich_cases_with_details(cases, database, opts) do
-    try do
-      enriched =
-        Enum.map(cases, fn case_data ->
-          case fetch_case_details(case_data.regulator_id, database, opts) do
-            {:ok, details} -> Map.merge(case_data, details)
-            # Return base case if details fail
-            {:error, _} -> case_data
-          end
-        end)
+    enriched =
+      Enum.map(cases, fn case_data ->
+        case fetch_case_details(case_data.regulator_id, database, opts) do
+          {:ok, details} -> Map.merge(case_data, details)
+          # Return base case if details fail
+          {:error, _} -> case_data
+        end
+      end)
 
-      {:ok, enriched}
-    rescue
-      error -> {:error, {:enrichment_error, error}}
-    end
+    {:ok, enriched}
+  rescue
+    error -> {:error, {:enrichment_error, error}}
   end
 
   defp fetch_case_details(regulator_id, database, opts) do
@@ -340,150 +334,170 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   end
 
   defp parse_case_details(html, database) do
-    try do
-      {:ok, document} = Floki.parse_document(html)
+    {:ok, document} = Floki.parse_document(html)
 
-      details =
-        document
-        |> Floki.find("tr")
-        |> extract_table_data()
-        |> extract_case_details_from_rows(database)
+    details =
+      document
+      |> Floki.find("tr")
+      |> extract_table_data()
+      |> extract_case_details_from_rows(database)
 
-      {:ok, details}
-    rescue
-      error -> {:error, {:parse_details_error, error}}
-    end
+    {:ok, details}
+  rescue
+    error -> {:error, {:parse_details_error, error}}
   end
 
   defp extract_case_details_from_rows(rows, database) do
-    Enum.reduce(rows, %{}, fn
-      # 4-column patterns
-      [
-        {"td", _, cell1_content},
-        {"td", _, cell2_content},
-        {"td", _, cell3_content},
-        {"td", _, cell4_content}
-      ],
-      acc ->
-        # Extract text from all cells
-        text1 = Floki.text(cell1_content) |> String.trim()
-        text2 = Floki.text(cell2_content) |> String.trim()
-        text3 = Floki.text(cell3_content) |> String.trim()
-        text4 = Floki.text(cell4_content) |> String.trim()
+    Enum.reduce(rows, %{}, &apply_detail_row(&1, &2, database))
+  end
 
-        # Check if this is a label-value pair in columns 3-4 (cells 1-2 are empty/other)
-        case {text3, text4} do
-          {"HSE Directorate", value} ->
-            Map.put(acc, :regulator_function, Utility.upcase_first_from_upcase_phrase(value))
+  # 4-column patterns
+  defp apply_detail_row(
+         [
+           {"td", _, cell1_content},
+           {"td", _, cell2_content},
+           {"td", _, cell3_content},
+           {"td", _, cell4_content}
+         ],
+         acc,
+         _database
+       ) do
+    # Extract text from all cells
+    text1 = Floki.text(cell1_content) |> String.trim()
+    text2 = Floki.text(cell2_content) |> String.trim()
+    text3 = Floki.text(cell3_content) |> String.trim()
+    text4 = Floki.text(cell4_content) |> String.trim()
 
-          _ ->
-            # Check if this is two label-value pairs (all 4 cells used)
-            case {text1, text3} do
-              {"Total Fine", "Total Costs Awarded to HSE"} ->
-                Map.merge(acc, %{
-                  offence_fine: parse_monetary_amount(text2),
-                  offence_costs: parse_monetary_amount(text4)
-                })
+    # Check if this is a label-value pair in columns 3-4 (cells 1-2 are empty/other)
+    case {text3, text4} do
+      {"HSE Directorate", value} ->
+        Map.put(acc, :regulator_function, Utility.upcase_first_from_upcase_phrase(value))
 
-              _ ->
-                # Unknown 4-column pattern, ignore
-                acc
-            end
-        end
-
-      # 2-column patterns (Main Activity, Industry, Local Authority)
-      [{"td", _, label_content}, {"td", _, value_content}], acc ->
-        label = Floki.text(label_content) |> String.trim()
-        value = Floki.text(value_content) |> String.trim()
-
-        case label do
-          "Main Activity" ->
-            Map.put(acc, :offender_main_activity, value)
-
-          "Industry" ->
-            Map.put(acc, :offender_industry, value)
-
-          "Local Authority" ->
-            Map.put(acc, :offender_local_authority, value)
+      _ ->
+        # Check if this is two label-value pairs (all 4 cells used)
+        case {text1, text3} do
+          {"Total Fine", "Total Costs Awarded to HSE"} ->
+            Map.merge(acc, %{
+              offence_fine: parse_monetary_amount(text2),
+              offence_costs: parse_monetary_amount(text4)
+            })
 
           _ ->
-            # Unknown 2-column pattern, ignore
+            # Unknown 4-column pattern, ignore
             acc
         end
+    end
+  end
 
-      # Single breach link
-      [
-        {"td", _, [{"a", [{"href", breach_url}], ["Breach involved in this Case"]} | _]}
-      ],
-      acc ->
-        case fetch_breach_details(String.trim_leading(breach_url, "../"), database) do
-          {:ok, breach_data} -> Map.merge(acc, breach_data)
-          {:error, _} -> acc
-        end
+  # 2-column patterns (Main Activity, Industry, Local Authority)
+  defp apply_detail_row([{"td", _, label_content}, {"td", _, value_content}], acc, _database) do
+    label = Floki.text(label_content) |> String.trim()
+    value = Floki.text(value_content) |> String.trim()
 
-      # Multiple breaches link
-      [
-        {"td", _, [{"a", [{"href", breaches_url}], ["Breaches involved in this Case"]} | _]}
-      ],
-      acc ->
-        case fetch_breaches_details(String.trim_leading(breaches_url, "../"), database) do
-          {:ok, breaches_data} -> Map.merge(acc, breaches_data)
-          {:error, _} -> acc
-        end
+    case label do
+      "Main Activity" ->
+        Map.put(acc, :offender_main_activity, value)
 
-      # Breach + Related cases
-      [
-        {"td", _,
-         [
-           {"a", [{"href", breach_url}], ["Breach involved in this Case"]},
-           _,
-           {"a", [{"href", related_url}], ["Related Cases"]},
-           _
-         ]}
-      ],
-      acc ->
-        breach_data =
-          case fetch_breach_details(String.trim_leading(breach_url, "../"), database) do
-            {:ok, data} -> data
-            {:error, _} -> %{}
-          end
+      "Industry" ->
+        Map.put(acc, :offender_industry, value)
 
-        related_data =
-          case fetch_related_cases(String.trim_leading(related_url, "../"), database) do
-            {:ok, cases} -> %{related_cases: cases}
-            {:error, _} -> %{}
-          end
+      "Local Authority" ->
+        Map.put(acc, :offender_local_authority, value)
 
-        Map.merge(acc, Map.merge(breach_data, related_data))
-
-      # Breaches + Related cases
-      [
-        {"td", _,
-         [
-           {"a", [{"href", breaches_url}], ["Breaches involved in this Case"]},
-           _,
-           {"a", [{"href", related_url}], ["Related Cases"]},
-           _
-         ]}
-      ],
-      acc ->
-        breaches_data =
-          case fetch_breaches_details(String.trim_leading(breaches_url, "../"), database) do
-            {:ok, data} -> data
-            {:error, _} -> %{}
-          end
-
-        related_data =
-          case fetch_related_cases(String.trim_leading(related_url, "../"), database) do
-            {:ok, cases} -> %{related_cases: cases}
-            {:error, _} -> %{}
-          end
-
-        Map.merge(acc, Map.merge(breaches_data, related_data))
-
-      _, acc ->
+      _ ->
+        # Unknown 2-column pattern, ignore
         acc
-    end)
+    end
+  end
+
+  # Single breach link
+  defp apply_detail_row(
+         [
+           {"td", _, [{"a", [{"href", breach_url}], ["Breach involved in this Case"]} | _]}
+         ],
+         acc,
+         database
+       ) do
+    case fetch_breach_details(String.trim_leading(breach_url, "../"), database) do
+      {:ok, breach_data} -> Map.merge(acc, breach_data)
+      {:error, _} -> acc
+    end
+  end
+
+  # Multiple breaches link
+  defp apply_detail_row(
+         [
+           {"td", _, [{"a", [{"href", breaches_url}], ["Breaches involved in this Case"]} | _]}
+         ],
+         acc,
+         database
+       ) do
+    case fetch_breaches_details(String.trim_leading(breaches_url, "../"), database) do
+      {:ok, breaches_data} -> Map.merge(acc, breaches_data)
+      {:error, _} -> acc
+    end
+  end
+
+  # Breach + Related cases
+  defp apply_detail_row(
+         [
+           {"td", _,
+            [
+              {"a", [{"href", breach_url}], ["Breach involved in this Case"]},
+              _,
+              {"a", [{"href", related_url}], ["Related Cases"]},
+              _
+            ]}
+         ],
+         acc,
+         database
+       ) do
+    breach_data =
+      case fetch_breach_details(String.trim_leading(breach_url, "../"), database) do
+        {:ok, data} -> data
+        {:error, _} -> %{}
+      end
+
+    related_data =
+      case fetch_related_cases(String.trim_leading(related_url, "../"), database) do
+        {:ok, cases} -> %{related_cases: cases}
+        {:error, _} -> %{}
+      end
+
+    Map.merge(acc, Map.merge(breach_data, related_data))
+  end
+
+  # Breaches + Related cases
+  defp apply_detail_row(
+         [
+           {"td", _,
+            [
+              {"a", [{"href", breaches_url}], ["Breaches involved in this Case"]},
+              _,
+              {"a", [{"href", related_url}], ["Related Cases"]},
+              _
+            ]}
+         ],
+         acc,
+         database
+       ) do
+    breaches_data =
+      case fetch_breaches_details(String.trim_leading(breaches_url, "../"), database) do
+        {:ok, data} -> data
+        {:error, _} -> %{}
+      end
+
+    related_data =
+      case fetch_related_cases(String.trim_leading(related_url, "../"), database) do
+        {:ok, cases} -> %{related_cases: cases}
+        {:error, _} -> %{}
+      end
+
+    Map.merge(acc, Map.merge(breaches_data, related_data))
+  end
+
+  defp apply_detail_row(_row, acc, _database) do
+    acc
   end
 
   defp parse_monetary_amount(amount_str) do
@@ -516,45 +530,43 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   end
 
   defp parse_breach_list(html) do
-    try do
-      {:ok, document} = Floki.parse_document(html)
+    {:ok, document} = Floki.parse_document(html)
 
-      rows =
-        document
-        |> Floki.find("tr")
-        |> extract_table_data()
+    rows =
+      document
+      |> Floki.find("tr")
+      |> extract_table_data()
 
-      breach_data =
-        Enum.reduce(rows, %{offence_number: 0, offence_breaches: []}, fn
-          [
-            {"td", _, _},
-            {"td", _, _},
-            {"td", _, hearing_date_content},
-            {"td", _, result_content},
-            {"td", _, _},
-            {"td", _, breach_content}
-          ],
-          acc ->
-            %{
-              offence_number: acc.offence_number + 1,
-              offence_result: Floki.text(result_content) |> String.trim(),
-              offence_breaches:
-                acc.offence_breaches ++ [Floki.text(breach_content) |> String.trim()],
-              offence_hearing_date: Utility.iso_date(Floki.text(hearing_date_content))
-            }
+    breach_data =
+      Enum.reduce(rows, %{offence_number: 0, offence_breaches: []}, fn
+        [
+          {"td", _, _},
+          {"td", _, _},
+          {"td", _, hearing_date_content},
+          {"td", _, result_content},
+          {"td", _, _},
+          {"td", _, breach_content}
+        ],
+        acc ->
+          %{
+            offence_number: acc.offence_number + 1,
+            offence_result: Floki.text(result_content) |> String.trim(),
+            offence_breaches:
+              acc.offence_breaches ++ [Floki.text(breach_content) |> String.trim()],
+            offence_hearing_date: Utility.iso_date(Floki.text(hearing_date_content))
+          }
 
-          _, acc ->
-            acc
-        end)
+        _, acc ->
+          acc
+      end)
 
-      # Convert breach list to string for database storage
-      breach_data =
-        Map.put(breach_data, :offence_breaches, Enum.join(breach_data.offence_breaches, "; "))
+    # Convert breach list to string for database storage
+    breach_data =
+      Map.put(breach_data, :offence_breaches, Enum.join(breach_data.offence_breaches, "; "))
 
-      {:ok, breach_data}
-    rescue
-      error -> {:error, {:parse_breach_error, error}}
-    end
+    {:ok, breach_data}
+  rescue
+    error -> {:error, {:parse_breach_error, error}}
   end
 
   defp fetch_related_cases(
@@ -577,41 +589,39 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   end
 
   defp parse_related_cases_list(html) do
-    try do
-      {:ok, document} = Floki.parse_document(html)
+    {:ok, document} = Floki.parse_document(html)
 
-      rows =
-        document
-        |> Floki.find("tr")
-        |> extract_table_data()
+    rows =
+      document
+      |> Floki.find("tr")
+      |> extract_table_data()
 
-      related_cases =
-        Enum.reduce(rows, [], fn
-          [
-            {"td", _, case_number_content},
-            {"td", _, _},
-            {"td", _, _},
-            {"td", _, _},
-            {"td", _, _}
-          ],
-          acc ->
-            # Extract text from first cell (case number with link)
-            case_number = Floki.text(case_number_content) |> String.trim()
+    related_cases =
+      Enum.reduce(rows, [], fn
+        [
+          {"td", _, case_number_content},
+          {"td", _, _},
+          {"td", _, _},
+          {"td", _, _},
+          {"td", _, _}
+        ],
+        acc ->
+          # Extract text from first cell (case number with link)
+          case_number = Floki.text(case_number_content) |> String.trim()
 
-            if case_number != "" do
-              ["HSE_" <> case_number | acc]
-            else
-              acc
-            end
-
-          _, acc ->
+          if case_number != "" do
+            ["HSE_" <> case_number | acc]
+          else
             acc
-        end)
-        |> Enum.join(",")
+          end
 
-      {:ok, related_cases}
-    rescue
-      error -> {:error, {:parse_related_cases_error, error}}
-    end
+        _, acc ->
+          acc
+      end)
+      |> Enum.join(",")
+
+    {:ok, related_cases}
+  rescue
+    error -> {:error, {:parse_related_cases_error, error}}
   end
 end

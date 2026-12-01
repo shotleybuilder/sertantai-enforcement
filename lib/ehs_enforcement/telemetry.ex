@@ -6,7 +6,6 @@ defmodule EhsEnforcement.Telemetry do
   for all application operations including sync, database, and user interactions.
   """
 
-  require Logger
   alias EhsEnforcement.Logger, as: EhsLogger
 
   # List of telemetry events this module handles
@@ -15,8 +14,6 @@ defmodule EhsEnforcement.Telemetry do
     [:sync, :stop],
     [:sync, :exception],
     [:repo, :query],
-    [:phoenix, :live_view, :mount, :start],
-    [:phoenix, :live_view, :mount, :exception],
     [:phoenix, :endpoint, :stop]
   ]
 
@@ -103,27 +100,6 @@ defmodule EhsEnforcement.Telemetry do
     EhsLogger.info("Database query completed", %{
       duration_ms: duration,
       query: metadata.query
-    })
-  end
-
-  def handle_event([:phoenix, :live_view, :mount, :start], measurements, metadata, _config) do
-    view_name =
-      metadata.socket.view |> to_string() |> String.split(".") |> Enum.take(-2) |> Enum.join(".")
-
-    EhsLogger.info("LiveView mount started", %{
-      view: view_name,
-      user_id: metadata.session[:user_id],
-      system_time: measurements[:system_time]
-    })
-  end
-
-  def handle_event([:phoenix, :live_view, :mount, :exception], _measurements, metadata, _config) do
-    view_name =
-      metadata.socket.view |> to_string() |> String.split(".") |> Enum.take(-2) |> Enum.join(".")
-
-    EhsLogger.error("LiveView mount failed", metadata.reason, metadata[:stacktrace] || [], %{
-      view: view_name,
-      kind: metadata.kind
     })
   end
 

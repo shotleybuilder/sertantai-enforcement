@@ -136,10 +136,6 @@ config :logger, :default_handler,
     suppress_noisy_logs: {
       fn log_event, _opts ->
         case log_event do
-          # Suppress Phoenix LiveView Socket logs
-          %{meta: %{module: Phoenix.LiveView.Socket}} ->
-            :stop
-
           # Suppress Ecto query logs
           %{meta: %{module: module}} when is_atom(module) ->
             module_str = Atom.to_string(module)
@@ -153,9 +149,7 @@ config :logger, :default_handler,
           # Suppress specific message patterns
           %{msg: {:string, msg}} when is_binary(msg) ->
             cond do
-              String.contains?(msg, "CONNECTED TO Phoenix.LiveView.Socket") -> :stop
               String.contains?(msg, "QUERY OK") -> :stop
-              String.contains?(msg, "MOUNT EhsEnforcementWeb") -> :stop
               # Suppress verbose Ash PubSub broadcast logs
               String.contains?(msg, "Broadcasting to topics") -> :stop
               # Keep query errors

@@ -29,8 +29,8 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
 
   require Logger
 
-  alias EhsEnforcement.Scraping.Mca.McaProsecutionScraper.ScrapedProsecution
   alias EhsEnforcement.Enforcement.LegislationMatcher
+  alias EhsEnforcement.Scraping.Mca.McaProsecutionScraper.ScrapedProsecution
   alias EhsEnforcement.Utility
 
   @mca_agency_code :mca
@@ -324,10 +324,9 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
     # Add legislation citations
     legislation_text =
       prosecution.offences
-      |> Enum.map(fn offence ->
+      |> Enum.map_join("; ", fn offence ->
         "#{offence.section} #{offence.legislation}"
       end)
-      |> Enum.join("; ")
 
     parts =
       if String.length(legislation_text) > 0 do
@@ -368,8 +367,6 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
       victim_surcharge: prosecution.victim_surcharge
     }
   end
-
-  defp format_money(nil), do: nil
 
   defp format_money(amount) when is_struct(amount, Decimal) do
     "£#{Decimal.to_string(amount)}"

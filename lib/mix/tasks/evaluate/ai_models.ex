@@ -469,16 +469,15 @@ defmodule Mix.Tasks.Evaluate.AiModels do
   defp generate_comparison_rows(results) do
     results
     |> Enum.filter(&(&1.status == :completed))
-    |> Enum.map(fn %{model: model, metrics: metrics} ->
+    |> Enum.map_join("\n", fn %{model: model, metrics: metrics} ->
       "| #{model.name} | #{metrics.success_rate}% | #{metrics.avg_latency_ms} | #{metrics.p95_latency_ms} | #{metrics.throughput_per_hour} |"
     end)
-    |> Enum.join("\n")
   end
 
   defp generate_model_details(results) do
     results
     |> Enum.filter(&(&1.status == :completed))
-    |> Enum.map(fn %{model: model, metrics: metrics} ->
+    |> Enum.map_join("\n", fn %{model: model, metrics: metrics} ->
       """
       ### #{model.name}
 
@@ -498,7 +497,6 @@ defmodule Mix.Tasks.Evaluate.AiModels do
       **Status**: ✓ Evaluation complete
       """
     end)
-    |> Enum.join("\n")
   end
 
   defp identify_fastest_model(results) do
@@ -519,9 +517,8 @@ defmodule Mix.Tasks.Evaluate.AiModels do
   defp list_result_files(results) do
     results
     |> Enum.filter(&(&1.status == :completed))
-    |> Enum.map(fn %{model: model} ->
+    |> Enum.map_join("\n", fn %{model: model} ->
       "- `#{model.name}_results.json` - Raw enrichment outputs\n- `#{model.name}_metrics.json` - Performance metrics"
     end)
-    |> Enum.join("\n")
   end
 end

@@ -162,26 +162,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrProsecutionProcessor do
               last_synced_at: DateTime.utc_now()
             }
 
-            case EhsEnforcement.Enforcement.Case
-                 |> Ash.Changeset.for_create(:create, case_attrs, actor: actor)
-                 |> Ash.create(actor: actor) do
-              {:ok, created_case} ->
-                {:ok, created_case}
-
-              {:error, %Ash.Error.Invalid{} = ash_error} ->
-                # Check if it's a duplicate
-                if duplicate_error?(ash_error) do
-                  Logger.debug("ORR: Case already exists: #{processed.regulator_id}")
-                  {:ok, :duplicate}
-                else
-                  Logger.error("ORR: Failed to create case: #{inspect(ash_error)}")
-                  {:error, ash_error}
-                end
-
-              {:error, reason} ->
-                Logger.error("ORR: Failed to create case: #{inspect(reason)}")
-                {:error, {:case_creation_error, reason}}
-            end
+            insert_case(case_attrs, processed.regulator_id, actor)
 
           {:error, reason} ->
             Logger.error("ORR: Failed to find/create offender: #{inspect(reason)}")
@@ -193,6 +174,29 @@ defmodule EhsEnforcement.Scraping.Orr.OrrProsecutionProcessor do
 
       {:error, reason} ->
         {:error, {:agency_error, reason}}
+    end
+  end
+
+  defp insert_case(case_attrs, regulator_id, actor) do
+    case EhsEnforcement.Enforcement.Case
+         |> Ash.Changeset.for_create(:create, case_attrs, actor: actor)
+         |> Ash.create(actor: actor) do
+      {:ok, created_case} ->
+        {:ok, created_case}
+
+      {:error, %Ash.Error.Invalid{} = ash_error} ->
+        # Check if it's a duplicate
+        if duplicate_error?(ash_error) do
+          Logger.debug("ORR: Case already exists: #{regulator_id}")
+          {:ok, :duplicate}
+        else
+          Logger.error("ORR: Failed to create case: #{inspect(ash_error)}")
+          {:error, ash_error}
+        end
+
+      {:error, reason} ->
+        Logger.error("ORR: Failed to create case: #{inspect(reason)}")
+        {:error, {:case_creation_error, reason}}
     end
   end
 
@@ -431,6 +435,4 @@ defmodule EhsEnforcement.Scraping.Orr.OrrProsecutionProcessor do
       end
     end)
   end
-
-  defp duplicate_error?(_), do: false
 end

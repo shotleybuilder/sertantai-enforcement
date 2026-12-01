@@ -6,8 +6,6 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
   """
   use EhsEnforcement.DataCase, async: false
 
-  require Ash.Query
-
   alias EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor
   alias EhsEnforcement.Scraping.Caa.CaaAiPdfParser.ParsedProsecution
 
@@ -221,8 +219,8 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
       {:ok, results} = CaaAiCaseProcessor.process_prosecutions(prosecutions, test_actor())
 
       assert length(results.created) == 2
-      assert length(results.duplicates) == 0
-      assert length(results.errors) == 0
+      assert results.duplicates == []
+      assert results.errors == []
     end
 
     test "returns empty results for empty list" do
@@ -247,7 +245,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessorTest do
       # Process batch with the same prosecution
       {:ok, results} = CaaAiCaseProcessor.process_prosecutions([parsed], test_actor())
 
-      assert length(results.created) == 0
+      assert results.created == []
       assert length(results.duplicates) == 1
     end
   end

@@ -15,8 +15,8 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
   require Logger
   require Ash.Query
 
-  alias EhsEnforcement.Scraping.Hse.{CaseScraper, CaseProcessor}
   alias EhsEnforcement.Enforcement.Case
+  alias EhsEnforcement.Scraping.Hse.{CaseProcessor, CaseScraper}
   alias Phoenix.PubSub
 
   @doc """

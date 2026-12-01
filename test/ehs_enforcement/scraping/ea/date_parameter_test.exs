@@ -9,7 +9,6 @@ defmodule EhsEnforcement.Scraping.Ea.DateParameterTest do
   use EhsEnforcementWeb.ConnCase
 
   require Logger
-  require Ash.Query
 
   alias AshPhoenix.Form
   alias EhsEnforcement.Scraping.Agencies.Ea

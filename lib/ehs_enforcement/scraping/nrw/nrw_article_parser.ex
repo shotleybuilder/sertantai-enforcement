@@ -101,13 +101,12 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
 
     # Check if this is a multi-case article
     cases =
-      if is_multi_case_article?(content) do
+      if multi_case_article?(content) do
         parse_multi_case_article(article)
       else
         [parse_single_case(article)]
       end
-      |> Enum.reject(&is_nil/1)
-      |> Enum.reject(&empty_case?/1)
+      |> Enum.reject(&(is_nil(&1) or empty_case?(&1)))
 
     if Enum.empty?(cases) do
       Logger.warning("NRW: No cases extracted from article: #{article.title}")
@@ -135,7 +134,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
 
   # Private Functions
 
-  defp is_multi_case_article?(content) do
+  defp multi_case_article?(content) do
     # Check for patterns indicating multiple cases
     # e.g., numbered lists, multiple distinct names with fines
     fine_matches = Regex.scan(@patterns.fine, content)
@@ -191,14 +190,14 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
     persons =
       Regex.scan(@patterns.person_with_age, content)
       |> Enum.map(fn [_, name] -> String.trim(name) end)
-      |> Enum.reject(&is_legislation_name?/1)
+      |> Enum.reject(&legislation_name?/1)
       |> Enum.uniq()
 
     # Extract all company names
     companies =
       Regex.scan(@patterns.company, content)
       |> Enum.map(fn [_, name] -> String.trim(name) end)
-      |> Enum.reject(&is_legislation_name?/1)
+      |> Enum.reject(&legislation_name?/1)
       |> Enum.uniq()
 
     all_offenders = persons ++ companies
@@ -281,13 +280,13 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
     case Regex.run(@patterns.person_with_age, text) do
       [_, name] ->
         name = String.trim(name)
-        if is_legislation_name?(name), do: nil, else: name
+        if legislation_name?(name), do: nil, else: name
 
       _ ->
         case Regex.run(@patterns.company, text) do
           [_, name] ->
             name = String.trim(name)
-            if is_legislation_name?(name), do: nil, else: name
+            if legislation_name?(name), do: nil, else: name
 
           _ ->
             nil
@@ -296,7 +295,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
   end
 
   # Check if a name is actually legislation (common false positive)
-  defp is_legislation_name?(name) do
+  defp legislation_name?(name) do
     legislation_words = [
       "Act",
       "Regulation",

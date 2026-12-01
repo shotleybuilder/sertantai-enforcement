@@ -31,7 +31,7 @@ defmodule EhsEnforcement.AI.EnrichmentService do
   """
 
   alias EhsEnforcement.AI.Client
-  alias EhsEnforcement.Enforcement.{Case, Notice, Enrichment}
+  alias EhsEnforcement.Enforcement.{Case, Enrichment, Notice}
 
   require Logger
 

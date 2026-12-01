@@ -23,8 +23,6 @@ defmodule EhsEnforcement.AI.Client.Mock do
 
   @behaviour EhsEnforcement.AI.Client
 
-  require Logger
-
   @impl true
   def complete(messages, opts \\ []) do
     # Check for custom mock response in process dictionary (for tests)
@@ -75,33 +73,30 @@ defmodule EhsEnforcement.AI.Client.Mock do
      }}
   end
 
-  defp generate_content_for_task(system_message, opts) do
-    content = get_message_content(system_message)
+  defp generate_content_for_task(system_message, _opts) do
+    content = get_message_content(system_message) || ""
 
     cond do
       # NRW article extraction
-      String.contains?(content || "", "Natural Resources Wales") or
-          String.contains?(content || "", "NRW") ->
+      String.contains?(content, ["Natural Resources Wales", "NRW"]) ->
         generate_nrw_extraction_response()
 
-      String.contains?(content || "", "regulation") ->
+      String.contains?(content, "regulation") ->
         generate_regulation_links_response()
 
-      String.contains?(content || "", "benchmark") ->
+      String.contains?(content, "benchmark") ->
         generate_benchmark_response()
 
-      String.contains?(content || "", "pattern") ->
+      String.contains?(content, "pattern") ->
         generate_pattern_response()
 
-      String.contains?(content || "", "layperson") or String.contains?(content || "", "summary") ->
+      String.contains?(content, ["layperson", "summary"]) ->
         generate_summary_response(content)
 
-      String.contains?(content || "", "tag") ->
+      String.contains?(content, "tag") ->
         generate_tags_response()
 
-      Keyword.get(opts, :json_mode, false) ->
-        generate_full_enrichment_response()
-
+      # JSON mode or not, the default is the full enrichment
       true ->
         generate_full_enrichment_response()
     end
@@ -209,10 +204,10 @@ defmodule EhsEnforcement.AI.Client.Mock do
           offender_type: "company",
           offender_location: "Powys",
           hearing_date: "2025-10-14",
-          fine_amount: 40000,
-          costs_amount: 15000,
+          fine_amount: 40_000,
+          costs_amount: 15_000,
           surcharge_amount: 2000,
-          total_amount: 57000,
+          total_amount: 57_000,
           poca_amount: nil,
           offence_description:
             "Operating a waste site without required environmental permit and depositing waste tyres without valid permit",
@@ -226,10 +221,10 @@ defmodule EhsEnforcement.AI.Client.Mock do
           offender_type: "individual",
           offender_location: nil,
           hearing_date: "2025-10-14",
-          fine_amount: 10000,
+          fine_amount: 10_000,
           costs_amount: nil,
           surcharge_amount: 2000,
-          total_amount: 12000,
+          total_amount: 12_000,
           poca_amount: nil,
           offence_description:
             "As company director, consenting to, being complicit in, or neglecting duties in connection with the company's unlawful activity",
@@ -282,8 +277,7 @@ defmodule EhsEnforcement.AI.Client.Mock do
 
   defp estimate_tokens(messages) when is_list(messages) do
     messages
-    |> Enum.map(&get_message_content/1)
-    |> Enum.join(" ")
+    |> Enum.map_join(" ", &get_message_content/1)
     |> estimate_tokens()
   end
 

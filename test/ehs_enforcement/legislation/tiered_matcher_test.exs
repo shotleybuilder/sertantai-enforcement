@@ -1,8 +1,6 @@
 defmodule EhsEnforcement.Legislation.TieredMatcherTest do
   use EhsEnforcement.DataCase, async: true
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Legislation.TieredMatcher
 

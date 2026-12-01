@@ -202,7 +202,7 @@ defmodule EhsEnforcement.Agencies.Ea.IndustryClassifier do
     recommendations = []
 
     recommendations =
-      if length(low_confidence_sectors) > 0 do
+      if low_confidence_sectors != [] do
         [
           "Consider manual review for #{length(low_confidence_sectors)} low-confidence sectors"
           | recommendations

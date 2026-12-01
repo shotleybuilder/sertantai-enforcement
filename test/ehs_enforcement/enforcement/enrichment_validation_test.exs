@@ -1,8 +1,6 @@
 defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
   use EhsEnforcement.DataCase, async: true
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
 
   setup do
@@ -51,7 +49,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
           regulation_links: [
             %{"act" => "HSE Act 1974", "section" => "Section 2", "relevance_score" => 0.95}
           ],
-          benchmark_analysis: %{"average_fine" => 15000},
+          benchmark_analysis: %{"average_fine" => 15_000},
           layperson_summary: "Test summary",
           professional_summary: "Professional summary",
           model_version: "gpt-4-turbo"
@@ -412,7 +410,7 @@ defmodule EhsEnforcement.Enforcement.EnrichmentValidationTest do
       {:ok, reg_validations} =
         Enforcement.list_validations_by_section(:regulation_links, actor: test_actor())
 
-      assert length(reg_validations) >= 1
+      assert reg_validations != []
       assert Enum.all?(reg_validations, fn v -> v.section == :regulation_links end)
     end
 

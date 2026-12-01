@@ -6,7 +6,6 @@ defmodule EhsEnforcement.ErrorHandler do
   error isolation, and comprehensive error monitoring and metrics.
   """
 
-  require Logger
   # alias EhsEnforcement.{Logger, Telemetry}  # Unused aliases removed
 
   # Custom error types

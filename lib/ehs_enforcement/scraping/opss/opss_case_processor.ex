@@ -56,11 +56,11 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessor do
 
   Returns true only for "Prosecution" action type.
   """
-  def is_prosecution?(action_type) when is_binary(action_type) do
+  def prosecution?(action_type) when is_binary(action_type) do
     action_type == "Prosecution"
   end
 
-  def is_prosecution?(_), do: false
+  def prosecution?(_), do: false
 
   @doc """
   Filter scraped actions to only include prosecutions (exclude notices).
@@ -69,7 +69,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessor do
   """
   def filter_prosecutions(actions) when is_list(actions) do
     Enum.filter(actions, fn action ->
-      is_prosecution?(action.action_type)
+      prosecution?(action.action_type)
     end)
   end
 
@@ -190,26 +190,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessor do
               last_synced_at: DateTime.utc_now()
             }
 
-            case EhsEnforcement.Enforcement.Case
-                 |> Ash.Changeset.for_create(:create, case_attrs, actor: actor)
-                 |> Ash.create(actor: actor) do
-              {:ok, created_case} ->
-                {:ok, created_case}
-
-              {:error, %Ash.Error.Invalid{} = ash_error} ->
-                # Check if it's a duplicate
-                if duplicate_error?(ash_error) do
-                  Logger.debug("OPSS: Case already exists: #{processed.regulator_id}")
-                  {:ok, :duplicate}
-                else
-                  Logger.error("OPSS: Failed to create case: #{inspect(ash_error)}")
-                  {:error, ash_error}
-                end
-
-              {:error, reason} ->
-                Logger.error("OPSS: Failed to create case: #{inspect(reason)}")
-                {:error, {:case_creation_error, reason}}
-            end
+            insert_case(case_attrs, processed.regulator_id, actor)
 
           {:error, reason} ->
             Logger.error("OPSS: Failed to find/create offender: #{inspect(reason)}")
@@ -221,6 +202,29 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessor do
 
       {:error, reason} ->
         {:error, {:agency_error, reason}}
+    end
+  end
+
+  defp insert_case(case_attrs, regulator_id, actor) do
+    case EhsEnforcement.Enforcement.Case
+         |> Ash.Changeset.for_create(:create, case_attrs, actor: actor)
+         |> Ash.create(actor: actor) do
+      {:ok, created_case} ->
+        {:ok, created_case}
+
+      {:error, %Ash.Error.Invalid{} = ash_error} ->
+        # Check if it's a duplicate
+        if duplicate_error?(ash_error) do
+          Logger.debug("OPSS: Case already exists: #{regulator_id}")
+          {:ok, :duplicate}
+        else
+          Logger.error("OPSS: Failed to create case: #{inspect(ash_error)}")
+          {:error, ash_error}
+        end
+
+      {:error, reason} ->
+        Logger.error("OPSS: Failed to create case: #{inspect(reason)}")
+        {:error, {:case_creation_error, reason}}
     end
   end
 
@@ -420,6 +424,4 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessor do
       end
     end)
   end
-
-  defp duplicate_error?(_), do: false
 end

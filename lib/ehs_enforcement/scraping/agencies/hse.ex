@@ -380,95 +380,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
     {final_session, final_results} =
       Enum.reduce(basic_cases, initial_state, fn basic_case, {current_session, acc} ->
         if basic_case.regulator_id && basic_case.regulator_id != "" do
-          # Get case details
-          enriched_case =
-            case get_case_details(basic_case, current_session.database) do
-              {:ok, case_with_details} ->
-                Logger.debug("HSE: Fetched details for case #{basic_case.regulator_id}")
-                case_with_details
-
-              {:error, reason} ->
-                Logger.warning(
-                  "HSE: Failed to fetch details for case #{basic_case.regulator_id}: #{inspect(reason)}"
-                )
-
-                basic_case
-            end
-
-          # Process and create the case
-          case CaseProcessor.process_and_create_case(enriched_case, actor) do
-            {:ok, case_record} ->
-              Logger.info("HSE: Created case: #{case_record.regulator_id}")
-
-              # Update session IMMEDIATELY after creating case
-              updated_session = update_session_incremental(current_session, :created)
-
-              updated_acc = %{
-                acc
-                | cases_created: acc.cases_created + 1,
-                  processed_cases: [enriched_case | acc.processed_cases]
-              }
-
-              {updated_session, updated_acc}
-
-            {:error, %Ash.Error.Invalid{errors: errors}} ->
-              if duplicate_error?(errors) do
-                Logger.info("HSE: Case already exists: #{enriched_case.regulator_id}")
-
-                # Find and update existing case with last_synced_at
-                case find_and_update_existing_case(enriched_case, actor) do
-                  {:ok, updated_case} ->
-                    Logger.info("HSE: Updated existing case: #{updated_case.regulator_id}")
-
-                  {:error, find_error} ->
-                    Logger.warning(
-                      "HSE: Failed to find/update existing case: #{inspect(find_error)}"
-                    )
-                end
-
-                # Update session with existing status
-                updated_session = update_session_incremental(current_session, :existing)
-
-                updated_acc = %{
-                  acc
-                  | cases_existing: acc.cases_existing + 1,
-                    processed_cases: [enriched_case | acc.processed_cases]
-                }
-
-                {updated_session, updated_acc}
-              else
-                Logger.warning(
-                  "HSE: Error creating case #{enriched_case.regulator_id}: #{inspect(errors)}"
-                )
-
-                # Update session with error
-                updated_session = update_session_incremental(current_session, :error)
-
-                updated_acc = %{
-                  acc
-                  | cases_errors: acc.cases_errors + 1,
-                    processed_cases: [enriched_case | acc.processed_cases]
-                }
-
-                {updated_session, updated_acc}
-              end
-
-            {:error, reason} ->
-              Logger.warning(
-                "HSE: Error processing case #{enriched_case.regulator_id}: #{inspect(reason)}"
-              )
-
-              # Update session with error
-              updated_session = update_session_incremental(current_session, :error)
-
-              updated_acc = %{
-                acc
-                | cases_errors: acc.cases_errors + 1,
-                  processed_cases: [enriched_case | acc.processed_cases]
-              }
-
-              {updated_session, updated_acc}
-          end
+          process_one_case(basic_case, current_session, acc, actor)
         else
           Logger.warning("HSE: Skipping case without regulator_id")
           {current_session, acc}
@@ -480,6 +392,104 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
 
     # Update session with page completion (increments pages_processed)
     update_session_with_page_results(final_session, final_results)
+  end
+
+  # One case with a regulator_id: fetch its details, create it, and count the outcome.
+  defp process_one_case(basic_case, current_session, acc, actor) do
+    enriched_case = fetch_case_details(basic_case, current_session.database)
+
+    # Process and create the case
+    case CaseProcessor.process_and_create_case(enriched_case, actor) do
+      {:ok, case_record} ->
+        Logger.info("HSE: Created case: #{case_record.regulator_id}")
+
+        # Update session IMMEDIATELY after creating case
+        updated_session = update_session_incremental(current_session, :created)
+
+        updated_acc = %{
+          acc
+          | cases_created: acc.cases_created + 1,
+            processed_cases: [enriched_case | acc.processed_cases]
+        }
+
+        {updated_session, updated_acc}
+
+      {:error, %Ash.Error.Invalid{errors: errors}} ->
+        if duplicate_error?(errors) do
+          Logger.info("HSE: Case already exists: #{enriched_case.regulator_id}")
+
+          # Find and update existing case with last_synced_at
+          refresh_existing_case(enriched_case, actor)
+
+          # Update session with existing status
+          updated_session = update_session_incremental(current_session, :existing)
+
+          updated_acc = %{
+            acc
+            | cases_existing: acc.cases_existing + 1,
+              processed_cases: [enriched_case | acc.processed_cases]
+          }
+
+          {updated_session, updated_acc}
+        else
+          Logger.warning(
+            "HSE: Error creating case #{enriched_case.regulator_id}: #{inspect(errors)}"
+          )
+
+          # Update session with error
+          updated_session = update_session_incremental(current_session, :error)
+
+          updated_acc = %{
+            acc
+            | cases_errors: acc.cases_errors + 1,
+              processed_cases: [enriched_case | acc.processed_cases]
+          }
+
+          {updated_session, updated_acc}
+        end
+
+      {:error, reason} ->
+        Logger.warning(
+          "HSE: Error processing case #{enriched_case.regulator_id}: #{inspect(reason)}"
+        )
+
+        # Update session with error
+        updated_session = update_session_incremental(current_session, :error)
+
+        updated_acc = %{
+          acc
+          | cases_errors: acc.cases_errors + 1,
+            processed_cases: [enriched_case | acc.processed_cases]
+        }
+
+        {updated_session, updated_acc}
+    end
+  end
+
+  # The case with its details, or the basic case if the details can't be fetched.
+  defp fetch_case_details(basic_case, database) do
+    case get_case_details(basic_case, database) do
+      {:ok, case_with_details} ->
+        Logger.debug("HSE: Fetched details for case #{basic_case.regulator_id}")
+        case_with_details
+
+      {:error, reason} ->
+        Logger.warning(
+          "HSE: Failed to fetch details for case #{basic_case.regulator_id}: #{inspect(reason)}"
+        )
+
+        basic_case
+    end
+  end
+
+  defp refresh_existing_case(enriched_case, actor) do
+    case find_and_update_existing_case(enriched_case, actor) do
+      {:ok, updated_case} ->
+        Logger.info("HSE: Updated existing case: #{updated_case.regulator_id}")
+
+      {:error, find_error} ->
+        Logger.warning("HSE: Failed to find/update existing case: #{inspect(find_error)}")
+    end
   end
 
   defp advance_to_next_page(session) do
@@ -661,7 +671,6 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
 
     cond do
       session.status != :running -> false
-      session.status == :completed -> false
       session.pages_processed >= session.max_pages -> false
       session.errors_count >= Map.get(validated_params, :max_consecutive_errors, 3) -> false
       true -> true

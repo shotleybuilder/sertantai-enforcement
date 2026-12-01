@@ -273,86 +273,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
       {:error, ash_error} ->
         # Handle duplicate by updating existing case with new EA data
         if duplicate_error?(ash_error) do
-          Logger.debug(
-            "EA case already exists, checking if update needed: #{processed_case.regulator_id}"
-          )
-
-          # Get agency_id from agency_code for the query
-          {:ok, agency} = Enforcement.get_agency_by_code(processed_case.agency_code, actor: actor)
-
-          # Find the existing case and check if update is needed
-          query_opts = [actor: actor]
-
-          case Enforcement.Case
-               |> Ash.Query.filter(
-                 agency_id == ^agency.id and regulator_id == ^processed_case.regulator_id
-               )
-               |> Ash.read_one(query_opts) do
-            {:ok, existing_case} when not is_nil(existing_case) ->
-              # Check if any fields actually need updating
-              update_attrs = %{
-                offence_result: case_attrs.offence_result,
-                offence_fine: case_attrs.offence_fine,
-                offence_costs: case_attrs.offence_costs,
-                offence_hearing_date: case_attrs.offence_hearing_date,
-                url: case_attrs.regulator_url,
-                related_cases: case_attrs.related_cases
-              }
-
-              # Check if any field values actually differ
-              needs_update =
-                Enum.any?(update_attrs, fn {field, new_value} ->
-                  case field do
-                    :url -> existing_case.regulator_url != new_value
-                    _ -> Map.get(existing_case, field) != new_value
-                  end
-                end)
-
-              if needs_update do
-                # Actually update the case
-                update_opts = [actor: actor]
-
-                case Enforcement.update_case_from_scraping(
-                       existing_case,
-                       update_attrs,
-                       update_opts
-                     ) do
-                  {:ok, updated_case} ->
-                    Logger.info(
-                      "Successfully updated existing EA case via :update_from_scraping: #{updated_case.regulator_id}"
-                    )
-
-                    {:ok, updated_case, :updated}
-
-                  {:error, update_error} ->
-                    Logger.error(
-                      "Failed to update existing EA case #{processed_case.regulator_id}: #{inspect(update_error)}"
-                    )
-
-                    {:error, ash_error}
-                end
-              else
-                Logger.debug(
-                  "EA case already exists with identical data, no update needed: #{existing_case.regulator_id}"
-                )
-
-                {:ok, existing_case, :existing}
-              end
-
-            {:ok, nil} ->
-              Logger.warning(
-                "EA case marked as duplicate but not found: #{processed_case.regulator_id}"
-              )
-
-              {:error, ash_error}
-
-            {:error, query_error} ->
-              Logger.error(
-                "Failed to query existing EA case #{processed_case.regulator_id}: #{inspect(query_error)}"
-              )
-
-              {:error, ash_error}
-          end
+          update_existing_ea_case(processed_case, case_attrs, ash_error, actor)
         else
           Logger.error(
             "Failed to create EA case #{processed_case.regulator_id}: #{inspect(ash_error)}"
@@ -360,6 +281,90 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
 
           {:error, ash_error}
         end
+    end
+  end
+
+  # The create failed as a duplicate: update the existing case if the scraped data differs.
+  defp update_existing_ea_case(processed_case, case_attrs, ash_error, actor) do
+    Logger.debug(
+      "EA case already exists, checking if update needed: #{processed_case.regulator_id}"
+    )
+
+    # Get agency_id from agency_code for the query
+    {:ok, agency} = Enforcement.get_agency_by_code(processed_case.agency_code, actor: actor)
+
+    # Find the existing case and check if update is needed
+    query_opts = [actor: actor]
+
+    case Enforcement.Case
+         |> Ash.Query.filter(
+           agency_id == ^agency.id and regulator_id == ^processed_case.regulator_id
+         )
+         |> Ash.read_one(query_opts) do
+      {:ok, existing_case} when not is_nil(existing_case) ->
+        # Check if any fields actually need updating
+        update_attrs = %{
+          offence_result: case_attrs.offence_result,
+          offence_fine: case_attrs.offence_fine,
+          offence_costs: case_attrs.offence_costs,
+          offence_hearing_date: case_attrs.offence_hearing_date,
+          url: case_attrs.regulator_url,
+          related_cases: case_attrs.related_cases
+        }
+
+        # Check if any field values actually differ
+        needs_update =
+          Enum.any?(update_attrs, fn {field, new_value} ->
+            case field do
+              :url -> existing_case.regulator_url != new_value
+              _ -> Map.get(existing_case, field) != new_value
+            end
+          end)
+
+        if needs_update do
+          # Actually update the case
+          update_opts = [actor: actor]
+
+          case Enforcement.update_case_from_scraping(
+                 existing_case,
+                 update_attrs,
+                 update_opts
+               ) do
+            {:ok, updated_case} ->
+              Logger.info(
+                "Successfully updated existing EA case via :update_from_scraping: #{updated_case.regulator_id}"
+              )
+
+              {:ok, updated_case, :updated}
+
+            {:error, update_error} ->
+              Logger.error(
+                "Failed to update existing EA case #{processed_case.regulator_id}: #{inspect(update_error)}"
+              )
+
+              {:error, ash_error}
+          end
+        else
+          Logger.debug(
+            "EA case already exists with identical data, no update needed: #{existing_case.regulator_id}"
+          )
+
+          {:ok, existing_case, :existing}
+        end
+
+      {:ok, nil} ->
+        Logger.warning(
+          "EA case marked as duplicate but not found: #{processed_case.regulator_id}"
+        )
+
+        {:error, ash_error}
+
+      {:error, query_error} ->
+        Logger.error(
+          "Failed to query existing EA case #{processed_case.regulator_id}: #{inspect(query_error)}"
+        )
+
+        {:error, ash_error}
     end
   end
 
@@ -372,7 +377,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
   Returns {:ok, offences} or {:error, reason}
   """
   def create_case_violations(case_record, violations_data, actor) do
-    if is_list(violations_data) and length(violations_data) > 0 do
+    if is_list(violations_data) and violations_data != [] do
       Logger.debug(
         "Creating #{length(violations_data)} offences for EA case: #{case_record.regulator_id}"
       )
@@ -380,64 +385,7 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
       # Process each violation to find/create legislation, filtering out those without legislation
       offences_data =
         Enum.reduce(violations_data, [], fn violation, acc ->
-          # Build combined offence text for legislation lookup
-          # Prioritize legal_act+legal_section over offence_description for better parsing
-          offence_text =
-            case violation do
-              %{legal_act: act, legal_section: section}
-              when is_binary(act) and is_binary(section) ->
-                "#{act}, #{section}"
-
-              %{legal_act: act} when is_binary(act) ->
-                act
-
-              %{offence_description: desc} when is_binary(desc) ->
-                desc
-
-              _ ->
-                nil
-            end
-
-          # Find or create legislation
-          legislation_result =
-            if offence_text do
-              LegislationMatcher.find_or_create_from_breach(offence_text, actor: actor)
-            else
-              {:ok, nil}
-            end
-
-          case legislation_result do
-            {:ok, nil} ->
-              Logger.warning(
-                "Skipping EA offence without legislation reference: #{inspect(violation)}"
-              )
-
-              acc
-
-            {:ok, legislation_id} ->
-              # Build offence attributes with legislation link
-              offence_attrs =
-                %{
-                  case_id: case_record.id,
-                  offence_description: violation[:offence_description],
-                  legislation_part: violation[:legislation_part],
-                  legislation_id: legislation_id,
-                  fine: violation[:fine],
-                  sequence_number: violation[:sequence_number]
-                }
-                # Filter out nil values
-                |> Enum.reject(fn {_k, v} -> is_nil(v) end)
-                |> Map.new()
-
-              [offence_attrs | acc]
-
-            {:error, reason} ->
-              Logger.error(
-                "Failed to find/create legislation for EA violation: #{inspect(reason)}"
-              )
-
-              acc
-          end
+          add_offence_attrs(violation, case_record, actor, acc)
         end)
         |> Enum.reverse()
 
@@ -469,6 +417,65 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
     else
       # No violations to create
       {:ok, []}
+    end
+  end
+
+  # Find or create the violation's legislation and prepend its offence attrs to acc;
+  # a violation with no legislation is skipped.
+  defp add_offence_attrs(violation, case_record, actor, acc) do
+    # Build combined offence text for legislation lookup
+    # Prioritize legal_act+legal_section over offence_description for better parsing
+    offence_text =
+      case violation do
+        %{legal_act: act, legal_section: section}
+        when is_binary(act) and is_binary(section) ->
+          "#{act}, #{section}"
+
+        %{legal_act: act} when is_binary(act) ->
+          act
+
+        %{offence_description: desc} when is_binary(desc) ->
+          desc
+
+        _ ->
+          nil
+      end
+
+    # Find or create legislation
+    legislation_result =
+      if offence_text do
+        LegislationMatcher.find_or_create_from_breach(offence_text, actor: actor)
+      else
+        {:ok, nil}
+      end
+
+    case legislation_result do
+      {:ok, nil} ->
+        Logger.warning("Skipping EA offence without legislation reference: #{inspect(violation)}")
+
+        acc
+
+      {:ok, legislation_id} ->
+        # Build offence attributes with legislation link
+        offence_attrs =
+          %{
+            case_id: case_record.id,
+            offence_description: violation[:offence_description],
+            legislation_part: violation[:legislation_part],
+            legislation_id: legislation_id,
+            fine: violation[:fine],
+            sequence_number: violation[:sequence_number]
+          }
+          # Filter out nil values
+          |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+          |> Map.new()
+
+        [offence_attrs | acc]
+
+      {:error, reason} ->
+        Logger.error("Failed to find/create legislation for EA violation: #{inspect(reason)}")
+
+        acc
     end
   end
 
@@ -621,7 +628,26 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
   # Alternative creation method for pre-transformed data
 
   defp create_case_from_transformed_data(transformed_case, actor) do
-    case_attrs = %{
+    case_attrs = transformed_case_attrs(transformed_case)
+
+    create_opts = [actor: actor]
+
+    case Enforcement.create_case(case_attrs, create_opts) do
+      {:ok, case_record} ->
+        {:ok, case_record}
+
+      {:error, ash_error} ->
+        # Handle duplicate by updating existing case with new EA data
+        if duplicate_error?(ash_error) do
+          update_existing_transformed_case(case_attrs, ash_error, actor)
+        else
+          {:error, ash_error}
+        end
+    end
+  end
+
+  defp transformed_case_attrs(transformed_case) do
+    %{
       agency_code: transformed_case[:agency_code] || transformed_case.agency_code || :ea,
       regulator_id: transformed_case[:regulator_id] || transformed_case.regulator_id,
       case_reference: transformed_case[:case_reference] || transformed_case.case_reference,
@@ -637,70 +663,60 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
       related_cases: nil,
       offence_action_type: transformed_case[:offence_action_type] || "Other"
     }
+  end
 
-    create_opts = [actor: actor]
+  # The create failed as a duplicate: update the existing case with the new EA data.
+  defp update_existing_transformed_case(case_attrs, ash_error, actor) do
+    Logger.debug("EA transformed case already exists, updating: #{case_attrs.regulator_id}")
 
-    case Enforcement.create_case(case_attrs, create_opts) do
-      {:ok, case_record} ->
-        {:ok, case_record}
+    # Find the existing case and update it
+    query_opts = [actor: actor]
 
-      {:error, ash_error} ->
-        # Handle duplicate by updating existing case with new EA data
-        if duplicate_error?(ash_error) do
-          Logger.debug("EA transformed case already exists, updating: #{case_attrs.regulator_id}")
+    case Enforcement.Case
+         |> Ash.Query.filter(regulator_id == ^case_attrs.regulator_id)
+         |> Ash.read_one(query_opts) do
+      {:ok, existing_case} when not is_nil(existing_case) ->
+        # Update with the new EA data using our scraping action
+        update_attrs = %{
+          offence_result: case_attrs.offence_result,
+          offence_fine: case_attrs.offence_fine,
+          offence_costs: case_attrs.offence_costs,
+          offence_hearing_date: case_attrs.offence_hearing_date,
+          url: case_attrs.regulator_url,
+          related_cases: case_attrs.related_cases
+        }
 
-          # Find the existing case and update it
-          query_opts = [actor: actor]
+        update_opts = [actor: actor]
 
-          case Enforcement.Case
-               |> Ash.Query.filter(regulator_id == ^case_attrs.regulator_id)
-               |> Ash.read_one(query_opts) do
-            {:ok, existing_case} when not is_nil(existing_case) ->
-              # Update with the new EA data using our scraping action
-              update_attrs = %{
-                offence_result: case_attrs.offence_result,
-                offence_fine: case_attrs.offence_fine,
-                offence_costs: case_attrs.offence_costs,
-                offence_hearing_date: case_attrs.offence_hearing_date,
-                url: case_attrs.regulator_url,
-                related_cases: case_attrs.related_cases
-              }
+        case Enforcement.update_case_from_scraping(existing_case, update_attrs, update_opts) do
+          {:ok, updated_case} ->
+            Logger.info(
+              "Successfully updated existing EA transformed case: #{updated_case.regulator_id}"
+            )
 
-              update_opts = [actor: actor]
+            {:ok, updated_case}
 
-              case Enforcement.update_case_from_scraping(existing_case, update_attrs, update_opts) do
-                {:ok, updated_case} ->
-                  Logger.info(
-                    "Successfully updated existing EA transformed case: #{updated_case.regulator_id}"
-                  )
+          {:error, update_error} ->
+            Logger.error(
+              "Failed to update existing EA transformed case #{case_attrs.regulator_id}: #{inspect(update_error)}"
+            )
 
-                  {:ok, updated_case}
-
-                {:error, update_error} ->
-                  Logger.error(
-                    "Failed to update existing EA transformed case #{case_attrs.regulator_id}: #{inspect(update_error)}"
-                  )
-
-                  {:error, ash_error}
-              end
-
-            {:ok, nil} ->
-              Logger.warning(
-                "EA transformed case marked as duplicate but not found: #{case_attrs.regulator_id}"
-              )
-
-              {:error, ash_error}
-
-            {:error, query_error} ->
-              Logger.error(
-                "Failed to query existing EA transformed case #{case_attrs.regulator_id}: #{inspect(query_error)}"
-              )
-
-              {:error, ash_error}
-          end
-        else
-          {:error, ash_error}
+            {:error, ash_error}
         end
+
+      {:ok, nil} ->
+        Logger.warning(
+          "EA transformed case marked as duplicate but not found: #{case_attrs.regulator_id}"
+        )
+
+        {:error, ash_error}
+
+      {:error, query_error} ->
+        Logger.error(
+          "Failed to query existing EA transformed case #{case_attrs.regulator_id}: #{inspect(query_error)}"
+        )
+
+        {:error, ash_error}
     end
   end
 

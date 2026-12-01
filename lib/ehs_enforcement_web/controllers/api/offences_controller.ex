@@ -213,65 +213,59 @@ defmodule EhsEnforcementWeb.Api.OffencesController do
   end
 
   defp load_calculations(offence_record) do
-    # Parent type
-    parent_type =
-      cond do
-        not is_nil(offence_record.case_id) -> "Case"
-        not is_nil(offence_record.notice_id) -> "Notice"
-        true -> "Unknown"
-      end
-
-    # Parent reference
-    parent_reference =
-      cond do
-        not is_nil(offence_record.case_id) and
-          Ash.Resource.loaded?(offence_record, :case) and not is_nil(offence_record.case) ->
-          offence_record.case.case_reference
-
-        not is_nil(offence_record.notice_id) and
-          Ash.Resource.loaded?(offence_record, :notice) and not is_nil(offence_record.notice) ->
-          offence_record.notice.regulator_ref_number
-
-        true ->
-          nil
-      end
-
-    # Severity category
-    severity_category =
-      cond do
-        is_nil(offence_record.fine) or offence_record.fine == 0 -> "None"
-        Decimal.compare(offence_record.fine, Decimal.new(1000)) == :lt -> "Low"
-        Decimal.compare(offence_record.fine, Decimal.new(10000)) == :lt -> "Medium"
-        true -> "High"
-      end
-
-    # Has sequence
-    has_sequence = not is_nil(offence_record.sequence_number)
-
-    # Total financial penalty
-    total_financial_penalty = offence_record.fine || Decimal.new(0)
-
-    # Legislation reference
-    legislation_reference =
-      if Ash.Resource.loaded?(offence_record, :legislation) and
-           not is_nil(offence_record.legislation) do
-        if is_nil(offence_record.legislation_part) do
-          offence_record.legislation.legislation_title
-        else
-          "#{offence_record.legislation.legislation_title} - #{offence_record.legislation_part}"
-        end
-      else
-        nil
-      end
-
     %{
-      parent_type: parent_type,
-      parent_reference: parent_reference,
-      severity_category: severity_category,
-      has_sequence: has_sequence,
-      total_financial_penalty: total_financial_penalty,
-      legislation_reference: legislation_reference
+      parent_type: parent_type(offence_record),
+      parent_reference: parent_reference(offence_record),
+      severity_category: severity_category(offence_record.fine),
+      has_sequence: not is_nil(offence_record.sequence_number),
+      total_financial_penalty: offence_record.fine || Decimal.new(0),
+      legislation_reference: legislation_reference(offence_record)
     }
+  end
+
+  defp parent_type(offence_record) do
+    cond do
+      not is_nil(offence_record.case_id) -> "Case"
+      not is_nil(offence_record.notice_id) -> "Notice"
+      true -> "Unknown"
+    end
+  end
+
+  defp parent_reference(offence_record) do
+    cond do
+      not is_nil(offence_record.case_id) and
+        Ash.Resource.loaded?(offence_record, :case) and not is_nil(offence_record.case) ->
+        offence_record.case.case_reference
+
+      not is_nil(offence_record.notice_id) and
+        Ash.Resource.loaded?(offence_record, :notice) and not is_nil(offence_record.notice) ->
+        offence_record.notice.regulator_ref_number
+
+      true ->
+        nil
+    end
+  end
+
+  defp severity_category(fine) do
+    cond do
+      is_nil(fine) or fine == 0 -> "None"
+      Decimal.compare(fine, Decimal.new(1000)) == :lt -> "Low"
+      Decimal.compare(fine, Decimal.new(10_000)) == :lt -> "Medium"
+      true -> "High"
+    end
+  end
+
+  defp legislation_reference(offence_record) do
+    if Ash.Resource.loaded?(offence_record, :legislation) and
+         not is_nil(offence_record.legislation) do
+      if is_nil(offence_record.legislation_part) do
+        offence_record.legislation.legislation_title
+      else
+        "#{offence_record.legislation.legislation_title} - #{offence_record.legislation_part}"
+      end
+    else
+      nil
+    end
   end
 
   defp serialize_case(nil), do: nil

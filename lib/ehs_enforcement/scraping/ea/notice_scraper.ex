@@ -228,7 +228,7 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeScraper do
     enriched_records =
       Enum.reduce(summary_records, [], fn summary, acc ->
         # Add delay between requests for respectful scraping
-        if length(acc) > 0, do: Process.sleep(detail_delay_ms)
+        if acc != [], do: Process.sleep(detail_delay_ms)
 
         case fetch_detail_record(summary, opts) do
           {:ok, detail_record} ->

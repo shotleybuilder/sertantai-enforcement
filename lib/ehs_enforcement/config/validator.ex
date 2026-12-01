@@ -6,8 +6,6 @@ defmodule EhsEnforcement.Config.Validator do
   the application starts or when configuration changes.
   """
 
-  require Logger
-
   @doc """
   Validates all configuration required for application startup.
   """

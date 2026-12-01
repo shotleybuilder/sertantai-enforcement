@@ -532,42 +532,46 @@ defmodule EhsEnforcement.Enforcement.Offender do
           {:ok, offender}
 
         {:error, %Ash.Error.Query.NotFound{}} ->
-          # Try fuzzy search - only if name has content
-          if String.length(name) > 2 do
-            # Normalize the search query for better matching
-            normalized_search = normalize_company_name(name)
-
-            case EhsEnforcement.Enforcement.search_offenders(normalized_search, actor: actor) do
-              {:ok, []} ->
-                # Create new offender using Ash
-                create_offender_with_retry(Map.put(normalized_attrs, :name, name), actor)
-
-              {:ok, similar_offenders} ->
-                # Return best match or create new
-                best_match =
-                  find_best_match(similar_offenders, Map.put(normalized_attrs, :name, name))
-
-                if best_match do
-                  {:ok, best_match}
-                else
-                  create_offender_with_retry(Map.put(normalized_attrs, :name, name), actor)
-                end
-
-              {:error, %Ash.Error.Invalid{}} ->
-                # Handle case where search query is invalid (empty, etc.)
-                create_offender_with_retry(Map.put(normalized_attrs, :name, name), actor)
-
-              error ->
-                error
-            end
-          else
-            # Name too short for fuzzy search, just create
-            create_offender_with_retry(Map.put(normalized_attrs, :name, name), actor)
-          end
+          fuzzy_find_or_create(name, Map.put(normalized_attrs, :name, name), actor)
 
         error ->
           error
       end
+    end
+  end
+
+  # No exact name + postcode match: try a fuzzy search on the name, then create.
+  defp fuzzy_find_or_create(name, attrs, actor) do
+    # Try fuzzy search - only if name has content
+    if String.length(name) > 2 do
+      # Normalize the search query for better matching
+      normalized_search = normalize_company_name(name)
+
+      case EhsEnforcement.Enforcement.search_offenders(normalized_search, actor: actor) do
+        {:ok, []} ->
+          # Create new offender using Ash
+          create_offender_with_retry(attrs, actor)
+
+        {:ok, similar_offenders} ->
+          # Return best match or create new
+          best_match = find_best_match(similar_offenders, attrs)
+
+          if best_match do
+            {:ok, best_match}
+          else
+            create_offender_with_retry(attrs, actor)
+          end
+
+        {:error, %Ash.Error.Invalid{}} ->
+          # Handle case where search query is invalid (empty, etc.)
+          create_offender_with_retry(attrs, actor)
+
+        error ->
+          error
+      end
+    else
+      # Name too short for fuzzy search, just create
+      create_offender_with_retry(attrs, actor)
     end
   end
 
@@ -744,8 +748,6 @@ defmodule EhsEnforcement.Enforcement.Offender do
 
   defp find_offender_by_normalized_name(_, _actor), do: {:error, %Ash.Error.Query.NotFound{}}
 
-  defp find_best_match([], _attrs), do: nil
-
   defp find_best_match(candidates, attrs) do
     search_postcode = normalize_postcode(attrs[:postcode])
 
@@ -776,25 +778,8 @@ defmodule EhsEnforcement.Enforcement.Offender do
           # Force no match
           Map.put(candidate, :similarity, 0.0)
         else
-          # Only boost similarity if it was calculated (not pre-provided)
-          adjusted_similarity =
-            case Map.get(candidate, :similarity) do
-              nil ->
-                # We calculated it, so boost for postcode match
-                if postcode_match && similarity > 0.6 do
-                  # Boost by 0.15, but cap at 1.0
-                  min(similarity + 0.15, 1.0)
-                else
-                  similarity
-                end
-
-              existing ->
-                # Pre-provided similarity score, don't modify it
-                existing
-            end
-
           candidate
-          |> Map.put(:similarity, adjusted_similarity)
+          |> Map.put(:similarity, adjust_similarity(candidate, similarity, postcode_match))
           |> Map.put(:postcode_match, postcode_match)
         end
       end)
@@ -815,13 +800,31 @@ defmodule EhsEnforcement.Enforcement.Offender do
     end
   end
 
+  # Only boost similarity if it was calculated (not pre-provided)
+  defp adjust_similarity(candidate, similarity, postcode_match) do
+    case Map.get(candidate, :similarity) do
+      nil ->
+        # We calculated it, so boost for postcode match
+        if postcode_match && similarity > 0.6 do
+          # Boost by 0.15, but cap at 1.0
+          min(similarity + 0.15, 1.0)
+        else
+          similarity
+        end
+
+      existing ->
+        # Pre-provided similarity score, don't modify it
+        existing
+    end
+  end
+
   # Get name from candidate (works with both Offender structs and plain maps)
   defp get_name(%{name: name}), do: name
-  defp get_name(candidate), do: Map.get(candidate, :name, "")
+  defp get_name(_candidate), do: ""
 
   # Get postcode from candidate (works with both Offender structs and plain maps)
   defp get_postcode(%{postcode: postcode}), do: postcode
-  defp get_postcode(candidate), do: Map.get(candidate, :postcode)
+  defp get_postcode(_candidate), do: nil
 
   defp calculate_similarity(str1, str2) do
     # Normalize both strings for comparison

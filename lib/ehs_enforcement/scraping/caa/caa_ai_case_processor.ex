@@ -288,7 +288,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor do
 
     # Add legislation
     parts =
-      if parsed.legislation && length(parsed.legislation) > 0 do
+      if parsed.legislation && parsed.legislation != [] do
         legislation_text =
           parsed.legislation
           |> Enum.join(", ")
@@ -323,6 +323,4 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor do
       end
     end)
   end
-
-  defp duplicate_error?(_), do: false
 end

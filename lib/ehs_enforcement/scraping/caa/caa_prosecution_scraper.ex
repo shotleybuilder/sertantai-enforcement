@@ -186,9 +186,8 @@ defmodule EhsEnforcement.Scraping.Caa.CaaProsecutionScraper do
         url = @base_url <> pdf_path
         Logger.info("CAA: Extracting PDF text from #{url}")
 
-        with {:ok, pdf_binary} <- download_pdf(url),
-             {:ok, text} <- extract_text_from_pdf(pdf_binary) do
-          {:ok, text}
+        with {:ok, pdf_binary} <- download_pdf(url) do
+          extract_text_from_pdf(pdf_binary)
         end
     end
   end
@@ -202,13 +201,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaProsecutionScraper do
   Returns {:ok, [%CaaAiPdfParser.ParsedProsecution{}]} or {:error, reason}
   """
   def scrape_legacy_year_with_ai(fiscal_year) do
-    if not legacy_format_year?(fiscal_year) do
-      Logger.warning(
-        "CAA: Year #{fiscal_year} is not a legacy format year, using standard parser"
-      )
-
-      scrape_year(fiscal_year)
-    else
+    if legacy_format_year?(fiscal_year) do
       Logger.info("CAA: Using AI parser for legacy format year #{fiscal_year}")
 
       with {:ok, text} <- extract_pdf_text(fiscal_year),
@@ -219,6 +212,12 @@ defmodule EhsEnforcement.Scraping.Caa.CaaProsecutionScraper do
 
         {:ok, parsed_prosecutions}
       end
+    else
+      Logger.warning(
+        "CAA: Year #{fiscal_year} is not a legacy format year, using standard parser"
+      )
+
+      scrape_year(fiscal_year)
     end
   end
 

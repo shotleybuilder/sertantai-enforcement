@@ -73,7 +73,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
       # Process breaches with legislation linking if breaches exist
       processed_with_breaches =
         case scraped_case.offence_breaches do
-          breaches when is_list(breaches) and length(breaches) > 0 ->
+          breaches when is_list(breaches) and breaches != [] ->
             process_breaches(processed, breaches)
 
           breach when is_binary(breach) and breach != "" ->
@@ -344,7 +344,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
         Logger.info("💾 Creating #{length(new_cases_data)} new cases")
 
         # Use bulk_create for performance if we have cases to create
-        if length(new_cases_data) > 0 do
+        if new_cases_data != [] do
           create_cases_bulk(new_cases_data, processed_cases, actor, skipped_count)
         else
           Logger.info("No new cases to create")

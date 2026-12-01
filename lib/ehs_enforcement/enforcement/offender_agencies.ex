@@ -12,8 +12,6 @@ defmodule EhsEnforcement.Enforcement.OffenderAgencies do
   which ran the DB pool dry during scrapes.
   """
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement.{Agency, Case, Notice, Offender}
 
   @doc """

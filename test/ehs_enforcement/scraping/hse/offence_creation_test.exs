@@ -337,7 +337,7 @@ defmodule EhsEnforcement.Scraping.Hse.OffenceCreationTest do
       assert {:ok, offences_data} =
                CaseProcessor.create_case_offences(case_record, breach_text, test_actor())
 
-      assert length(offences_data) == 0
+      assert offences_data == []
 
       {:ok, offences} =
         Enforcement.Offence

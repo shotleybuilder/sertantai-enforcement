@@ -8,13 +8,12 @@ on:
 
 env:
   MIX_ENV: test
-  ELIXIR_VERSION: '1.18.4'
-  OTP_VERSION: '27.2'
-  NODE_VERSION: '20.x'
+  # Erlang, Elixir and Node versions come from .tool-versions (the same file the
+  # local git hooks check against; session 2026-11-30-blocking-hooks).
 
 jobs:
   test:
-    name: Test ${{matrix.role}} (Elixir ${{matrix.elixir}} / OTP ${{matrix.otp}})
+    name: Test ${{matrix.role}}
     runs-on: ubuntu-latest
 
     # Both image roles (docs-dev/architecture/admin-production-split.md §4.1): the
@@ -27,8 +26,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        elixir: ['1.18.4']
-        otp: ['27.2']
         role: ['admin', 'tenant']
 
     services:
@@ -53,8 +50,8 @@ jobs:
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
-          elixir-version: ${{ matrix.elixir }}
-          otp-version: ${{ matrix.otp }}
+          version-file: .tool-versions
+          version-type: strict
 
       - name: Cache dependencies
         uses: actions/cache@v4
@@ -62,9 +59,9 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.os }}-mix-${{ matrix.role }}-${{ hashFiles('**/mix.lock') }}
+          key: ${{ runner.os }}-mix-${{ matrix.role }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-mix-${{ matrix.role }}-
+            ${{ runner.os }}-mix-${{ matrix.role }}-${{ hashFiles('.tool-versions') }}-
 
       - name: Install dependencies
         run: mix deps.get
@@ -98,8 +95,8 @@ jobs:
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
-          elixir-version: ${{ env.ELIXIR_VERSION }}
-          otp-version: ${{ env.OTP_VERSION }}
+          version-file: .tool-versions
+          version-type: strict
 
       - name: Cache dependencies
         uses: actions/cache@v4
@@ -107,9 +104,9 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.os }}-mix-quality-${{ hashFiles('**/mix.lock') }}
+          key: ${{ runner.os }}-mix-quality-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-mix-quality-
+            ${{ runner.os }}-mix-quality-${{ hashFiles('.tool-versions') }}-
 
       - name: Install dependencies
         run: mix deps.get
@@ -118,9 +115,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: priv/plts
-          key: ${{ runner.os }}-plt-${{ hashFiles('**/mix.lock') }}
+          key: ${{ runner.os }}-plt-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-plt-
+            ${{ runner.os }}-plt-${{ hashFiles('.tool-versions') }}-
 
       - name: Create PLT directory
         run: mkdir -p priv/plts
@@ -147,8 +144,8 @@ jobs:
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
-          elixir-version: ${{ env.ELIXIR_VERSION }}
-          otp-version: ${{ env.OTP_VERSION }}
+          version-file: .tool-versions
+          version-type: strict
 
       - name: Cache dependencies
         uses: actions/cache@v4
@@ -156,9 +153,9 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.os }}-mix-security-${{ hashFiles('**/mix.lock') }}
+          key: ${{ runner.os }}-mix-security-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-mix-security-
+            ${{ runner.os }}-mix-security-${{ hashFiles('.tool-versions') }}-
 
       - name: Install dependencies
         run: mix deps.get
@@ -189,7 +186,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .tool-versions
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 

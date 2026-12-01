@@ -8,13 +8,13 @@ defmodule EhsEnforcement.Agencies.Ea.DuplicateHandlingTest do
 
   use EhsEnforcementWeb.ConnCase
 
-  require Logger
   alias EhsEnforcement.Agencies.Ea.DataTransformer
   alias EhsEnforcement.Scraping.Ea.CaseProcessor
 
   # BLOCKED: EA duplicate handling requires full implementation
   # 1 test passing (case_reference fix), 4 tests require duplicate update logic implementation
-  # Issues: timestamp comparison logic, process_and_create_case_with_status, Enforcement.create_case case_reference handling
+  # Issues: timestamp comparison logic, process_and_create_case_with_status,
+  # Enforcement.create_case case_reference handling
   @moduletag :skip
 
   describe "EA duplicate regulator_id handling" do

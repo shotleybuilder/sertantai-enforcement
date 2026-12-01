@@ -9,7 +9,7 @@ defmodule EhsEnforcement.Scraping.Nrw.IntegrationTest do
 
   require Ash.Query
 
-  alias EhsEnforcement.Enforcement.{Case, Offender, Agency}
+  alias EhsEnforcement.Enforcement.{Agency, Case, Offender}
   alias EhsEnforcement.Scraping.Nrw.NrwAiArticleParser.ParsedCase
   alias EhsEnforcement.Scraping.Nrw.NrwCaseProcessor
 

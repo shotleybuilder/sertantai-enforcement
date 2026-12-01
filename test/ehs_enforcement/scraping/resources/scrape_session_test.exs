@@ -3,8 +3,6 @@ defmodule EhsEnforcement.Scraping.ScrapeSessionTest do
 
   alias EhsEnforcement.Scraping.ScrapeSession
 
-  require Ash.Query
-
   describe "scrape session lifecycle" do
     test "creates HSE session with running status" do
       {:ok, session} =

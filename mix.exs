@@ -83,7 +83,6 @@ defmodule EhsEnforcement.MixProject do
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.0"},
       {:floki, ">= 0.30.0"},
-      {:phoenix_live_dashboard, "~> 0.8.3"},
       {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
       {:tailwind, "~> 0.2.0", runtime: Mix.env() == :dev},
       {:heroicons,
@@ -111,7 +110,6 @@ defmodule EhsEnforcement.MixProject do
       {:ash_archival, "== 2.0.4"},
       {:ash_graphql, "~> 1.8"},
       {:ash_json_api, "~> 1.4"},
-      {:ash_admin, "~> 0.13"},
       {:ash_rate_limiter, "~> 0.2"},
       {:hammer, "~> 7.0"},
       # Additional dependencies from original project

@@ -42,9 +42,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Sepa do
     # Validate section parameter
     valid_sections = [:all, :penalties, :undertakings, :costs_recovery]
 
-    if section not in valid_sections do
-      {:error, "Invalid section: #{section}. Must be one of: #{inspect(valid_sections)}"}
-    else
+    if section in valid_sections do
       validated_params = %{
         section: section,
         year: year,
@@ -54,6 +52,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Sepa do
 
       Logger.debug("SEPA: Parameters validated successfully")
       {:ok, validated_params}
+    else
+      {:error, "Invalid section: #{section}. Must be one of: #{inspect(valid_sections)}"}
     end
   end
 

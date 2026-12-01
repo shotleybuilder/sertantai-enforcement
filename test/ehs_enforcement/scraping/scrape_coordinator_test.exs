@@ -1,8 +1,6 @@
 defmodule EhsEnforcement.Scraping.ScrapeCoordinatorTest do
   use EhsEnforcement.DataCase
 
-  require Ash.Query
-
   alias EhsEnforcement.Scraping.ScrapeCoordinator
   alias EhsEnforcement.Scraping.ScrapeSession
 

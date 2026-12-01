@@ -330,7 +330,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrProsecutionScraperTest do
       assert {:ok, prosecutions} = OrrProsecutionScraper.scrape_all()
 
       assert is_list(prosecutions)
-      assert length(prosecutions) > 0
+      assert prosecutions != []
 
       first = List.first(prosecutions)
       assert %ScrapedProsecution{} = first

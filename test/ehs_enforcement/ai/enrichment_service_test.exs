@@ -12,8 +12,6 @@ defmodule EhsEnforcement.AI.EnrichmentServiceTest do
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.{Case, Notice}
 
-  require Ash.Query
-
   # Test fixtures
   @valid_enrichment_json Jason.encode!(%{
                            regulation_links: %{

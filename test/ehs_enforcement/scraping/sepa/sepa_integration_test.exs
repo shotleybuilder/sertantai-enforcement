@@ -9,9 +9,9 @@ defmodule EhsEnforcement.Scraping.Sepa.IntegrationTest do
 
   require Ash.Query
 
-  alias EhsEnforcement.Enforcement.{Notice, Offender, Agency}
-  alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper.ScrapedPenalty
+  alias EhsEnforcement.Enforcement.{Agency, Notice, Offender}
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor
+  alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper.ScrapedPenalty
 
   setup do
     # Create SEPA agency for tests

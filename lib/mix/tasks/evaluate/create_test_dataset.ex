@@ -309,7 +309,7 @@ defmodule Mix.Tasks.Evaluate.CreateTestDataset do
       |> Enum.map(&Decimal.to_float/1)
       |> Enum.sum()
 
-    avg_fine = if length(cases) > 0, do: total_fines / length(cases), else: 0.0
+    avg_fine = if cases != [], do: total_fines / length(cases), else: 0.0
 
     Mix.shell().info("Total fines: £#{:erlang.float_to_binary(total_fines, decimals: 2)}")
     Mix.shell().info("Average fine: £#{:erlang.float_to_binary(avg_fine, decimals: 2)}")

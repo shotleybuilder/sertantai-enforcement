@@ -64,11 +64,11 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
 
   Returns true for Stop, Prohibition, Recall, Withdrawal, Compliance, Seizure notices.
   """
-  def is_notice?(action_type) when is_binary(action_type) do
+  def notice?(action_type) when is_binary(action_type) do
     action_type in @notice_types
   end
 
-  def is_notice?(_), do: false
+  def notice?(_), do: false
 
   @doc """
   Filter scraped actions to only include notices (exclude prosecutions).
@@ -77,7 +77,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
   """
   def filter_notices(actions) when is_list(actions) do
     Enum.filter(actions, fn action ->
-      is_notice?(action.action_type)
+      notice?(action.action_type)
     end)
   end
 
@@ -194,26 +194,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
               last_synced_at: DateTime.utc_now()
             }
 
-            case EhsEnforcement.Enforcement.Notice
-                 |> Ash.Changeset.for_create(:create, notice_attrs, actor: actor)
-                 |> Ash.create(actor: actor) do
-              {:ok, created_notice} ->
-                {:ok, created_notice}
-
-              {:error, %Ash.Error.Invalid{} = ash_error} ->
-                # Check if it's a duplicate
-                if duplicate_error?(ash_error) do
-                  Logger.debug("OPSS: Notice already exists: #{processed.regulator_id}")
-                  {:ok, :duplicate}
-                else
-                  Logger.error("OPSS: Failed to create notice: #{inspect(ash_error)}")
-                  {:error, ash_error}
-                end
-
-              {:error, reason} ->
-                Logger.error("OPSS: Failed to create notice: #{inspect(reason)}")
-                {:error, {:notice_creation_error, reason}}
-            end
+            insert_notice(notice_attrs, processed.regulator_id, actor)
 
           {:error, reason} ->
             Logger.error("OPSS: Failed to find/create offender: #{inspect(reason)}")
@@ -225,6 +206,29 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
 
       {:error, reason} ->
         {:error, {:agency_error, reason}}
+    end
+  end
+
+  defp insert_notice(notice_attrs, regulator_id, actor) do
+    case EhsEnforcement.Enforcement.Notice
+         |> Ash.Changeset.for_create(:create, notice_attrs, actor: actor)
+         |> Ash.create(actor: actor) do
+      {:ok, created_notice} ->
+        {:ok, created_notice}
+
+      {:error, %Ash.Error.Invalid{} = ash_error} ->
+        # Check if it's a duplicate
+        if duplicate_error?(ash_error) do
+          Logger.debug("OPSS: Notice already exists: #{regulator_id}")
+          {:ok, :duplicate}
+        else
+          Logger.error("OPSS: Failed to create notice: #{inspect(ash_error)}")
+          {:error, ash_error}
+        end
+
+      {:error, reason} ->
+        Logger.error("OPSS: Failed to create notice: #{inspect(reason)}")
+        {:error, {:notice_creation_error, reason}}
     end
   end
 
@@ -394,6 +398,4 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
       end
     end)
   end
-
-  defp duplicate_error?(_), do: false
 end

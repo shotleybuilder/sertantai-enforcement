@@ -331,16 +331,16 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraperTest do
     end
   end
 
-  describe "is_prosecution?/1" do
+  describe "prosecution?/1" do
     test "returns true for prosecution action type" do
-      assert OpssEnforcementScraper.is_prosecution?("Prosecution") == true
+      assert OpssEnforcementScraper.prosecution?("Prosecution") == true
     end
 
     test "returns false for notice action types" do
-      refute OpssEnforcementScraper.is_prosecution?("Prohibition Notice")
-      refute OpssEnforcementScraper.is_prosecution?("Stop Notice")
-      refute OpssEnforcementScraper.is_prosecution?("Recall Notice")
-      refute OpssEnforcementScraper.is_prosecution?("Compliance Notice")
+      refute OpssEnforcementScraper.prosecution?("Prohibition Notice")
+      refute OpssEnforcementScraper.prosecution?("Stop Notice")
+      refute OpssEnforcementScraper.prosecution?("Recall Notice")
+      refute OpssEnforcementScraper.prosecution?("Compliance Notice")
     end
   end
 

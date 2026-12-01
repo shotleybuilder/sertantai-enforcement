@@ -1,8 +1,8 @@
 defmodule EhsEnforcementWeb.Api.DuplicatesController do
   use EhsEnforcementWeb, :controller
 
-  alias EhsEnforcement.Enforcement.DuplicateDetector
   alias EhsEnforcement.Enforcement.{Case, Notice, Offender}
+  alias EhsEnforcement.Enforcement.DuplicateDetector
 
   @doc """
   Get duplicate records for a specific resource type (cases, notices, or offenders).

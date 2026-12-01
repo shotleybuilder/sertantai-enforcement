@@ -23,11 +23,11 @@ defmodule EhsEnforcement.Scraping.Agencies.Nrw do
 
   require Logger
 
-  alias EhsEnforcement.Scraping.ProcessingLog
-  alias EhsEnforcement.Scraping.ScrapeSession
-  alias EhsEnforcement.Scraping.Nrw.NrwNewsScraper
   alias EhsEnforcement.Scraping.Nrw.NrwAiArticleParser
   alias EhsEnforcement.Scraping.Nrw.NrwCaseProcessor
+  alias EhsEnforcement.Scraping.Nrw.NrwNewsScraper
+  alias EhsEnforcement.Scraping.ProcessingLog
+  alias EhsEnforcement.Scraping.ScrapeSession
 
   @impl true
   def validate_params(opts) do

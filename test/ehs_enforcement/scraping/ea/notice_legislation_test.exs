@@ -10,8 +10,8 @@ defmodule EhsEnforcement.Scraping.Ea.NoticeLegislationTest do
   require Ash.Query
 
   alias EhsEnforcement.Enforcement
-  alias EhsEnforcement.Scraping.Ea.NoticeProcessor
   alias EhsEnforcement.Scraping.Ea.CaseScraper.EaDetailRecord
+  alias EhsEnforcement.Scraping.Ea.NoticeProcessor
 
   setup do
     # Create test agency

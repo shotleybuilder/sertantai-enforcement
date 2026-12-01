@@ -9,8 +9,6 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
   alias EhsEnforcement.Scraping.Opss.OpssCaseProcessor.ProcessedCase
   alias EhsEnforcement.Scraping.Opss.OpssEnforcementScraper.ScrapedAction
 
-  require Ash.Query
-
   describe "process_case/1" do
     test "processes a prosecution action with fine" do
       scraped = %ScrapedAction{
@@ -21,8 +19,8 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
         products: "Children's toys with excessive lead paint",
         breached_regulations: "General Product Safety Regulations 2005",
         detail: "Company sold toys exceeding lead limits",
-        fine: 50000,
-        costs: 12500,
+        fine: 50_000,
+        costs: 12_500,
         confiscation: nil,
         court: "Manchester Crown Court",
         imprisonment: nil,
@@ -34,8 +32,8 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
       assert processed.agency_code == :opss
       assert processed.offence_action_type == "OPSS Prosecution"
       assert processed.offence_hearing_date == ~D[2024-06-15]
-      assert processed.offence_fine == 50000
-      assert processed.offence_costs == 12500
+      assert processed.offence_fine == 50_000
+      assert processed.offence_costs == 12_500
       assert String.contains?(processed.offence_result, "Children's toys")
       assert String.contains?(processed.offence_breaches, "General Product Safety Regulations")
     end
@@ -50,8 +48,8 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
         breached_regulations: "Electrical Equipment (Safety) Regulations 2016",
         detail: "Director knowingly imported and sold dangerous appliances",
         fine: 100_000,
-        costs: 25000,
-        confiscation: 75000,
+        costs: 25_000,
+        confiscation: 75_000,
         court: "Southwark Crown Court",
         imprisonment: "18 months suspended",
         scrape_timestamp: DateTime.utc_now(),
@@ -60,7 +58,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
 
       assert {:ok, %ProcessedCase{} = processed} = OpssCaseProcessor.process_case(scraped)
       assert processed.offence_fine == 100_000
-      assert processed.offence_costs == 25000
+      assert processed.offence_costs == 25_000
       assert String.contains?(processed.offence_result, "18 months suspended")
       assert String.contains?(processed.offence_result, "Confiscation: 75000")
     end
@@ -74,7 +72,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
         products: "Counterfeit electronics",
         breached_regulations: "General Product Safety Regulations 2005",
         detail: "Selling counterfeit products online",
-        fine: 30000,
+        fine: 30_000,
         costs: 8000,
         confiscation: 150_000,
         court: "Birmingham Crown Court",
@@ -96,7 +94,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
         products: "Test product",
         breached_regulations: "Test regulation",
         detail: "Test detail",
-        fine: 10000,
+        fine: 10_000,
         costs: 5000,
         confiscation: nil,
         court: "Test Court",
@@ -145,9 +143,9 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
         products: "Dangerous product A, Dangerous product B",
         breached_regulations: "Regulation 1, Regulation 2",
         detail: "Detailed information about the prosecution case",
-        fine: 75000,
-        costs: 15000,
-        confiscation: 50000,
+        fine: 75_000,
+        costs: 15_000,
+        confiscation: 50_000,
         court: "Crown Court",
         imprisonment: "12 months suspended",
         scrape_timestamp: DateTime.utc_now(),
@@ -276,7 +274,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
           products: "Product A",
           breached_regulations: "Regulation A",
           detail: "",
-          fine: 10000,
+          fine: 10_000,
           costs: 2000,
           confiscation: nil,
           court: "Court A",
@@ -292,7 +290,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
           products: "Product B",
           breached_regulations: "Regulation B",
           detail: "",
-          fine: 20000,
+          fine: 20_000,
           costs: 4000,
           confiscation: nil,
           court: "Court B",
@@ -324,8 +322,8 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
           products: "Product",
           breached_regulations: "Regulation",
           detail: "",
-          fine: 50000,
-          costs: 10000,
+          fine: 50_000,
+          costs: 10_000,
           confiscation: nil,
           court: "Crown Court",
           imprisonment: nil,
@@ -357,22 +355,22 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
     end
   end
 
-  describe "is_prosecution?/1" do
+  describe "prosecution?/1" do
     test "returns true for prosecution type" do
-      assert OpssCaseProcessor.is_prosecution?("Prosecution") == true
+      assert OpssCaseProcessor.prosecution?("Prosecution") == true
     end
 
     test "returns false for notice types" do
-      assert OpssCaseProcessor.is_prosecution?("Stop Notice") == false
-      assert OpssCaseProcessor.is_prosecution?("Prohibition Notice") == false
-      assert OpssCaseProcessor.is_prosecution?("Recall Notice") == false
-      assert OpssCaseProcessor.is_prosecution?("Withdrawal Notice") == false
-      assert OpssCaseProcessor.is_prosecution?("Compliance Notice") == false
-      assert OpssCaseProcessor.is_prosecution?("Seizure Notice") == false
+      assert OpssCaseProcessor.prosecution?("Stop Notice") == false
+      assert OpssCaseProcessor.prosecution?("Prohibition Notice") == false
+      assert OpssCaseProcessor.prosecution?("Recall Notice") == false
+      assert OpssCaseProcessor.prosecution?("Withdrawal Notice") == false
+      assert OpssCaseProcessor.prosecution?("Compliance Notice") == false
+      assert OpssCaseProcessor.prosecution?("Seizure Notice") == false
     end
 
     test "returns false for unknown types" do
-      assert OpssCaseProcessor.is_prosecution?("Unknown") == false
+      assert OpssCaseProcessor.prosecution?("Unknown") == false
     end
   end
 
@@ -403,8 +401,8 @@ defmodule EhsEnforcement.Scraping.Opss.OpssCaseProcessorTest do
           products: "Product",
           breached_regulations: "Regulation",
           detail: "",
-          fine: 50000,
-          costs: 10000,
+          fine: 50_000,
+          costs: 10_000,
           confiscation: nil,
           court: "Crown Court",
           imprisonment: nil,

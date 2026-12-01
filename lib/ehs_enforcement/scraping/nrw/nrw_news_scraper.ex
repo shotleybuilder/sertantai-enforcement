@@ -106,15 +106,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
       |> Enum.map(fn url ->
         case fetch_and_parse_article(url, timestamp) do
           {:ok, article} ->
-            if since_date && article.publication_date do
-              if Date.compare(article.publication_date, since_date) == :gt do
-                article
-              else
-                nil
-              end
-            else
-              article
-            end
+            keep_if_newer(article, since_date)
 
           {:error, reason} ->
             Logger.warning("NRW: Failed to fetch article #{url}: #{inspect(reason)}")
@@ -124,6 +116,19 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
       |> Enum.reject(&is_nil/1)
 
     {:ok, articles}
+  end
+
+  # The article, or nil if it's no newer than since_date (no date on either side keeps it).
+  defp keep_if_newer(article, since_date) do
+    if since_date && article.publication_date do
+      if Date.compare(article.publication_date, since_date) == :gt do
+        article
+      else
+        nil
+      end
+    else
+      article
+    end
   end
 
   @doc """
@@ -191,7 +196,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
         end)
         |> Enum.reject(&is_nil/1)
         |> Enum.uniq()
-        |> Enum.filter(&is_enforcement_url?/1)
+        |> Enum.filter(&enforcement_url?/1)
         |> Enum.map(&normalize_url/1)
         |> Enum.take(limit)
 
@@ -200,13 +205,13 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
     end
   end
 
-  defp is_enforcement_url?(url) when is_binary(url) do
+  defp enforcement_url?(url) when is_binary(url) do
     Enum.any?(@enforcement_slug_patterns, fn pattern ->
       Regex.match?(pattern, url)
     end)
   end
 
-  defp is_enforcement_url?(_), do: false
+  defp enforcement_url?(_), do: false
 
   defp normalize_url(url) do
     cond do
@@ -231,14 +236,13 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
     encoded_path =
       uri.path
       |> String.graphemes()
-      |> Enum.map(fn char ->
+      |> Enum.map_join(fn char ->
         if ascii_safe_url_char?(char) do
           char
         else
           URI.encode(char)
         end
       end)
-      |> Enum.join()
 
     %{uri | path: encoded_path}
     |> URI.to_string()

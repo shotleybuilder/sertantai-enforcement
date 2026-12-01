@@ -15,8 +15,8 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
   require Logger
   require Ash.Query
 
-  alias EhsEnforcement.Scraping.Sepa.{SepaPenaltyScraper, SepaPenaltyProcessor}
   alias EhsEnforcement.Enforcement.Notice
+  alias EhsEnforcement.Scraping.Sepa.{SepaPenaltyProcessor, SepaPenaltyScraper}
   alias Phoenix.PubSub
 
   @doc """

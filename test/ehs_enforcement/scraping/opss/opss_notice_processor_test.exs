@@ -5,11 +5,9 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessorTest do
 
   use ExUnit.Case, async: true
 
+  alias EhsEnforcement.Scraping.Opss.OpssEnforcementScraper.ScrapedAction
   alias EhsEnforcement.Scraping.Opss.OpssNoticeProcessor
   alias EhsEnforcement.Scraping.Opss.OpssNoticeProcessor.ProcessedNotice
-  alias EhsEnforcement.Scraping.Opss.OpssEnforcementScraper.ScrapedAction
-
-  require Ash.Query
 
   describe "process_notice/1" do
     test "processes a Stop Notice action" do
@@ -262,22 +260,22 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessorTest do
     end
   end
 
-  describe "is_notice?/1" do
+  describe "notice?/1" do
     test "returns true for notice types" do
-      assert OpssNoticeProcessor.is_notice?("Stop Notice") == true
-      assert OpssNoticeProcessor.is_notice?("Prohibition Notice") == true
-      assert OpssNoticeProcessor.is_notice?("Recall Notice") == true
-      assert OpssNoticeProcessor.is_notice?("Withdrawal Notice") == true
-      assert OpssNoticeProcessor.is_notice?("Compliance Notice") == true
-      assert OpssNoticeProcessor.is_notice?("Seizure Notice") == true
+      assert OpssNoticeProcessor.notice?("Stop Notice") == true
+      assert OpssNoticeProcessor.notice?("Prohibition Notice") == true
+      assert OpssNoticeProcessor.notice?("Recall Notice") == true
+      assert OpssNoticeProcessor.notice?("Withdrawal Notice") == true
+      assert OpssNoticeProcessor.notice?("Compliance Notice") == true
+      assert OpssNoticeProcessor.notice?("Seizure Notice") == true
     end
 
     test "returns false for prosecution" do
-      assert OpssNoticeProcessor.is_notice?("Prosecution") == false
+      assert OpssNoticeProcessor.notice?("Prosecution") == false
     end
 
     test "returns false for unknown types" do
-      assert OpssNoticeProcessor.is_notice?("Unknown") == false
+      assert OpssNoticeProcessor.notice?("Unknown") == false
     end
   end
 
@@ -303,7 +301,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessorTest do
           products: "Product",
           breached_regulations: "Regulation",
           detail: "",
-          fine: 50000,
+          fine: 50_000,
           court: "Crown Court",
           scrape_timestamp: DateTime.utc_now(),
           period: "test-period"

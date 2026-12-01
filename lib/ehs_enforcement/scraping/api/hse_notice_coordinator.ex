@@ -15,8 +15,8 @@ defmodule EhsEnforcement.Scraping.Api.HseNoticeCoordinator do
   require Logger
   require Ash.Query
 
-  alias EhsEnforcement.Scraping.Hse.{NoticeScraper, NoticeProcessor}
   alias EhsEnforcement.Enforcement.Notice
+  alias EhsEnforcement.Scraping.Hse.{NoticeProcessor, NoticeScraper}
   alias Phoenix.PubSub
 
   @doc """

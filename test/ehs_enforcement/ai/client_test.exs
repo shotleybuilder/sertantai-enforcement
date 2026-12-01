@@ -164,7 +164,7 @@ defmodule EhsEnforcement.AI.ClientTest do
       config = Client.get_config()
       assert is_list(config)
       # Config may be empty in test env, just verify it's a keyword list
-      assert Keyword.keyword?(config) or config == []
+      assert Keyword.keyword?(config)
     end
   end
 end

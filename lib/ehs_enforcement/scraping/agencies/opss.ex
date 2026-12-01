@@ -38,10 +38,10 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
 
   require Logger
 
-  alias EhsEnforcement.Scraping.ScrapeSession
+  alias EhsEnforcement.Scraping.Opss.OpssCaseProcessor
   alias EhsEnforcement.Scraping.Opss.OpssEnforcementScraper
   alias EhsEnforcement.Scraping.Opss.OpssNoticeProcessor
-  alias EhsEnforcement.Scraping.Opss.OpssCaseProcessor
+  alias EhsEnforcement.Scraping.ScrapeSession
 
   @impl true
   def validate_params(opts) do
@@ -56,9 +56,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
     # Validate data_type parameter
     valid_data_types = [:all, :notices, :prosecutions]
 
-    if data_type not in valid_data_types do
-      {:error, "Invalid data_type: #{data_type}. Must be one of: #{inspect(valid_data_types)}"}
-    else
+    if data_type in valid_data_types do
       validated_params = %{
         periods: periods,
         data_type: data_type,
@@ -68,6 +66,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
 
       Logger.debug("OPSS: Parameters validated successfully")
       {:ok, validated_params}
+    else
+      {:error, "Invalid data_type: #{data_type}. Must be one of: #{inspect(valid_data_types)}"}
     end
   end
 

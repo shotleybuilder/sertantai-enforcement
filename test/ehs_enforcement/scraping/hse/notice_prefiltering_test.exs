@@ -1,8 +1,6 @@
 defmodule EhsEnforcement.Scraping.Hse.NoticePrefilteringTest do
   use EhsEnforcement.DataCase
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.{Notice, Offender}
 

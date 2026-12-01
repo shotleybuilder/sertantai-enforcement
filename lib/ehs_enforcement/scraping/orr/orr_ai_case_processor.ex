@@ -169,7 +169,9 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
   defp update_offender_agencies(offender, agency, actor) do
     current_agencies = offender.agencies || []
 
-    unless agency.name in current_agencies do
+    if agency.name in current_agencies do
+      {:ok, offender}
+    else
       updated_agencies = [agency.name | current_agencies]
 
       case Ash.update(offender, %{agencies: updated_agencies}, actor: actor) do
@@ -184,8 +186,6 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
           Logger.warning("Failed to update offender agencies: #{inspect(reason)}")
           {:ok, offender}
       end
-    else
-      {:ok, offender}
     end
   end
 
@@ -221,7 +221,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
   end
 
   defp create_offence_records(case_record, legislation_list, actor)
-       when is_list(legislation_list) and length(legislation_list) > 0 do
+       when is_list(legislation_list) and legislation_list != [] do
     Logger.debug(
       "ORR AI: Creating #{length(legislation_list)} offence records for case #{case_record.id}"
     )

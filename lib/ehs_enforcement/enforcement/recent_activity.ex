@@ -5,7 +5,6 @@ defmodule EhsEnforcement.Enforcement.RecentActivity do
   """
 
   # import Ash.Query  # Unused import removed
-  require Ash.Query
 
   # Unused aliases removed:
   # alias EhsEnforcement.Enforcement

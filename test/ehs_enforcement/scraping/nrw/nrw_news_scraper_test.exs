@@ -27,7 +27,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraperTest do
       assert length(all_links) == 11
 
       # Filter for enforcement URLs
-      enforcement_urls = Enum.filter(all_links, &is_enforcement_url?/1)
+      enforcement_urls = Enum.filter(all_links, &enforcement_url?/1)
 
       # Should find 6 enforcement-related URLs
       # Note: "prosecution-brings-" doesn't match /-prosecution/ pattern (hyphen before)
@@ -53,7 +53,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraperTest do
         |> Enum.reject(&is_nil/1)
         |> Enum.uniq()
 
-      enforcement_urls = Enum.filter(all_links, &is_enforcement_url?/1)
+      enforcement_urls = Enum.filter(all_links, &enforcement_url?/1)
 
       # Non-enforcement URLs should not be included
       refute Enum.any?(enforcement_urls, &String.contains?(&1, "nature-reserve"))
@@ -304,13 +304,13 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraperTest do
     ~r/-ordered-to-pay-/i
   ]
 
-  defp is_enforcement_url?(url) when is_binary(url) do
+  defp enforcement_url?(url) when is_binary(url) do
     Enum.any?(@enforcement_slug_patterns, fn pattern ->
       Regex.match?(pattern, url)
     end)
   end
 
-  defp is_enforcement_url?(_), do: false
+  defp enforcement_url?(_), do: false
 
   defp normalize_url(url) do
     cond do

@@ -12,17 +12,17 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
   require Logger
   require Ash.Query
-  alias EhsEnforcement.Scraping.ScrapeSession
-  alias EhsEnforcement.Scraping.Api.HseNoticeCoordinator
-  alias EhsEnforcement.Scraping.Api.HseCaseCoordinator
-  alias EhsEnforcement.Scraping.Api.EaCaseCoordinator
-  alias EhsEnforcement.Scraping.Api.SepaCoordinator
-  alias EhsEnforcement.Scraping.Api.NrwCoordinator
   alias EhsEnforcement.Scraping.Api.CaaCoordinator
+  alias EhsEnforcement.Scraping.Api.EaCaseCoordinator
+  alias EhsEnforcement.Scraping.Api.FraCoordinator
+  alias EhsEnforcement.Scraping.Api.HseCaseCoordinator
+  alias EhsEnforcement.Scraping.Api.HseNoticeCoordinator
+  alias EhsEnforcement.Scraping.Api.McaCoordinator
+  alias EhsEnforcement.Scraping.Api.NrwCoordinator
   alias EhsEnforcement.Scraping.Api.OpssCoordinator
   alias EhsEnforcement.Scraping.Api.OrrCoordinator
-  alias EhsEnforcement.Scraping.Api.FraCoordinator
-  alias EhsEnforcement.Scraping.Api.McaCoordinator
+  alias EhsEnforcement.Scraping.Api.SepaCoordinator
+  alias EhsEnforcement.Scraping.ScrapeSession
 
   @doc """
   List all scraping sessions.
@@ -290,106 +290,115 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
 
     with :ok <- validate_agency(agency),
          :ok <- validate_database(params["database"]) do
-      # Branch based on agency type
-      case agency do
-        "hse" ->
-          # HSE uses page-based parameters
-          with :ok <- validate_pagination(params["start_page"], params["max_pages"]) do
-            {:ok,
-             %{
-               agency: String.to_existing_atom(agency),
-               database: params["database"],
-               start_page: params["start_page"],
-               max_pages: params["max_pages"],
-               country: params["country"] || "All"
-             }}
-          end
-
-        "ea" ->
-          # EA uses date-based parameters
-          with :ok <- validate_date_range(params["from_date"], params["to_date"]) do
-            {:ok,
-             %{
-               agency: String.to_existing_atom(agency),
-               database: params["database"],
-               from_date: params["from_date"],
-               to_date: params["to_date"]
-             }}
-          end
-
-        "sepa" ->
-          # SEPA is single-page, no pagination needed
-          {:ok,
-           %{
-             agency: String.to_existing_atom(agency),
-             database: "penalties",
-             section: params["section"] || "all"
-           }}
-
-        "nrw" ->
-          # NRW scrapes news articles, uses limit parameter
-          {:ok,
-           %{
-             agency: String.to_existing_atom(agency),
-             database: "cases",
-             limit: params["limit"] || 20
-           }}
-
-        "caa" ->
-          # CAA scrapes prosecutions (PDFs) and undertakings (HTML)
-          {:ok,
-           %{
-             agency: String.to_existing_atom(agency),
-             database: params["database"] || "all",
-             data_type: parse_data_type(params["data_type"]),
-             years: params["years"],
-             use_ai_parsing: params["use_ai_parsing"] || false
-           }}
-
-        "opss" ->
-          # OPSS scrapes notices and prosecutions from bi-annual reports
-          {:ok,
-           %{
-             agency: String.to_existing_atom(agency),
-             database: params["database"] || "all",
-             data_type: parse_data_type(params["data_type"]),
-             periods: params["periods"]
-           }}
-
-        "orr" ->
-          # ORR scrapes prosecutions and notices (improvement/prohibition)
-          {:ok,
-           %{
-             agency: String.to_existing_atom(agency),
-             database: params["database"] || "all",
-             data_type: parse_data_type(params["data_type"]),
-             years: params["years"],
-             notice_type: parse_notice_type(params["notice_type"])
-           }}
-
-        "fra" ->
-          # FRA scrapes fire safety notices from NFCC register
-          {:ok,
-           %{
-             agency: String.to_existing_atom(agency),
-             database: "notices",
-             notice_type: params["notice_type"],
-             frs: params["frs"],
-             max_pages: params["max_pages"],
-             page_size: params["page_size"] || 100
-           }}
-
-        "mca" ->
-          # MCA scrapes maritime prosecutions from GOV.UK
-          {:ok,
-           %{
-             agency: String.to_existing_atom(agency),
-             database: "prosecutions",
-             years: params["years"],
-             include_pdf_years: params["include_pdf_years"] || false
-           }}
-      end
+      agency_params(agency, params)
     end
+  end
+
+  # The scrape parameters for each agency (validate_agency/1 has already accepted it).
+  defp agency_params("hse", params) do
+    # HSE uses page-based parameters
+    with :ok <- validate_pagination(params["start_page"], params["max_pages"]) do
+      {:ok,
+       %{
+         agency: :hse,
+         database: params["database"],
+         start_page: params["start_page"],
+         max_pages: params["max_pages"],
+         country: params["country"] || "All"
+       }}
+    end
+  end
+
+  defp agency_params("ea", params) do
+    # EA uses date-based parameters
+    with :ok <- validate_date_range(params["from_date"], params["to_date"]) do
+      {:ok,
+       %{
+         agency: :ea,
+         database: params["database"],
+         from_date: params["from_date"],
+         to_date: params["to_date"]
+       }}
+    end
+  end
+
+  defp agency_params("sepa", params) do
+    # SEPA is single-page, no pagination needed
+    {:ok,
+     %{
+       agency: :sepa,
+       database: "penalties",
+       section: params["section"] || "all"
+     }}
+  end
+
+  defp agency_params("nrw", params) do
+    # NRW scrapes news articles, uses limit parameter
+    {:ok,
+     %{
+       agency: :nrw,
+       database: "cases",
+       limit: params["limit"] || 20
+     }}
+  end
+
+  defp agency_params("caa", params) do
+    # CAA scrapes prosecutions (PDFs) and undertakings (HTML)
+    {:ok,
+     %{
+       agency: :caa,
+       database: params["database"] || "all",
+       data_type: parse_data_type(params["data_type"]),
+       years: params["years"],
+       use_ai_parsing: params["use_ai_parsing"] || false
+     }}
+  end
+
+  defp agency_params("opss", params) do
+    # OPSS scrapes notices and prosecutions from bi-annual reports
+    {:ok,
+     %{
+       agency: :opss,
+       database: params["database"] || "all",
+       data_type: parse_data_type(params["data_type"]),
+       periods: params["periods"]
+     }}
+  end
+
+  defp agency_params("orr", params) do
+    # ORR scrapes prosecutions and notices (improvement/prohibition)
+    {:ok,
+     %{
+       agency: :orr,
+       database: params["database"] || "all",
+       data_type: parse_data_type(params["data_type"]),
+       years: params["years"],
+       notice_type: parse_notice_type(params["notice_type"])
+     }}
+  end
+
+  defp agency_params("fra", params) do
+    # FRA scrapes fire safety notices from NFCC register
+    {:ok,
+     %{
+       agency: :fra,
+       database: "notices",
+       notice_type: params["notice_type"],
+       frs: params["frs"],
+       max_pages: params["max_pages"],
+       page_size: params["page_size"] || 100
+     }}
+  end
+
+  defp agency_params("mca", params) do
+    # MCA scrapes maritime prosecutions from GOV.UK
+    {:ok,
+     %{
+       agency: :mca,
+       database: "prosecutions",
+       years: params["years"],
+       include_pdf_years: params["include_pdf_years"] || false
+     }}
   end
 
   defp parse_data_type(nil), do: :all
@@ -558,135 +567,7 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
             |> Ash.update(actor: actor)
 
           # Call coordinator based on agency + database
-          result =
-            case {params.agency, params.database} do
-              {:hse, "notices"} ->
-                HseNoticeCoordinator.scrape_batch(
-                  session.session_id,
-                  params.start_page,
-                  params.max_pages,
-                  params.country,
-                  actor
-                )
-
-              {:hse, "convictions"} ->
-                HseCaseCoordinator.scrape_batch(
-                  session.session_id,
-                  params.start_page,
-                  params.max_pages,
-                  params.database,
-                  actor
-                )
-
-              {:hse, "appeals"} ->
-                HseCaseCoordinator.scrape_batch(
-                  session.session_id,
-                  params.start_page,
-                  params.max_pages,
-                  params.database,
-                  actor
-                )
-
-              {:ea, "notices"} ->
-                alias EhsEnforcement.Scraping.Api.EaNoticeCoordinator
-
-                EaNoticeCoordinator.scrape_batch(
-                  session.session_id,
-                  params.from_date,
-                  params.to_date,
-                  actor
-                )
-
-              {:ea, "cases"} ->
-                EaCaseCoordinator.scrape_batch(
-                  session.session_id,
-                  params.from_date,
-                  params.to_date,
-                  nil,
-                  actor
-                )
-
-              {:ea, "convictions"} ->
-                # "convictions" from frontend maps to EA court cases
-                EaCaseCoordinator.scrape_batch(
-                  session.session_id,
-                  params.from_date,
-                  params.to_date,
-                  [:court_case, :caution],
-                  actor
-                )
-
-              {:ea, "appeals"} ->
-                # EA appeals - not currently supported by EA public register
-                # Return not_implemented for now
-                {:error, :not_implemented}
-
-              {:sepa, "penalties"} ->
-                SepaCoordinator.scrape_batch(
-                  session.session_id,
-                  params.section,
-                  actor
-                )
-
-              {:nrw, "cases"} ->
-                NrwCoordinator.scrape_batch(
-                  session.session_id,
-                  params.limit,
-                  actor
-                )
-
-              {:caa, _database} ->
-                opts = [
-                  actor: actor,
-                  data_type: params.data_type,
-                  years: params.years,
-                  use_ai_parsing: params.use_ai_parsing
-                ]
-
-                CaaCoordinator.start_scraping(opts)
-
-              {:opss, _database} ->
-                opts = [
-                  actor: actor,
-                  data_type: params.data_type,
-                  periods: params.periods
-                ]
-
-                OpssCoordinator.start_scraping(opts)
-
-              {:orr, _database} ->
-                opts = [
-                  actor: actor,
-                  data_type: params.data_type,
-                  years: params.years,
-                  notice_type: params.notice_type
-                ]
-
-                OrrCoordinator.start_scraping(opts)
-
-              {:fra, "notices"} ->
-                opts = [
-                  actor: actor,
-                  notice_type: params.notice_type,
-                  frs: params.frs,
-                  max_pages: params.max_pages,
-                  page_size: params.page_size
-                ]
-
-                FraCoordinator.start_scraping(opts)
-
-              {:mca, _database} ->
-                opts = [
-                  actor: actor,
-                  years: params.years,
-                  include_pdf_years: params.include_pdf_years
-                ]
-
-                McaCoordinator.start_scraping(opts)
-
-              _other ->
-                {:error, :not_implemented}
-            end
+          result = run_coordinator({params.agency, params.database}, session, params, actor)
 
           # Handle result
           case result do
@@ -726,6 +607,147 @@ defmodule EhsEnforcementWeb.Api.ScrapingController do
       end)
 
     :ok
+  end
+
+  # Run the scrape for an {agency, database} pair.
+  defp run_coordinator({:hse, "notices"}, session, params, actor) do
+    HseNoticeCoordinator.scrape_batch(
+      session.session_id,
+      params.start_page,
+      params.max_pages,
+      params.country,
+      actor
+    )
+  end
+
+  defp run_coordinator({:hse, "convictions"}, session, params, actor) do
+    HseCaseCoordinator.scrape_batch(
+      session.session_id,
+      params.start_page,
+      params.max_pages,
+      params.database,
+      actor
+    )
+  end
+
+  defp run_coordinator({:hse, "appeals"}, session, params, actor) do
+    HseCaseCoordinator.scrape_batch(
+      session.session_id,
+      params.start_page,
+      params.max_pages,
+      params.database,
+      actor
+    )
+  end
+
+  defp run_coordinator({:ea, "notices"}, session, params, actor) do
+    EhsEnforcement.Scraping.Api.EaNoticeCoordinator.scrape_batch(
+      session.session_id,
+      params.from_date,
+      params.to_date,
+      actor
+    )
+  end
+
+  defp run_coordinator({:ea, "cases"}, session, params, actor) do
+    EaCaseCoordinator.scrape_batch(
+      session.session_id,
+      params.from_date,
+      params.to_date,
+      nil,
+      actor
+    )
+  end
+
+  defp run_coordinator({:ea, "convictions"}, session, params, actor) do
+    # "convictions" from frontend maps to EA court cases
+    EaCaseCoordinator.scrape_batch(
+      session.session_id,
+      params.from_date,
+      params.to_date,
+      [:court_case, :caution],
+      actor
+    )
+  end
+
+  defp run_coordinator({:ea, "appeals"}, _session, _params, _actor) do
+    # EA appeals - not currently supported by EA public register
+    # Return not_implemented for now
+    {:error, :not_implemented}
+  end
+
+  defp run_coordinator({:sepa, "penalties"}, session, params, actor) do
+    SepaCoordinator.scrape_batch(
+      session.session_id,
+      params.section,
+      actor
+    )
+  end
+
+  defp run_coordinator({:nrw, "cases"}, session, params, actor) do
+    NrwCoordinator.scrape_batch(
+      session.session_id,
+      params.limit,
+      actor
+    )
+  end
+
+  defp run_coordinator({:caa, _database}, _session, params, actor) do
+    opts = [
+      actor: actor,
+      data_type: params.data_type,
+      years: params.years,
+      use_ai_parsing: params.use_ai_parsing
+    ]
+
+    CaaCoordinator.start_scraping(opts)
+  end
+
+  defp run_coordinator({:opss, _database}, _session, params, actor) do
+    opts = [
+      actor: actor,
+      data_type: params.data_type,
+      periods: params.periods
+    ]
+
+    OpssCoordinator.start_scraping(opts)
+  end
+
+  defp run_coordinator({:orr, _database}, _session, params, actor) do
+    opts = [
+      actor: actor,
+      data_type: params.data_type,
+      years: params.years,
+      notice_type: params.notice_type
+    ]
+
+    OrrCoordinator.start_scraping(opts)
+  end
+
+  defp run_coordinator({:fra, "notices"}, _session, params, actor) do
+    opts = [
+      actor: actor,
+      notice_type: params.notice_type,
+      frs: params.frs,
+      max_pages: params.max_pages,
+      page_size: params.page_size
+    ]
+
+    FraCoordinator.start_scraping(opts)
+  end
+
+  defp run_coordinator({:mca, _database}, _session, params, actor) do
+    opts = [
+      actor: actor,
+      years: params.years,
+      include_pdf_years: params.include_pdf_years
+    ]
+
+    McaCoordinator.start_scraping(opts)
+  end
+
+  defp run_coordinator(_other, _session, _params, _actor) do
+    {:error, :not_implemented}
   end
 
   defp find_and_stop_session(session_id, actor) do

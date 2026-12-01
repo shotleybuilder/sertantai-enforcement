@@ -5,8 +5,6 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
   # 2 failures in offender CRUD operations - needs investigation
   @moduletag :skip
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.Offender
 

@@ -110,7 +110,7 @@ defmodule EhsEnforcement.AI.Client.Ollama do
   defp messages_to_prompt(messages) do
     # Convert OpenAI-style messages to a single prompt string
     messages
-    |> Enum.map(fn
+    |> Enum.map_join("\n\n", fn
       %{role: "system", content: content} ->
         "System: #{content}"
 
@@ -129,7 +129,6 @@ defmodule EhsEnforcement.AI.Client.Ollama do
       %{"role" => "assistant", "content" => content} ->
         "Assistant: #{content}"
     end)
-    |> Enum.join("\n\n")
     |> Kernel.<>("\n\nAssistant:")
   end
 

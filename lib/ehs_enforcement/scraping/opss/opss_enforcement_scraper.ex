@@ -244,7 +244,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraper do
 
     # Extract prosecution-specific fields if applicable
     {fine, costs, confiscation, court, imprisonment} =
-      if is_prosecution?(action_type) do
+      if prosecution?(action_type) do
         extract_prosecution_details(action_taken <> " " <> detail)
       else
         {nil, nil, nil, nil, nil}
@@ -309,8 +309,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraper do
         # Add list items to current field
         list_text =
           items
-          |> Enum.map(fn item -> Floki.text([item]) |> String.trim() end)
-          |> Enum.join(", ")
+          |> Enum.map_join(", ", fn item -> Floki.text([item]) |> String.trim() end)
 
         existing = Map.get(fields, current_field, "")
 
@@ -332,10 +331,9 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraper do
         list_text =
           items
           |> Enum.with_index(1)
-          |> Enum.map(fn {item, idx} ->
+          |> Enum.map_join(" ", fn {item, idx} ->
             "#{idx}. " <> (Floki.text([item]) |> String.trim())
           end)
-          |> Enum.join(" ")
 
         existing = Map.get(fields, current_field, "")
 
@@ -384,7 +382,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraper do
   @doc """
   Check if an action type is a prosecution (criminal case).
   """
-  def is_prosecution?(action_type) do
+  def prosecution?(action_type) do
     action_type == "Prosecution"
   end
 
@@ -407,25 +405,22 @@ defmodule EhsEnforcement.Scraping.Opss.OpssEnforcementScraper do
     Enum.find_value(patterns, fn pattern ->
       case Regex.run(pattern, text) do
         [_, day, month, year] ->
-          month_num = month_to_number(month)
-
-          if month_num do
-            case Date.new(
-                   String.to_integer(year),
-                   month_num,
-                   String.to_integer(day)
-                 ) do
-              {:ok, date} -> date
-              _ -> nil
-            end
-          else
-            nil
-          end
+          build_date(day, month_to_number(month), year)
 
         nil ->
           nil
       end
     end)
+  end
+
+  # A Date from the matched day, month number and year, or nil (unknown month, invalid date).
+  defp build_date(_day, nil, _year), do: nil
+
+  defp build_date(day, month_num, year) do
+    case Date.new(String.to_integer(year), month_num, String.to_integer(day)) do
+      {:ok, date} -> date
+      _ -> nil
+    end
   end
 
   defp month_to_number(month) do

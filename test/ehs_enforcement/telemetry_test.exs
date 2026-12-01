@@ -95,57 +95,6 @@ defmodule EhsEnforcement.TelemetryTest do
       assert log =~ "2000ms"
     end
 
-    test "handles LiveView mount events for user analytics" do
-      measurements = %{system_time: System.system_time()}
-
-      metadata = %{
-        socket: %{view: EhsEnforcementWeb.DashboardLive},
-        params: %{},
-        session: %{user_id: "user123"}
-      }
-
-      log =
-        capture_log(fn ->
-          Telemetry.handle_event(
-            [:phoenix, :live_view, :mount, :start],
-            measurements,
-            metadata,
-            %{}
-          )
-        end)
-
-      assert log =~ "LiveView mount started"
-      assert log =~ "DashboardLive"
-      assert log =~ "user_id=user123"
-    end
-
-    test "handles LiveView crash events with error tracking" do
-      measurements = %{}
-      error = %RuntimeError{message: "View crashed"}
-
-      metadata = %{
-        socket: %{view: EhsEnforcementWeb.CaseLive.Index},
-        kind: :error,
-        reason: error,
-        stacktrace: []
-      }
-
-      log =
-        capture_log(fn ->
-          Telemetry.handle_event(
-            [:phoenix, :live_view, :mount, :exception],
-            measurements,
-            metadata,
-            %{}
-          )
-        end)
-
-      assert log =~ "error"
-      assert log =~ "LiveView mount failed"
-      assert log =~ "CaseLive.Index"
-      assert log =~ "View crashed"
-    end
-
     test "handles HTTP request events for API monitoring" do
       # 250ms
       measurements = %{duration: 250_000_000}
@@ -198,8 +147,8 @@ defmodule EhsEnforcement.TelemetryTest do
       assert [:sync, :stop] in events
       assert [:sync, :exception] in events
       assert [:repo, :query] in events
-      assert [:phoenix, :live_view, :mount, :start] in events
-      assert [:phoenix, :live_view, :mount, :exception] in events
+      # LiveView is gone (2026-12-01): no mount events are attached
+      refute [:phoenix, :live_view, :mount, :start] in events
       assert [:phoenix, :endpoint, :stop] in events
     end
 

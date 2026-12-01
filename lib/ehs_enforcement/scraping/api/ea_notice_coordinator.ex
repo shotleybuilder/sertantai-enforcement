@@ -17,8 +17,8 @@ defmodule EhsEnforcement.Scraping.Api.EaNoticeCoordinator do
   require Logger
   require Ash.Query
 
-  alias EhsEnforcement.Scraping.Ea.{NoticeScraper, NoticeProcessor}
   alias EhsEnforcement.Enforcement.Notice
+  alias EhsEnforcement.Scraping.Ea.{NoticeProcessor, NoticeScraper}
   alias Phoenix.PubSub
 
   @doc """
@@ -166,22 +166,13 @@ defmodule EhsEnforcement.Scraping.Api.EaNoticeCoordinator do
           # New notice
           {[notice | new], updated, existing}
 
-        existing_notice ->
-          # Check if needs update
-          if needs_update?(notice, existing_notice) do
-            {new, [notice | updated], existing}
-          else
-            {new, updated, [notice | existing]}
-          end
+        _existing_notice ->
+          # An existing record is never re-saved: there's no field comparison
+          # yet, so `updated` stays empty.
+          # TODO: compare key fields and put changed records in `updated`.
+          {new, updated, [notice | existing]}
       end
     end)
-  end
-
-  defp needs_update?(_scraped, _existing) do
-    # Compare key fields to determine if update needed
-    # For now, assume all existing records don't need updates
-    # TODO: Implement proper comparison logic
-    false
   end
 
   # ============================================================================
