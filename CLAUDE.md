@@ -335,11 +335,11 @@ This is a Phoenix LiveView application for collecting and managing UK environmen
 ### Key Dependencies
 
 - **Database**: PostgreSQL (via Ecto and Ash)
-- **HTTP Clients**: Tesla, Req for external API calls
+- **HTTP Client**: Req (0.7: decompression and non-JSON decoding are opt-in) for external API calls
 - **Phoenix 1.7+** - Web framework
-- **Ash 3.0+** - Data modeling and business logic framework
+- **Ash 3.38** - Data modeling and business logic framework (Oban held at 2.20 until its v14 migration; #12)
 - **Ash Phoenix** - Phoenix integration for Ash
-- **LiveView** - Real-time UI components
+- **LiveView 1.1** - only `Phoenix.Component` for the HEEx layouts and error pages (no LiveViews)
 - **Ecto/PostgreSQL** - Database layer
 - **Tailwind CSS** - Styling framework
 - **ESBuild** - JavaScript bundling
@@ -475,12 +475,6 @@ Before attempting to use any of these packages or to discover if you should use 
 usage rules to understand the correct patterns, conventions, and best practices.
 <!-- usage-rules-header-end -->
 
-<!-- ash_graphql-start -->
-## ash_graphql usage
-_The extension for building GraphQL APIs with Ash_
-
-[ash_graphql usage rules](deps/ash_graphql/usage-rules.md)
-<!-- ash_graphql-end -->
 <!-- ash-start -->
 ## ash usage
 _A declarative, extensible framework for building Elixir applications._
