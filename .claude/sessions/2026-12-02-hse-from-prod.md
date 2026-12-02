@@ -33,7 +33,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02.
 - ✅ Prepare: the `hse_push` key and alias on the PC; read-only check of the VPS (rrsync, disk) — Jason's go
 - ✅ Apply: the VPS folder and the restricted `authorized_keys` line; verify the restriction — Jason's go
 - ✅ Apply: the first push, and a second to show it's incremental — Jason's go
-- ⬜ Docs: the README, the design doc, the stack brief (filed: Jason's go), the loader stub, the 8d stub
+- ✅ Docs: the README, the design doc, the stack brief (filed: Jason's go), the loader stub, the 8d stub
 - ⬜ Close
 
 ## Pass rule (fixed)
@@ -92,6 +92,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02.
 | 1 | Major | `push` subcommand | A push during a running pull could send an `index.jsonl` whose newest lines name files written after pass 1 | Fixed: `push` takes the store's lock (exit 3 while a run holds it); `--push` runs inside the run's own lock; tested | `0bbbd7a2` |
 | 2 | Note | the VPS check (pass rule 3) | rsync 3.2.8, `/usr/bin/rrsync` present, 148 GB free. Folder `~/sertantai-data/enforcement/hse-raw` (755) created; `authorized_keys` backed up (`.bak-hse-push-20261202`), one line added: `restrict,command="/usr/bin/rrsync -wo -no-del <folder>"`. With the key: a shell or command is refused; `..` is refused; an absolute path is anchored inside the folder; a read is refused (write-only); `--delete` is refused by the server; nothing landed outside the folder | PASS; `-no-del` added beyond the plan (the server refuses deletes even if a client asks) | |
 | 3 | Note | the first push (pass rule 4) | With the catch-up paused (lock): `hse-pull push` exit 0 in 2.3 s; 760 files local and remote (search pages only; details come after the notice lists); `index.jsonl` sha256 `6ec6b782…` both sides; 3.3 MB. A second push: 0 files transferred (`--stats`), exit 0. Catch-up resumed | PASS | |
+| 4 | Note | the stack brief (pass rule 5) | Filed as stack#13: a read-only mount of the VPS folder into `sertantai-enforcement-admin` (and the PC's store into dev `enforcement-admin`), `HSE_RAW_STORE=/data/hse-raw`, nothing for the tenant or nginx, and a backup decision. Linked in the 8d stub | PASS | |
+| 5 | Minor | process | The loader stub and the 8d stub were committed with the docs (`ae9bdd58`), not on their own as the profile asks | Noted; later session commits are separate | |
 
 ## Agent use
 
