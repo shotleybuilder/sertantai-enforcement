@@ -541,3 +541,119 @@ fn status_reads_without_writing() {
     assert_eq!(fs::read(dir.path().join("state.json")).unwrap(), before);
     assert_eq!(hits(&m).len(), n);
 }
+
+// ── The push (to a local directory standing in for the VPS) ─────────────
+
+fn push_args(m: &Mock, store: &Path, target: &str, extra: &[&str]) -> Vec<String> {
+    let mut a = args(m, store, &[]);
+    a.extend(["--push-target".into(), format!("{target}/")]);
+    a.extend(extra.iter().map(|s| s.to_string()));
+    a
+}
+
+fn mtimes(dir: &Path) -> Vec<(String, std::time::SystemTime)> {
+    files(dir)
+        .into_iter()
+        .map(|f| {
+            let t = fs::metadata(dir.join(&f)).unwrap().modified().unwrap();
+            (f, t)
+        })
+        .collect()
+}
+
+#[test]
+fn push_sends_the_records_and_the_index_but_not_the_state_or_logs() {
+    let m = mock(hse(rows("c", 2, "15/11/2025"), rows("n", 2, "10/12/2024")));
+    let dir = tempfile::tempdir().unwrap();
+    let vps = tempfile::tempdir().unwrap();
+    assert_eq!(run(&m, dir.path(), CATCH_UP), 0);
+    let n = hits(&m).len();
+    assert_eq!(
+        hse_pull::main_with_args(push_args(
+            &m,
+            dir.path(),
+            &vps.path().display().to_string(),
+            &["push"]
+        )),
+        0
+    );
+    assert_eq!(hits(&m).len(), n, "push makes no HSE request");
+    assert_eq!(files(vps.path()), files(dir.path()));
+    assert_eq!(
+        fs::read(vps.path().join("index.jsonl")).unwrap(),
+        fs::read(dir.path().join("index.jsonl")).unwrap()
+    );
+    for absent in ["state.json", "runs", ".lock"] {
+        assert!(!vps.path().join(absent).exists(), "{absent}");
+    }
+    // Again: nothing new is written.
+    let before = mtimes(vps.path());
+    assert_eq!(
+        hse_pull::main_with_args(push_args(
+            &m,
+            dir.path(),
+            &vps.path().display().to_string(),
+            &["push"]
+        )),
+        0
+    );
+    assert_eq!(mtimes(vps.path()), before);
+}
+
+#[test]
+fn a_failed_push_exits_5_and_leaves_the_store_alone() {
+    let m = mock(hse(rows("c", 1, "15/11/2025"), vec![]));
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(run(&m, dir.path(), CATCH_UP), 0);
+    let before = files(dir.path());
+    let code = hse_pull::main_with_args(push_args(
+        &m,
+        dir.path(),
+        "/nonexistent-vps/deeper/still",
+        &["push"],
+    ));
+    assert_eq!(code, 5);
+    assert_eq!(files(dir.path()), before);
+}
+
+#[test]
+fn catch_up_with_push_pushes_after_the_run() {
+    let m = mock(hse(rows("c", 1, "15/11/2025"), vec![]));
+    let dir = tempfile::tempdir().unwrap();
+    let vps = tempfile::tempdir().unwrap();
+    let mut extra: Vec<&str> = vec!["--push"];
+    extra.extend_from_slice(CATCH_UP);
+    let a = push_args(&m, dir.path(), &vps.path().display().to_string(), &extra);
+    assert_eq!(hse_pull::main_with_args(a), 0);
+    assert!(vps.path().join("cases/c0/case.json.gz").is_file());
+    assert!(vps.path().join("index.jsonl").is_file());
+}
+
+#[test]
+fn a_blocked_run_does_not_push() {
+    let m = mock(Arc::new(|_p: &str, _n: usize| status(403, "blocked")));
+    let dir = tempfile::tempdir().unwrap();
+    let vps = tempfile::tempdir().unwrap();
+    let mut extra: Vec<&str> = vec!["--push"];
+    extra.extend_from_slice(CATCH_UP);
+    let a = push_args(&m, dir.path(), &vps.path().display().to_string(), &extra);
+    assert_eq!(hse_pull::main_with_args(a), 2);
+    assert!(fs::read_dir(vps.path()).unwrap().next().is_none());
+}
+
+#[test]
+fn push_waits_for_a_running_pull() {
+    let m = mock(hse(vec![], vec![]));
+    let dir = tempfile::tempdir().unwrap();
+    let vps = tempfile::tempdir().unwrap();
+    let f = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.path().join(".lock"))
+        .unwrap();
+    let mut lock = fd_lock::RwLock::new(f);
+    let _held = lock.write().unwrap();
+    let a = push_args(&m, dir.path(), &vps.path().display().to_string(), &["push"]);
+    assert_eq!(hse_pull::main_with_args(a), 3);
+}

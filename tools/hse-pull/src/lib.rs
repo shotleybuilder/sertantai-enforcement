@@ -2,6 +2,7 @@
 
 pub mod client;
 pub mod hse;
+pub mod push;
 pub mod run;
 pub mod store;
 
@@ -22,7 +23,8 @@ pub const DEFAULT_STORE: &str = "/var/mnt/ssd/sertantai-enforcement/hse-raw";
 pub const DEFAULT_NAS: &str =
     "/var/mnt/nas/sertantai-data/data/sertantai-enforcement-backups/hse-raw";
 
-/// Exit codes: 0 done or capped, 1 usage or I/O, 2 blocked by HSE, 3 locked, 4 failures.
+/// Exit codes: 0 done or capped, 1 usage or I/O, 2 blocked by HSE, 3 locked, 4 failures,
+/// 5 the push to the VPS failed.
 pub const EXIT_LOCKED: i32 = 3;
 
 #[derive(Parser, Debug)]
@@ -44,6 +46,12 @@ pub struct Cli {
     /// Skip the NAS backup after the run.
     #[arg(long, global = true)]
     no_backup: bool,
+    /// After a successful run, push the store to the VPS (see `push`).
+    #[arg(long, global = true)]
+    push: bool,
+    /// The rsync destination for the push (an SSH alias with the restricted key).
+    #[arg(long, env = "HSE_PUSH_TARGET", default_value = push::DEFAULT_TARGET, global = true)]
+    push_target: String,
     /// The NAS directory the store is copied to.
     #[arg(long, default_value = DEFAULT_NAS, global = true)]
     nas_dir: PathBuf,
@@ -74,6 +82,8 @@ enum Cmd {
     Update,
     /// Counts, cursors and the last run (read-only).
     Status,
+    /// Push the store to the VPS (no HSE request): files first, index.jsonl last.
+    Push,
 }
 
 pub fn main_with_args<I, T>(args: I) -> i32
@@ -101,15 +111,23 @@ fn run(cli: Cli) -> Result<i32, String> {
     if let Cmd::Status = cli.command {
         return status(&cli.store).map(|()| 0);
     }
+    if let Cmd::Push = cli.command {
+        // Under the lock: a run appends index lines for files pass 1 may have missed.
+        let lock_file = open_lock(&cli.store)?;
+        let mut lock = fd_lock::RwLock::new(lock_file);
+        let Ok(_guard) = lock.try_write() else {
+            eprintln!(
+                "hse-pull: a run holds {}; push later",
+                cli.store.join(".lock").display()
+            );
+            return Ok(EXIT_LOCKED);
+        };
+        return Ok(run_push(&cli.store, &cli.push_target, None));
+    }
     let store =
         Store::open(&cli.store).map_err(|e| format!("opening {}: {e}", cli.store.display()))?;
 
-    let lock_file = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(cli.store.join(".lock"))
-        .map_err(|e| e.to_string())?;
+    let lock_file = open_lock(&cli.store)?;
     let mut lock = fd_lock::RwLock::new(lock_file);
     let Ok(_guard) = lock.try_write() else {
         eprintln!(
@@ -155,7 +173,7 @@ fn run(cli: Cli) -> Result<i32, String> {
                 ("catch-up", runner.catch_up(since))
             }
             Cmd::Update => ("update", runner.update()),
-            Cmd::Status => unreachable!(),
+            Cmd::Status | Cmd::Push => unreachable!(),
         };
         let stop = result.err();
         runner
@@ -192,8 +210,39 @@ fn run(cli: Cli) -> Result<i32, String> {
     if code == 0 && !cli.no_backup {
         backup(&cli.store, &cli.nas_dir);
     }
+    let code = if code == 0 && cli.push {
+        run_push(&cli.store, &cli.push_target, Some(&mut client))
+    } else {
+        code
+    };
     println!("log: {}", log_path.display());
     Ok(code)
+}
+
+fn open_lock(store: &Path) -> Result<fs::File, String> {
+    OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(store.join(".lock"))
+        .map_err(|e| format!("{}: {e}", store.join(".lock").display()))
+}
+
+/// Pushes, reports, and returns the exit code (0 or 5).
+fn run_push(store: &Path, target: &str, client: Option<&mut Client>) -> i32 {
+    let (code, msg) = match push::push(store, target) {
+        Ok(()) => (0, format!("push: {target}")),
+        Err(e) => (push::EXIT_PUSH_FAILED, format!("PUSH FAILED: {e}")),
+    };
+    if let Some(c) = client {
+        c.note(&msg);
+    }
+    if code == 0 {
+        println!("{msg}");
+    } else {
+        eprintln!("hse-pull: {msg}");
+    }
+    code
 }
 
 fn parse_cutoff(s: &str) -> Result<Date, String> {
