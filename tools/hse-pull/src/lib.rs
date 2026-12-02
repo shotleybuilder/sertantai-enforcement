@@ -38,6 +38,9 @@ pub struct Cli {
     /// The most requests this run makes (search pages first, then details).
     #[arg(long, default_value_t = 1500, global = true)]
     max_requests: u32,
+    /// List notices (search pages) but leave their detail calls pending for a later run.
+    #[arg(long, global = true)]
+    notices_search_only: bool,
     /// Skip the NAS backup after the run.
     #[arg(long, global = true)]
     no_backup: bool,
@@ -145,6 +148,7 @@ fn run(cli: Cli) -> Result<i32, String> {
 
     let (name, result) = {
         let mut runner = Runner::new(&store, &mut client, apis).map_err(|e| e.describe())?;
+        runner.notice_details = !cli.notices_search_only;
         let (name, result) = match &cli.command {
             Cmd::CatchUp { notices_since } => {
                 let since = parse_cutoff(notices_since)?;

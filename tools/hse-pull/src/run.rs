@@ -89,6 +89,8 @@ pub struct Runner<'a> {
     pub apis: Apis,
     pub state: State,
     pub counts: Counts,
+    /// False: notice ids are listed and kept pending, but their details aren't fetched.
+    pub notice_details: bool,
     failures_in_a_row: u32,
     today: String,
 }
@@ -103,6 +105,7 @@ impl<'a> Runner<'a> {
             apis,
             state,
             counts: Counts::default(),
+            notice_details: true,
             failures_in_a_row: 0,
             today,
         })
@@ -226,6 +229,9 @@ impl<'a> Runner<'a> {
                 self.state.pending.remove(&k);
                 continue;
             };
+            if record == Record::Notice && !self.notice_details {
+                continue;
+            }
             self.fetch_details(record, &id, false)?;
             self.state.pending.remove(&k);
             self.store.save_state(&self.state)?;

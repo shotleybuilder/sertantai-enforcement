@@ -226,6 +226,29 @@ fn cases_are_walked_to_the_end_whatever_their_offence_dates() {
 }
 
 #[test]
+fn notices_search_only_lists_notices_and_leaves_their_details_pending() {
+    let m = mock(hse(rows("c", 2, "15/11/2025"), rows("n", 3, "10/12/2024")));
+    let dir = tempfile::tempdir().unwrap();
+    let mut a: Vec<&str> = vec!["--notices-search-only"];
+    a.extend_from_slice(CATCH_UP);
+    assert_eq!(run(&m, dir.path(), &a), 0);
+    assert!(dir.path().join("cases/c1/linked.json.gz").is_file());
+    assert!(!dir.path().join("notices").exists());
+    assert!(
+        !hits(&m)
+            .iter()
+            .any(|h| h.contains("GetNoticeById") || h.contains("GetBreachesByNoticeNo"))
+    );
+    let st = state(dir.path());
+    assert_eq!(st.pending.len(), 3);
+    assert!(st.pending.iter().all(|k| k.starts_with("notice:")));
+    // A later run without the switch fetches them.
+    assert_eq!(run(&m, dir.path(), CATCH_UP), 0);
+    assert!(dir.path().join("notices/n2/breaches.json.gz").is_file());
+    assert!(state(dir.path()).pending.is_empty());
+}
+
+#[test]
 fn the_cut_off_stops_the_walk() {
     // 30 notices: the first 10 recent, the rest older than the cut-off.
     let mut ns = rows("new", 10, "01/06/2025");
