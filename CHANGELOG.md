@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Operators
+- Deploys use the fleet's staged `deploy-prod.sh`, with enforcement's settings in `deploy-prod.conf` and its extra stages in `deploy-prod.local.sh`:
+  - the admin container's pull, up and logs;
+  - `--migrate`, because the images don't migrate on start;
+  - an Electric restart.
+- `deploy-dev.sh` puts a tag on the dev stack before prod.
+- The tenant frontend is built from a tracked `frontend/.env.production`, and its source maps are uploaded to GlitchTip.
+- The admin SPA ships inside the admin image.
+- (Admin split step 8b, #18. The first prod run is the cutover.)
+
 ## [Removed] - 2025-11-24 - Airtable Integration
 
 The legacy Airtable integration has been completely removed. The project now uses PostgreSQL as the single source of truth, with data populated via web scraping (HSE, EA, SEPA, NRW agencies).
