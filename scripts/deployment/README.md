@@ -35,9 +35,9 @@ GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
 ./scripts/deployment/deploy-prod.sh --check-only    # then the staged prod run (below)
 ```
 
-**Since split step 8b (2026-12-02)** the deploy is the fleet's: `deploy-prod.sh` is a byte-identical copy of the hub's master. Its prod values are in `deploy-prod.conf`, and enforcement's extras in `deploy-prod.local.sh`. The first run is the cutover, step 8d. Until then the prod compose still has the pre-split single container, and two changes are briefed:
-- **hub#43:** a second backend in the master, so `--pull`, `--pin`, `--up` and `--rollback` cover the admin container. Until it lands, the admin container has its own local stages.
-- **stack#9:** enforcement's dev services in the stack's dev compose. Until they exist, `deploy-dev.sh <tag>` refuses, and so does a prod `--pin`, because dev must run the tag first.
+**Since split step 8b (2026-12-02)** the deploy is the fleet's: `deploy-prod.sh` is a byte-identical copy of the hub's master. Its prod values are in `deploy-prod.conf`, and enforcement's extras in `deploy-prod.local.sh`. The first run is the cutover, step 8d. Until then the prod compose still has the pre-split single container.
+- **The admin image is the master's second backend** (hub#43, adopted in 8c, 2026-12-02): `--pull`, `--pin`, `--up admin`, `--logs admin` and `--rollback` cover it, and a prod `--pin` needs both dev containers on the tag, healthy.
+- **The dev services** are in the stack's dev compose (stack#9). The split images aren't on GHCR yet, so the first `deploy-dev.sh <tag>` after the split release is their first start.
 
 ## Available Scripts
 
@@ -123,31 +123,28 @@ Refuses `latest`, `-unreleased` tags, and an image whose revision or version lab
 
 The fleet's staged prod deploy (`./scripts/deployment/deploy-prod.sh --help`). Every stage is its own run, and every write is Jason's go. It never starts, restarts or re-pins another service: each compose call is `up -d --no-deps <this service>`. It never pulls or pins `latest`.
 
-The master's stages (they act on the tenant container, `sertantai_enforcement_app`):
+The master's stages (the backend is the tenant container, `sertantai_enforcement_app`; `admin` is `sertantai_enforcement_admin`):
 
 | Stage | Does |
 |---|---|
 | `--check-only` (default) | Read-only status: containers, the pinned `SERTANTAI_ENFORCEMENT_VERSION`, tags, health, `.env` key names (never values), disk, and the extra checks below |
-| `--pull <tag>` | Pulls the tenant image on the server |
+| `--pull <tag>` | Pulls both images on the server |
 | `--backup-db` | `pg_dump -Fc sertantai_enforcement_prod` into `~/backups/`, checked with `pg_restore --list` |
 | `--set-env KEY` | Sets one `.env` value, read from stdin |
-| `--pin <tag>` | Refuses unless dev runs `<tag>`; sets the version key; checks compose resolves the images |
-| `--up` | Brings the tenant up; rolls back automatically if it's unhealthy |
-| `--rollback <tag>` | Re-pins and brings the tenant up (then run `--up-admin`) |
+| `--pin <tag>` | Refuses unless both dev containers run `<tag>`, healthy; sets the version key; checks compose resolves both images |
+| `--up`, `--up admin` | Brings the tenant (or the admin) up; rolls back automatically if it's unhealthy within 5 min |
+| `--rollback <tag>` | Re-pins, then brings the tenant and the admin up (no automatic rollback) |
 | `--smoke` | Runs the checks below |
-| `--logs` | The tenant's last 50 log lines |
+| `--logs`, `--logs admin` | The last 50 log lines |
 
-Enforcement's stages (`deploy-prod.local.sh`, until hub#43):
+Enforcement's stages (`deploy-prod.local.sh`):
 
 | Stage | Does |
 |---|---|
-| `--pull-admin <tag>` | Pulls the admin image |
 | `--migrate` | `/app/bin/migrate` (`workbench`, then `public`) in a one-off admin container, on the pinned tag. After `--pin` |
-| `--up-admin` | Brings the admin container (`sertantai_enforcement_admin`) up, with no automatic rollback |
-| `--logs-admin` | The admin container's logs |
 | `--electric-restart` | `docker restart sertantai_enforcement_electric`, never `compose up` |
 
-`--check-only` also shows the admin container's tag and health, the tenant's `/health` version against its image label, and Electric's health.
+`--check-only` also shows the admin container's tag and health (the master), whether tenant and admin run different tags, the tenant's `/health` version against its image label, and Electric's health.
 
 `--smoke` checks, server-side:
 - the three containers are healthy;
@@ -156,7 +153,7 @@ Enforcement's stages (`deploy-prod.local.sh`, until hub#43):
 
 Then it checks, from here, that the site's `/` gives 200. A signed-in read is still to come (8d).
 
-**Order:** `--check-only`, `--pull <tag>`, `--pull-admin <tag>`, `--backup-db`, `--pin <tag>`, `--migrate`, `--up`, `--up-admin`, `--electric-restart` (after a schema change), `--smoke`, `--check-only`. Record the rollback line in the session doc before the first write.
+**Order:** `--check-only`, `--pull <tag>`, `--backup-db`, `--pin <tag>`, `--migrate`, `--up`, `--up admin`, `--electric-restart` (after a schema change), `--smoke`, `--check-only`. Record the rollback line in the session doc before the first write.
 
 Not carried over from the pre-split script:
 - the frontend rsync (`deploy-frontend.sh` does it);
@@ -205,12 +202,11 @@ It runs on its own `--internal` Docker network, so nothing goes out: no scrape r
 GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
 ./scripts/deployment/deploy-prod.sh --check-only
 ./scripts/deployment/deploy-prod.sh --pull <tag>
-./scripts/deployment/deploy-prod.sh --pull-admin <tag>
 ./scripts/deployment/deploy-prod.sh --backup-db
 ./scripts/deployment/deploy-prod.sh --pin <tag>
 ./scripts/deployment/deploy-prod.sh --migrate
 ./scripts/deployment/deploy-prod.sh --up
-./scripts/deployment/deploy-prod.sh --up-admin
+./scripts/deployment/deploy-prod.sh --up admin
 ./scripts/deployment/deploy-frontend.sh             # the tenant site
 ./scripts/deployment/deploy-prod.sh --smoke
 ```

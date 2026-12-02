@@ -7,8 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Operators
-- Deploys use the fleet's staged `deploy-prod.sh`, with enforcement's settings in `deploy-prod.conf` and its extra stages in `deploy-prod.local.sh`:
-  - the admin container's pull, up and logs;
+- Deploys use the fleet's staged `deploy-prod.sh`, with enforcement's settings in `deploy-prod.conf`. The admin container is the shared script's second backend (`--up admin`, `--logs admin`; #44). Enforcement's extra stages are in `deploy-prod.local.sh`:
   - `--migrate`, because the images don't migrate on start;
   - an Electric restart.
 - `deploy-dev.sh` puts a tag on the dev stack before prod.

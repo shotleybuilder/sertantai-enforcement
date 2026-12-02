@@ -64,6 +64,13 @@ unset _key
 if [ -z "$FRONTEND_IMAGE" ] && [ -n "$DEV_FRONTEND_CTR" ]; then
     die "deploy.conf sets DEV_FRONTEND_CTR but FRONTEND_IMAGE empty: a repo with one image leaves both empty"
 fi
+# Optional: a second backend image built from the same tree and tag (enforcement's
+# admin image, hub#43). ADMIN_IMAGE and DEV_ADMIN_CTR are both set or both empty.
+ADMIN_IMAGE="${ADMIN_IMAGE:-}"
+DEV_ADMIN_CTR="${DEV_ADMIN_CTR:-}"
+if [ -z "$ADMIN_IMAGE" ] && [ -n "$DEV_ADMIN_CTR" ]; then
+    die "deploy.conf sets DEV_ADMIN_CTR but ADMIN_IMAGE empty: a repo with no admin image leaves both empty"
+fi
 
 head_sha() { git -C "$PROJECT_ROOT" rev-parse HEAD; }
 head_short() { git -C "$PROJECT_ROOT" rev-parse --short=7 HEAD; }
@@ -193,10 +200,24 @@ dev_health() {
 }
 
 # Dev before prod (Jason, 2026-11-21): refuse unless the local dev containers (the
-# backend's, and the frontend's unless FRONTEND_IMAGE is empty) run <tag> and are
-# healthy. deploy-prod.sh --pin calls this before any ssh; --rollback doesn't (it
-# returns to a tag prod already ran).
+# backend's, the frontend's unless FRONTEND_IMAGE is empty, and the admin's if
+# ADMIN_IMAGE is set) run <tag> and are healthy. deploy-prod.sh --pin calls this
+# before any ssh; --rollback doesn't (it returns to a tag prod already ran).
 require_dev_runs() {
+    require_dev_runs_main "$1"
+    [ -n "$ADMIN_IMAGE" ] || return 0
+    local tag="$1" a
+    [ -n "$DEV_ADMIN_CTR" ] ||
+        die "no admin dev container for $REPO (DEV_ADMIN_CTR empty in deploy.conf, ADMIN_IMAGE set): dev before prod can't be checked, so --pin refuses"
+    a=$(dev_image "$DEV_ADMIN_CTR")
+    if [ "$a" != "${ADMIN_IMAGE}:${tag}" ] || [ "$(dev_health "$DEV_ADMIN_CTR")" != healthy ]; then
+        die "dev admin runs ${a##*:} ($(dev_health "$DEV_ADMIN_CTR")), not ${tag}. Run deploy-dev.sh ${tag} and test in dev first"
+    fi
+    ok "dev runs ${tag} (admin healthy)"
+}
+
+# The backend and frontend half of require_dev_runs.
+require_dev_runs_main() {
     local tag="$1" b f
     [ -n "$DEV_BACKEND_CTR" ] ||
         die "no dev stack for $REPO (DEV_BACKEND_CTR empty in deploy.conf): dev before prod can't be checked, so --pin refuses"

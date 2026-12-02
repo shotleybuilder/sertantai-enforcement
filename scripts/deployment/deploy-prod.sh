@@ -25,24 +25,26 @@
 #                           back up .env (.env.bak-<date>[-N], cp -p), set only the
 #                           version key, check one key changed and that compose
 #                           resolves the repo's images to <tag>
-#   --up [backend|frontend] refuse unless the dependencies are healthy and the pinned
-#                           image is on the server; docker compose up -d --no-deps
+#   --up [backend|frontend|admin]  refuse unless the dependencies are healthy and the
+#                           pinned image is on the server; docker compose up -d --no-deps
 #                           <service>; wait up to 5 min for healthy; if not, re-pin the
 #                           previous tag, bring it back up, and exit 1 ("ROLLED BACK").
-#                           A repo with one image takes no argument
+#                           A repo with no frontend may omit backend; admin only with
+#                           ADMIN_IMAGE (a second backend from the same tag, hub#43)
 #   --rollback <tag>        --pin <tag>, then --up for each service (no auto-rollback)
 #   --smoke [--kid KID]     the repo's smoke (deploy-prod.local.sh smoke()), default kid
 #                           from deploy-prod.conf
-#   --logs [backend|frontend]  read-only: the last 50 lines of a service's log
+#   --logs [backend|frontend|admin]  read-only: the last 50 lines of a service's log
 #
 # Never starts, restarts, pulls or re-pins another service: every compose call is
 # `up -d --no-deps <this repo's service>`, and dependencies are only checked for
 # health. Migrations run in the backend image's start command, so there is no
-# --migrate. `latest` is never pulled or pinned.
+# --migrate; a repo whose images don't migrate on start keeps its own local --migrate
+# stage. `latest` is never pulled or pinned.
 #
 # Typical order (dev first: deploy-dev.sh <tag>, test in dev, push.sh <tag>), then
 #   --check-only, --pull <tag>, --backup-db, [--set-env KEY], --pin <tag>,
-#   --up backend, --up frontend, --smoke, --check-only
+#   --up backend, --up frontend, [--up admin], --smoke, --check-only
 
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -68,6 +70,14 @@ if [ -z "$FRONTEND_IMAGE" ]; then
 else
     [ -n "$PROD_FRONTEND_SVC" ] && [ -n "$PROD_FRONTEND_CTR" ] || die "deploy-prod.conf needs PROD_FRONTEND_SVC and PROD_FRONTEND_CTR (deploy.conf has FRONTEND_IMAGE)"
 fi
+# Optional: the admin backend (ADMIN_IMAGE in deploy.conf; hub#43).
+PROD_ADMIN_SVC="${PROD_ADMIN_SVC:-}"
+PROD_ADMIN_CTR="${PROD_ADMIN_CTR:-}"
+if [ -z "$ADMIN_IMAGE" ]; then
+    [ -z "$PROD_ADMIN_SVC$PROD_ADMIN_CTR" ] || die "deploy-prod.conf sets an admin service but deploy.conf has no ADMIN_IMAGE"
+else
+    [ -n "$PROD_ADMIN_SVC" ] && [ -n "$PROD_ADMIN_CTR" ] || die "deploy-prod.conf needs PROD_ADMIN_SVC and PROD_ADMIN_CTR (deploy.conf has ADMIN_IMAGE)"
+fi
 
 # -- The repo's extras: deploy-prod.local.sh (optional) -----------------------------
 # It may set REMOTE_EXTRA (server-side functions: check_extra, run by --check-only,
@@ -80,7 +90,7 @@ LOCAL_STAGES_HELP=""
 [ -f "$HERE/deploy-prod.local.sh" ] && source "$HERE/deploy-prod.local.sh"
 
 usage() {
-    sed -n '3,43p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,47p' "$0" | sed 's/^# \{0,1\}//'
     [ -n "$LOCAL_STAGES_HELP" ] && printf '\nThis repo also has:\n%s\n' "$LOCAL_STAGES_HELP"
     exit 0
 }
@@ -92,7 +102,13 @@ require_tag() {
 }
 
 require_service() {
-    if [ -z "$FRONTEND_IMAGE" ]; then
+    if [ "$1" = admin ]; then
+        [ -n "$ADMIN_IMAGE" ] || die "$2 admin: $REPO has no admin image (ADMIN_IMAGE in deploy.conf)"
+        return 0
+    fi
+    if [ -z "$FRONTEND_IMAGE" ] && [ -n "$ADMIN_IMAGE" ]; then
+        [ -z "$1" ] || [ "$1" = backend ] || die "$2 takes backend (the default) or admin: $REPO has no frontend"
+    elif [ -z "$FRONTEND_IMAGE" ]; then
         [ -z "$1" ] || [ "$1" = backend ] || die "$2 takes no service: $REPO has one image"
     else
         [ "$1" = backend ] || [ "$1" = frontend ] || die "$2 needs backend or frontend"
@@ -143,7 +159,7 @@ remote_vars() {
     local v
     for v in PROD_VERSION_KEY PROD_BACKEND_SVC PROD_BACKEND_CTR PROD_FRONTEND_SVC PROD_FRONTEND_CTR \
         PROD_DB PROD_PG_CTR PROD_REQUIRED_KEYS PROD_DEP_CTRS PROD_CTR_FILTER PROD_SHOW_HEALTH \
-        BACKEND_IMAGE FRONTEND_IMAGE REPO; do
+        PROD_ADMIN_SVC PROD_ADMIN_CTR BACKEND_IMAGE FRONTEND_IMAGE ADMIN_IMAGE REPO; do
         printf '%s=%q\n' "$v" "${!v}"
     done
 }
@@ -198,6 +214,9 @@ check() {
     fi
     for pair in $PROD_SHOW_HEALTH; do printf ' %s=%s' "${pair%%=*}" "$(health "${pair#*=}")"; done
     echo
+    if [ -n "$PROD_ADMIN_CTR" ]; then
+        echo "== Admin: tag $(running_tag "$PROD_ADMIN_CTR"), $(health "$PROD_ADMIN_CTR")"
+    fi
     if [ -n "$PROD_REQUIRED_KEYS" ]; then
         echo "== .env keys (presence only)"
         for k in $PROD_REQUIRED_KEYS; do
@@ -211,7 +230,7 @@ check() {
 
 pull() {
     local tag="$1" img
-    for img in "$BACKEND_IMAGE" ${FRONTEND_IMAGE:+"$FRONTEND_IMAGE"}; do
+    for img in "$BACKEND_IMAGE" ${FRONTEND_IMAGE:+"$FRONTEND_IMAGE"} ${ADMIN_IMAGE:+"$ADMIN_IMAGE"}; do
         docker pull -q "${img}:${tag}" || die "pull failed: ${img}:${tag} (is the server's GHCR login current?)"
     done
     echo "✓ pulled ${tag} (nothing restarted)"
@@ -264,8 +283,8 @@ pin() {
         die "unexpected keys changed (${changed}); .env restored from $bak"
     fi
     imgs=$({ docker compose config --images 2>/dev/null || true; } |
-        { grep -F -e "${BACKEND_IMAGE}:" ${FRONTEND_IMAGE:+-e "${FRONTEND_IMAGE}:"} || true; } | sort -u | tr '\n' ' ')
-    want=$(printf '%s\n' "${BACKEND_IMAGE}:${tag}" ${FRONTEND_IMAGE:+"${FRONTEND_IMAGE}:${tag}"} | sort -u | tr '\n' ' ')
+        { grep -F -e "${BACKEND_IMAGE}:" ${FRONTEND_IMAGE:+-e "${FRONTEND_IMAGE}:"} ${ADMIN_IMAGE:+-e "${ADMIN_IMAGE}:"} || true; } | sort -u | tr '\n' ' ')
+    want=$(printf '%s\n' "${BACKEND_IMAGE}:${tag}" ${FRONTEND_IMAGE:+"${FRONTEND_IMAGE}:${tag}"} ${ADMIN_IMAGE:+"${ADMIN_IMAGE}:${tag}"} | sort -u | tr '\n' ' ')
     [ "$imgs" = "$want" ] || { cp -p "$bak" .env; die "compose resolves '${imgs}', not ${tag}; .env restored from $bak"; }
     echo "✓ pinned ${PROD_VERSION_KEY}=${tag} (backup ${bak}; keys changed: ${changed:-none})"
 }
@@ -281,9 +300,9 @@ wait_healthy() {
     return 1
 }
 
-svc_of() { if [ "$1" = frontend ]; then echo "$PROD_FRONTEND_SVC"; else echo "$PROD_BACKEND_SVC"; fi; }
-ctr_of() { if [ "$1" = frontend ]; then echo "$PROD_FRONTEND_CTR"; else echo "$PROD_BACKEND_CTR"; fi; }
-img_of() { if [ "$1" = frontend ]; then echo "$FRONTEND_IMAGE"; else echo "$BACKEND_IMAGE"; fi; }
+svc_of() { case "$1" in frontend) echo "$PROD_FRONTEND_SVC" ;; admin) echo "$PROD_ADMIN_SVC" ;; *) echo "$PROD_BACKEND_SVC" ;; esac; }
+ctr_of() { case "$1" in frontend) echo "$PROD_FRONTEND_CTR" ;; admin) echo "$PROD_ADMIN_CTR" ;; *) echo "$PROD_BACKEND_CTR" ;; esac; }
+img_of() { case "$1" in frontend) echo "$FRONTEND_IMAGE" ;; admin) echo "$ADMIN_IMAGE" ;; *) echo "$BACKEND_IMAGE" ;; esac; }
 
 up() {
     local which="$1" auto_rollback="${2:-yes}" svc ctr img want prev
@@ -314,6 +333,7 @@ rollback() {
     pin "$1"
     up backend no
     if [ -n "$PROD_FRONTEND_SVC" ]; then up frontend no; fi
+    if [ -n "$PROD_ADMIN_SVC" ]; then up admin no; fi
 }
 
 logs() { docker compose logs --tail=50 "$(svc_of "$1")" | grep -viE 'secret|password|token' || true; }
