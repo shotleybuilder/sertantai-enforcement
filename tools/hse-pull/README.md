@@ -62,16 +62,16 @@ runs/<UTC>.log  every request: time, status, bytes, ms, x-azure-ref, URL
 ## Commands
 
 ```bash
-hse-pull catch-up [--cases-since 2025-10-01] [--notices-since 2024-11-01] [--max-requests N]
+hse-pull catch-up [--notices-since 2024-11-01] [--max-requests N]
 hse-pull update [--max-requests N]      # the nightly run
 hse-pull status                         # read-only
 ```
 
-- **`catch-up`** walks each register newest first, from its saved cursor, storing every page, until a whole page is older than the register's cut-off. The cases' current register holds a year; if it ends before the cut-off, the history register follows. Each register is then re-read from page 1 until a page holds only known ids, which catches records HSE added during the walk. After that, every new id gets its detail calls. It's resumable: run it again until `status` shows every register `done=true` and nothing pending.
+- **`catch-up`** walks the cases' current register (a year of convictions) to its end, and the notices newest first until a whole page is older than the cut-off. It goes from each register's saved cursor, storing every page. Cases have no date cut-off: HSE sorts them by offence date, and an offence can come years before its conviction. Each register is then re-read from page 1 until a page holds only known ids, which catches records HSE added during the walk. After that, every new id gets its detail calls. It's resumable: run it again until `status` shows every register `done=true` and nothing pending.
 - **`update`** re-reads each register's first pages (at least 2) until a page holds only known ids, then fetches the new ids' details. Then it re-fetches the details of ids first seen in the last 30 days (records get corrected), and retries skipped calls that are due.
 - **The cap** is spent in that order: search pages, then new details, then re-fetches.
 
-The defaults: cases from 2025-10-01, because dev's newest HSE case is from 2025-10-20; notices from 2024-11-01, because dev's HSE notices thin out from late 2024. Both are Jason's decisions, made on 2026-12-02.
+The notices' default cut-off is 2024-11-01, because dev's HSE notices thin out from late 2024 (Jason's decision, 2026-12-02). Dev's newest HSE conviction is from 2026-09-11, inside the current register's year, so the current register covers the cases gap. The history register (1–10 years) is left for the backfill.
 
 ## Install, schedule, back out
 

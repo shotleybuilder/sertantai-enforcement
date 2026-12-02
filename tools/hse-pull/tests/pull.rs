@@ -140,13 +140,7 @@ fn run(m: &Mock, store: &Path, extra: &[&str]) -> i32 {
     hse_pull::main_with_args(args(m, store, extra))
 }
 
-const CATCH_UP: &[&str] = &[
-    "catch-up",
-    "--cases-since",
-    "01/10/2025",
-    "--notices-since",
-    "01/11/2024",
-];
+const CATCH_UP: &[&str] = &["catch-up", "--notices-since", "01/11/2024"];
 
 fn state(store: &Path) -> State {
     serde_json::from_slice(&fs::read(store.join("state.json")).unwrap()).unwrap()
@@ -216,9 +210,19 @@ fn happy_path_stores_every_register_and_detail() {
     let st = state(s);
     assert!(st.pending.is_empty());
     assert!(st.catch_up["cases-current"].done && st.catch_up["notices"].done);
-    // The current register ran out before the cut-off, so the history was read too.
-    assert!(st.catch_up.contains_key("cases-history"));
+    // The catch-up reads only the cases' current register.
+    assert!(!st.catch_up.contains_key("cases-history"));
     assert_eq!(st.first_seen.len(), 15);
+}
+
+#[test]
+fn cases_are_walked_to_the_end_whatever_their_offence_dates() {
+    // Offence dates long before any cut-off: the whole current register is still read.
+    let m = mock(hse(rows("c", 25, "01/01/2019"), vec![]));
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(run(&m, dir.path(), CATCH_UP), 0);
+    assert!(dir.path().join("cases/c24/case.json.gz").is_file());
+    assert!(!hits(&m).iter().any(|h| h.contains("timeframe=history")));
 }
 
 #[test]

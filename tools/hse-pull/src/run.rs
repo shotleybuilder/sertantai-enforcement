@@ -83,20 +83,6 @@ pub struct Counts {
     pub changed: u32,
 }
 
-pub struct Cutoffs {
-    pub cases: Date,
-    pub notices: Date,
-}
-
-impl Cutoffs {
-    fn of(&self, register: Register) -> Date {
-        match register.record() {
-            Record::Case => self.cases,
-            Record::Notice => self.notices,
-        }
-    }
-}
-
 pub struct Runner<'a> {
     pub store: &'a Store,
     pub client: &'a mut Client,
@@ -124,18 +110,12 @@ impl<'a> Runner<'a> {
 
     // ── Runs ──────────────────────────────────────────────────────────────
 
-    pub fn catch_up(&mut self, cutoffs: &Cutoffs) -> Result<(), Stop> {
-        self.walk(Register::CasesCurrent, cutoffs)?;
-        let current = self.cursor(Register::CasesCurrent);
-        let need_history = current
-            .oldest
-            .as_deref()
-            .and_then(parse_iso)
-            .is_none_or(|d| d >= cutoffs.cases);
-        if need_history {
-            self.walk(Register::CasesHistory, cutoffs)?;
-        }
-        self.walk(Register::Notices, cutoffs)?;
+    /// Cases: the whole current register (a year of convictions, newest offence first;
+    /// an offence can precede its conviction by years, so no date stops it). Notices:
+    /// back to the cut-off.
+    pub fn catch_up(&mut self, notices_since: Date) -> Result<(), Stop> {
+        self.walk(Register::CasesCurrent, None)?;
+        self.walk(Register::Notices, Some(notices_since))?;
         self.details()
     }
 
@@ -159,8 +139,7 @@ impl<'a> Runner<'a> {
     }
 
     /// Walks one register from its cursor to the cut-off, then re-reads its head.
-    fn walk(&mut self, register: Register, cutoffs: &Cutoffs) -> Result<(), Stop> {
-        let cutoff = cutoffs.of(register);
+    fn walk(&mut self, register: Register, cutoff: Option<Date>) -> Result<(), Stop> {
         let mut cursor = self.cursor(register);
         while !cursor.done {
             let page = cursor.page + 1;
@@ -169,8 +148,8 @@ impl<'a> Runner<'a> {
             if let Some(oldest) = rows.iter().filter_map(|r| r.date).min() {
                 cursor.oldest = Some(oldest.to_string());
             }
-            let all_older =
-                !rows.is_empty() && rows.iter().all(|r| r.date.is_some_and(|d| d < cutoff));
+            let all_older = !rows.is_empty()
+                && cutoff.is_some_and(|c| rows.iter().all(|r| r.date.is_some_and(|d| d < c)));
             if rows.is_empty() || all_older {
                 cursor.done = true;
             }
@@ -449,8 +428,4 @@ fn key(record: Record, id: &str) -> String {
 fn split_key(k: &str) -> Option<(Record, String)> {
     let (r, id) = k.split_once(':')?;
     Some((Record::parse(r)?, id.to_string()))
-}
-
-fn parse_iso(s: &str) -> Option<Date> {
-    Date::parse(s, time::macros::format_description!("[year]-[month]-[day]")).ok()
 }

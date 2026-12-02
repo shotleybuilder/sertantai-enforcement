@@ -15,7 +15,7 @@ use time::Date;
 
 use crate::client::{Client, Options};
 use crate::hse::Apis;
-use crate::run::{Cutoffs, Runner, Stop};
+use crate::run::{Runner, Stop};
 use crate::store::{Store, now_rfc3339};
 
 pub const DEFAULT_STORE: &str = "/var/mnt/ssd/sertantai-enforcement/hse-raw";
@@ -61,11 +61,8 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Cmd {
-    /// Walk the registers back to the cut-offs, then fetch the new records' details.
+    /// Walk the cases' current register and the notices back to the cut-off, then fetch the new records' details.
     CatchUp {
-        /// Cases from this date (dd/mm/yyyy or yyyy-mm-dd).
-        #[arg(long, default_value = "2025-10-01")]
-        cases_since: String,
         /// Notices from this date.
         #[arg(long, default_value = "2024-11-01")]
         notices_since: String,
@@ -149,15 +146,9 @@ fn run(cli: Cli) -> Result<i32, String> {
     let (name, result) = {
         let mut runner = Runner::new(&store, &mut client, apis).map_err(|e| e.describe())?;
         let (name, result) = match &cli.command {
-            Cmd::CatchUp {
-                cases_since,
-                notices_since,
-            } => {
-                let cutoffs = Cutoffs {
-                    cases: parse_cutoff(cases_since)?,
-                    notices: parse_cutoff(notices_since)?,
-                };
-                ("catch-up", runner.catch_up(&cutoffs))
+            Cmd::CatchUp { notices_since } => {
+                let since = parse_cutoff(notices_since)?;
+                ("catch-up", runner.catch_up(since))
             }
             Cmd::Update => ("update", runner.update()),
             Cmd::Status => unreachable!(),

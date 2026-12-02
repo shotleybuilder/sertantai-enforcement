@@ -116,6 +116,7 @@ impl Client {
         }
         self.last = Some(Instant::now());
         self.requests += 1;
+        let at = now_rfc3339();
         let started = Instant::now();
         match self.agent.get(url).call() {
             Ok(mut resp) => {
@@ -133,17 +134,31 @@ impl Client {
                     .read_to_vec();
                 match body {
                     Ok(body) => {
-                        self.log_line(status.to_string(), body.len(), started, &azure_ref, url);
+                        self.log_line(
+                            &at,
+                            status.to_string(),
+                            body.len(),
+                            started,
+                            &azure_ref,
+                            url,
+                        );
                         classify(status, body, azure_ref, url)
                     }
                     Err(e) => {
-                        self.log_line(format!("{status}-body-error"), 0, started, &azure_ref, url);
+                        self.log_line(
+                            &at,
+                            format!("{status}-body-error"),
+                            0,
+                            started,
+                            &azure_ref,
+                            url,
+                        );
                         Attempt::Retry(format!("reading the body: {e}"))
                     }
                 }
             }
             Err(e) => {
-                self.log_line("error".into(), 0, started, "", url);
+                self.log_line(&at, "error".into(), 0, started, "", url);
                 Attempt::Retry(e.to_string())
             }
         }
@@ -151,6 +166,7 @@ impl Client {
 
     fn log_line(
         &mut self,
+        at: &str,
         status: String,
         bytes: usize,
         started: Instant,
@@ -159,7 +175,7 @@ impl Client {
     ) {
         let line = format!(
             "{} {} {}B {}ms ref={} {}\n",
-            now_rfc3339(),
+            at,
             status,
             bytes,
             started.elapsed().as_millis(),
