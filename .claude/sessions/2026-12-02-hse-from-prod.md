@@ -29,7 +29,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02.
 ## Todo
 
 - ⬜ Check: the carried catch-up (§1); Jason decides on the notice details and the timer
-- ⬜ Build: `hse-pull --push` and `push` (two passes, exit 5), with its tests; fmt and clippy
+- ✅ Build: `hse-pull --push` and `push` (two passes, exit 5), with its tests; fmt and clippy
 - ⬜ Prepare: the `hse_push` key and alias on the PC; read-only check of the VPS (rrsync, disk) — Jason's go
 - ⬜ Apply: the VPS folder and the restricted `authorized_keys` line; verify the restriction — Jason's go
 - ⬜ Apply: the first push, and a second to show it's incremental — Jason's go
@@ -89,6 +89,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02.
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | `push` subcommand | A push during a running pull could send an `index.jsonl` whose newest lines name files written after pass 1 | Fixed: `push` takes the store's lock (exit 3 while a run holds it); `--push` runs inside the run's own lock; tested | `0bbbd7a2` |
 
 ## Agent use
 
