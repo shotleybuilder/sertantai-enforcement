@@ -35,6 +35,7 @@ These are the same endpoints and parameters as `lib/ehs_enforcement/scraping/hse
 | 2 | Blocked by HSE |
 | 3 | Another run holds the lock |
 | 4 | Too many network failures |
+| 5 | The push to the VPS failed (the store and the NAS copy aren't affected) |
 
 ## The store (the contract the app reads)
 
@@ -65,6 +66,8 @@ runs/<UTC>.log  every request: time, status, bytes, ms, x-azure-ref, URL
 hse-pull catch-up [--notices-since 2024-11-01] [--max-requests N]
 hse-pull update [--max-requests N]      # the nightly run
 hse-pull status                         # read-only
+hse-pull push                           # the store to the VPS, no HSE request
+hse-pull update --push                  # a run, then the push (only if it exited 0)
 ```
 
 - **`catch-up`** walks the cases' current register (a year of convictions) to its end, and the notices newest first until a whole page is older than the cut-off. It goes from each register's saved cursor, storing every page. Cases have no date cut-off: HSE sorts them by offence date, and an offence can come years before its conviction. Each register is then re-read from page 1 until a page holds only known ids, which catches records HSE added during the walk. After that, every new id gets its detail calls. It's resumable: run it again until `status` shows every register `done=true` and nothing pending.
@@ -73,6 +76,35 @@ hse-pull status                         # read-only
 - **The cap** is spent in that order: search pages, then new details, then re-fetches.
 
 The notices' default cut-off is 2024-11-01, because dev's HSE notices thin out from late 2024 (Jason's decision, 2026-12-02). Dev's newest HSE conviction is from 2026-09-11, inside the current register's year, so the current register covers the cases gap. The history register (1–10 years) is left for the backfill.
+
+## The push to the VPS
+
+HSE refuses the VPS, so prod gets the store from here.
+
+**How it's sent.** `hse-pull push`, or `--push` after a successful run, sends the store over SSH in two passes:
+1. `cases/`, `notices/` and `search/`;
+2. `index.jsonl`, only if pass 1 succeeded.
+
+So the far side never has an index line for a missing file. Each file arrives as a temp file and is renamed into place. Nothing is ever deleted there.
+
+**What stays local:** `state.json`, `runs/` and the lock.
+
+**The lock:** `push` takes the store's lock. While a run holds it, it exits 3, so try later.
+
+**The target:** `--push-target` or `HSE_PUSH_TARGET`. The default is `hse-push:`, an alias in `~/.ssh/config` for the VPS with the key `~/.ssh/hse_push`.
+
+**The key:**
+- On the VPS it is one `authorized_keys` line:
+  `restrict,command="/usr/bin/rrsync -wo -no-del /home/jason/sertantai-data/enforcement/hse-raw" ssh-ed25519 … hse-push`.
+- It can only write into that folder: no shell, no reading, no deletes, and no paths outside the folder. All of that was tested on 2026-12-02.
+- It has no passphrase, so the timer can use it.
+
+**On the VPS:** the folder is `/home/jason/sertantai-data/enforcement/hse-raw/`. The stack mounts it read-only into the admin container as `HSE_RAW_STORE`.
+
+**Backing out:**
+- delete that `authorized_keys` line on the VPS (a backup is at `~/.ssh/authorized_keys.bak-hse-push-20261202`);
+- then delete `~/.ssh/hse_push*` here and the `hse-push` block in `~/.ssh/config`;
+- the VPS folder is deleted by hand.
 
 ## Install, schedule, back out
 
