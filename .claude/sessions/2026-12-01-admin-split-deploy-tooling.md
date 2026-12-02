@@ -1,16 +1,24 @@
 ---
 session: Admin Split Deploy Tooling
 type: ops
-status: active
+status: closed
 opened: 2026-12-01
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-02
+closed: 2026-12-02
+outcome: success
+summary: >
+  Split step 8b: enforcement's side of the post-split deploy. deploy-prod.sh is the
+  hub's master (deploy-prod.conf, and local stages for the admin container and
+  --migrate), deploy-dev.sh for the stack's dev services, a tracked
+  frontend/.env.production and tenant source maps. Briefs: hub#43, stack#9, hub#44;
+  #38 moved to its own stub.
+plan: .claude/plans/admin-split-deploy-tooling.md   # approved 2026-12-02
 issue: "#18"
 topics: [deploy]
 depends_on: [2026-12-01-admin-split-gate]
-enables: [2026-12-01-admin-split-cutover]
+enables: [2026-12-01-admin-split-cutover, 2026-12-02-release-streaming]
 ---
 
-# Session: Admin Split Deploy Tooling (ACTIVE)
+# Session: Admin Split Deploy Tooling (CLOSED)
 
 ## Problem
 
@@ -24,7 +32,7 @@ Since 8a the admin SPA is in the admin image, so the frontend scripts handle onl
 
 **Aim:** enforcement's side of the post-split deploy is written and checked locally. The hub and stack changes it waits on are briefed with exact names, so 8d only has to run it.
 
-Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Jason's choices:
+Plan: `.claude/plans/admin-split-deploy-tooling.md`, approved 2026-12-02. Jason's choices:
 - the master script gets a second backend, through a hub brief;
 - the dev containers go in the stack's dev compose, through a stack brief;
 - #38 gets its own session.
@@ -37,9 +45,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Jason's cho
 - ✅ Run: the master `deploy-prod.sh`, `deploy-prod.conf` and `deploy-prod.local.sh`; retire the old script
 - ✅ Run: `deploy-dev.sh` and `DEV_BACKEND_CTR`
 - ✅ Run: `frontend/.env.production`, source maps in `build-frontend.sh`, tenant-only `deploy-frontend.sh`
-- ⬜ Verify: the pass-rule checks
+- ✅ Verify: the pass-rule checks
 - ✅ Docs: the deployment README, design doc §6, profile Deploy, the 8d stub; the #38 stub
-- ⬜ Close
+- ✅ Close
 
 ## Pass rule (fixed)
 
@@ -77,6 +85,43 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Jason's cho
 - Filing the hub and stack issues.
 - `deploy-frontend.sh --dry-run` and `deploy-prod.sh --check-only` over ssh (read-only, but they touch prod).
 - The push to GitHub.
+
+## Outcome
+
+**Success.** Commits:
+- `cb4e253d`: the deploy tooling and the frontend;
+- `4f8f4e8f`: the docs, and `build.sh` passing `--no-sourcemaps` through;
+- `36417dbb`: the toolchain, Node 26.14.0, Finding 4;
+- the session docs and the CHANGELOG.
+
+**Pass rule:**
+1. **PASS:** `deploy-prod.sh`, `lib.sh` and `release.sh` match the hub's masters byte for byte (`cmp`). `--help` runs, and the conf passes the master's key validation. The bad-argument refusals fire before ssh: `--pull-admin` with no tag, `latest` or a malformed tag; `--pin latest`; `--up admin`.
+2. **PASS:** `bash -n` on every changed script. Shellcheck was dropped from the rule: no hook, CI job or profile in the fleet runs it.
+3. **PASS:** `deploy-dev.sh --check` is read-only and reports both containers absent, with exit 0. `<tag>` refuses an empty, `latest`, `-unreleased` or malformed tag, and refuses while the services are missing (stack#9).
+4. **PASS:** `build-frontend.sh --no-sourcemaps`: 70 maps stamped and moved out, 0 maps and 0 `sourceMappingURL` comments left in `build/`, the prod API URL in the bundle, debug IDs present, and no `build-admin`. With no token file, it refuses before building. `build.sh --frontend --force-unreleased` skips the upload by itself.
+5. **PASS, by reading and a local test:** `deploy-frontend.sh` syncs only `frontend/build`, and it refused a build with a `.map` in it before any ssh. The `--dry-run` over ssh wasn't run (it touches prod).
+6. **PASS:** filed with Jason's go: hub#43, stack#9, hub#44.
+7. **PASS:** the pre-commit hooks passed on every commit, the frontend checks included. The index check is clean. Pre-push (both test runs, the builds) runs at push.
+
+**Findings:**
+- fixed: 2, 4 and 5;
+- briefed: 1 (hub#43) and 3 (stack#9);
+- for 8d: 6;
+- parked: 7.
+
+**Docs:**
+- `scripts/deployment/README.md`, rewritten for the post-split deploy;
+- `admin-production-split.md` v1.17 (§6 row 8);
+- the session profile's Deploy section;
+- the 8d stub's notes;
+- CLAUDE.md (the toolchain line);
+- CHANGELOG Unreleased (Operators).
+
+**Cross-service:**
+- the hub (hub#43, hub#44);
+- the stack (stack#9; and for 8d, the prod compose names, `.env` keys and the env-name mismatch, Finding 6).
+
+**Knowledge:** deploy: enforcement deploys with the shared `deploy-prod.sh` plus local admin and `--migrate` stages, because its two backend images don't migrate on start. Its dev containers are `enforcement-tenant` and `enforcement-admin` in the stack's dev compose (profile `enforcement`, pending stack#9).
 
 ## Parking list
 
