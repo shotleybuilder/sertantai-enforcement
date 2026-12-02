@@ -1,0 +1,35 @@
+[
+  {
+    "caseNo": "4900001",
+    "breachId": "4900001003",
+    "courtName": "Exampletown",
+    "courtLevel": "Magistrates Court",
+    "hearingDate": "04/06/2026",
+    "hearingResult": "Fine",
+    "fine": "26600.00",
+    "act": "",
+    "regulation": "Construction (Design and Management) Regulations 2015 (No 15) para 2"
+  },
+  {
+    "caseNo": "4900001",
+    "breachId": "4900001002",
+    "courtName": "Exampletown",
+    "courtLevel": "Magistrates Court",
+    "hearingDate": "17/04/2026",
+    "hearingResult": "Fine",
+    "fine": "700.00",
+    "act": "Health and Safety At Work Act 1974, Section 33",
+    "regulation": ""
+  },
+  {
+    "caseNo": "4900001",
+    "breachId": "4900001001",
+    "courtName": "Exampletown",
+    "courtLevel": "Magistrates Court",
+    "hearingDate": "17/04/2026",
+    "hearingResult": "No Separate Penalty",
+    "fine": "0.00",
+    "act": "Health and Safety At Work Act 1974, Section 33",
+    "regulation": ""
+  }
+]

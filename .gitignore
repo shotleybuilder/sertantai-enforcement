@@ -151,3 +151,6 @@ hse_enforcement_data.ex
 .claude/sessions/sessions.db
 .claude/sessions/.current-session
 /priv/plts/
+
+# tools/hse-pull (Rust) build output
+/tools/hse-pull/target/
