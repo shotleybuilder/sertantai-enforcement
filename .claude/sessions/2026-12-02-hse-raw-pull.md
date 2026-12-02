@@ -1,16 +1,48 @@
 ---
 session: HSE Raw Pull
 type: feature
-status: active
+status: closed
 opened: 2026-12-02
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-02, after Fable review round 1
+closed: 2026-12-02
+plan: .claude/plans/hse-raw-pull.md   # approved 2026-12-02, after Fable review round 1
 issue: "#18"
-topics: [deploy]
-depends_on: [2026-12-01-admin-split-preflight]
-enables: [2026-12-02-hse-from-prod, 2026-12-01-admin-split-cutover]
+outcome: partial
+summary: >
+  tools/hse-pull (Rust) pulls HSE's register JSON from this PC into a gzipped,
+  versioned store on the SSD with an append-only index.jsonl, backed up to the NAS;
+  33 tests, systemd units installed but disabled. HSE serves it from home; the
+  catch-up (cases in full, notice lists back to 2024-11-01) was still running at
+  close and is carried into hse-from-prod. HSE's APIs are documented from their own apps.
+decisions:
+  - what: notices from 2024-11-01; the catch-up stop raised to 15,000
+    why: dev's HSE notices thin out from late 2024 (Finding 1)
+    result: the notice lists alone are ~1,090 pages; details deferred (Finding 8)
+  - what: cases walk the whole current register, with no date cut-off
+    why: HSE sorts cases by offence date, years before conviction (Finding 6)
+    result: 220 cases, done
+  - what: notice lists only for now (--notices-search-only)
+    why: the full catch-up was ~23,000 requests, over the stop (Finding 8)
+    result: ~10,900 notice detail calls left pending, a separate decision
+  - what: the VPS gets the store by rsync push to a read-only mount (recommended)
+    why: incremental, outbound-only, no new API surface; index.jsonl pushed last
+    result: the next session's first build
+lessons:
+  - Read the source's real order before using a date cut-off (cases sort by offence, not conviction).
+  - HSE ends a list with a null array, not []; stop at totalRows.
+  - Page size is fixed at 10 (HSE's own apps send none); only reading the app's JS settled it.
+  - A smoke run against the live source found two bugs the mock couldn't.
+artifacts:
+  - tools/hse-pull/ (crate, tests, fixtures, systemd/, install.sh, README.md)
+  - docs-dev/dev/scraping/hse-api.md
+  - lib/ehs_enforcement/scraping/CLAUDE.md
+  - docs-dev/architecture/admin-production-split.md (v1.19)
+  - .claude/reviews/2026-12-02-hse-vps-review.md, .claude/reviews/2026-12-02-hse-raw-pull-plan.md
+enables:
+  - 2026-12-02-hse-from-prod
+  - 2026-12-01-admin-split-cutover
 ---
 
-# Session: HSE Raw Pull (ACTIVE)
+# Session: HSE Raw Pull (CLOSED)
 
 ## Problem
 
@@ -33,10 +65,10 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 - ✅ Build: the crate (`hse.rs`, `client.rs`, `store.rs`, `run.rs`, `main.rs`), the NAS backup, the lock
 - ✅ Test: the unit and `tiny_http` tests in §7; fmt and clippy
 - ✅ Test: the first live call, then the 20-request smoke run, twice — Jason's go
-- ⬜ Run: the catch-up in capped runs — Jason's go
+- ⏸️ Run: the catch-up in capped runs — Jason's go (deferred — still running at close: notice lists on page 139 of ~1,090, then ~660 case-detail calls; carried into `2026-12-02-hse-from-prod`)
 - ✅ Build: the systemd units and `install.sh` (installed, left disabled)
 - ✅ Docs: the crate README (store contract, commands, install, backing out), the scraping CLAUDE.md pointer
-- ⬜ Close
+- ✅ Close
 
 ## Pass rule (fixed)
 
@@ -80,6 +112,8 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 
 ## Parking list
 
+Empty. The notice-details decision and the backfill (`timeframe=all`) are carried in `2026-12-02-hse-from-prod`.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
@@ -103,3 +137,29 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 | 2026-12-02 | general-purpose | Fable 5.2 | Why HSE refuses the VPS, and the fixes (before this session) | 98,541 | Cause: an address-based WAF rule (high confidence); options ranked. Spot-checked: 403 against 200 and the VPS's IPv4 confirmed. `.claude/reviews/2026-12-02-hse-vps-review.md` |
 | 2026-12-02 | general-purpose | Sonnet 5.5 | Diff the legacy prod DB against dev `workbench` | 109,060 | Cases: dev is a superset. Notices: dev lacks 3,548 HSE and 3,633 EA. Spot-checked HSE notice dates in dev. It left its throwaway container running (plan mode blocked it); the main session stopped it |
 | 2026-12-02 | reviewer | Fable 5.2 | Plan review, round 1 | 53,694 | 1 blocker, 9 majors, 2 nits, all triaged into the plan. `.claude/reviews/2026-12-02-hse-raw-pull-plan.md` |
+
+## Outcome
+
+**Partial:** the tool is built, tested, installed and proven live. The catch-up was still running at close.
+
+**The pass rule:**
+1. **PASS.** fmt, clippy and `cargo test` pass, 33 of 33 (12 unit tests and 21 integration tests). Every test the plan's §7 names exists, plus the cut-off stop, the end of the list, `--notices-search-only`, the NAS copy and the read-only `status`.
+2. **PASS.** The first call was a 200 with JSON, in 211 ms (Finding 5).
+3. **PASS.** The smoke run, twice (Finding 5). The log's 2.9 s gap came from stamping each request's end, and is fixed (Finding 7).
+4. **Not yet: still running.**
+   - The cases are done.
+   - The notice lists are on page 139 of about 1,090.
+   - No skips and no blocks so far.
+   - It's checked in `2026-12-02-hse-from-prod`.
+5. **PASS**, by the measure in Finding 2: `verify` is clean, and both units show `LoadState=loaded`. The timer is disabled.
+6. **PASS.** `git status` is clean, the store and `target/` are untracked, the hooks pass and the index check is clean. Pushed `c56980ce..d9d65b80`, and CI passed (run 46971611607).
+
+**Docs:**
+- `docs-dev/dev/scraping/hse-api.md` (new);
+- the scraping `CLAUDE.md`;
+- `admin-production-split.md` v1.19;
+- `tools/hse-pull/README.md`.
+
+There's no cross-repo change yet. The VPS mount needs a stack brief, in the next session.
+
+**Agent use:** the three rows above; none since the plan.

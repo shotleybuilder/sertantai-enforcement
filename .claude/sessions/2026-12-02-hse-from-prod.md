@@ -19,8 +19,9 @@ Split step 8c's probes (`2026-12-01-admin-split-preflight`, Finding 4): HSE's `c
 
 The route is decided (design doc v1.19, session `2026-12-02-hse-raw-pull`): a raw pull on the PC, loaded by the app. The cause is in `.claude/reviews/2026-12-02-hse-vps-review.md`.
 
+- ⬜ Check: the carried catch-up (from `hse-raw-pull`). Every register `done`, the counts by date, no skips or blocks, the NAS file count equals the store's; then Jason decides on the ~10,900 pending notice details, and on enabling the timer (a plain `update` fetches pending details)
 - ⬜ Build: `Scraping.Hse.RawStore` reads the store's `index.jsonl` from the last offset and hands each file to the existing `HSE.CaseProcessor` and `NoticeProcessor`, into `workbench` (`HSE_RAW_STORE`)
-- ⬜ Build: `hse-pull --push`, an rsync of the store to the VPS (a path for the stack to mount read-only into the admin container)
+- ⬜ Build: `hse-pull --push`. An rsync over SSH (`-rt`, never `--delete`) in two passes, record files first and `index.jsonl` last, to a VPS folder through a key restricted with `rrsync` to that folder; the stack mounts it read-only into the admin container only (a stack brief: the folder, the key, the compose mount)
 - ⬜ Test: the loader against a fixture store; a dev load of the catch-up — Jason's go (dev DB write)
 - ⬜ Prepare: the note to HSE asking to allow the VPS (drafted in the review) — Jason sends it
 - ⬜ Close
