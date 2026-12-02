@@ -239,10 +239,13 @@ pub fn parse_search(register: Register, body: &[u8]) -> Result<SearchPage, Strin
         Record::Case => ("caseData", "caseNo"),
         Record::Notice => ("noticeData", "noticeNo"),
     };
-    let list = v
-        .get(list_key)
-        .and_then(Value::as_array)
-        .ok_or_else(|| format!("no `{list_key}` list"))?;
+    // A page past the end comes back as `"<list>": null`: an empty page.
+    let empty = Vec::new();
+    let list = match v.get(list_key) {
+        Some(Value::Array(a)) => a,
+        Some(Value::Null) => &empty,
+        _ => return Err(format!("no `{list_key}` list")),
+    };
     let mut rows = Vec::with_capacity(list.len());
     for (i, r) in list.iter().enumerate() {
         let id = text(r, id_key).ok_or_else(|| format!("row {i} has no `{id_key}`"))?;
@@ -311,6 +314,17 @@ mod tests {
         let body = br#"{"totalRows":1,"caseData":[{"caseNo":"","offenceDate":"01/01/2026"}]}"#;
         assert!(parse_search(Register::CasesCurrent, body).is_err());
         assert!(parse_search(Register::Notices, br#"{"totalRows":0}"#).is_err());
+    }
+
+    #[test]
+    fn a_null_list_past_the_end_is_an_empty_page() {
+        let p = parse_search(
+            Register::CasesCurrent,
+            br#"{"totalRows":220,"caseData":null}"#,
+        )
+        .unwrap();
+        assert_eq!(p.total, Some(220));
+        assert!(p.rows.is_empty());
     }
 
     #[test]

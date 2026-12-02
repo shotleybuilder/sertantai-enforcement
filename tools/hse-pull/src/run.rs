@@ -24,6 +24,8 @@ use crate::client::{Client, FetchError};
 use crate::hse::{self, Apis, Record, Register};
 use crate::store::{Change, Meta, Skip, State, Store, now_rfc3339};
 
+/// HSE's rows per search page.
+const PAGE_SIZE: u64 = 10;
 pub const MAX_FAILURES_IN_A_ROW: u32 = 5;
 const REFETCH_DAYS: i64 = 30;
 const RETRY_SKIPPED_DAYS: i64 = 7;
@@ -146,14 +148,15 @@ impl<'a> Runner<'a> {
         let mut cursor = self.cursor(register);
         while !cursor.done {
             let page = cursor.page + 1;
-            let (rows, _) = self.search_page(register, page)?;
+            let (rows, _, total) = self.search_page(register, page)?;
             cursor.page = page;
             if let Some(oldest) = rows.iter().filter_map(|r| r.date).min() {
                 cursor.oldest = Some(oldest.to_string());
             }
             let all_older = !rows.is_empty()
                 && cutoff.is_some_and(|c| rows.iter().all(|r| r.date.is_some_and(|d| d < c)));
-            if rows.is_empty() || all_older {
+            let past_total = total.is_some_and(|t| u64::from(page) * PAGE_SIZE >= t);
+            if rows.is_empty() || all_older || past_total {
                 cursor.done = true;
             }
             self.state
@@ -168,7 +171,7 @@ impl<'a> Runner<'a> {
     fn refresh_head(&mut self, register: Register, min_pages: u32) -> Result<(), Stop> {
         let mut page = 1;
         loop {
-            let (rows, all_known) = self.search_page(register, page)?;
+            let (rows, all_known, _) = self.search_page(register, page)?;
             if rows.is_empty() || (all_known && page >= min_pages) {
                 return Ok(());
             }
@@ -182,7 +185,7 @@ impl<'a> Runner<'a> {
         &mut self,
         register: Register,
         page: u32,
-    ) -> Result<(Vec<hse::Row>, bool), Stop> {
+    ) -> Result<(Vec<hse::Row>, bool, Option<u64>), Stop> {
         let url = self.apis.search_url(register, page);
         let Some(body) = self.fetch(&url, &format!("search:{}:{page}", register.name()))? else {
             return Err(Stop::Failures(format!(
@@ -210,7 +213,7 @@ impl<'a> Runner<'a> {
             }
         }
         self.store.save_state(&self.state)?;
-        Ok((parsed.rows, all_known))
+        Ok((parsed.rows, all_known, parsed.total))
     }
 
     fn known(&self, record: Record, id: &str) -> Result<bool, Stop> {

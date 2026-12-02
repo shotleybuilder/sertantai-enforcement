@@ -249,6 +249,21 @@ fn notices_search_only_lists_notices_and_leaves_their_details_pending() {
 }
 
 #[test]
+fn the_walk_stops_at_total_rows_without_asking_past_the_end() {
+    let m = mock(hse(rows("c", 20, "15/11/2025"), vec![]));
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(run(&m, dir.path(), CATCH_UP), 0);
+    let case_pages: Vec<String> = hits(&m)
+        .into_iter()
+        .filter(|h| h.starts_with("/c/GetCaseSearchResults"))
+        .collect();
+    assert!(
+        !case_pages.iter().any(|h| h.contains("page=3&")),
+        "{case_pages:?}"
+    );
+}
+
+#[test]
 fn the_cut_off_stops_the_walk() {
     // 30 notices: the first 10 recent, the rest older than the cut-off.
     let mut ns = rows("new", 10, "01/06/2025");
