@@ -1,22 +1,24 @@
 #!/bin/bash
 #
-# build.sh - Build enforcement's role images and static frontends under one commit-named tag.
+# build.sh - Build enforcement's role images and the static tenant frontend under one commit-named tag.
 #
 # Usage:
 #   ./scripts/deployment/build.sh [--backend|--frontend] [--role tenant|admin|both]
-#                                 [--no-cache] [--check] [--force-unreleased]
+#                                 [--no-cache] [--check] [--no-sourcemaps] [--force-unreleased]
 #
-#   Default: both role images and both frontends, tag <YYYY-MM-DD>-<shortsha>, only
+#   Default: both role images and the tenant frontend, tag <YYYY-MM-DD>-<shortsha>, only
 #   from a releasable HEAD (on main, clean, equal to origin/main, ci.yml green).
 #
 #   --backend           Build the images only.
-#   --frontend          Build the static frontends only (build-frontend.sh).
+#   --frontend          Build the static tenant frontend only (build-frontend.sh). The
+#                       admin SPA is built inside the admin image (split step 8a).
 #   --role ROLE         tenant, admin or both (default both). The role is fixed at
 #                       compile time (ENFORCEMENT_ROLE; admin-production-split.md §4.1).
 #   --no-cache          Build the images without Docker's cache.
 #   --check             Run the frontend's type checks and lint first.
+#   --no-sourcemaps     Don't upload the frontend's source maps (build-frontend.sh).
 #   --force-unreleased  Build from any HEAD for local checks. The tag gets the suffix
-#                       -unreleased, and push.sh refuses it.
+#                       -unreleased, and push.sh refuses it. Its source maps aren't uploaded.
 #
 # Images (deploy.conf): BACKEND_IMAGE is the tenant image, ADMIN_IMAGE the admin one.
 # Each carries the revision and version labels (lib.sh). Tags follow the fleet rule in
@@ -29,7 +31,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
 usage() {
-    sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,28p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
 }
 
@@ -50,7 +52,8 @@ while [ $# -gt 0 ]; do
             [ $# -gt 1 ] && shift
             ;;
         --no-cache) NO_CACHE=(--no-cache) ;;
-        --check) FRONTEND_ARGS=(--check) ;;
+        --check) FRONTEND_ARGS+=(--check) ;;
+        --no-sourcemaps) FRONTEND_ARGS+=(--no-sourcemaps) ;;
         --force-unreleased) UNRELEASED=true ;;
         *) die "Unknown argument: $1 (tags are computed, not given; see --help)" ;;
     esac
@@ -109,6 +112,10 @@ build_role() {
 }
 
 if [ "$BUILD_FRONTEND" = true ]; then
+    # An unreleased build's maps never go to GlitchTip (the hub's rule).
+    if [ "$UNRELEASED" = true ] && [[ " ${FRONTEND_ARGS[*]-} " != *" --no-sourcemaps "* ]]; then
+        FRONTEND_ARGS+=(--no-sourcemaps)
+    fi
     ./scripts/deployment/build-frontend.sh "${FRONTEND_ARGS[@]}" || die "Frontend build failed"
     echo ""
 fi

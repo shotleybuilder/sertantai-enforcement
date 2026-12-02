@@ -58,10 +58,10 @@ CLAUDE.md, `docs-dev/` (including `docs-dev/architecture/` and `docs-dev/ai/`), 
 ## Deploy
 Read by `/sertantai:deploy` (the process: the plugin's `skills/deploy/process.md`).
 - Scripts: `scripts/deployment/` (procedure: its `README.md`); conf `scripts/deployment/deploy.conf`; `lib.sh` and `release.sh` are byte-identical copies of the hub's masters.
-- Release branch `main`; CI workflow `ci.yml`. Two role images from one tree share one tag (`admin-production-split.md` §4.1): `ghcr.io/shotleybuilder/sertantai-enforcement-{tenant,admin}` (`BACKEND_IMAGE` is the tenant one, `ADMIN_IMAGE` the admin one). The frontend is static: `frontend/build` (tenant) and `frontend/build-admin`, deployed by rsync, no image.
+- Release branch `main`; CI workflow `ci.yml`. Two role images from one tree share one tag (`admin-production-split.md` §4.1): `ghcr.io/shotleybuilder/sertantai-enforcement-{tenant,admin}` (`BACKEND_IMAGE` is the tenant one, `ADMIN_IMAGE` the admin one). The tenant frontend is static: `frontend/build`, deployed by rsync (`deploy-frontend.sh`), no image; `build-frontend.sh` uploads its source maps. The admin SPA is built inside the admin image (step 8a).
 - Build `build.sh` (releasable HEAD only; `--force-unreleased` for local checks), push `push.sh <tag>`.
-- Dev: none yet (dev runs from source; `DEV_*_CTR` empty, so a shared `--pin` refuses). Split step 8 adds dev containers and `deploy-dev.sh`.
-- Prod stages: today's `deploy-prod.sh` still deploys the pre-split single container. Step 8 replaces it with the shared `deploy-prod.sh` and `deploy-prod.conf` (two containers, oauth2-proxy), which sets the stage order, the version variable and the smoke.
+- Dev: `deploy-dev.sh <tag>` on the stack's dev services (`enforcement-tenant`, `enforcement-admin`; `DEV_BACKEND_CTR`, `DEV_ADMIN_CTR`). It dumps the dev DB and migrates, so each run is Jason's go. The services wait on stack#9; until then `deploy-dev.sh` and a prod `--pin` refuse.
+- Prod stages: `deploy-prod.sh` is a byte-identical copy of the hub's master (step 8b); the values are in `deploy-prod.conf` (version key `SERTANTAI_ENFORCEMENT_VERSION`), the extras in `deploy-prod.local.sh`: `--pull-admin`, `--migrate` (the images don't migrate on start), `--up-admin`, `--logs-admin`, `--electric-restart`, the smoke. The admin stages go when hub#43 gives the master a second backend. The first prod run is the cutover (step 8d). Order: the deployment README.
 - Version files: `mix.exs`, `frontend/package.json` (one semver; `release.sh` bumps both; the images carry it as a label).
 - Never touch: auth (`sertantai-auth`) and the hub, only their health is read; the Electric container is restarted with `docker restart`, never recreated with compose.
 

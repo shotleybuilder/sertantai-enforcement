@@ -27,62 +27,87 @@ This application uses a modern full-stack architecture:
 ## Quick Start
 
 ```bash
-./scripts/deployment/build.sh                       # both role images + both frontends, releasable HEAD only
-./scripts/deployment/build.sh --force-unreleased    # local checks from any HEAD
+./scripts/deployment/build.sh                       # both role images + the tenant frontend, releasable HEAD only
+./scripts/deployment/build.sh --force-unreleased    # local checks from any HEAD (no source-map upload)
+./scripts/deployment/test-container.sh <tag>        # smoke both images in isolation
+./scripts/deployment/deploy-dev.sh <tag>            # dev before prod (the stack's dev services)
 GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
+./scripts/deployment/deploy-prod.sh --check-only    # then the staged prod run (below)
 ```
 
-Deploying is split step 8's: today's `deploy-prod.sh` still deploys the pre-split single container, and step 8 replaces it with the shared one and two containers.
+**Since split step 8b (2026-12-02)** the deploy is the fleet's: `deploy-prod.sh` is a byte-identical copy of the hub's master. Its prod values are in `deploy-prod.conf`, and enforcement's extras in `deploy-prod.local.sh`. The first run is the cutover, step 8d. Until then the prod compose still has the pre-split single container, and two changes are briefed:
+- **hub#43:** a second backend in the master, so `--pull`, `--pin`, `--up` and `--rollback` cover the admin container. Until it lands, the admin container has its own local stages.
+- **stack#9:** enforcement's dev services in the stack's dev compose. Until they exist, `deploy-dev.sh <tag>` refuses, and so does a prod `--pin`, because dev must run the tag first.
 
 ## Available Scripts
 
 | Script | Purpose |
 |--------|---------|
-| **lib.sh** | The fleet's shared helpers (sourced, not run) |
-| **release.sh** | Cut a release: bump both versions, date the changelog, tag `vX.Y.Z` |
-| **build.sh** | Build the role images and the static frontends |
-| **build-frontend.sh** | Build both static frontends only |
-| **push.sh** | Push the role images to GHCR |
-| **deploy-prod.sh** | Deploy to production (pre-split; replaced in step 8) |
-| **deploy-frontend.sh** | Deploy the tenant frontend via rsync |
+| **lib.sh** | The fleet's shared helpers (sourced, not run; a copy of the hub's master) |
+| **release.sh** | Cut a release: bump both versions, date the changelog, tag `vX.Y.Z` (a copy of the hub's master) |
+| **build.sh** | Build the role images and the static tenant frontend |
+| **build-frontend.sh** | Build the static tenant frontend only, with its source maps |
 | **test-container.sh** | Smoke-test the role images in isolation |
+| **deploy-dev.sh** | Put a tag on the dev stack's tenant and admin containers |
+| **push.sh** | Push the role images to GHCR |
+| **deploy-prod.sh** | The staged prod deploy (the hub's master; `deploy-prod.conf`, `deploy-prod.local.sh`) |
+| **deploy-frontend.sh** | Deploy the tenant frontend via rsync |
 
 ## Script Details
 
 ### build.sh
 
 ```bash
-./scripts/deployment/build.sh [--backend|--frontend] [--role tenant|admin|both] [--no-cache] [--check] [--force-unreleased]
+./scripts/deployment/build.sh [--backend|--frontend] [--role tenant|admin|both] [--no-cache] [--check] [--no-sourcemaps] [--force-unreleased]
 ```
 
-`--no-cache` replaces the old `build-cacheless.sh`.
+`--no-cache` replaces the old `build-cacheless.sh`. The admin SPA (`frontend/build-admin`) is built inside the admin image (the Dockerfile's `admin_spa` stage, split step 8a), never here.
 
 ### build-frontend.sh
 
-Build only the Svelte frontend for production.
-
 ```bash
-./scripts/deployment/build-frontend.sh [options]
-
-# Options:
-#   --clean   Remove node_modules and reinstall
-#   --check   Run type checking and linting
-
-# Examples:
-./scripts/deployment/build-frontend.sh           # Standard build
-./scripts/deployment/build-frontend.sh --clean   # Clean install first
-./scripts/deployment/build-frontend.sh --check   # Build with checks
+./scripts/deployment/build-frontend.sh [--clean] [--check] [--no-sourcemaps]
 ```
 
-**Output:** `frontend/build/` (static files for nginx)
+**Output:** `frontend/build/`, the tenant site, as static files for nginx. It reads the tracked `frontend/.env.production`, which holds public values only. Vite loads that file over `.env` for `vite build`.
 
-**Requires:** `frontend/.env.production` with:
+**Source maps:**
+- `vite.config.ts` emits hidden maps (no `sourceMappingURL`) for the tenant build only.
+- The script stamps each JS file with a debug ID (`sentry-cli sourcemaps inject`), moves every map out of `build/`, and uploads the maps to GlitchTip project `enforcement-frontend` with `~/.config/sertantai/glitchtip-upload-token`.
+- With no token, it refuses before building. `--no-sourcemaps` skips the upload, and the maps are still moved out.
+- Until the hub creates the project (step 8d: `glitchtip.sh setup enforcement`), build with `--no-sourcemaps` and leave `VITE_SENTRY_DSN` empty.
+
+---
+
+### deploy-dev.sh
+
 ```bash
-PUBLIC_API_URL=https://enforcement.sertantai.com
-PUBLIC_HUB_URL=https://sertantai.com
-PUBLIC_HUB_API_URL=https://sertantai.com
-PUBLIC_ENV=production
+./scripts/deployment/deploy-dev.sh <tag>     # pin, dump, migrate, up, smoke
+./scripts/deployment/deploy-dev.sh --check   # read-only: what dev runs
 ```
+
+It runs against the stack's `docker/docker-compose.dev.yml` (project `sertantai-dev`, profile `enforcement`). The services and their containers are in `deploy.conf`:
+
+| Service | Container (`deploy.conf`) | Port |
+|---|---|---|
+| `enforcement-tenant` | `DEV_BACKEND_CTR` | :4002 |
+| `enforcement-admin` | `DEV_ADMIN_CTR` | :4012 |
+
+Both use enforcement's own dev Postgres (`sertantai_enforcement_dev` on :5434).
+
+What a run does:
+1. It sets only `SERTANTAI_ENFORCEMENT_VERSION` in `docker/.env.dev`, with a backup first.
+2. It dumps the whole dev DB, mode 600, under `~/.local/state/sertantai-enforcement/dev-backups/`.
+3. It runs `/app/bin/migrate` in a one-off admin container. The images don't migrate on start.
+4. It recreates the two services with `--no-deps`.
+5. It smoke-tests them:
+   - tenant `/health` (the version must match the image label);
+   - tenant `/api/session` gives 401;
+   - admin `/api/admin/releases` gives 403 without the gate's headers.
+
+If the containers aren't healthy within 3 minutes, it restores the previous pin and brings that back up. Migrations aren't rolled back: restore the dump for that.
+
+Stop the from-source Phoenix (:4002) first; keep Postgres and Electric up. **Every run writes to the dev DB, so each is Jason's go.**
 
 ---
 
@@ -96,69 +121,57 @@ Refuses `latest`, `-unreleased` tags, and an image whose revision or version lab
 
 ### deploy-prod.sh
 
-Deploy to production server.
+The fleet's staged prod deploy (`./scripts/deployment/deploy-prod.sh --help`). Every stage is its own run, and every write is Jason's go. It never starts, restarts or re-pins another service: each compose call is `up -d --no-deps <this service>`. It never pulls or pins `latest`.
 
-```bash
-./scripts/deployment/deploy-prod.sh [options]
+The master's stages (they act on the tenant container, `sertantai_enforcement_app`):
 
-# Options:
-#   --all              Deploy both frontend and backend (default)
-#   --frontend         Deploy frontend only
-#   --backend          Deploy backend only
-#   --electric         Restart ElectricSQL only (safe restart)
-#   --with-electric    Also restart ElectricSQL when deploying backend
-#   --electric-clear-cache  Restart Electric and clear shape cache
-#   --migrate          Run database migrations
-#   --check-only       Check status without deploying
-#   --logs             Follow logs after deployment
-#   --help             Show help message
+| Stage | Does |
+|---|---|
+| `--check-only` (default) | Read-only status: containers, the pinned `SERTANTAI_ENFORCEMENT_VERSION`, tags, health, `.env` key names (never values), disk, and the extra checks below |
+| `--pull <tag>` | Pulls the tenant image on the server |
+| `--backup-db` | `pg_dump -Fc sertantai_enforcement_prod` into `~/backups/`, checked with `pg_restore --list` |
+| `--set-env KEY` | Sets one `.env` value, read from stdin |
+| `--pin <tag>` | Refuses unless dev runs `<tag>`; sets the version key; checks compose resolves the images |
+| `--up` | Brings the tenant up; rolls back automatically if it's unhealthy |
+| `--rollback <tag>` | Re-pins and brings the tenant up (then run `--up-admin`) |
+| `--smoke` | Runs the checks below |
+| `--logs` | The tenant's last 50 log lines |
 
-# Examples:
-./scripts/deployment/deploy-prod.sh                         # Deploy full stack
-./scripts/deployment/deploy-prod.sh --frontend              # Frontend only
-./scripts/deployment/deploy-prod.sh --backend --migrate     # Backend with migrations
-./scripts/deployment/deploy-prod.sh --all --migrate --logs  # Full deploy + watch
-./scripts/deployment/deploy-prod.sh --check-only            # Check status only
-./scripts/deployment/deploy-prod.sh --electric              # Restart Electric only
-./scripts/deployment/deploy-prod.sh --backend --with-electric --migrate  # Backend + Electric
-./scripts/deployment/deploy-prod.sh --electric-clear-cache  # Electric with cache clear
-```
+Enforcement's stages (`deploy-prod.local.sh`, until hub#43):
 
-**What it does:**
-1. **Frontend**: Calls `deploy-frontend.sh` to rsync static files to nginx
-2. **Backend**: Pulls Docker image, optionally migrates, restarts container
-3. **Electric**: Safe restart using `docker restart` (never `docker compose up`!)
-4. Validates health endpoints
-5. Shows deployment status
+| Stage | Does |
+|---|---|
+| `--pull-admin <tag>` | Pulls the admin image |
+| `--migrate` | `/app/bin/migrate` (`workbench`, then `public`) in a one-off admin container, on the pinned tag. After `--pin` |
+| `--up-admin` | Brings the admin container (`sertantai_enforcement_admin`) up, with no automatic rollback |
+| `--logs-admin` | The admin container's logs |
+| `--electric-restart` | `docker restart sertantai_enforcement_electric`, never `compose up` |
 
-**ElectricSQL Safety:**
-- Uses `docker restart` for safe restarts (preserves database)
-- Uses `--no-deps` when recreating container (prevents PostgreSQL recreation)
-- NEVER uses `docker compose up electric` directly (can wipe database!)
-- Use `--electric-clear-cache` after schema changes or when shapes are stale
+`--check-only` also shows the admin container's tag and health, the tenant's `/health` version against its image label, and Electric's health.
+
+`--smoke` checks, server-side:
+- the three containers are healthy;
+- the tenant's version matches its image label;
+- admin gives 403 without the gate's headers.
+
+Then it checks, from here, that the site's `/` gives 200. A signed-in read is still to come (8d).
+
+**Order:** `--check-only`, `--pull <tag>`, `--pull-admin <tag>`, `--backup-db`, `--pin <tag>`, `--migrate`, `--up`, `--up-admin`, `--electric-restart` (after a schema change), `--smoke`, `--check-only`. Record the rollback line in the session doc before the first write.
+
+Not carried over from the pre-split script:
+- the frontend rsync (`deploy-frontend.sh` does it);
+- `--electric-clear-cache` (do it by hand, in a session);
+- following the logs.
 
 ---
 
 ### deploy-frontend.sh
 
-Deploy frontend static files to production via rsync.
-
 ```bash
-./scripts/deployment/deploy-frontend.sh [options]
-
-# Options:
-#   --build        Build frontend before deploying
-#   --dry-run      Show what would be transferred
-#   --check-only   Check server status only
-
-# Examples:
-./scripts/deployment/deploy-frontend.sh              # Deploy existing build
-./scripts/deployment/deploy-frontend.sh --build      # Build then deploy
-./scripts/deployment/deploy-frontend.sh --dry-run    # Preview changes
+./scripts/deployment/deploy-frontend.sh [--build] [--dry-run] [--check-only]
 ```
 
-**Server:** `sertantai-hz`
-**Deploy path:** `/var/www/enforcement-frontend`
+Rsyncs `frontend/build/` (the tenant site only) to `sertantai-hz:/var/www/enforcement-frontend`. It refuses a build that still has source maps in it.
 
 ---
 
@@ -170,104 +183,71 @@ Smoke-tests the built role images in isolation, before a push:
 ./scripts/deployment/test-container.sh <tag> [--role tenant|admin|both] [--keep]
 ```
 
-For each image: the labels match the tag and this commit's version; it boots with `SENTRY_DSN=""`, which the CMD unsets; `/health` reports the database connected; and the tenant image has no admin routes. The admin image first runs `bin/migrate` on a fresh database.
+For each image, it checks:
+- the labels match the tag and this commit's version;
+- it boots with `SENTRY_DSN=""`, which the CMD unsets;
+- `/health` reports the database connected;
+- the tenant image has no admin routes;
+- the admin gate refuses requests without valid headers and accepts valid ones, and the admin SPA is served.
 
-It runs on its own `--internal` Docker network, so nothing goes out: no scrape reaches a regulator, and no report reaches GlitchTip. The throwaway Postgres keeps its data on tmpfs. It never touches a compose file, the dev stack or a named volume. Before 2026-12-01 it drove `docker-compose.yml` under the dev stack's compose project, with `down -v`, and never ran the image.
+The admin image first runs `bin/migrate` on a fresh database.
+
+It runs on its own `--internal` Docker network, so nothing goes out: no scrape reaches a regulator, and no report reaches GlitchTip. The throwaway Postgres keeps its data on tmpfs. It never touches a compose file, the dev stack or a named volume.
 
 ## Typical Workflows
 
-### Full Stack Deployment
+### A release to prod
 
 ```bash
-# 1. Build everything
-./scripts/deployment/build.sh
-
-# 2. Push backend image
+./scripts/deployment/build.sh                       # images + tenant frontend (source maps uploaded)
+./scripts/deployment/test-container.sh <tag>
+./scripts/deployment/deploy-dev.sh <tag>            # Jason's go; test in dev
 GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
-
-# 3. Deploy full stack
-./scripts/deployment/deploy-prod.sh --all --migrate --logs
+./scripts/deployment/deploy-prod.sh --check-only
+./scripts/deployment/deploy-prod.sh --pull <tag>
+./scripts/deployment/deploy-prod.sh --pull-admin <tag>
+./scripts/deployment/deploy-prod.sh --backup-db
+./scripts/deployment/deploy-prod.sh --pin <tag>
+./scripts/deployment/deploy-prod.sh --migrate
+./scripts/deployment/deploy-prod.sh --up
+./scripts/deployment/deploy-prod.sh --up-admin
+./scripts/deployment/deploy-frontend.sh             # the tenant site
+./scripts/deployment/deploy-prod.sh --smoke
 ```
 
-### Frontend-Only Deployment
-
-When only frontend changes were made:
+### Frontend-only
 
 ```bash
-# Option A: Build and deploy in one command
-./scripts/deployment/deploy-frontend.sh --build
-
-# Option B: Separate steps
 ./scripts/deployment/build-frontend.sh
+./scripts/deployment/deploy-frontend.sh --dry-run
 ./scripts/deployment/deploy-frontend.sh
-```
-
-### Backend-Only Deployment
-
-When only backend changes were made:
-
-```bash
-./scripts/deployment/build.sh --backend
-GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
-./scripts/deployment/deploy-prod.sh --backend --migrate
-```
-
-### Pre-deployment Testing
-
-```bash
-# 1. Build
-./scripts/deployment/build.sh
-
-# 2. Test locally
-./scripts/deployment/test-container.sh
-
-# 3. Clean up
-./scripts/deployment/test-container.sh --clean
-
-# 4. Deploy
-GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
-./scripts/deployment/deploy-prod.sh --all --migrate
-```
-
-### Version Release
-
-```bash
-# Build with version tag
-./scripts/deployment/build.sh --check
-
-# Test
-./scripts/deployment/test-container.sh
-
-# Push versioned image
-GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
-
-# Deploy (update SERTANTAI_ENFORCEMENT_VERSION in .env first)
-./scripts/deployment/deploy-prod.sh --all --migrate --logs
 ```
 
 ---
 
 ## Environment Variables
 
-### Frontend (`frontend/.env.production`)
+### Frontend (`frontend/.env.production`, tracked)
 
 ```bash
 PUBLIC_API_URL=https://enforcement.sertantai.com
 PUBLIC_HUB_URL=https://sertantai.com
 PUBLIC_HUB_API_URL=https://sertantai.com
 PUBLIC_ENV=production
-PUBLIC_ENABLE_DEBUG=false
+VITE_SENTRY_DSN=          # enforcement-frontend's DSN, once the project exists (8d)
 ```
 
 ### Backend (infrastructure `.env`)
 
+`deploy-prod.conf`'s `PROD_REQUIRED_KEYS` are the names `--check-only` checks for. They're the contract for step 8d's compose:
+
 ```bash
-SERTANTAI_ENFORCEMENT_VERSION=<tag>   # a build.sh tag, never latest
-SERTANTAI_ENFORCEMENT_PORT=4003
-SERTANTAI_ENFORCEMENT_PHX_HOST=enforcement.sertantai.com
-SERTANTAI_ENFORCEMENT_SECRET_KEY_BASE=<generate with mix phx.gen.secret>
-SERTANTAI_ENFORCEMENT_POOL_SIZE=10
-SHARED_TOKEN_SECRET=<must match sertantai-auth>
+SERTANTAI_ENFORCEMENT_VERSION=<tag>   # a build.sh tag, never latest; pins both images
+SERTANTAI_ENFORCEMENT_SECRET_KEY_BASE=<mix phx.gen.secret>
+SERTANTAI_ENFORCEMENT_ELECTRIC_SECRET=<shared with Electric; the tenant's shape proxy adds it>
+SERTANTAI_ENFORCEMENT_ADMIN_PROXY_TOKEN=<32+ bytes; also nginx's X-Admin-Proxy-Token>
+SERTANTAI_ENFORCEMENT_ADMIN_GITHUB_LOGINS=<comma-separated>
+POSTGRES_USER / POSTGRES_PASSWORD
 ```
 
 ### The admin container (split step 8a; wired in step 8d)
@@ -287,7 +267,7 @@ The admin SPA is built into the admin image (the Dockerfile's `admin_spa` stage)
 
 ### For Building
 - Docker installed and running
-- Node.js 18+ and npm (for frontend)
+- Node.js as `.tool-versions` pins it, and npm (for the frontend)
 - `frontend/.env.production` configured
 
 ### For Pushing
@@ -310,7 +290,7 @@ The production infrastructure (managed in `~/Desktop/infrastructure`) needs:
 3. **nginx** configured to:
    - Serve frontend static files at root
    - Proxy `/api/` to Phoenix backend
-   - Proxy `/electric/` to ElectricSQL
+   - not proxy `/electric/` (dropped in step 8d; shapes go through the tenant's `/api/electric/v1/shape`)
 4. **sertantai-auth** for JWT SSO
 
 See `~/Desktop/infrastructure/.claude/sessions/2025-12-15-sertantai-enforcement-deployment.md` for full infrastructure setup instructions.
@@ -324,7 +304,7 @@ See `~/Desktop/infrastructure/.claude/sessions/2025-12-15-sertantai-enforcement-
 # Check Docker is running
 docker info
 
-# Check Node.js version (need 18+)
+# Check Node.js version (.tool-versions)
 node --version
 
 # Check frontend .env exists
@@ -365,8 +345,8 @@ docker compose logs sertantai-enforcement
 
 ### ElectricSQL not syncing
 ```bash
-# Check Electric health
-curl https://enforcement.sertantai.com/electric/v1/health
+# Check Electric health (from the server; Electric isn't public since step 7)
+./scripts/deployment/deploy-prod.sh --check-only
 
 # Check PostgreSQL replication
 ssh sertantai-hz
@@ -384,7 +364,8 @@ docker exec shared_postgres psql -U postgres -c "SHOW wal_level;"
 | **URL** | https://enforcement.sertantai.com |
 | **Infrastructure Path** | `~/infrastructure/docker` |
 | **Frontend Path** | `/var/www/enforcement-frontend` |
-| **Backend Container** | `sertantai_enforcement_app` |
+| **Tenant Container** | `sertantai_enforcement_app` |
+| **Admin Container** | `sertantai_enforcement_admin` (from step 8d) |
 | **Electric Container** | `sertantai_enforcement_electric` |
 | **Database** | `sertantai_enforcement_prod` |
 | **Backend Port** | 4003 |
@@ -399,5 +380,4 @@ docker exec shared_postgres psql -U postgres -c "SHOW wal_level;"
 
 ---
 
-**Last Updated:** 2025-12-15
-**Scripts Version:** 2.0 (Full-stack architecture)
+**Last Updated:** 2026-12-02 (split step 8b)
