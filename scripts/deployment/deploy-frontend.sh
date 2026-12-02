@@ -24,6 +24,10 @@
 #   - Deploy path: /var/www/enforcement-frontend
 #   - URL: https://enforcement.sertantai.com
 #
+# The tenant build only (frontend/build). Since split step 8a the admin SPA is in
+# the admin image, so nothing here syncs frontend/build-admin. A build with source
+# maps still in it is refused: build-frontend.sh moves them out (step 8b).
+#
 
 set -e  # Exit on any error
 
@@ -102,6 +106,17 @@ if ! command -v rsync &> /dev/null; then
     exit 1
 fi
 
+# Source maps never go to the server: build-frontend.sh moves them out of build/.
+refuse_maps() {
+    local maps
+    maps=$(find "${BUILD_DIR}" -name '*.map' 2>/dev/null | head -3)
+    if [ -n "$maps" ]; then
+        echo -e "${RED}✗ ${BUILD_DIR} has source maps (e.g. ${maps%%$'\n'*}): rebuild with build-frontend.sh${NC}"
+        exit 1
+    fi
+}
+if [ "$CHECK_ONLY" = false ] && [ "$BUILD_FIRST" = false ] && [ -d "${BUILD_DIR}" ]; then refuse_maps; fi
+
 # Check SSH connectivity
 echo -e "${BLUE}Checking SSH connection to ${SERVER}...${NC}"
 if ! ssh -o ConnectTimeout=5 -o BatchMode=yes "${SERVER}" "echo 'SSH OK'" > /dev/null 2>&1; then
@@ -170,6 +185,7 @@ if [ "$FILE_COUNT" -eq 0 ]; then
     exit 1
 fi
 
+refuse_maps
 BUILD_SIZE=$(du -sh "${BUILD_DIR}" | cut -f1)
 echo -e "${GREEN}✓ Build found: ${FILE_COUNT} files (${BUILD_SIZE})${NC}"
 echo ""

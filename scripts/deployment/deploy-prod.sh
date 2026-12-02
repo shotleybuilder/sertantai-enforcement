@@ -1,540 +1,353 @@
 #!/bin/bash
 #
-# deploy-prod.sh - Deploy Sertantai Enforcement to production server
+# deploy-prod.sh - Deploy this repo to production in staged steps.
 #
-# This script deploys the full stack to production:
-#   - Frontend: Svelte static files to nginx (via rsync)
-#   - Backend: Phoenix Docker container (via docker compose)
-#   - Electric: ElectricSQL sync service (safe restart)
+# The fleet master is sertantai-hub/devkit/deploy/deploy-prod.sh; each repo keeps a
+# byte-identical copy at scripts/deployment/deploy-prod.sh (devkit/drift.sh, DEPLOY
+# column). The repo's values are in scripts/deployment/deploy-prod.conf (see
+# devkit/deploy/deploy-prod.conf.example), its extras in the optional
+# scripts/deployment/deploy-prod.local.sh. The process is the devkit plugin's
+# skills/deploy/process.md; record the rollback line in the session doc before the
+# first prod write.
 #
-# Usage:
-#   ./scripts/deployment/deploy-prod.sh [options]
+# Usage: ./scripts/deployment/deploy-prod.sh <stage>
 #
-# Options:
-#   --all              Deploy both frontend and backend (default)
-#   --frontend         Deploy frontend only
-#   --backend          Deploy backend only
-#   --electric         Restart ElectricSQL only (safe restart)
-#   --with-electric    Also restart ElectricSQL when deploying backend
-#   --electric-clear-cache  Restart Electric and clear shape cache
-#   --migrate          Run database migrations
-#   --check-only       Only check status, don't deploy
-#   --logs             Follow logs after deployment
-#   --help             Show this help message
+#   --check-only            (default) read-only: containers, the pinned version key,
+#                           running image tags, health, required .env keys by NAME
+#                           (presence only, never values), the repo's extra checks, disk
+#   --pull <tag>            pull the repo's images at <tag> on the server (no restart)
+#   --backup-db             pg_dump -Fc <db> -> ~/backups/<db>-<date>.dump (mode 600),
+#                           checked with pg_restore --list
+#   --set-env KEY           read one value from stdin (never argv, never printed); back up
+#                           .env (.env.bak-<date>-env[-N], cp -p), set only KEY, check
+#                           that only KEY changed. Refuses the version key (use --pin)
+#   --pin <tag>             refuse unless local dev runs <tag> (deploy-dev.sh <tag>);
+#                           back up .env (.env.bak-<date>[-N], cp -p), set only the
+#                           version key, check one key changed and that compose
+#                           resolves the repo's images to <tag>
+#   --up [backend|frontend] refuse unless the dependencies are healthy and the pinned
+#                           image is on the server; docker compose up -d --no-deps
+#                           <service>; wait up to 5 min for healthy; if not, re-pin the
+#                           previous tag, bring it back up, and exit 1 ("ROLLED BACK").
+#                           A repo with one image takes no argument
+#   --rollback <tag>        --pin <tag>, then --up for each service (no auto-rollback)
+#   --smoke [--kid KID]     the repo's smoke (deploy-prod.local.sh smoke()), default kid
+#                           from deploy-prod.conf
+#   --logs [backend|frontend]  read-only: the last 50 lines of a service's log
 #
-# ElectricSQL Notes:
-#   - Uses 'docker restart' for safe restarts (preserves database)
-#   - NEVER uses 'docker compose up electric' (can wipe database!)
-#   - Clear cache when schema changes or shapes are stale
-#   - Electric container: sertantai-enforcement-electric
+# Never starts, restarts, pulls or re-pins another service: every compose call is
+# `up -d --no-deps <this repo's service>`, and dependencies are only checked for
+# health. Migrations run in the backend image's start command, so there is no
+# --migrate. `latest` is never pulled or pinned.
 #
-# Prerequisites:
-#   - SSH access to sertantai-hz server configured
-#   - Backend: Image pushed to GHCR (./scripts/deployment/push.sh)
-#   - Frontend: Built (./scripts/deployment/build-frontend.sh)
-#
-# Production server details:
-#   - Server: sertantai-hz (Hetzner dedicated server)
-#   - Infrastructure: ~/infrastructure/docker
-#   - Frontend: /var/www/enforcement-frontend
-#   - URL: https://enforcement.sertantai.com
-#
+# Typical order (dev first: deploy-dev.sh <tag>, test in dev, push.sh <tag>), then
+#   --check-only, --pull <tag>, --backup-db, [--set-env KEY], --pin <tag>,
+#   --up backend, --up frontend, --smoke, --check-only
 
-set -e  # Exit on any error
-
-# The fleet's shared helpers and colours (a copy of sertantai-hub/devkit/deploy/lib.sh).
-# This script still deploys the pre-split single container; split step 8 replaces it
-# with the shared deploy-prod.sh, deploy-prod.conf and the two role images.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=scripts/deployment/lib.sh
-source "$(dirname "$0")/lib.sh"
+source "$HERE/lib.sh"
 
-# Configuration
-SERVER="sertantai-hz"
-DEPLOY_PATH="~/infrastructure/docker"
-SERVICE_NAME="sertantai-enforcement"
-ELECTRIC_CONTAINER="sertantai-enforcement-electric"
-FRONTEND_PATH="/var/www/enforcement-frontend"
-BUILD_DIR="frontend/build"
-SITE_URL="https://enforcement.sertantai.com"
-ELECTRIC_URL="${SITE_URL}/electric"
-
-# Hub dependency (enforcement depends on hub for auth/shared services)
-HUB_CONTAINER="sertantai_hub_app"
-HUB_COMPOSE_SERVICE="sertantai-hub"
-HUB_HEALTH_URL="http://localhost:4006/health"
-
-# Parse command line options
-DEPLOY_FRONTEND=true
-DEPLOY_BACKEND=true
-DEPLOY_ELECTRIC=false
-WITH_ELECTRIC=false
-ELECTRIC_CLEAR_CACHE=false
-RUN_MIGRATIONS=false
-CHECK_ONLY=false
-FOLLOW_LOGS=false
-CHECK_HUB=false
-
-while [[ $# -gt 0 ]]; do
-    case $1 in
-        --all)
-            DEPLOY_FRONTEND=true
-            DEPLOY_BACKEND=true
-            shift
-            ;;
-        --frontend)
-            DEPLOY_FRONTEND=true
-            DEPLOY_BACKEND=false
-            shift
-            ;;
-        --backend)
-            DEPLOY_FRONTEND=false
-            DEPLOY_BACKEND=true
-            shift
-            ;;
-        --electric)
-            DEPLOY_FRONTEND=false
-            DEPLOY_BACKEND=false
-            DEPLOY_ELECTRIC=true
-            shift
-            ;;
-        --with-electric)
-            WITH_ELECTRIC=true
-            shift
-            ;;
-        --electric-clear-cache)
-            DEPLOY_FRONTEND=false
-            DEPLOY_BACKEND=false
-            DEPLOY_ELECTRIC=true
-            ELECTRIC_CLEAR_CACHE=true
-            shift
-            ;;
-        --migrate)
-            RUN_MIGRATIONS=true
-            shift
-            ;;
-        --check-only)
-            CHECK_ONLY=true
-            shift
-            ;;
-        --logs)
-            FOLLOW_LOGS=true
-            shift
-            ;;
-        --check-hub)
-            CHECK_HUB=true
-            shift
-            ;;
-        --help)
-            echo "Usage: $0 [options]"
-            echo ""
-            echo "Options:"
-            echo "  --all              Deploy both frontend and backend (default)"
-            echo "  --frontend         Deploy frontend only"
-            echo "  --backend          Deploy backend only"
-            echo "  --electric         Restart ElectricSQL only (safe restart)"
-            echo "  --with-electric    Also restart ElectricSQL when deploying backend"
-            echo "  --electric-clear-cache  Restart Electric and clear shape cache"
-            echo "  --migrate          Run database migrations"
-            echo "  --check-only       Only check status, don't deploy"
-            echo "  --logs             Follow logs after deployment"
-            echo "  --check-hub        Check hub service health before deploying"
-            echo "  --help             Show this help message"
-            echo ""
-            echo "Hub Dependency:"
-            echo "  sertantai-enforcement depends on sertantai-hub for auth and shared services."
-            echo "  Use --check-hub to verify hub is healthy before deploying."
-            echo ""
-            echo "Production Details:"
-            echo "  Server:        ${SERVER}"
-            echo "  Backend:       ${DEPLOY_PATH}"
-            echo "  Frontend:      ${FRONTEND_PATH}"
-            echo "  Electric:      ${ELECTRIC_CONTAINER}"
-            echo "  URL:           ${SITE_URL}"
-            echo ""
-            echo "ElectricSQL Notes:"
-            echo "  - Uses 'docker restart' for safe restarts (preserves database)"
-            echo "  - Use --electric-clear-cache after schema changes"
-            echo "  - Check status: curl ${ELECTRIC_URL}/v1/health"
-            echo ""
-            exit 0
-            ;;
-        *)
-            echo -e "${RED}Unknown option: $1${NC}"
-            echo "Use --help for usage information"
-            exit 1
-            ;;
-    esac
+# -- The repo's prod values: deploy-prod.conf -------------------------------------
+PROD_CONF_KEYS="SERVER SITE_URL DEFAULT_KID PROD_VERSION_KEY PROD_BACKEND_SVC PROD_BACKEND_CTR PROD_FRONTEND_SVC PROD_FRONTEND_CTR PROD_DB PROD_PG_CTR PROD_REQUIRED_KEYS PROD_DEP_CTRS PROD_CTR_FILTER PROD_SHOW_HEALTH"
+PROD_CONF="$HERE/deploy-prod.conf"
+[ -f "$PROD_CONF" ] || die "No $PROD_CONF (this repo's prod values; see devkit/deploy/deploy-prod.conf.example)"
+# shellcheck source=/dev/null
+source "$PROD_CONF"
+for _key in $PROD_CONF_KEYS; do
+    [ -n "${!_key+x}" ] || die "deploy-prod.conf doesn't set $_key"
 done
-
-# Navigate to project root
-cd "$(dirname "$0")/../.."
-
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BLUE}  Sertantai Enforcement - Production Deployment${NC}"
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo ""
-echo -e "${YELLOW}Server:${NC} ${SERVER}"
-echo -e "${YELLOW}URL:${NC} ${SITE_URL}"
-
-# Show what will be deployed
-if [ "$DEPLOY_ELECTRIC" = true ]; then
-    if [ "$ELECTRIC_CLEAR_CACHE" = true ]; then
-        echo -e "${YELLOW}Deploying:${NC} ElectricSQL (with cache clear)"
-    else
-        echo -e "${YELLOW}Deploying:${NC} ElectricSQL only"
-    fi
-elif [ "$DEPLOY_FRONTEND" = true ] && [ "$DEPLOY_BACKEND" = true ]; then
-    if [ "$WITH_ELECTRIC" = true ]; then
-        echo -e "${YELLOW}Deploying:${NC} Full stack (frontend + backend + electric)"
-    else
-        echo -e "${YELLOW}Deploying:${NC} Full stack (frontend + backend)"
-    fi
-elif [ "$DEPLOY_FRONTEND" = true ]; then
-    echo -e "${YELLOW}Deploying:${NC} Frontend only"
-elif [ "$DEPLOY_BACKEND" = true ]; then
-    if [ "$WITH_ELECTRIC" = true ]; then
-        echo -e "${YELLOW}Deploying:${NC} Backend + ElectricSQL"
-    else
-        echo -e "${YELLOW}Deploying:${NC} Backend only"
-    fi
+for _key in SERVER SITE_URL PROD_VERSION_KEY PROD_BACKEND_SVC PROD_BACKEND_CTR PROD_CTR_FILTER; do
+    [ -n "${!_key}" ] || die "deploy-prod.conf sets $_key empty"
+done
+unset _key
+[[ "$PROD_VERSION_KEY" =~ ^[A-Z_][A-Z0-9_]*$ ]] || die "PROD_VERSION_KEY '$PROD_VERSION_KEY' isn't an env key name"
+if [ -z "$FRONTEND_IMAGE" ]; then
+    [ -z "$PROD_FRONTEND_SVC$PROD_FRONTEND_CTR" ] || die "deploy-prod.conf sets a frontend service but deploy.conf has no FRONTEND_IMAGE"
+else
+    [ -n "$PROD_FRONTEND_SVC" ] && [ -n "$PROD_FRONTEND_CTR" ] || die "deploy-prod.conf needs PROD_FRONTEND_SVC and PROD_FRONTEND_CTR (deploy.conf has FRONTEND_IMAGE)"
 fi
-echo ""
 
-# Check SSH connectivity
-echo -e "${BLUE}Checking SSH connection to ${SERVER}...${NC}"
-if ! ssh -o ConnectTimeout=5 -o BatchMode=yes "${SERVER}" "echo 'SSH OK'" > /dev/null 2>&1; then
-    echo -e "${RED}✗ Cannot connect to ${SERVER}${NC}"
-    echo -e "${YELLOW}  Check your SSH configuration and try again${NC}"
-    exit 1
-fi
-echo -e "${GREEN}✓ SSH connection OK${NC}"
-echo ""
+# -- The repo's extras: deploy-prod.local.sh (optional) -----------------------------
+# It may set REMOTE_EXTRA (server-side functions: check_extra, run by --check-only,
+# and any a local stage calls), LOCAL_STAGES_HELP (lines for --help), define smoke()
+# (called with the kid), and define local_stage_<name>() for an extra stage --<name>
+# (dashes become underscores).
+REMOTE_EXTRA=""
+LOCAL_STAGES_HELP=""
+# shellcheck source=/dev/null
+[ -f "$HERE/deploy-prod.local.sh" ] && source "$HERE/deploy-prod.local.sh"
 
-# ============================================================
-# HUB DEPENDENCY FUNCTIONS
-# ============================================================
-check_hub_health() {
-    local HUB_STATUS
-    HUB_STATUS=$(ssh "${SERVER}" "docker inspect --format='{{.State.Health.Status}}' ${HUB_CONTAINER}" 2>/dev/null || echo "not_found")
-    if [ "$HUB_STATUS" = "healthy" ]; then
-        echo -e "${GREEN}✓ Hub service is healthy${NC}"
-        return 0
-    elif [ "$HUB_STATUS" = "not_found" ]; then
-        echo -e "${RED}✗ Hub container not found (${HUB_CONTAINER})${NC}"
-        return 1
+usage() {
+    sed -n '3,43p' "$0" | sed 's/^# \{0,1\}//'
+    [ -n "$LOCAL_STAGES_HELP" ] && printf '\nThis repo also has:\n%s\n' "$LOCAL_STAGES_HELP"
+    exit 0
+}
+
+require_tag() {
+    [ -n "$1" ] || die "$2 needs a tag"
+    [ "$1" = "latest" ] && die "Refusing 'latest': prod pins a commit-named tag"
+    [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]{7,}$ ]] || die "Tag '$1' doesn't match <YYYY-MM-DD>-<shortsha>"
+}
+
+require_service() {
+    if [ -z "$FRONTEND_IMAGE" ]; then
+        [ -z "$1" ] || [ "$1" = backend ] || die "$2 takes no service: $REPO has one image"
     else
-        echo -e "${YELLOW}⚠ Hub health status: ${HUB_STATUS}${NC}"
-        return 1
+        [ "$1" = backend ] || [ "$1" = frontend ] || die "$2 needs backend or frontend"
     fi
 }
 
-# ============================================================
-# CHECK-ONLY MODE
-# ============================================================
-if [ "$CHECK_ONLY" = true ]; then
-    echo -e "${BLUE}Checking production status...${NC}"
-    echo ""
-
-    if [ "$DEPLOY_BACKEND" = true ] || [ "$DEPLOY_ELECTRIC" = true ]; then
-        echo -e "${BLUE}Backend Status:${NC}"
-        ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose ps ${SERVICE_NAME}" || echo "  Backend not running"
-        echo ""
-
-        echo -e "${BLUE}ElectricSQL Status:${NC}"
-        ssh "${SERVER}" "docker ps --filter name=${ELECTRIC_CONTAINER} --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'" || echo "  Electric not running"
-
-        # Check Electric health
-        ELECTRIC_HEALTH=$(ssh "${SERVER}" "curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/v1/health" 2>/dev/null || echo "000")
-        if [ "$ELECTRIC_HEALTH" = "200" ]; then
-            echo -e "  ${GREEN}✓${NC} Electric health check passed (HTTP 200)"
+STAGE="check"
+ARG=""
+KID="$DEFAULT_KID"
+ENV_VALUE=""
+case "${1:-}" in
+    "" | --check-only) STAGE="check" ;;
+    -h | --help) usage ;;
+    --pull | --pin | --rollback)
+        STAGE="${1#--}"; ARG="${2:-}"; require_tag "$ARG" "$1" ;;
+    --up | --logs)
+        STAGE="${1#--}"; ARG="${2:-}"
+        [ "$STAGE" = logs ] && [ -z "$ARG" ] && ARG=backend
+        require_service "$ARG" "$1"; ARG="${ARG:-backend}" ;;
+    --backup-db)
+        STAGE="backup"; [ -n "$PROD_DB" ] || die "deploy-prod.conf has no PROD_DB: nothing to back up" ;;
+    --set-env)
+        STAGE="set_env"; ARG="${2:-}"
+        [[ "$ARG" =~ ^[A-Z_][A-Z0-9_]*$ ]] || die "--set-env needs a KEY (A-Z, 0-9, _), got '${ARG}'"
+        [ "$ARG" = "$PROD_VERSION_KEY" ] && die "Refusing --set-env $ARG: the version key is set only by --pin"
+        if [ -t 0 ]; then
+            IFS= read -r -s -p "Value for $ARG (not echoed): " ENV_VALUE; echo
         else
-            echo -e "  ${YELLOW}⚠${NC} Electric health check returned HTTP ${ELECTRIC_HEALTH}"
+            IFS= read -r ENV_VALUE || true
         fi
-        echo ""
-    fi
+        [ -n "$ENV_VALUE" ] || die "--set-env $ARG: empty value (pass it on stdin)"
+        ;;
+    --smoke)
+        STAGE="smoke"
+        if [ "${2:-}" = "--kid" ]; then KID="${3:-}"; [ -n "$KID" ] || die "--kid needs a value"; fi
+        ;;
+    --*)
+        _fn="local_stage_$(printf '%s' "${1#--}" | tr '-' '_')"
+        declare -F "$_fn" > /dev/null || die "Unknown stage: $1 (see --help)"
+        STAGE="local"; ARG="$_fn" ;;
+    *) die "Unknown stage: $1 (see --help)" ;;
+esac
 
-    if [ "$DEPLOY_FRONTEND" = true ]; then
-        echo -e "${BLUE}Frontend Status:${NC}"
-        if ssh "${SERVER}" "[ -d ${FRONTEND_PATH} ]"; then
-            FRONTEND_FILES=$(ssh "${SERVER}" "find ${FRONTEND_PATH} -type f | wc -l")
-            FRONTEND_SIZE=$(ssh "${SERVER}" "du -sh ${FRONTEND_PATH}" 2>/dev/null | cut -f1)
-            echo -e "  ${GREEN}✓${NC} Frontend deployed: ${FRONTEND_FILES} files (${FRONTEND_SIZE})"
-            if ssh "${SERVER}" "[ -f ${FRONTEND_PATH}/index.html ]"; then
-                echo -e "  ${GREEN}✓${NC} index.html present"
-            else
-                echo -e "  ${YELLOW}⚠${NC} index.html missing"
-            fi
-        else
-            echo -e "  ${YELLOW}⚠${NC} Frontend directory not found"
-        fi
-        echo ""
-    fi
+# -- What runs on the server ------------------------------------------------------
+# The values go ahead of the functions, each quoted. Values from .env are never
+# printed, except the version key, which holds an image tag.
+remote_vars() {
+    local v
+    for v in PROD_VERSION_KEY PROD_BACKEND_SVC PROD_BACKEND_CTR PROD_FRONTEND_SVC PROD_FRONTEND_CTR \
+        PROD_DB PROD_PG_CTR PROD_REQUIRED_KEYS PROD_DEP_CTRS PROD_CTR_FILTER PROD_SHOW_HEALTH \
+        BACKEND_IMAGE FRONTEND_IMAGE REPO; do
+        printf '%s=%q\n' "$v" "${!v}"
+    done
+}
 
-    echo -e "${BLUE}Hub Dependency:${NC}"
-    check_hub_health || true
-    echo ""
+read -r -d '' REMOTE_LIB << 'REMOTE' || true
+set -euo pipefail
+cd ~/infrastructure/docker
 
-    if [ "$DEPLOY_BACKEND" = true ]; then
-        echo -e "${BLUE}Recent Backend Logs:${NC}"
-        ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose logs --tail=15 ${SERVICE_NAME}" 2>/dev/null || echo "  No logs available"
-    fi
+die() { echo "✗ $*" >&2; exit 1; }
+# A stopped container keeps its last health status, so report its state instead.
+health() {
+    local h
+    h=$(docker inspect --format '{{if not .State.Running}}{{.State.Status}}{{else if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' "$1" 2>/dev/null) || h=""
+    h=$(printf '%s' "$h" | tr -d '[:space:]')
+    echo "${h:-absent}"
+}
+running_tag() { docker inspect --format '{{.Config.Image}}' "$1" 2>/dev/null | sed 's/.*://' || true; }
+pinned() { sed -n "s/^${PROD_VERSION_KEY}=//p" .env | tail -1; }
+# The key names that differ between two env files (values are never printed).
+changed_keys() {
+    { diff "$1" "$2" || true; } | sed -n 's/^[<>] \([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' | sort -u | tr '\n' ' '
+}
+backup_env() {
+    local base="$1" bak n=1
+    bak=$base
+    while [ -e "$bak" ]; do bak=$base-$n; n=$((n+1)); done
+    cp -p .env "$bak"
+    echo "$bak"
+}
 
-    echo ""
-    echo -e "${GREEN}Status check complete${NC}"
-    exit 0
-fi
+require_deps_healthy() {
+    local c h
+    for c in $PROD_DEP_CTRS; do
+        h=$(health "$c")
+        [ "$h" = "healthy" ] || die "${c} is '${h}'. A ${REPO} deploy never starts it; fix it in its own session first."
+        echo "✓ ${c} healthy"
+    done
+}
 
-# Track deployment success
-FRONTEND_SUCCESS=true
-BACKEND_SUCCESS=true
-ELECTRIC_SUCCESS=true
-
-# ============================================================
-# HUB DEPENDENCY CHECK (before deploy)
-# ============================================================
-if [ "$CHECK_HUB" = true ]; then
-    echo -e "${BLUE}Checking hub dependency...${NC}"
-    if ! check_hub_health; then
-        echo -e "${RED}✗ Hub is not healthy — enforcement deployment may have issues${NC}"
-        echo -e "${YELLOW}  Deploy hub first: cd ~/Desktop/sertantai-hub && ./scripts/deployment/deploy-prod.sh --backend${NC}"
-        echo ""
-        read -p "Continue anyway? (y/N) " -n 1 -r
-        echo
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-            echo -e "${YELLOW}Deployment cancelled${NC}"
-            exit 0
-        fi
-    fi
-    echo ""
-fi
-
-# ============================================================
-# DEPLOY FRONTEND
-# ============================================================
-if [ "$DEPLOY_FRONTEND" = true ]; then
-    echo -e "${BLUE}┌─────────────────────────────────────────────────────────┐${NC}"
-    echo -e "${BLUE}│  Deploying Frontend                                     │${NC}"
-    echo -e "${BLUE}└─────────────────────────────────────────────────────────┘${NC}"
-    echo ""
-
-    # Check build exists
-    if [ ! -d "${BUILD_DIR}" ]; then
-        echo -e "${RED}✗ Frontend build not found: ${BUILD_DIR}${NC}"
-        echo -e "${YELLOW}  Build first: ./scripts/deployment/build-frontend.sh${NC}"
-        FRONTEND_SUCCESS=false
+check() {
+    local f filters=() k pair
+    for f in $PROD_CTR_FILTER; do filters+=(--filter "name=$f"); done
+    echo "== Containers"
+    docker ps -a "${filters[@]}" --format '{{.Names}}\t{{.Status}}\t{{.Image}}' | sed 's/^/  /'
+    echo "== Pinned ${PROD_VERSION_KEY}: $(pinned || echo '(unset)')"
+    if [ -n "$PROD_FRONTEND_CTR" ]; then
+        echo "== Running tags: backend=$(running_tag "$PROD_BACKEND_CTR") frontend=$(running_tag "$PROD_FRONTEND_CTR")"
+        printf '== Health: backend=%s frontend=%s' "$(health "$PROD_BACKEND_CTR")" "$(health "$PROD_FRONTEND_CTR")"
     else
-        FILE_COUNT=$(find "${BUILD_DIR}" -type f | wc -l)
-        if [ "$FILE_COUNT" -eq 0 ]; then
-            echo -e "${RED}✗ Frontend build is empty${NC}"
-            FRONTEND_SUCCESS=false
-        else
-            # Deploy using deploy-frontend.sh
-            if ./scripts/deployment/deploy-frontend.sh; then
-                echo -e "${GREEN}✓ Frontend deployed${NC}"
-            else
-                echo -e "${RED}✗ Frontend deployment failed${NC}"
-                FRONTEND_SUCCESS=false
-            fi
-        fi
+        echo "== Running tag: $(running_tag "$PROD_BACKEND_CTR")"
+        printf '== Health: %s=%s' "$PROD_BACKEND_SVC" "$(health "$PROD_BACKEND_CTR")"
     fi
-    echo ""
-fi
+    for pair in $PROD_SHOW_HEALTH; do printf ' %s=%s' "${pair%%=*}" "$(health "${pair#*=}")"; done
+    echo
+    if [ -n "$PROD_REQUIRED_KEYS" ]; then
+        echo "== .env keys (presence only)"
+        for k in $PROD_REQUIRED_KEYS; do
+            if grep -q "^${k}=." .env; then echo "  present  $k"; else echo "  MISSING  $k"; fi
+        done
+    fi
+    if declare -F check_extra >/dev/null; then check_extra; fi
+    echo "== .env mode: $(stat -c %a .env)"
+    echo "== Disk: $(df -h --output=pcent,avail . | tail -1)"
+}
 
-# ============================================================
-# DEPLOY BACKEND
-# ============================================================
-if [ "$DEPLOY_BACKEND" = true ]; then
-    echo -e "${BLUE}┌─────────────────────────────────────────────────────────┐${NC}"
-    echo -e "${BLUE}│  Deploying Backend                                      │${NC}"
-    echo -e "${BLUE}└─────────────────────────────────────────────────────────┘${NC}"
-    echo ""
+pull() {
+    local tag="$1" img
+    for img in "$BACKEND_IMAGE" ${FRONTEND_IMAGE:+"$FRONTEND_IMAGE"}; do
+        docker pull -q "${img}:${tag}" || die "pull failed: ${img}:${tag} (is the server's GHCR login current?)"
+    done
+    echo "✓ pulled ${tag} (nothing restarted)"
+}
 
-    # Pull latest image
-    echo -e "${BLUE}[1/4] Pulling latest image from GHCR...${NC}"
-    if ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose pull ${SERVICE_NAME}"; then
-        echo -e "${GREEN}✓ Image pulled successfully${NC}"
+backup() {
+    umask 077
+    mkdir -p ~/backups && chmod 700 ~/backups
+    local f=~/backups/${PROD_DB}-$(date +%F).dump n=1
+    while [ -e "$f" ]; do f=~/backups/${PROD_DB}-$(date +%F)-$n.dump; n=$((n+1)); done
+    docker exec "$PROD_PG_CTR" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$0"' "$PROD_DB" > "$f" || { rm -f "$f"; die "pg_dump failed"; }
+    local entries
+    entries=$(docker exec -i "$PROD_PG_CTR" pg_restore --list < "$f" | grep -vc '^;' || true)
+    [ "${entries:-0}" -gt 0 ] || die "pg_restore --list read no entries from $f"
+    echo "✓ backup $f ($(stat -c %s "$f") bytes, mode $(stat -c %a "$f"), ${entries} entries)"
+}
+
+set_env() {
+    local key="$1" bak tmp changed
+    [ "$key" != "$PROD_VERSION_KEY" ] || die "the version key is set only by --pin"
+    bak=$(backup_env ".env.bak-$(date +%F)-env")
+    tmp=$(mktemp .env.tmp.XXXXXX)
+    cp -p .env "$tmp"
+    if grep -q "^${key}=" .env; then
+        # Replace the line in place; awk reads the value from the environment, not argv.
+        K="$key" V="$ENV_VALUE" awk 'BEGIN { k = ENVIRON["K"] "=" } index($0, k) == 1 { print k ENVIRON["V"]; next } { print }' .env > "$tmp"
     else
-        echo -e "${RED}✗ Failed to pull image${NC}"
-        BACKEND_SUCCESS=false
+        { cat .env; printf '%s=%s\n' "$key" "$ENV_VALUE"; } > "$tmp"
     fi
-    echo ""
-
-    if [ "$BACKEND_SUCCESS" = true ]; then
-        # Check migration status
-        echo -e "${BLUE}[2/4] Checking migration status...${NC}"
-        ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose exec -T ${SERVICE_NAME} /app/bin/ehs_enforcement eval 'EhsEnforcement.Release.status'" 2>/dev/null || {
-            echo -e "${YELLOW}⚠ Could not check migration status (container may not be running)${NC}"
-        }
-        echo ""
-
-        # Run migrations if requested
-        if [ "$RUN_MIGRATIONS" = true ]; then
-            echo -e "${BLUE}[3/4] Running migrations...${NC}"
-            if ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose exec -T ${SERVICE_NAME} /app/bin/ehs_enforcement eval 'EhsEnforcement.Release.migrate'"; then
-                echo -e "${GREEN}✓ Migrations complete${NC}"
-            else
-                echo -e "${RED}✗ Migration failed${NC}"
-                echo -e "${YELLOW}  Check logs for details${NC}"
-                BACKEND_SUCCESS=false
-            fi
-            echo ""
-        else
-            echo -e "${YELLOW}[3/4] Skipping migrations (use --migrate to run)${NC}"
-            echo ""
-        fi
+    mv "$tmp" .env
+    changed=$(changed_keys "$bak" .env)
+    if [ "$changed" != "${key} " ] && [ -n "$changed" ]; then
+        cp -p "$bak" .env
+        die "unexpected keys changed (${changed}); .env restored from $bak"
     fi
+    echo "✓ set ${key} (backup ${bak}; keys changed: ${changed:-none, same value})"
+}
 
-    if [ "$BACKEND_SUCCESS" = true ]; then
-        # Restart container
-        echo -e "${BLUE}[4/4] Restarting container...${NC}"
-        if ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose up -d ${SERVICE_NAME}"; then
-            echo -e "${GREEN}✓ Container restarted${NC}"
-        else
-            echo -e "${RED}✗ Failed to restart container${NC}"
-            BACKEND_SUCCESS=false
-        fi
-        echo ""
-
-        # Wait and check health
-        if [ "$BACKEND_SUCCESS" = true ]; then
-            echo -e "${BLUE}Waiting for startup...${NC}"
-            sleep 5
-
-            echo -e "${BLUE}Checking health endpoint...${NC}"
-            HEALTH_CHECK=$(ssh "${SERVER}" "curl -s -o /dev/null -w '%{http_code}' http://localhost:4002/health" || echo "000")
-
-            if [ "$HEALTH_CHECK" = "200" ]; then
-                echo -e "${GREEN}✓ Health check passed (HTTP 200)${NC}"
-            else
-                echo -e "${YELLOW}⚠ Health check returned HTTP ${HEALTH_CHECK}${NC}"
-                echo -e "${YELLOW}  The application may still be starting up${NC}"
-            fi
-            echo ""
-        fi
-    fi
-fi
-
-# ============================================================
-# DEPLOY ELECTRICSQL
-# ============================================================
-# Deploy Electric if --electric flag is set, or --with-electric with backend
-if [ "$DEPLOY_ELECTRIC" = true ] || ([ "$WITH_ELECTRIC" = true ] && [ "$DEPLOY_BACKEND" = true ]); then
-    echo -e "${BLUE}┌─────────────────────────────────────────────────────────┐${NC}"
-    echo -e "${BLUE}│  Deploying ElectricSQL                                  │${NC}"
-    echo -e "${BLUE}└─────────────────────────────────────────────────────────┘${NC}"
-    echo ""
-
-    # CRITICAL: Use docker restart, NOT docker-compose up
-    # docker-compose up can recreate dependent containers and WIPE the database!
-
-    if [ "$ELECTRIC_CLEAR_CACHE" = true ]; then
-        echo -e "${BLUE}[1/3] Stopping Electric container...${NC}"
-        if ssh "${SERVER}" "docker stop ${ELECTRIC_CONTAINER}" 2>/dev/null; then
-            echo -e "${GREEN}✓ Container stopped${NC}"
-        else
-            echo -e "${YELLOW}⚠ Container was not running${NC}"
-        fi
-        echo ""
-
-        echo -e "${BLUE}[2/3] Removing container and clearing cache...${NC}"
-        ssh "${SERVER}" "docker rm ${ELECTRIC_CONTAINER}" 2>/dev/null || true
-        # Note: Volume removal would be: docker volume rm VOLUME_NAME
-        # But we recreate container which clears in-memory cache
-        echo -e "${GREEN}✓ Container removed (cache will be cleared on restart)${NC}"
-        echo ""
-
-        echo -e "${BLUE}[3/3] Recreating Electric container (safe - no deps)...${NC}"
-        # Use --no-deps to prevent recreating PostgreSQL!
-        if ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose up -d sertantai-enforcement-electric --no-deps"; then
-            echo -e "${GREEN}✓ Electric container recreated${NC}"
-        else
-            echo -e "${RED}✗ Failed to recreate Electric container${NC}"
-            ELECTRIC_SUCCESS=false
-        fi
+pin() {
+    local tag="$1" bak changed imgs want
+    bak=$(backup_env ".env.bak-$(date +%F)")
+    if grep -q "^${PROD_VERSION_KEY}=" .env; then
+        sed -i "s/^${PROD_VERSION_KEY}=.*/${PROD_VERSION_KEY}=${tag}/" .env
     else
-        echo -e "${BLUE}[1/1] Restarting Electric container (safe restart)...${NC}"
-        # Safe restart - preserves database, just restarts Electric
-        if ssh "${SERVER}" "docker restart ${ELECTRIC_CONTAINER}"; then
-            echo -e "${GREEN}✓ Electric container restarted${NC}"
-        else
-            echo -e "${RED}✗ Failed to restart Electric container${NC}"
-            echo -e "${YELLOW}  Container may not exist. Try --electric-clear-cache to recreate.${NC}"
-            ELECTRIC_SUCCESS=false
-        fi
+        printf '%s=%s\n' "$PROD_VERSION_KEY" "$tag" >> .env
     fi
-    echo ""
-
-    # Wait and check Electric health
-    if [ "$ELECTRIC_SUCCESS" = true ]; then
-        echo -e "${BLUE}Waiting for Electric startup...${NC}"
-        sleep 3
-
-        echo -e "${BLUE}Checking Electric health...${NC}"
-        ELECTRIC_HEALTH=$(ssh "${SERVER}" "curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/v1/health" 2>/dev/null || echo "000")
-
-        if [ "$ELECTRIC_HEALTH" = "200" ]; then
-            echo -e "${GREEN}✓ Electric health check passed (HTTP 200)${NC}"
-        else
-            echo -e "${YELLOW}⚠ Electric health check returned HTTP ${ELECTRIC_HEALTH}${NC}"
-            echo -e "${YELLOW}  Electric may still be starting up${NC}"
-        fi
-        echo ""
-
-        # Show Electric container status
-        echo -e "${BLUE}Electric container status:${NC}"
-        ssh "${SERVER}" "docker ps --filter name=${ELECTRIC_CONTAINER} --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
-        echo ""
+    changed=$(changed_keys "$bak" .env)
+    if [ "$changed" != "${PROD_VERSION_KEY} " ] && [ -n "$changed" ]; then
+        cp -p "$bak" .env
+        die "unexpected keys changed (${changed}); .env restored from $bak"
     fi
-fi
+    imgs=$({ docker compose config --images 2>/dev/null || true; } |
+        { grep -F -e "${BACKEND_IMAGE}:" ${FRONTEND_IMAGE:+-e "${FRONTEND_IMAGE}:"} || true; } | sort -u | tr '\n' ' ')
+    want=$(printf '%s\n' "${BACKEND_IMAGE}:${tag}" ${FRONTEND_IMAGE:+"${FRONTEND_IMAGE}:${tag}"} | sort -u | tr '\n' ' ')
+    [ "$imgs" = "$want" ] || { cp -p "$bak" .env; die "compose resolves '${imgs}', not ${tag}; .env restored from $bak"; }
+    echo "✓ pinned ${PROD_VERSION_KEY}=${tag} (backup ${bak}; keys changed: ${changed:-none})"
+}
 
-# ============================================================
-# SUMMARY
-# ============================================================
-echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+wait_healthy() {
+    local ctr="$1" i h
+    for i in $(seq 1 "${WAIT_TRIES:-60}"); do
+        h=$(health "$ctr")
+        [ "$h" = "healthy" ] && { echo "✓ ${ctr} healthy after ~$((i * ${WAIT_STEP:-5}))s"; return 0; }
+        sleep "${WAIT_STEP:-5}"
+    done
+    echo "✗ ${ctr} not healthy after $(( ${WAIT_TRIES:-60} * ${WAIT_STEP:-5} ))s (status: ${h})"
+    return 1
+}
 
-if [ "$FRONTEND_SUCCESS" = true ] && [ "$BACKEND_SUCCESS" = true ] && [ "$ELECTRIC_SUCCESS" = true ]; then
-    echo -e "${GREEN}✓ Deployment complete!${NC}"
-    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo ""
-    echo -e "${YELLOW}Application:${NC} ${SITE_URL}"
-    echo -e "${YELLOW}API:${NC} ${SITE_URL}/api"
-    echo -e "${YELLOW}Health:${NC} ${SITE_URL}/api/health"
-    if [ "$DEPLOY_ELECTRIC" = true ] || [ "$WITH_ELECTRIC" = true ]; then
-        echo -e "${YELLOW}Electric:${NC} ${ELECTRIC_URL}/v1/health"
-    fi
-    echo ""
+svc_of() { if [ "$1" = frontend ]; then echo "$PROD_FRONTEND_SVC"; else echo "$PROD_BACKEND_SVC"; fi; }
+ctr_of() { if [ "$1" = frontend ]; then echo "$PROD_FRONTEND_CTR"; else echo "$PROD_BACKEND_CTR"; fi; }
+img_of() { if [ "$1" = frontend ]; then echo "$FRONTEND_IMAGE"; else echo "$BACKEND_IMAGE"; fi; }
 
-    # Show recent logs if backend was deployed
-    if [ "$DEPLOY_BACKEND" = true ]; then
-        echo -e "${BLUE}Recent backend logs:${NC}"
-        ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose logs --tail=10 ${SERVICE_NAME}"
-        echo ""
+up() {
+    local which="$1" auto_rollback="${2:-yes}" svc ctr img want prev
+    svc=$(svc_of "$which"); ctr=$(ctr_of "$which"); img=$(img_of "$which")
+    require_deps_healthy
+    want=$(pinned)
+    [ -n "$want" ] && [ "$want" != latest ] || die "${PROD_VERSION_KEY} is '${want:-unset}'; run --pin <tag> first"
+    docker image inspect "${img}:${want}" >/dev/null 2>&1 || die "${img}:${want} isn't on the server; run --pull ${want} first"
+    prev=$(running_tag "$ctr")
+    echo "== ${svc}: ${prev:-none} -> ${want}"
+    docker compose up -d --no-deps "$svc"
+    if wait_healthy "$ctr"; then
+        docker compose logs --tail=15 "$svc" | grep -viE 'secret|password|token' || true
+        return 0
     fi
+    docker compose logs --tail=30 "$svc" | grep -viE 'secret|password|token' || true
+    if [ "$auto_rollback" = yes ] && [ -n "$prev" ] && [ "$prev" != "$want" ] && [ "$prev" != latest ]; then
+        echo "== rolling back ${svc} to ${prev}"
+        pin "$prev"
+        docker compose up -d --no-deps "$svc"
+        wait_healthy "$ctr" || die "ROLLBACK ALSO UNHEALTHY: ${svc} on ${prev}. Stop and report."
+        die "ROLLED BACK ${svc} to ${prev} (pinned ${prev}; any other service keeps its running image until it is recreated)"
+    fi
+    die "${svc} unhealthy on ${want}, no automatic rollback (previous: ${prev:-none})"
+}
 
-    # Follow logs if requested
-    if [ "$FOLLOW_LOGS" = true ] && [ "$DEPLOY_BACKEND" = true ]; then
-        echo -e "${BLUE}Following logs (Ctrl+C to exit)...${NC}"
-        echo ""
-        ssh "${SERVER}" "cd ${DEPLOY_PATH} && docker compose logs -f ${SERVICE_NAME}"
-    else
-        echo -e "${BLUE}To follow logs:${NC}"
-        echo -e "  ${YELLOW}ssh ${SERVER} 'cd ${DEPLOY_PATH} && docker compose logs -f ${SERVICE_NAME}'${NC}"
-        echo ""
-    fi
-else
-    echo -e "${RED}✗ Deployment failed${NC}"
-    echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo ""
-    if [ "$DEPLOY_FRONTEND" = true ] && [ "$FRONTEND_SUCCESS" = false ]; then
-        echo -e "${RED}  ✗ Frontend deployment failed${NC}"
-    fi
-    if [ "$DEPLOY_BACKEND" = true ] && [ "$BACKEND_SUCCESS" = false ]; then
-        echo -e "${RED}  ✗ Backend deployment failed${NC}"
-    fi
-    if ([ "$DEPLOY_ELECTRIC" = true ] || [ "$WITH_ELECTRIC" = true ]) && [ "$ELECTRIC_SUCCESS" = false ]; then
-        echo -e "${RED}  ✗ ElectricSQL deployment failed${NC}"
-    fi
-    echo ""
-    echo -e "${YELLOW}Check the output above for error details${NC}"
-    exit 1
-fi
+rollback() {
+    pin "$1"
+    up backend no
+    if [ -n "$PROD_FRONTEND_SVC" ]; then up frontend no; fi
+}
+
+logs() { docker compose logs --tail=50 "$(svc_of "$1")" | grep -viE 'secret|password|token' || true; }
+REMOTE
+
+# $1 = a server-side function and its arguments, already shell-quoted.
+remote() {
+    { remote_vars; [ -n "$ENV_VALUE" ] && printf 'ENV_VALUE=%q\n' "$ENV_VALUE"
+      printf '%s\n%s\n%s\n' "$REMOTE_LIB" "$REMOTE_EXTRA" "$1"; } |
+        ssh -o BatchMode=yes -o ConnectTimeout=10 "$SERVER" bash -s
+}
+
+# Dev before prod: a pin needs dev on the same tag (checked before any ssh).
+[ "$STAGE" = pin ] && require_dev_runs "$ARG"
+
+case "$STAGE" in
+    local) banner "${REPO} - Production: ${1#--}" ;;
+    set_env) banner "${REPO} - Production: set-env ${ARG}" ;;
+    *) banner "${REPO} - Production: ${STAGE}${ARG:+ ${ARG}}" ;;
+esac
+ssh -o BatchMode=yes -o ConnectTimeout=5 "$SERVER" true 2> /dev/null || die "Cannot ssh to ${SERVER}"
+
+case "$STAGE" in
+    check) remote "check" ;;
+    pull) remote "pull $(printf %q "$ARG")" ;;
+    backup) remote "backup" ;;
+    set_env) remote "set_env $(printf %q "$ARG")" ;;
+    pin) remote "pin $(printf %q "$ARG")" ;;
+    up) remote "up $(printf %q "$ARG")" ;;
+    rollback) remote "rollback $(printf %q "$ARG")" ;;
+    logs) remote "logs $(printf %q "$ARG")" ;;
+    smoke)
+        declare -F smoke > /dev/null || die "no smoke() in deploy-prod.local.sh"
+        smoke "$KID"
+        ;;
+    local) "$ARG" ;;
+esac

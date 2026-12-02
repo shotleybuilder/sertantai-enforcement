@@ -17,5 +17,11 @@ export default defineConfig({
 	},
 	ssr: {
 		noExternal: ['@tanstack/svelte-query', '@tanstack/svelte-table']
+	},
+	// Source maps for GlitchTip, with no sourceMappingURL comment (the hub's pattern):
+	// build-frontend.sh stamps the tenant build with debug IDs, moves the maps out of
+	// build/ and uploads them. The admin build (in the admin image) emits none.
+	build: {
+		sourcemap: process.env.APP_ROLE === 'admin' ? false : 'hidden'
 	}
 });

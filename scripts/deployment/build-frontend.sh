@@ -2,9 +2,17 @@
 #
 # build-frontend.sh - Build Svelte frontend for production
 #
-# This script builds both Svelte apps for production deployment
-# (admin-production-split.md §4.7): the tenant site in frontend/build/ and the
-# admin SPA in frontend/build-admin/. Both are static, served by nginx.
+# This script builds the tenant site for production deployment, in
+# frontend/build/ (static, served by nginx). The admin SPA isn't built here: since
+# split step 8a it's built into the admin image (Dockerfile, admin_spa stage).
+#
+# Source maps (split step 8b; vite.config.ts: hidden): each JS file is stamped with
+# a debug ID (sentry-cli sourcemaps inject), the maps are moved out of build/ (so
+# deploy-frontend.sh never ships them) and uploaded to GlitchTip project
+# enforcement-frontend with the token in ~/.config/sertantai/glitchtip-upload-token
+# (read into the environment, never printed). No token, or a failed upload, fails
+# the build; --no-sourcemaps skips the upload (frames stay minified).
+# Env: GLITCHTIP_URL, GLITCHTIP_ORG, SOURCEMAP_PROJECT, GLITCHTIP_TOKEN_DIR.
 #
 # Usage:
 #   ./scripts/deployment/build-frontend.sh [options]
@@ -12,6 +20,7 @@
 # Options:
 #   --clean        Remove node_modules and reinstall before building
 #   --check        Run type checking and linting before build
+#   --no-sourcemaps  Don't upload the source maps (they're still moved out of build/)
 #   --help         Show this help message
 #
 # Prerequisites:
@@ -27,7 +36,6 @@
 #
 # Next steps after successful build:
 #   - Deploy frontend: ./scripts/deployment/deploy-frontend.sh
-#   - Or deploy everything: ./scripts/deployment/deploy-prod.sh --frontend
 #
 
 set -e  # Exit on any error
@@ -38,7 +46,11 @@ source "$(dirname "$0")/lib.sh"
 # Configuration
 FRONTEND_DIR="frontend"
 BUILD_DIR="frontend/build"
-ADMIN_BUILD_DIR="frontend/build-admin"
+SOURCEMAPS=true
+GLITCHTIP_URL="${GLITCHTIP_URL:-https://errors.sertantai.com}"
+GLITCHTIP_ORG="${GLITCHTIP_ORG:-sertantai}"
+SOURCEMAP_PROJECT="${SOURCEMAP_PROJECT:-enforcement-frontend}"
+UPLOAD_TOKEN_FILE="${GLITCHTIP_TOKEN_DIR:-$HOME/.config/sertantai}/glitchtip-upload-token"
 
 # Parse command line options
 CLEAN_BUILD=false
@@ -54,12 +66,17 @@ while [[ $# -gt 0 ]]; do
             RUN_CHECKS=true
             shift
             ;;
+        --no-sourcemaps)
+            SOURCEMAPS=false
+            shift
+            ;;
         --help)
             echo "Usage: $0 [options]"
             echo ""
             echo "Options:"
             echo "  --clean        Remove node_modules and reinstall before building"
             echo "  --check        Run type checking and linting before build"
+            echo "  --no-sourcemaps  Don't upload the source maps (still moved out of build/)"
             echo "  --help         Show this help message"
             echo ""
             echo "Environment Variables (in frontend/.env.production):"
@@ -80,6 +97,11 @@ done
 
 # Navigate to project root (two levels up from scripts/deployment/)
 cd "$PROJECT_ROOT"
+
+# Checked before building, so a missing token never costs a build.
+if [ "$SOURCEMAPS" = true ]; then
+    [ -s "$UPLOAD_TOKEN_FILE" ] || die "No GlitchTip upload token at ${UPLOAD_TOKEN_FILE} (or pass --no-sourcemaps)"
+fi
 
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${BLUE}  Sertantai Enforcement - Frontend Build${NC}"
@@ -183,8 +205,8 @@ fi
 echo ""
 
 # Build for production
-echo -e "${BLUE}[4/5] Building for production (tenant, then admin)...${NC}"
-if ! npm run build || ! npm run build:admin; then
+echo -e "${BLUE}[4/5] Building the tenant site for production...${NC}"
+if ! npm run build; then
     echo ""
     echo -e "${RED}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
     echo -e "${RED}✗ Build failed${NC}"
@@ -205,13 +227,37 @@ if ! npm run --silent check:prerender; then
 fi
 echo ""
 
+# Source maps: stamp debug IDs, then move every map out of build/ into a temp dir.
+SENTRY_CLI="node_modules/.bin/sentry-cli"
+[ -x "$SENTRY_CLI" ] || die "sentry-cli not found (cd frontend && npm ci)"
+MAPS_DIR=$(mktemp -d)
+trap 'rm -rf "$MAPS_DIR"' EXIT
+"$SENTRY_CLI" sourcemaps inject build > /dev/null || die "sentry-cli sourcemaps inject failed"
+MAP_COUNT=0
+while IFS= read -r -d '' map; do
+    mkdir -p "${MAPS_DIR}/$(dirname "$map")"
+    mv "$map" "${MAPS_DIR}/${map}"
+    MAP_COUNT=$((MAP_COUNT + 1))
+done < <(find build -name '*.map' -print0)
+[ -z "$(find build -name '*.map')" ] || die "source maps left in build/"
+[ "$MAP_COUNT" -gt 0 ] || die "the build emitted no source maps (vite.config.ts build.sourcemap)"
+ok "${MAP_COUNT} source maps stamped and moved out of build/"
+if [ "$SOURCEMAPS" = true ]; then
+    SENTRY_AUTH_TOKEN="$(tr -d '\r\n' < "$UPLOAD_TOKEN_FILE")" "$SENTRY_CLI" \
+        --url "$GLITCHTIP_URL" sourcemaps upload \
+        --org "$GLITCHTIP_ORG" --project "$SOURCEMAP_PROJECT" "${MAPS_DIR}/build" ||
+        die "Source map upload failed (the build is done; re-run, or pass --no-sourcemaps)"
+    ok "Source maps uploaded to ${SOURCEMAP_PROJECT}"
+else
+    warn "Source maps not uploaded: GlitchTip will show this build's frames minified"
+fi
+echo ""
+
 # Verify build output
 echo -e "${BLUE}[5/5] Verifying build output...${NC}"
 cd ..  # Back to project root
 
-for dir in "${BUILD_DIR}" "${ADMIN_BUILD_DIR}"; do
-    [ -d "$dir" ] || die "Build directory not found: ${dir}"
-done
+[ -d "${BUILD_DIR}" ] || die "Build directory not found: ${BUILD_DIR}"
 
 # Count files and calculate size
 FILE_COUNT=$(find "${BUILD_DIR}" -type f | wc -l)
@@ -225,7 +271,7 @@ echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━
 echo -e "${GREEN}✓ Frontend build successful!${NC}"
 echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
-echo -e "${YELLOW}Output:${NC} ${BUILD_DIR}/ and ${ADMIN_BUILD_DIR}/ ($(du -sh "${ADMIN_BUILD_DIR}" | cut -f1))"
+echo -e "${YELLOW}Output:${NC} ${BUILD_DIR}/"
 echo -e "${YELLOW}Files:${NC} ${FILE_COUNT}"
 echo -e "${YELLOW}Size:${NC} ${BUILD_SIZE}"
 echo ""
@@ -237,6 +283,5 @@ echo ""
 
 echo -e "${BLUE}Next steps:${NC}"
 echo -e "  ${GREEN}→${NC} Deploy frontend:     ${YELLOW}./scripts/deployment/deploy-frontend.sh${NC}"
-echo -e "  ${GREEN}→${NC} Deploy everything:   ${YELLOW}./scripts/deployment/deploy-prod.sh --frontend${NC}"
 echo -e "  ${GREEN}→${NC} Preview locally:     ${YELLOW}cd frontend && npm run preview${NC}"
 echo ""
