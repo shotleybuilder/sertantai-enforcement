@@ -305,7 +305,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaAiCaseProcessor do
   end
 
   defp build_source_url do
-    "https://www.caa.co.uk/our-work/about-us/enforcement/enforcement-and-prosecutions/"
+    "https://www.caa.co.uk/about-us/the-civil-aviation-authority/enforcement/enforcement-and-prosecutions/"
   end
 
   defp duplicate_error?(%Ash.Error.Invalid{errors: errors}) do

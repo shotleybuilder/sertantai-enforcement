@@ -6,7 +6,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaUndertakingScraper do
   - Voluntary agreements under Part 8 of the Enterprise Act 2002
   - Commitments from airlines and airports to address consumer law concerns
 
-  Data source: https://www.caa.co.uk/our-work/about-us/enforcement/table-of-undertakings/
+  Data source: https://www.caa.co.uk/about-us/the-civil-aviation-authority/enforcement/table-of-undertakings/
 
   ## HTML Structure
 
@@ -30,7 +30,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaUndertakingScraper do
 
   require Logger
 
-  @undertakings_url "https://www.caa.co.uk/our-work/about-us/enforcement/table-of-undertakings/"
+  @undertakings_url "https://www.caa.co.uk/about-us/the-civil-aviation-authority/enforcement/table-of-undertakings/"
   @max_retries 3
   @retry_delay_ms 1000
 

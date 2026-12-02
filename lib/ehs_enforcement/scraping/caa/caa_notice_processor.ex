@@ -307,7 +307,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaNoticeProcessor do
   end
 
   defp build_source_url do
-    "https://www.caa.co.uk/our-work/about-us/enforcement/table-of-undertakings/"
+    "https://www.caa.co.uk/about-us/the-civil-aviation-authority/enforcement/table-of-undertakings/"
   end
 
   defp build_source_metadata(undertaking) do

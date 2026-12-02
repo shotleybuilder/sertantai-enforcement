@@ -6,7 +6,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaProsecutionScraper do
   - Criminal convictions for aviation offences
   - Fines and sentences imposed by courts
 
-  Data source: https://www.caa.co.uk/our-work/about-us/enforcement/enforcement-and-prosecutions/
+  Data source: https://www.caa.co.uk/about-us/the-civil-aviation-authority/enforcement/enforcement-and-prosecutions/
 
   ## Available Data
 
@@ -38,7 +38,7 @@ defmodule EhsEnforcement.Scraping.Caa.CaaProsecutionScraper do
 
   alias EhsEnforcement.Scraping.Caa.CaaAiPdfParser
 
-  @prosecutions_page_url "https://www.caa.co.uk/our-work/about-us/enforcement/enforcement-and-prosecutions/"
+  @prosecutions_page_url "https://www.caa.co.uk/about-us/the-civil-aviation-authority/enforcement/enforcement-and-prosecutions/"
   @base_url "https://www.caa.co.uk"
   @max_retries 3
   @retry_delay_ms 1000

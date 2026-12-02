@@ -136,7 +136,8 @@ defmodule EhsEnforcement.Scraping.Caa.CaaUndertakingScraperTest do
     test "returns the CAA undertakings page URL" do
       url = CaaUndertakingScraper.undertakings_url()
 
-      assert url == "https://www.caa.co.uk/our-work/about-us/enforcement/table-of-undertakings/"
+      assert url ==
+               "https://www.caa.co.uk/about-us/the-civil-aviation-authority/enforcement/table-of-undertakings/"
     end
   end
 
