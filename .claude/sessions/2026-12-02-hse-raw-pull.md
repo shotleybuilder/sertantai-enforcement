@@ -93,6 +93,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 | 7 | Minor | the run log | It stamped each request's end, so a slow response made the gap read 2.9 s | Fixed: it stamps the start | `3629857b` |
 | 8 | Major | the catch-up size (the stop) | Notices run about 15 a day (pages 1–36 cover 23 Oct back to 29 Sep 2026). Back to 2024-11-01 that's about 10,900 notices: about 1,090 search pages and 21,800 detail calls, about 23,000 requests in all, over the 15,000 stop. Notice searches take about 11 s each at HSE's end, so it's 40–70 h | Jason: cases in full, plus the notice search lists only (`--notices-search-only`, with a test, 31/31). The notice details (~21,800 calls) are a decision of their own. Notice numbers can't be walked: the 360 stored span 565,688 numbers, so the search list is the only index | `2b9cb6d8` |
 | 9 | Major | `hse.rs` end of list | The catch-up stopped (exit 1, nothing stored) on cases page 23: a page past the end is `{"totalRows":220,"caseData":null}` (33 bytes), read as a changed format | Fixed: a null list is an empty page; the walk stops at `totalRows`; 2 tests (33/33); resumed | `eae73d42` |
+| 10 | Note | page size (Jason asked) | With the catch-up paused at notices page 50: one request, cases page 1 plus `pageSize=50`, using the tool's agent. It returned 200 with 10 rows and 1,801 bytes, the same as without it, so HSE ignores it. Not guessed further | The walk stays at 10 rows a page; resumed | |
 
 ## Agent use
 
