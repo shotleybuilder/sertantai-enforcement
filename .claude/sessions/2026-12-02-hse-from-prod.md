@@ -5,7 +5,7 @@ status: pending
 opened: 2026-12-02
 issue: "#18"
 topics: [deploy]
-depends_on: [2026-12-01-admin-split-preflight]
+depends_on: [2026-12-01-admin-split-preflight, 2026-12-02-hse-raw-pull]
 enables: [2026-12-01-admin-split-cutover]
 ---
 
@@ -17,15 +17,12 @@ Split step 8c's probes (`2026-12-01-admin-split-preflight`, Finding 4): HSE's `c
 
 ## Todo (draft)
 
-- ⬜ Prepare: find the cause, read-only (is it Hetzner's whole range or this address; is it every HSE host or just the APIs; does it depend on the time of day or the rate)
-- ⬜ Design: choose a route with Jason. The options:
-  - ask HSE to allow the VPS address (a note, with the Front Door error reference);
-  - scrape HSE from elsewhere and load it into prod's `workbench`;
-  - an egress proxy.
+The route is decided (design doc v1.19, session `2026-12-02-hse-raw-pull`): a raw pull on the PC, loaded by the app. The cause is in `.claude/reviews/2026-12-02-hse-vps-review.md`.
 
-  Record the choice in `admin-production-split.md`.
-- ⬜ Run: the chosen route — Jason's go
-- ⬜ Smoke-test: one HSE page of each API from the prod scraping path, 200 with `totalRows`
+- ⬜ Build: `Scraping.Hse.RawStore` reads the store's `index.jsonl` from the last offset and hands each file to the existing `HSE.CaseProcessor` and `NoticeProcessor`, into `workbench` (`HSE_RAW_STORE`)
+- ⬜ Build: `hse-pull --push`, an rsync of the store to the VPS (a path for the stack to mount read-only into the admin container)
+- ⬜ Test: the loader against a fixture store; a dev load of the catch-up — Jason's go (dev DB write)
+- ⬜ Prepare: the note to HSE asking to allow the VPS (drafted in the review) — Jason sends it
 - ⬜ Close
 
 ## Parking list

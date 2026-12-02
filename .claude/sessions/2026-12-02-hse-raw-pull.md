@@ -29,7 +29,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 
 ## Todo
 
-- ⬜ Design: save the two reviews; record the decision in `admin-production-split.md`; the 8d and `hse-from-prod` stubs (the transfer and the read-only mount)
+- ✅ Design: save the two reviews; record the decision in `admin-production-split.md`; the 8d and `hse-from-prod` stubs (the transfer and the read-only mount)
 - ⬜ Build: the crate (`hse.rs`, `client.rs`, `store.rs`, `run.rs`, `main.rs`), the NAS backup, the lock
 - ⬜ Test: the unit and `tiny_http` tests in §7; fmt and clippy
 - ⬜ Test: the first live call, then the 20-request smoke run, twice — Jason's go
@@ -42,7 +42,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 
 1. `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` pass, and every test named in the plan's §7 exists and passes.
 2. **The first live call** (Jason's go): one `GetCaseSearchResults` page 1 with the tool's user agent from this PC, 200 with JSON.
-3. **The smoke run** (Jason's go): `catch-up --since 2025-10-01 --max-requests 20` on an empty store, then the same again.
+3. **The smoke run** (Jason's go): `catch-up --max-requests 20` (cases from 2025-10-01, notices from 2024-11-01) on an empty store, then the same again.
    - The log shows every request at least 3 s apart, and no 403, 429 or non-JSON 200.
    - The files match the layout, and every `.json.gz` decompresses and parses.
    - `index.jsonl` has exactly one line per file written.
@@ -54,7 +54,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 **The stop.** Back to Jason if:
 - any live request gets 403, 429 or a non-JSON 200;
 - the user agent is refused;
-- the catch-up comes to more than 10,000 requests;
+- the catch-up comes to more than 15,000 requests (raised from 10,000 by Jason, Finding 1);
 - HSE's JSON has no id where `api.ex` expects one;
 - it reaches 5 hours of session time.
 
@@ -84,7 +84,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
-| 1 | Major | the catch-up's cut-off | A data comparison (Sonnet agent, report `scratchpad/legacy-vs-dev-diff.md`) found that dev's HSE notices thin out from late 2024. Only 40 have an `offence_action_date` in 2025 or later, and the newest is 2026-10-23. So 2025-10-01 is too late a cut-off for notices. The legacy DB holds 3,548 real HSE notices that dev lacks (2019 to Sep 2025). Cases are complete in dev to 2025-10 | Open: the notices' cut-off and whether the legacy notices are imported, Jason's call | |
+| 1 | Major | the catch-up's cut-off | A data comparison (Sonnet agent, report `scratchpad/legacy-vs-dev-diff.md`) found that dev's HSE notices thin out from late 2024. Only 40 have an `offence_action_date` in 2025 or later, and the newest is 2026-10-23. So 2025-10-01 is too late a cut-off for notices. The legacy DB holds 3,548 real HSE notices that dev lacks (2019 to Sep 2025). Cases are complete in dev to 2025-10 | Jason: notices from 2024-11-01, cases from 2025-10-01; the catch-up's stop rises to 15,000 requests | The catch-up takes a cut-off per register; the legacy DB's HSE notices aren't needed |
 
 ## Agent use
 

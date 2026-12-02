@@ -37,7 +37,7 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
 
   Take a fresh `--backup-db` (and a legacy dump) at the cutover itself.
 - **PITR is stack#10.** The admin image doesn't write in prod until it's closed.
-- **HSE refuses the VPS** (403 from Azure Front Door, over IPv4 and IPv6; 200 from a home connection). Prod can't scrape HSE until that's solved: session `2026-12-02-hse-from-prod`. The other eight regulators answer the VPS.
+- **HSE refuses the VPS** (403 from Azure Front Door, over IPv4 and IPv6; 200 from a home connection). Prod can't scrape HSE. The route (design doc v1.19): `tools/hse-pull` on the PC stores HSE's raw JSON (session `2026-12-02-hse-raw-pull`); 8d rsyncs the store to the VPS and mounts it read-only into the admin container (a stack change), and the admin's loader parses it into `workbench` (session `2026-12-02-hse-from-prod`). The other eight regulators answer the VPS.
 
 ## Todo (draft)
 
