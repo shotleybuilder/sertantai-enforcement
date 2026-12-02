@@ -27,12 +27,12 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02.
 
 ## Todo
 
-- ⬜ Prepare: adopt brief #44 (recopy the masters, drop the local admin stages, docs)
-- ⬜ Prepare: the stack PITR brief (filed with your go)
-- ⬜ Run: (a) `--check-only` and `--backup-db` on prod, copied off the server, sha256 matched — your go
-- ⬜ Smoke-test: restore (a) into a throwaway Postgres, row counts matched against prod
-- ⬜ Smoke-test: (c) one probe per regulator from the VPS with the scrapers' user agents — your go
-- ⬜ Docs: design doc §6 row 8, the 8d stub, CHANGELOG
+- ✅ Prepare: adopt brief #44 (recopy the masters, drop the local admin stages, docs)
+- ✅ Prepare: the stack PITR brief (filed with your go)
+- ✅ Run: (a) `--check-only` and `--backup-db` on prod, copied off the server, sha256 matched — your go
+- ✅ Smoke-test: restore (a) into a throwaway Postgres, row counts matched against prod
+- ✅ Smoke-test: (c) one probe per regulator from the VPS with the scrapers' user agents — your go
+- ✅ Docs: design doc §6 row 8, the 8d stub, CHANGELOG
 - ⬜ Close
 
 ## Pass rule (fixed)
@@ -76,6 +76,12 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02.
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Note | devkit drift | `drift.sh --repo enforcement`: INDEX DRIFT (the hub's `session_index.py` reads the roadmaps, `e34bf73`), VERSIONS BEHIND:3, ROADMAP MISSING. All three belong to briefs #42 and #43, not to 8c | Out of scope | Briefs #42 and #43 |
+| 2 | Minor | `deploy-prod.local.sh` `check_extra` | With no admin container, `--check-only` prints "tenant and admin run different tags" | Fixed | `ed08d9ee`: it compares only when the admin runs |
+| 3 | **Major** | prod, `shared_postgres` | `sertantai_enforcement_prod` (which the new app, `deploy-prod.conf` and the design's rollback line name) holds **no data**: 30 tables, 0 rows except `oban_jobs` (614) and `schema_migrations` (66); 12 MB. The data is in `ehs_enforcement_prod` (8.7 GB; 6288 cases and 40190 notices; newest case inserted 2025-10-22), used by the legacy `ehs_enforcement_app` (image `ehs-enforcement:latest`), **up 9 months**. Dump (a)'s target and 8d's data source need Jason's decision | Stop: back to Jason. He chose to dump both | Both dumped and restore-tested (Outcome). The data source and the legacy app go to 8d: the 8d stub's "From 8c" block and design doc v1.18 |
+| 4 | **Major** | HSE, from the VPS | `convictions.hse.gov.uk/api` and `notices.hse.gov.uk/api` answer **403** to the VPS (Azure Front Door: "The request is blocked"), over IPv4 and IPv6, with the scraper's own agent (`req/0.7.5`). The same request from a home connection gets 200, so it's the address range, not the agent. Prod can't scrape HSE | Stop: back to Jason. He chose the IPv4/IPv6 check, which ruled out the protocol | |
+| 5 | Note | `caa/caa_undertaking_scraper.ex` | CAA's undertakings page moved: `/our-work/about-us/enforcement/…` now 301s to `/about-us/the-civil-aviation-authority/enforcement/…`. Req follows it; the old URL still works | Noted | |
+| 6 | Note | the probe script | Two false alarms on the first run: MCA's 404 (my URL; the scraper uses the collection page, which gives 200) and CAA's "challenge" (a `load-recaptcha` CSS class) | Fixed | Re-probed: both PASS |
 
 ## Agent use
 

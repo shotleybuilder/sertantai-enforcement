@@ -17,7 +17,7 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
 **The nginx contract from 8a** (§4.6 "As built", v1.16): on `admin.enforcement.sertantai.com`, `auth_request` to oauth2-proxy on every location (`/oauth2/*` included; `proxy_buffering off` for the SSE stream); clear the client's `X-Auth-Request-User`, `X-Auth-Request-Email` and `X-Admin-Proxy-Token`; set `X-Auth-Request-User` from `$upstream_http_x_auth_request_user` and `X-Admin-Proxy-Token` to the shared secret (`ADMIN_PROXY_TOKEN` in the admin container, with `ADMIN_GITHUB_LOGINS`). The admin container publishes no host port and sits on an `internal: true` network with nginx and oauth2-proxy. The stack's `ROUTING_ARCHITECTURE.md` records it.
 
 **From 8b** (session `2026-12-01-admin-split-deploy-tooling`, design doc §6 row 8 v1.17):
-- **The run order** is the deployment README's "A release to prod": `--pull`, `--pull-admin`, `--backup-db`, `--pin`, `--migrate`, `--up`, `--up-admin`, `deploy-frontend.sh`, `--smoke`. A prod `--pin` needs dev on the tag first: stack#9's dev services, then `deploy-dev.sh <tag>`.
+- **The run order** is the deployment README's "A release to prod": `--pull`, `--backup-db`, `--pin`, `--migrate`, `--up`, `--up admin`, `deploy-frontend.sh`, `--smoke` (the master's second backend since 8c). A prod `--pin` needs both dev containers on the tag first (`deploy-dev.sh <tag>`; stack#9's services).
 - **The names** the prod compose must use:
   - tenant: service `sertantai-enforcement`, container `sertantai_enforcement_app`, PORT 4003;
   - admin: service `sertantai-enforcement-admin`, container `sertantai_enforcement_admin`, PORT 4002;
@@ -28,7 +28,16 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
   - it passes the retired `GITHUB_*` and `TOKEN_SIGNING_SECRET`;
   - its 1g memory limit is too low until #38 lands (`2026-12-02-release-streaming`).
 - **GlitchTip:** after `glitchtip.sh setup enforcement`, put the frontend DSN in `frontend/.env.production`. Then build with source maps (`build-frontend.sh` without `--no-sourcemaps`; the upload token file).
-- **hub#43:** if the master has a second backend by then, drop the local admin stages and run the master's.
+
+**From 8c** (session `2026-12-01-admin-split-preflight`, design doc §6 row 8 v1.18):
+- **Prod's data is in the legacy `ehs_enforcement_prod`** (8.7 GB; served by the still-running `ehs_enforcement_app`). `sertantai_enforcement_prod`, which the new app and `deploy-prod.conf` name, has no data. Before (e), decide prod's data source and the legacy app's fate. The schema move assumes the data is in the DB it moves.
+- **The dumps** (taken 2026-12-02, restore-tested, every count matched) are in `~/backups/` on the server and `~/backups/sertantai-enforcement/` here:
+  - `ehs_enforcement_prod-2026-12-02.dump` (sha256 `19c1a343…b194`);
+  - `sertantai_enforcement_prod-2026-12-02.dump` (`2b419e36…5c4d`).
+
+  Take a fresh `--backup-db` (and a legacy dump) at the cutover itself.
+- **PITR is stack#10.** The admin image doesn't write in prod until it's closed.
+- **HSE refuses the VPS** (403 from Azure Front Door, over IPv4 and IPv6; 200 from a home connection). Prod can't scrape HSE until that's solved. The other eight regulators answer the VPS.
 
 ## Todo (draft)
 
