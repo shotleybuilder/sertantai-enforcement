@@ -8,7 +8,7 @@ It's standalone Rust (`rust-toolchain.toml`: 1.93.0). It isn't in either app ima
 
 ## What it requests
 
-These are the same endpoints and parameters as `lib/ehs_enforcement/scraping/hse/api.ex`. It requests only `/api/` paths; HSE's `robots.txt` disallows the record pages (`/details/` and the like), and the tool never requests them.
+These are the same endpoints and parameters as `lib/ehs_enforcement/scraping/hse/api.ex`. HSE's APIs are written up in `docs-dev/dev/scraping/hse-api.md`: pages are fixed at 10 rows, and cases also take `timeframe=all`. It requests only `/api/` paths; HSE's `robots.txt` disallows the record pages (`/details/` and the like), and the tool never requests them.
 
 | Register | Search | Per record |
 |---|---|---|

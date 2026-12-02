@@ -123,7 +123,7 @@ session = Ash.read_one!(ScrapeSession, filter: [session_id: session_id])
 - **Databases**: "convictions" (the current register, up to 1 year; API `timeframe=current`) and "notices". `Api.timeframe/1` also takes "history" (1–10 years), not yet offered in the UI. "appeals" has no register now and returns `{:error, {:unsupported_database, "appeals"}}`.
 - **The HSE directorate** (`regulator_function`) isn't published by the APIs; new rows get "Health and Safety".
 - **User agent:** HSE's front door blocks some spoofed browser agents; the HSE client sends Req's own.
-- **From prod (since 2026-12-02):** HSE's registers refuse the VPS. HSE is pulled on Jason's PC by `tools/hse-pull` (Rust) into a raw store (`/var/mnt/ssd/sertantai-enforcement/hse-raw/`, its `index.jsonl` the contract), and the app loads it from there. See `tools/hse-pull/README.md` and `admin-production-split.md` v1.19.
+- **From prod (since 2026-12-02):** HSE's registers refuse the VPS. HSE is pulled on Jason's PC by `tools/hse-pull` (Rust) into a raw store (`/var/mnt/ssd/sertantai-enforcement/hse-raw/`, its `index.jsonl` the contract), and the app loads it from there. See `tools/hse-pull/README.md` and `admin-production-split.md` v1.19. HSE's APIs (all endpoints, parameters, the fixed 10-row page): `docs-dev/dev/scraping/hse-api.md`.
 - **Tests:** `Req.Test` stubs (`config :ehs_enforcement, :hse_req_plug`) serve the anonymised fixtures in `test/fixtures/hse/api/`; no test calls HSE.
 - **Rate Limiting**: 3-second pause between requests (`RateLimiter`)
 
