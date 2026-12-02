@@ -1,0 +1,12 @@
+[Unit]
+Description=Pull new HSE register records into the raw store (sertantai-enforcement)
+Documentation=file://%h/Desktop/sertantai-enforcement/tools/hse-pull/README.md
+RequiresMountsFor=/var/mnt/ssd
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/hse-pull update
+Nice=10
+# Exit 0 is done or capped; 2 means HSE blocked the run: look before running again.
+SuccessExitStatus=0

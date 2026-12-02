@@ -1,0 +1,100 @@
+# hse-pull
+
+This tool pulls HSE's public register JSON (convictions and enforcement notices) into a local raw store, on Jason's PC.
+
+**Why:** HSE's registers refuse the prod VPS (an Azure Front Door rule; `.claude/reviews/2026-12-02-hse-vps-review.md`) but answer this PC. So HSE is fetched here and stored as HSE sent it. The app parses the store; it never fetches HSE itself. See `docs-dev/architecture/admin-production-split.md` v1.19, §4, "The fallback". This follows sertantai-legal, which keeps legislation.gov.uk's XML in `backend/data/cache/clml/`.
+
+It's standalone Rust (`rust-toolchain.toml`: 1.93.0). It isn't in either app image and doesn't use the app's config or database.
+
+## What it requests
+
+These are the same endpoints and parameters as `lib/ehs_enforcement/scraping/hse/api.ex`. It requests only `/api/` paths; HSE's `robots.txt` disallows the record pages (`/details/` and the like), and the tool never requests them.
+
+| Register | Search | Per record |
+|---|---|---|
+| Cases (`convictions.hse.gov.uk/api`) | `GetCaseSearchResults` (`timeframe=current`, a year; `history`, 1–10 years) | `GetCaseById`, `GetBreachesByCaseId`, `GetLinkedCasesByCaseId` |
+| Notices (`notices.hse.gov.uk/api`) | `GetNotices` | `GetNoticeById`, `GetBreachesByNoticeNo` |
+
+**Politeness:**
+- one request at a time, at least 3 s apart;
+- at most 1,500 requests a run (`--max-requests`);
+- a 30 s timeout;
+- the user agent `sertantai-enforcement-hse-pull/<version>`.
+
+**Errors:**
+- **403, 429, or a 200 that isn't JSON:** the run stops at once and exits 2, with nothing retried. A block is HSE's decision. Don't run again until someone has looked at the log.
+- **5xx and network errors:** retried after 10 s and then 30 s. If they still fail, the call is skipped and recorded. Five failures in a row stop the run (exit 4).
+- **Any other 4xx:** skipped and recorded, then retried at most weekly, 3 times in all.
+
+**Exit codes:**
+
+| Code | Meaning |
+|---|---|
+| 0 | Done, or the cap was reached (`status` says which) |
+| 1 | A usage or I/O error, or HSE's JSON changed shape |
+| 2 | Blocked by HSE |
+| 3 | Another run holds the lock |
+| 4 | Too many network failures |
+
+## The store (the contract the app reads)
+
+The root is `/var/mnt/ssd/sertantai-enforcement/hse-raw/`, overridden by `--store` or `HSE_RAW_STORE`.
+
+```
+cases/<id>/case.json.gz, breaches.json.gz, linked.json.gz
+notices/<id>/notice.json.gz, breaches.json.gz
+search/<register>/<YYYY-MM-DD>/page-<n>.json.gz    register: cases-current | cases-history | notices
+index.jsonl     one line per file written (new or changed)
+state.json      catch-up cursors, pending ids, first-seen times, skipped calls, the last run
+runs/<UTC>.log  every request: time, status, bytes, ms, x-azure-ref, URL
+```
+
+- **Each file** is HSE's response body, unchanged, gzipped with a fixed header (the same bytes always give the same file).
+- **Ids:** every byte outside `[A-Za-z0-9_-]` is percent-encoded in the directory name.
+- **Unchanged and changed files:** a file is rewritten only when the sha256 of the raw bytes changes. The old version stays alongside as `<name>.<its UTC time>.json.gz`.
+- **`index.jsonl`** lines look like this:
+  ```json
+  {"ts":"…","kind":"case|case_breaches|case_linked|notice|notice_breaches|search","register":"…|null","id":"…|null","path":"cases/4871708/case.json.gz","sha256":"<of the raw bytes>","bytes":1234,"change":"new|changed"}
+  ```
+  A reader keeps its byte offset into `index.jsonl` and reads only the lines after it to see what's new or changed. It's append-only.
+- **The NAS:** after each successful run (exit 0) the store is copied to `/var/mnt/nas/sertantai-data/data/sertantai-enforcement-backups/hse-raw/` (`rsync -rt --inplace --modify-window=1`, never `--delete`). A missing NAS is a warning, not a failure. `--no-backup` skips the copy.
+
+## Commands
+
+```bash
+hse-pull catch-up [--cases-since 2025-10-01] [--notices-since 2024-11-01] [--max-requests N]
+hse-pull update [--max-requests N]      # the nightly run
+hse-pull status                         # read-only
+```
+
+- **`catch-up`** walks each register newest first, from its saved cursor, storing every page, until a whole page is older than the register's cut-off. The cases' current register holds a year; if it ends before the cut-off, the history register follows. Each register is then re-read from page 1 until a page holds only known ids, which catches records HSE added during the walk. After that, every new id gets its detail calls. It's resumable: run it again until `status` shows every register `done=true` and nothing pending.
+- **`update`** re-reads each register's first pages (at least 2) until a page holds only known ids, then fetches the new ids' details. Then it re-fetches the details of ids first seen in the last 30 days (records get corrected), and retries skipped calls that are due.
+- **The cap** is spent in that order: search pages, then new details, then re-fetches.
+
+The defaults: cases from 2025-10-01, because dev's newest HSE case is from 2025-10-20; notices from 2024-11-01, because dev's HSE notices thin out from late 2024. Both are Jason's decisions, made on 2026-12-02.
+
+## Install, schedule, back out
+
+```bash
+./install.sh                                  # build, install to ~/.local/bin, link the units (timer NOT enabled)
+systemctl --user enable --now hse-pull.timer  # nightly at 02:30 (Jason's go)
+./install.sh --uninstall                      # disable, and remove the units and the binary
+```
+
+- **Linger is off.** The timer runs only while Jason is logged in, and a missed night runs at the next login (`Persistent=true`).
+- **Backing out:**
+  - `--uninstall` removes the timer, the units and the binary;
+  - the store and its NAS copy are deleted by hand, with Jason's go;
+  - nothing in the app depends on this tool until the loader lands (session `2026-12-02-hse-from-prod`).
+
+## Development
+
+```bash
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+The tests never reach HSE. They run the CLI against a `tiny_http` stand-in (`tests/pull.rs`).
+
+The fixtures in `tests/fixtures/` are copies of the app's HSE API fixtures (`test/fixtures/hse/api/*.json`), so this crate stands on its own.
+
+The repo's git hooks and CI don't run cargo yet. Run the three checks above before committing.
