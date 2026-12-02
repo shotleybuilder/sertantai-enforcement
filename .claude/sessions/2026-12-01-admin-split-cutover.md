@@ -5,7 +5,7 @@ status: pending
 opened: 2026-12-01
 issue: "#18"
 topics: [deploy, errors]
-depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling, 2026-12-01-admin-split-preflight, 2026-12-02-release-streaming]
+depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling, 2026-12-01-admin-split-preflight, 2026-12-02-release-streaming, 2026-12-02-hse-from-prod]
 ---
 
 # Session: Admin Split Cutover (PENDING)
@@ -37,7 +37,7 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
 
   Take a fresh `--backup-db` (and a legacy dump) at the cutover itself.
 - **PITR is stack#10.** The admin image doesn't write in prod until it's closed.
-- **HSE refuses the VPS** (403 from Azure Front Door, over IPv4 and IPv6; 200 from a home connection). Prod can't scrape HSE until that's solved. The other eight regulators answer the VPS.
+- **HSE refuses the VPS** (403 from Azure Front Door, over IPv4 and IPv6; 200 from a home connection). Prod can't scrape HSE until that's solved: session `2026-12-02-hse-from-prod`. The other eight regulators answer the VPS.
 
 ## Todo (draft)
 
