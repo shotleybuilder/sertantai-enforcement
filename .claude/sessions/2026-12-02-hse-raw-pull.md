@@ -1,0 +1,95 @@
+---
+session: HSE Raw Pull
+type: feature
+status: active
+opened: 2026-12-02
+plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-02, after Fable review round 1
+issue: "#18"
+topics: [deploy]
+depends_on: [2026-12-01-admin-split-preflight]
+enables: [2026-12-02-hse-from-prod, 2026-12-01-admin-split-cutover]
+---
+
+# Session: HSE Raw Pull (ACTIVE)
+
+## Problem
+
+HSE's registers refuse the prod VPS (preflight Finding 4; `.claude/reviews/2026-12-02-hse-vps-review.md`) but answer this PC. Jason's direction (2026-12-02): pull HSE's raw JSON from this PC into a store on the SSD, the way sertantai-legal keeps legislation.gov.uk's XML; back it up to the NAS; give the app a way to read it; catch up first to prove it works, then regroup on a full backfill.
+
+**Aim:** a small Rust tool on this PC pulls HSE's case and notice JSON for everything since dev's newest HSE records into a gzipped, versioned store on the SSD; it's backed up to the NAS; the store's format is the contract the app will read.
+
+Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review: `.claude/reviews/2026-12-02-hse-raw-pull-plan.md` (Fable 5.2, round 1: 1 blocker, 9 majors, 2 nits, all triaged in the plan).
+
+**Decisions (Jason, at planning):**
+- Rust, as a standalone tool, not part of the app;
+- the store on the SSD (`/var/mnt/ssd/sertantai-enforcement/hse-raw/`) with a NAS backup;
+- a catch-up first, then regroup on the backfill;
+- no linger;
+- a named user agent with no contact.
+
+## Todo
+
+- ⬜ Design: save the two reviews; record the decision in `admin-production-split.md`; the 8d and `hse-from-prod` stubs (the transfer and the read-only mount)
+- ⬜ Build: the crate (`hse.rs`, `client.rs`, `store.rs`, `run.rs`, `main.rs`), the NAS backup, the lock
+- ⬜ Test: the unit and `tiny_http` tests in §7; fmt and clippy
+- ⬜ Test: the first live call, then the 20-request smoke run, twice — Jason's go
+- ⬜ Run: the catch-up in capped runs — Jason's go
+- ⬜ Build: the systemd units and `install.sh` (installed, left disabled)
+- ⬜ Docs: the crate README (store contract, commands, install, backing out), the scraping CLAUDE.md pointer
+- ⬜ Close
+
+## Pass rule (fixed)
+
+1. `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` pass, and every test named in the plan's §7 exists and passes.
+2. **The first live call** (Jason's go): one `GetCaseSearchResults` page 1 with the tool's user agent from this PC, 200 with JSON.
+3. **The smoke run** (Jason's go): `catch-up --since 2025-10-01 --max-requests 20` on an empty store, then the same again.
+   - The log shows every request at least 3 s apart, and no 403, 429 or non-JSON 200.
+   - The files match the layout, and every `.json.gz` decompresses and parses.
+   - `index.jsonl` has exactly one line per file written.
+   - Run 2 adds 0 new index lines for any path run 1 wrote.
+4. **The catch-up** (Jason's go, in capped runs): every register reaches `done`. `status` shows counts with dates since the cut-off. The NAS copy has the same file count as the store.
+5. `systemd-analyze --user verify` passes on both units, and `systemctl --user list-timers --all` lists the timer as loaded. It's left disabled unless Jason says to enable it.
+6. `git status` shows nothing under the store or `target/`. The hooks pass, and `session_index.py --check` is clean.
+
+**The stop.** Back to Jason if:
+- any live request gets 403, 429 or a non-JSON 200;
+- the user agent is refused;
+- the catch-up comes to more than 10,000 requests;
+- HSE's JSON has no id where `api.ex` expects one;
+- it reaches 5 hours of session time.
+
+## Scope
+
+- **In:** `tools/hse-pull/`, `.gitignore`, `lib/ehs_enforcement/scraping/CLAUDE.md`, `admin-production-split.md`, `.claude/reviews/`, and the `hse-from-prod` and 8d stubs.
+- **Out:**
+  - the loader and `--push` (next session);
+  - the note to HSE;
+  - any Elixir change; the dev DB; prod;
+  - a full backfill;
+  - Rust in the hooks or CI;
+  - the other regulators.
+- **Image role:** none.
+- **Cross-service:** none now. The prod transfer needs a read-only mount from the stack in 8d.
+
+## Runs that write or reach outside (each Jason's go)
+
+- Every live request to HSE (the first call, the smoke run, each catch-up run) and enabling the timer.
+- The NAS writes, which go with each run.
+- Deleting the store.
+- The push.
+
+## Parking list
+
+## Findings
+
+| # | Sev | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+| 1 | Major | the catch-up's cut-off | A data comparison (Sonnet agent, report `scratchpad/legacy-vs-dev-diff.md`) found that dev's HSE notices thin out from late 2024. Only 40 have an `offence_action_date` in 2025 or later, and the newest is 2026-10-23. So 2025-10-01 is too late a cut-off for notices. The legacy DB holds 3,548 real HSE notices that dev lacks (2019 to Sep 2025). Cases are complete in dev to 2025-10 | Open: the notices' cut-off and whether the legacy notices are imported, Jason's call | |
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
+| 2026-12-02 | general-purpose | Fable 5.2 | Why HSE refuses the VPS, and the fixes (before this session) | 98,541 | Cause: an address-based WAF rule (high confidence); options ranked. Spot-checked: 403 against 200 and the VPS's IPv4 confirmed. `.claude/reviews/2026-12-02-hse-vps-review.md` |
+| 2026-12-02 | general-purpose | Sonnet 5.5 | Diff the legacy prod DB against dev `workbench` | 109,060 | Cases: dev is a superset. Notices: dev lacks 3,548 HSE and 3,633 EA. Spot-checked HSE notice dates in dev. It left its throwaway container running (plan mode blocked it); the main session stopped it |
+| 2026-12-02 | reviewer | Fable 5.2 | Plan review, round 1 | 53,694 | 1 blocker, 9 majors, 2 nits, all triaged into the plan. `.claude/reviews/2026-12-02-hse-raw-pull-plan.md` |
