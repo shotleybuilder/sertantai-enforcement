@@ -32,7 +32,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 - ✅ Design: save the two reviews; record the decision in `admin-production-split.md`; the 8d and `hse-from-prod` stubs (the transfer and the read-only mount)
 - ✅ Build: the crate (`hse.rs`, `client.rs`, `store.rs`, `run.rs`, `main.rs`), the NAS backup, the lock
 - ✅ Test: the unit and `tiny_http` tests in §7; fmt and clippy
-- ⬜ Test: the first live call, then the 20-request smoke run, twice — Jason's go
+- ✅ Test: the first live call, then the 20-request smoke run, twice — Jason's go
 - ⬜ Run: the catch-up in capped runs — Jason's go
 - ✅ Build: the systemd units and `install.sh` (installed, left disabled)
 - ✅ Docs: the crate README (store contract, commands, install, backing out), the scraping CLAUDE.md pointer
@@ -88,6 +88,10 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 | 2 | Minor | pass rule 5's measure | `systemctl --user list-timers --all` lists nothing for a timer that's linked but never started (it isn't loaded until something references it). `systemctl --user show` gives `LoadState=loaded`, `UnitFileState=linked`, `ActiveState=inactive` for both units, and `systemd-analyze --user verify` passes | Noted: the rule is checked with `show`, the same fact by a measure that works | |
 | 3 | Note | the tests | Two first-run failures were in the tests: one counted failures that weren't consecutive, and in the other the mock's single thread held the retry behind the slow request. Fixed in the tests (all detail calls fail; a thread per request). Then 29 of 29 passed, three runs in a row | Fixed | `7cef794f` |
 | 4 | Note | the git hooks and CI | They don't run cargo, so `tools/hse-pull` is checked only by hand (the README says so) | Out of scope (the plan) | |
+| 5 | Note | pass rules 2–3 | First call (scratch store): 200 JSON, 211 ms, served from London; HSE accepts the tool's agent. Smoke ×2 (20 requests each): 40/40 200, no 403/429/non-JSON; 38 files, 38 index lines, every file parses; run 2 wrote no line for a run-1 path; NAS copy 38 files | PASS | |
+| 6 | Major | `run.rs` catch-up | HSE sorts cases by offence date, which precedes conviction by up to years: the cut-off stopped cases after page 2 (page 2's offences 2024-09 → 2025-01). Dev's newest HSE hearing date is 2026-09-11, inside the current register's year | Fixed: cases walk the whole current register (220 rows); no history register; the store's cases cursor reopened (nothing deleted); a test added (30/30) | `3629857b` |
+| 7 | Minor | the run log | It stamped each request's end, so a slow response made the gap read 2.9 s | Fixed: it stamps the start | `3629857b` |
+| 8 | Major | the catch-up size (the stop) | Notices run about 15 a day (pages 1–36 cover 23 Oct back to 29 Sep 2026). Back to 2024-11-01 that's about 10,900 notices: about 1,090 search pages and 21,800 detail calls, about 23,000 requests in all, over the 15,000 stop. Notice searches take about 11 s each at HSE's end, so it's 40–70 h | Back to Jason | |
 
 ## Agent use
 
