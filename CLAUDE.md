@@ -56,7 +56,7 @@ If you need more control, see additional scripts in `scripts/development/`:
 
 ### Toolchain and git hooks (since 2026-12-01)
 
-- **The toolchain** is pinned in `.tool-versions`: Erlang 29.1.3, Elixir 1.20.5-otp-29, Node 26.13.1 (Homebrew's; no mise). CI and the Dockerfiles read the same versions. Move them only in their own commit.
+- **The toolchain** is pinned in `.tool-versions`: Erlang 29.1.3, Elixir 1.20.5-otp-29, Node 26.14.0 (Homebrew's; no mise; one patch ahead of the hub baseline until hub#44). CI and the Dockerfiles read the same versions. Move them only in their own commit.
 - **The hooks block on every check** (`.githooks/README.md`), with the same commands as CI:
   - pre-commit: the toolchain guard; `mix format --check-formatted`, `compile --warnings-as-errors`, `credo --strict`, `ash.codegen --check`; and for `frontend/`, `format:check`, `lint`, `check`, `check:admin`;
   - pre-push: Dialyzer (test env), Sobelow, `deps.audit` (`.deps-audit-ignore`), `mix test --warnings-as-errors` in both roles; and for `frontend/`, `test:run` and both builds.
