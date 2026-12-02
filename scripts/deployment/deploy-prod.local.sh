@@ -40,7 +40,8 @@ versions_of() {
 # The master prints the admin's tag and health; these add what it can't know.
 check_extra() {
     local live label
-    if [ "$(running_tag "$PROD_ADMIN_CTR")" != "$(running_tag "$PROD_BACKEND_CTR")" ]; then
+    if [ -n "$(running_tag "$PROD_ADMIN_CTR")" ] &&
+        [ "$(running_tag "$PROD_ADMIN_CTR")" != "$(running_tag "$PROD_BACKEND_CTR")" ]; then
         echo "  tenant and admin run different tags"
     fi
     read -r live label <<< "$(versions_of "$PROD_BACKEND_CTR" "$TENANT_PORT")"
