@@ -30,12 +30,12 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 ## Todo
 
 - ✅ Design: save the two reviews; record the decision in `admin-production-split.md`; the 8d and `hse-from-prod` stubs (the transfer and the read-only mount)
-- ⬜ Build: the crate (`hse.rs`, `client.rs`, `store.rs`, `run.rs`, `main.rs`), the NAS backup, the lock
-- ⬜ Test: the unit and `tiny_http` tests in §7; fmt and clippy
+- ✅ Build: the crate (`hse.rs`, `client.rs`, `store.rs`, `run.rs`, `main.rs`), the NAS backup, the lock
+- ✅ Test: the unit and `tiny_http` tests in §7; fmt and clippy
 - ⬜ Test: the first live call, then the 20-request smoke run, twice — Jason's go
 - ⬜ Run: the catch-up in capped runs — Jason's go
-- ⬜ Build: the systemd units and `install.sh` (installed, left disabled)
-- ⬜ Docs: the crate README (store contract, commands, install, backing out), the scraping CLAUDE.md pointer
+- ✅ Build: the systemd units and `install.sh` (installed, left disabled)
+- ✅ Docs: the crate README (store contract, commands, install, backing out), the scraping CLAUDE.md pointer
 - ⬜ Close
 
 ## Pass rule (fixed)
@@ -85,6 +85,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Plan review
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
 | 1 | Major | the catch-up's cut-off | A data comparison (Sonnet agent, report `scratchpad/legacy-vs-dev-diff.md`) found that dev's HSE notices thin out from late 2024. Only 40 have an `offence_action_date` in 2025 or later, and the newest is 2026-10-23. So 2025-10-01 is too late a cut-off for notices. The legacy DB holds 3,548 real HSE notices that dev lacks (2019 to Sep 2025). Cases are complete in dev to 2025-10 | Jason: notices from 2024-11-01, cases from 2025-10-01; the catch-up's stop rises to 15,000 requests | The catch-up takes a cut-off per register; the legacy DB's HSE notices aren't needed |
+| 2 | Minor | pass rule 5's measure | `systemctl --user list-timers --all` lists nothing for a timer that's linked but never started (it isn't loaded until something references it). `systemctl --user show` gives `LoadState=loaded`, `UnitFileState=linked`, `ActiveState=inactive` for both units, and `systemd-analyze --user verify` passes | Noted: the rule is checked with `show`, the same fact by a measure that works | |
+| 3 | Note | the tests | Two first-run failures were in the tests: one counted failures that weren't consecutive, and in the other the mock's single thread held the retry behind the slow request. Fixed in the tests (all detail calls fail; a thread per request). Then 29 of 29 passed, three runs in a row | Fixed | `7cef794f` |
+| 4 | Note | the git hooks and CI | They don't run cargo, so `tools/hse-pull` is checked only by hand (the README says so) | Out of scope (the plan) | |
 
 ## Agent use
 
