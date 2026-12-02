@@ -33,10 +33,10 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Jason's cho
 
 ## Todo
 
-- ⬜ Prepare: the names; the hub and stack briefs (filed with Jason's go)
-- ⬜ Run: the master `deploy-prod.sh`, `deploy-prod.conf` and `deploy-prod.local.sh`; retire the old script
-- ⬜ Run: `deploy-dev.sh` and `DEV_BACKEND_CTR`
-- ⬜ Run: `frontend/.env.production`, source maps in `build-frontend.sh`, tenant-only `deploy-frontend.sh`
+- ✅ Prepare: the names; the hub and stack briefs (filed with Jason's go)
+- ✅ Run: the master `deploy-prod.sh`, `deploy-prod.conf` and `deploy-prod.local.sh`; retire the old script
+- ✅ Run: `deploy-dev.sh` and `DEV_BACKEND_CTR`
+- ✅ Run: `frontend/.env.production`, source maps in `build-frontend.sh`, tenant-only `deploy-frontend.sh`
 - ⬜ Verify: the pass-rule checks
 - ⬜ Docs: the deployment README, design doc §6, profile Deploy, the 8d stub; the #38 stub
 - ⬜ Close
@@ -44,7 +44,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Jason's cho
 ## Pass rule (fixed)
 
 1. `deploy-prod.sh` and `lib.sh` are byte-identical to the hub's masters (`cmp`). `deploy-prod.sh --help` runs, and the conf passes its key validation.
-2. Every changed script passes `bash -n`, and `shellcheck` if it can run without installing anything; otherwise the doc says so.
+2. Every changed script passes `bash -n`. (Amended 2026-12-02: shellcheck was dropped. No hook, CI job or profile in the fleet runs it; the plan added it by mistake.)
 3. `deploy-dev.sh --check` is read-only and reports the services as absent without failing. `deploy-dev.sh <tag>` refuses clearly while they're missing.
 4. `build-frontend.sh --no-sourcemaps` builds `frontend/build` with the prod values and no `build-admin`. `sentry-cli sourcemaps inject` stamps the files and moves the maps out, checked locally with no upload.
 5. `deploy-frontend.sh --dry-run` shows only the tenant build. It runs over ssh only with Jason's go; otherwise it's checked by reading.
@@ -80,10 +80,19 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Jason's cho
 
 ## Parking list
 
+Briefs filed (Jason's go, 2026-12-02): hub#43 (a second backend), stack#9 (the dev services), hub#44 (the Node baseline).
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | the master `deploy-prod.sh` | The master handles one backend and one optional frontend. Enforcement has two backends (tenant and admin) | Briefed (Jason's choice) | hub#43. Until then, `deploy-prod.local.sh` has `--pull-admin`, `--up-admin` and `--logs-admin` |
+| 2 | Major | the master `deploy-prod.sh` | It assumes the image migrates on start ("no `--migrate`"). Enforcement's images don't: `/app/bin/migrate` runs both passes on its own | Fixed locally | `--migrate` in `deploy-prod.local.sh` (a one-off `compose run --rm --no-deps` of the admin service). `deploy-dev.sh` migrates after the pin, with the dev DB dumped first. Raised in hub#43 |
+| 3 | Note | the stack's dev compose | No enforcement dev services. `DEV_BACKEND_CTR` is set, so a prod `--pin` refuses until they exist | Briefed (Jason's choice) | stack#9 |
+| 4 | Minor | toolchain | Homebrew upgraded Node to 26.14.0 (the 26.13.1 keg is gone), so the pre-commit guard blocked the 8b commit | Fixed (Jason's choice: bump enforcement, ask the hub) | `36417dbb` (`.tool-versions`, Dockerfile, CLAUDE.md); hub#44 asks the fleet baseline to follow |
+| 5 | Note | `frontend/.env.production` | The root `.gitignore` (`.env.*`) ignored it, while the hub, compliance and SIF track theirs. The hooks allow `.env.production` | Fixed | a `!frontend/.env.production` exception in `.gitignore` (not `git add -f`) |
+| 6 | Note | the stack's prod compose (8d) | The enforcement service passes `SERTANTAI_AUTH_JWKS_URL`, but `runtime.exs` reads `SERTANTAI_AUTH_URL`. It also passes the old `GITHUB_*` and `TOKEN_SIGNING_SECRET`, and has a 1g memory limit | For 8d | the 8d stub's notes |
+| 7 | Note | the admin SPA's source maps | Maps are built only for the tenant (`vite.config.ts`: `false` when `APP_ROLE=admin`), so the admin image ships none, and the admin's GlitchTip frames will be minified | Parked | 8d, or a later session, if admin frontend errors need frames |
 
 ## Agent use
 
