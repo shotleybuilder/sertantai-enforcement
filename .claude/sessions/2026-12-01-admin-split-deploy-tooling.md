@@ -38,7 +38,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02. Jason's cho
 - ✅ Run: `deploy-dev.sh` and `DEV_BACKEND_CTR`
 - ✅ Run: `frontend/.env.production`, source maps in `build-frontend.sh`, tenant-only `deploy-frontend.sh`
 - ⬜ Verify: the pass-rule checks
-- ⬜ Docs: the deployment README, design doc §6, profile Deploy, the 8d stub; the #38 stub
+- ✅ Docs: the deployment README, design doc §6, profile Deploy, the 8d stub; the #38 stub
 - ⬜ Close
 
 ## Pass rule (fixed)
