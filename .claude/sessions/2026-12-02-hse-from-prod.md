@@ -1,30 +1,87 @@
 ---
 session: HSE From Prod
 type: ops
-status: pending
+status: active
 opened: 2026-12-02
+plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-02 (part 1: the push)
 issue: "#18"
 topics: [deploy]
 depends_on: [2026-12-01-admin-split-preflight, 2026-12-02-hse-raw-pull]
 enables: [2026-12-01-admin-split-cutover]
 ---
 
-# Session: HSE From Prod (PENDING)
+# Session: HSE From Prod (ACTIVE)
 
 ## Problem
 
-Split step 8c's probes (`2026-12-01-admin-split-preflight`, Finding 4): HSE's `convictions.hse.gov.uk/api` and `notices.hse.gov.uk/api` answer **403** to the prod VPS (`sertantai-hz`, Hetzner). The body is Azure Front Door's "The request is blocked." with an error reference. That happens over IPv4 and IPv6, with the scraper's own user agent (`req/0.7.5`). The same request from a home connection gets 200. The other eight regulators answer the VPS. HSE is the main source, so prod can't scrape it, and 8d waits on this.
+HSE refuses the prod VPS (preflight Finding 4; `.claude/reviews/2026-12-02-hse-vps-review.md`), so `tools/hse-pull` stores HSE's raw JSON on Jason's PC (session `2026-12-02-hse-raw-pull`). Prod's admin app needs the files.
 
-## Todo (draft)
+**Aim:** `hse-pull` pushes the store to a restricted folder on the VPS after each successful run, and the stack has a brief to mount that folder read-only into the admin container.
 
-The route is decided (design doc v1.19, session `2026-12-02-hse-raw-pull`): a raw pull on the PC, loaded by the app. The cause is in `.claude/reviews/2026-12-02-hse-vps-review.md`.
+Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-02.
 
-- ⬜ Check: the carried catch-up (from `hse-raw-pull`). Every register `done`, the counts by date, no skips or blocks, the NAS file count equals the store's; then Jason decides on the ~10,900 pending notice details, and on enabling the timer (a plain `update` fetches pending details)
-- ⬜ Build: `Scraping.Hse.RawStore` reads the store's `index.jsonl` from the last offset and hands each file to the existing `HSE.CaseProcessor` and `NoticeProcessor`, into `workbench` (`HSE_RAW_STORE`)
-- ⬜ Build: `hse-pull --push`. An rsync over SSH (`-rt`, never `--delete`) in two passes, record files first and `index.jsonl` last, to a VPS folder through a key restricted with `rrsync` to that folder; the stack mounts it read-only into the admin container only (a stack brief: the folder, the key, the compose mount)
-- ⬜ Test: the loader against a fixture store; a dev load of the catch-up — Jason's go (dev DB write)
-- ⬜ Prepare: the note to HSE asking to allow the VPS (drafted in the review) — Jason sends it
+**Jason's choices (2026-12-02):**
+- **This session:** the push (rsync over SSH in two passes, `index.jsonl` last; a key restricted with `rrsync`).
+- **Its own session:** the loader (`Scraping.Hse.RawStore`, and the `NoticeProcessor` refactor).
+
+**Carried in:** the catch-up from `hse-raw-pull`, still running.
+
+## Todo
+
+- ⬜ Check: the carried catch-up (§1); Jason decides on the notice details and the timer
+- ⬜ Build: `hse-pull --push` and `push` (two passes, exit 5), with its tests; fmt and clippy
+- ⬜ Prepare: the `hse_push` key and alias on the PC; read-only check of the VPS (rrsync, disk) — Jason's go
+- ⬜ Apply: the VPS folder and the restricted `authorized_keys` line; verify the restriction — Jason's go
+- ⬜ Apply: the first push, and a second to show it's incremental — Jason's go
+- ⬜ Docs: the README, the design doc, the stack brief (filed: Jason's go), the loader stub, the 8d stub
 - ⬜ Close
+
+## Pass rule (fixed)
+
+1. The catch-up checks are recorded (every register `done`, no skips or blocks, the NAS file count equals the store's), and Jason's two decisions are logged.
+2. `cargo fmt --check`, `clippy --all-targets -D warnings` and `cargo test` pass, with every push test the plan names present.
+3. **The key is restricted** (Jason's go). With the `hse-push` key:
+   - `ssh hse-push true` is refused or does nothing;
+   - an rsync aimed outside the folder lands inside it;
+   - a read is refused.
+4. **The first push** (Jason's go):
+   - the remote record-file count equals the local count;
+   - the remote `index.jsonl` matches the local one (sha256);
+   - a second push transfers 0 files.
+5. The stack issue is filed (Jason's go) and linked here and in the 8d stub.
+6. The hooks pass, `session_index.py --check` is clean, and `git status` is clean.
+
+**The stop.** Back to Jason if:
+- `rrsync` is missing or older than 3.2.4;
+- the VPS is short of disk;
+- anything on prod beyond the folder and the key would need changing;
+- a push fails twice for the same reason;
+- it reaches 4 hours.
+
+## Scope
+
+- **In:**
+  - `tools/hse-pull/` (`push.rs`, `lib.rs`, tests, README);
+  - `admin-production-split.md`;
+  - the session docs and a new loader stub;
+  - on the VPS: one folder and one `authorized_keys` line;
+  - on the PC: `~/.ssh/hse_push` and the alias.
+- **Out:**
+  - the loader and any Elixir change;
+  - the stack's compose (the brief only);
+  - deploying the admin image;
+  - the note to HSE (it moves to the loader stub);
+  - enabling the timer, unless Jason says so.
+- **Image role:** none now.
+- **Cross-service:** the stack, through a brief: a read-only volume and `HSE_RAW_STORE` on the admin service.
+
+## Runs that write or reach outside (each Jason's go)
+
+- SSH to prod: the read-only check, then the folder and the key line.
+- Every push to the VPS.
+- Live HSE requests, and enabling the timer.
+- Filing the stack issue.
+- The push to GitHub.
 
 ## Parking list
 
@@ -37,3 +94,4 @@ The route is decided (design doc v1.19, session `2026-12-02-hse-raw-pull`): a ra
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| 2026-12-02 | Explore | Opus 5.5 | Map the HSE scrape pipeline for the loader (in planning) | 65,515 | Cases: `CaseProcessor.process_and_create_case/2` takes no HTTP. Notices: `NoticeProcessor.process_notice/2` re-fetches the details and breaches itself, so it needs a refactor (for the loader session) |
