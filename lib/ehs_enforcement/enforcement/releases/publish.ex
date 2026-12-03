@@ -128,6 +128,8 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
           stop_on_error?: true,
           return_notifications?: true
         )
+
+      :ok
     end
 
     :ok

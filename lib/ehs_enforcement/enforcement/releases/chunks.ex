@@ -15,7 +15,6 @@ defmodule EhsEnforcement.Enforcement.Releases.Chunks do
   @size 1_000
 
   @doc "The default chunk size."
-  @spec size() :: pos_integer()
   def size, do: @size
 
   @doc "A lazy stream of chunks (lists of records) of `query`, by `key`."
