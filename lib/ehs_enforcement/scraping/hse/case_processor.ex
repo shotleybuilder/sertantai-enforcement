@@ -595,16 +595,31 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     }
   end
 
-  defp duplicate_error?(%Ash.Error.Invalid{errors: errors}) do
+  @doc """
+  Whether an error is the "case already exists" one. `process_and_create_case/2`
+  returns it after updating the existing case (`:update_from_scraping`), so a
+  caller can count it as an update.
+  """
+  @spec duplicate_error?(term()) :: boolean()
+  def duplicate_error?(%Ash.Error.Invalid{errors: errors}) do
     Enum.any?(errors, fn
-      %{field: :regulator_id, message: message} ->
-        String.contains?(message, "already been taken") or
-          String.contains?(message, "already exists")
+      # The identity unique_case_per_agency is [agency_id, regulator_id], so
+      # Postgres names agency_id; match the constraint, whichever field it names
+      %{private_vars: private_vars} = error when is_list(private_vars) ->
+        private_vars[:constraint] == "cases_unique_case_per_agency_index" or
+          taken_regulator_id?(error)
 
-      _ ->
-        false
+      error ->
+        taken_regulator_id?(error)
     end)
   end
 
-  defp duplicate_error?(_), do: false
+  def duplicate_error?(_), do: false
+
+  defp taken_regulator_id?(%{field: :regulator_id, message: message}) when is_binary(message),
+    do:
+      String.contains?(message, "already been taken") or
+        String.contains?(message, "already exists")
+
+  defp taken_regulator_id?(_), do: false
 end

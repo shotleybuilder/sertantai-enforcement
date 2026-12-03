@@ -1,0 +1,196 @@
+defmodule EhsEnforcement.Scraping.Hse.RawLoaderTest do
+  use EhsEnforcement.DataCase
+
+  require Ash.Query
+
+  alias EhsEnforcement.Enforcement
+  alias EhsEnforcement.Enforcement.{Case, Notice, Offence}
+  alias EhsEnforcement.HseRawStore
+  alias EhsEnforcement.Scraping.Hse.{NoticeProcessor, RawLoader}
+  alias EhsEnforcement.Scraping.RawStoreCursor
+
+  # Companies House has no key in test, and the matcher logs new legislation
+  @moduletag :capture_log
+  @moduletag :tmp_dir
+
+  setup do
+    {:ok, agency} =
+      Enforcement.create_agency(
+        %{name: "Health and Safety Executive", code: :hse, base_url: "https://hse.gov.uk"},
+        actor: test_actor()
+      )
+
+    %{agency: agency}
+  end
+
+  defp hse_cases, do: Case |> Ash.read!(actor: test_actor())
+  defp hse_notices, do: Notice |> Ash.read!(actor: test_actor())
+
+  defp cursor do
+    RawStoreCursor |> Ash.Query.filter(name == "hse") |> Ash.read_one!(actor: test_actor())
+  end
+
+  defp case_by_id(id) do
+    Case
+    |> Ash.Query.filter(regulator_id == ^id)
+    |> Ash.Query.load(:offender)
+    |> Ash.read_one!(actor: test_actor())
+  end
+
+  defp notice_by_id(id) do
+    Notice
+    |> Ash.Query.filter(regulator_id == ^id)
+    |> Ash.Query.load(:offender)
+    |> Ash.read_one!(actor: test_actor())
+  end
+
+  describe "a case" do
+    test "is created from its folder, with its offences and related cases", %{tmp_dir: store} do
+      HseRawStore.put_search(store, "cases-current", 1)
+      HseRawStore.put_case(store)
+
+      assert {:ok, summary} = RawLoader.run(store, test_actor())
+      assert %{lines: 4, cases: 1, notices: 0, created: 1, updated: 0, errors: 0} = summary
+
+      c = case_by_id("4900001")
+      assert c.offender.name == "Example Builders Ltd"
+      assert c.offence_action_date == ~D[2025-01-14]
+      assert Decimal.equal?(c.offence_fine, Decimal.new("27300.00"))
+      assert Decimal.equal?(c.offence_costs, Decimal.new("1250.50"))
+      assert c.related_cases == "HSE_4900002"
+      assert c.regulator_url =~ "4900001"
+
+      offences =
+        Offence |> Ash.Query.filter(case_id == ^c.id) |> Ash.read!(actor: test_actor())
+
+      assert offences != []
+    end
+
+    test "a changed case file updates the case, not a second one", %{tmp_dir: store} do
+      HseRawStore.put_case(store)
+      {:ok, _} = RawLoader.run(store, test_actor())
+
+      detail = Map.put(HseRawStore.fixture("case_detail.json"), "totalFine", "30000.00")
+      HseRawStore.put(store, "case", "4900001", detail, "changed")
+
+      assert {:ok, %{lines: 1, cases: 1, created: 0, updated: 1, errors: 0}} =
+               RawLoader.run(store, test_actor())
+
+      assert [c] = hse_cases()
+      assert Decimal.equal?(c.offence_fine, Decimal.new("30000.00"))
+    end
+  end
+
+  describe "a notice" do
+    test "is created from its detail and breaches", %{tmp_dir: store} do
+      HseRawStore.put_notice(store)
+
+      assert {:ok, %{lines: 2, notices: 1, created: 1, errors: 0}} =
+               RawLoader.run(store, test_actor())
+
+      n = notice_by_id("316288634")
+      assert n.offender.name == "Example Recipient 1 Ltd"
+      assert n.offence_action_type == "Improvement Notice"
+      assert n.offence_action_date == ~D[2026-10-23]
+      assert n.compliance_date == ~D[2026-12-18]
+      assert n.notice_body =~ "asbestos"
+      assert n.offence_breaches =~ "Section 2, Sub Section 1; "
+      assert n.url =~ "316288634"
+    end
+
+    test "a changed notice file updates the notice", %{tmp_dir: store} do
+      HseRawStore.put_notice(store)
+      {:ok, _} = RawLoader.run(store, test_actor())
+
+      detail = Map.put(HseRawStore.fixture("notice_detail.json"), "noticeSummary", "Revised")
+      HseRawStore.put(store, "notice", "316288634", detail, "changed")
+
+      assert {:ok, %{notices: 1, created: 0, updated: 1, errors: 0}} =
+               RawLoader.run(store, test_actor())
+
+      assert [n] = hse_notices()
+      assert n.notice_body == "Revised"
+    end
+
+    test "a notice already in the database is updated, not an error", %{tmp_dir: store} do
+      notice =
+        HseRawStore.fixture("notice_detail.json")
+        |> EhsEnforcement.Scraping.Hse.NoticeScraper.basic_from_detail()
+        |> Map.put(:offence_description, "From the live scraper")
+
+      {:ok, processed} = NoticeProcessor.process_enriched(notice, test_actor())
+      {:ok, :created, _} = NoticeProcessor.upsert_notice_from_processed(processed, test_actor())
+
+      HseRawStore.put_notice(store)
+
+      assert {:ok, %{created: 0, updated: 1, errors: 0}} = RawLoader.run(store, test_actor())
+      assert [n] = hse_notices()
+      assert n.notice_body =~ "asbestos"
+    end
+  end
+
+  describe "the cursor" do
+    test "moves past what was read; a second run reads nothing", %{tmp_dir: store} do
+      HseRawStore.put_case(store)
+      HseRawStore.put_notice(store)
+      size = File.stat!(Path.join(store, "index.jsonl")).size
+
+      assert {:ok, %{lines: 5, offset: ^size}} = RawLoader.run(store, test_actor())
+      assert %{byte_offset: ^size, lines_read: 5} = cursor()
+
+      assert {:ok, %{lines: 0, cases: 0, notices: 0}} = RawLoader.run(store, test_actor())
+      assert length(hse_cases()) == 1
+      assert length(hse_notices()) == 1
+    end
+
+    test "stops at max_lines and carries on next run", %{tmp_dir: store} do
+      HseRawStore.put_case(store)
+      HseRawStore.put_notice(store)
+
+      assert {:ok, %{lines: 3, cases: 1, notices: 0}} =
+               RawLoader.run(store, test_actor(), max_lines: 3)
+
+      assert {:ok, %{lines: 2, cases: 0, notices: 1}} = RawLoader.run(store, test_actor())
+    end
+
+    test "a reset re-reads everything with no duplicates", %{tmp_dir: store} do
+      HseRawStore.put_case(store)
+      HseRawStore.put_notice(store)
+      {:ok, _} = RawLoader.run(store, test_actor())
+
+      assert :ok = RawLoader.reset(test_actor())
+      assert %{byte_offset: 0} = cursor()
+
+      assert {:ok, %{lines: 5, created: 0, updated: 2, errors: 0}} =
+               RawLoader.run(store, test_actor())
+
+      assert length(hse_cases()) == 1
+      assert length(hse_notices()) == 1
+    end
+
+    test "a record that fails is counted and passed", %{tmp_dir: store} do
+      File.mkdir_p!(Path.join(store, "cases/1"))
+      File.write!(Path.join(store, "cases/1/case.json.gz"), "not gzip")
+
+      File.write!(
+        Path.join(store, "index.jsonl"),
+        ~s({"kind":"case","id":"1","path":"cases/1/case.json.gz"}\n)
+      )
+
+      HseRawStore.put_notice(store)
+
+      assert {:ok, %{cases: 1, notices: 1, created: 1, errors: 1}} =
+               RawLoader.run(store, test_actor())
+
+      assert {:ok, %{lines: 0}} = RawLoader.run(store, test_actor())
+    end
+  end
+
+  describe "no store" do
+    test "nil or a folder without an index is skipped", %{tmp_dir: store} do
+      assert {:ok, %{skipped: :no_store}} = RawLoader.run(nil, test_actor())
+      assert {:ok, %{skipped: :no_store}} = RawLoader.run(store, test_actor())
+      assert is_nil(cursor())
+    end
+  end
+end
