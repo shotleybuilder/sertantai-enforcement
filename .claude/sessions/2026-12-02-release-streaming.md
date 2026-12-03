@@ -1,16 +1,18 @@
 ---
 session: Release Streaming
 type: bugfix
-status: active
+status: closed
+closed: 2026-12-03
+outcome: success
 opened: 2026-12-02
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-03
+plan: .claude/plans/release-streaming.md   # approved 2026-12-03; copied from ~/.claude/plans/greedy-wobbling-yao.md
 issue: "#38"
 topics: [deploy]
 depends_on: [2026-12-03-hse-raw-load]
 enables: [2026-12-01-admin-split-cutover]
 ---
 
-# Session: Release Streaming (ACTIVE)
+# Session: Release Streaming (CLOSED)
 
 ## Problem
 
@@ -51,7 +53,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03 (copied to `
 - ✅ Fix: Publish (and Rollback) per chunk (`f18747eb`)
 - ✅ Fix: the raw store's path, inflate and line limits, with tests (`997854a7`)
 - ✅ Verify: the profile's Checks; the memory test after the change, with peaks recorded for 8d; the docs (design doc §4.4, scraping CLAUDE.md, CHANGELOG) (admin 1,436 passed, tenant 96 passed, dialyzer, sobelow, deps-audit, codegen clean; memory test passes; design doc v1.22)
-- ⬜ Close (closes #38; tell stack the hardening is done)
+- ✅ Close (closes #38; tell stack the hardening is done)
 
 ## Runs that write (each Jason's go)
 
@@ -75,3 +77,28 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03 (copied to `
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Outcome
+
+**Success.** A release never holds a whole table, and the HSE raw store is read as untrusted input.
+
+**Pass rule:**
+1. PASS: the 65 existing release tests pass unchanged (71 with the new chunk and duplicate-detector tests).
+2. PASS: the stored `items_hash` equals `Frozen.items_hash/1` over the items, and `verify_hash` finds a tampered item in a later chunk (`chunks_test.exs`). Finding 2: keys instead of an incremental hash, so stored hashes match by construction.
+3. PASS: at 87,000 rows, draft +150 MB, checks +341 MB, publish +118 MB (≤ 512; baseline +1,419, +1,689, +2,042).
+4. PASS: the raw-store tests (bad paths, gzip bomb, long line, bounded reads) and the loader's batch-carries-on test; 33 + 5 new pass.
+5. PASS: admin 1,436 passed, tenant 96 passed; compile, format, credo, `ash.codegen --check`, dialyzer, sobelow, deps-audit clean.
+6. PASS: hooks, `session_index.py --check`, `git status` clean.
+
+**Findings:** 1, 3, 5, 6 fixed; 2 a plan change; 4 parked (the admin duplicates page still reads whole tables; for a later admin session).
+
+**Commits:** `997854a7` (raw store), `ed62ff12` (memory test), `f18747eb` and `e0ea5bdb` (release streaming), `0bdede78` (docs).
+
+**Docs:** design doc v1.22 (§4.4's open memory item resolved), `lib/ehs_enforcement/scraping/CLAUDE.md` (the store's input limits). Cross-repo: stack#13 is told the hardening is done; 8d can give the admin container a 1g limit.
+
+**Changelog:** two Operators entries under Unreleased (release memory, #38; the raw store's limits, stack#13).
+
+**Knowledge:** deploy — enforcement's admin container runs a full release within 1g (peaks under 350 MB above start at 87k rows).
+
+**Next:** 8d (`2026-12-01-admin-split-cutover`); stack#13's prod half rides with it.
+
