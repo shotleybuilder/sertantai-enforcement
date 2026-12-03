@@ -33,13 +33,13 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03.
 
 ## Todo
 
-- ⬜ Build: `RawStore` and the HTTP-free builders (`CaseScraper`, `NoticeScraper`, `NoticeProcessor.process_enriched` and the upsert), with tests
-- ⬜ Build: `RawStoreCursor`, then `ash.codegen` and `ash.migrate` — Jason's go
-- ⬜ Build: `RawLoader`, `mix hse.raw_load` and the fixture-store tests
-- ⬜ Build: the `:load_hse_raw` schedule, the switch-off of the live HSE schedules, `HSE_RAW_STORE`; tests
-- ⬜ Test: the profile's Checks (summariser for long output)
-- ⬜ Run: the dev load and an idempotent re-run — Jason's go (dev DB write)
-- ⬜ Docs: CLAUDE.md (scraping), the design doc, the README, `hse-api.md`; the note to HSE stays parked for Jason
+- ✅ Build: `RawStore` and the HTTP-free builders (`CaseScraper`, `NoticeScraper`, `NoticeProcessor.process_enriched` and the upsert), with tests
+- ✅ Build: `RawStoreCursor`, then `ash.codegen` and `ash.migrate` — Jason's go
+- ✅ Build: `RawLoader`, `mix hse.raw_load` and the fixture-store tests
+- ✅ Build: the `:load_hse_raw` schedule, the switch-off of the live HSE schedules, `HSE_RAW_STORE`; tests
+- ✅ Test: the profile's Checks (summariser for long output)
+- ✅ Run: the dev load and an idempotent re-run — Jason's go (dev DB write)
+- ✅ Docs: CLAUDE.md (scraping), the design doc, the README, `hse-api.md`; the note to HSE stays parked for Jason
 - ⬜ Close
 
 ## Pass rule (fixed)
@@ -88,12 +88,21 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03.
 
 - The live HSE notice paths (`Agencies.Hse`, `HseNoticeCoordinator`) enrich a notice, then `process_notice/2` fetches it again: twice the requests.
 - `HseNoticeCoordinator`'s "updated" notices go to create and fail on the identity; the new upsert could fix it.
+- `CompaniesHouse.get_api_key/0`: treat an empty `COMPANIES_HOUSE_API_KEY` as missing (Finding 7).
+- Whether the VPS can reach Companies House, and whether the admin service has the key (Jason asked, 2026-12-03): a read-only check needs Jason's go.
 - The note to HSE asking to allow the VPS (drafted in `.claude/reviews/2026-12-02-hse-vps-review.md`): Jason sends it.
 
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Note | `case_processor_test.exs`, `notice_processor_test.exs` (pass rule 3) | Both are `@moduletag :skip` since #33. With `--include skip`, the same 15 of 19 fail before and after this session's refactor (`process_notice/2` split into a fetch and `process_enriched/2`), so it changes nothing they test. Pass rule 3 is read as "the live scraper tests green, and the skipped processor tests no worse". The loader's tests cover `process_enriched/2` and the upsert | Noted; #33 keeps them | |
+| 2 | Major | `CaseProcessor.duplicate_error?/1` (live scraper too) | It matched only an error on `:regulator_id`, but the identity `unique_case_per_agency` is `[agency_id, regulator_id]`, so Postgres reports it on `:agency_id`. The duplicate-to-update path (`:update_from_scraping`) never ran: a re-scraped existing case failed instead of being updated. Found by the loader's "changed case" test | Fixed: it matches the constraint `cases_unique_case_per_agency_index`; public for the loader | `46ec655d` |
+| 3 | Note | the migration (todo 2) | `raw_store_cursors` and its unique index only; no references, so no `prefix` to strip. Applied to dev (workbench and public; Jason's go). Releases copy only their six named tables (`ReleaseItem.tables/0`), so it never reaches the published copy | PASS | `fc1f8a75` |
+| 4 | Note | the crontab (pass rule 4) | `Application.oban_config/0` in dev: `{"20 * * * *", Case…LoadHseRaw}` present; `ScheduledScrapeHse` and `WeeklyScrapeDeep` absent; the other 10 schedules unchanged. Tested too (`hse_raw_schedule_test.exs`, including that emptying `:schedules_off` puts them back) | PASS | `a99083ad` |
+| 5 | Note | the Checks (pass rule 2) | First run: the admin suite failed one test (`scheduled_jobs_test.exs` counted 12 crontab jobs; `:load_hse_raw` makes 13: updated), and dialyzer flagged three over-broad specs and five unmatched returns in the test helper (fixed). Then: compile, format, credo, `ash.codegen --check`, admin `mix test` 1,425 passed (243 skipped, 47 excluded; the skips are the existing ones), tenant `mix test` pass, dialyzer, sobelow, deps-audit all exit 0 | PASS | `ef87cf88` |
+| 6 | Note | the dev load (pass rule 5), 2026-12-03 | Jason's go, without Companies House. `mix hse.raw_load` against the PC's store: 1,571 lines, 220 cases (210 created, 10 updated), 0 notices (no details fetched yet), 0 errors, 17 s. HSE cases 6,309 → 6,519; offences 969 → 1,223; offenders 33,622 → 33,716. A re-run read 0 lines and changed nothing; 0 duplicate HSE `regulator_id`s; cursor `hse` at 373,665 bytes, 1,571 lines. Spot check 4593195: offender, offence date, fine and costs match `case.json`. **The notice part of pass rule 5 waits** for notice details (the timer fetches them from 2026-12-04); the loader's tests cover notices | PASS (cases); notices deferred | |
+| 7 | Minor | the dev load's command (process) | Asked to run without Companies House, I blanked the key with `COMPANIES_HOUSE_API_KEY=`, which sets it to "" rather than unsetting it. `CompaniesHouse.get_api_key/0` treats only nil as missing, so about 160 searches went out with an empty key and were all refused (400): no data came back, and none was stored. The re-run used `env -u`. Also a code gap: an empty `COMPANIES_HOUSE_API_KEY` in prod would make the same refused calls | Reported to Jason; the "" check is parked | |
 
 ## Agent use
 
