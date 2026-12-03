@@ -10,6 +10,7 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
   """
 
   require Logger
+  require Ash.Query
 
   alias EhsEnforcement.Agencies.Hse.OffenderBuilder
   alias EhsEnforcement.Scraping.Hse.NoticeScraper
@@ -47,58 +48,57 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
     Logger.debug("Processing scraped notice: #{basic_notice.regulator_id}")
 
     try do
-      # Enrich notice with details if regulator_id exists
-      enriched_notice =
-        case basic_notice.regulator_id do
-          nil ->
-            basic_notice
-
-          "" ->
-            basic_notice
-
-          regulator_id ->
-            # %{} on error
-            Map.merge(basic_notice, NoticeScraper.get_notice_details(regulator_id))
-        end
-
-      # Get breach details if available
-      enriched_notice_with_breaches =
-        case enriched_notice.regulator_id do
-          nil ->
-            enriched_notice
-
-          "" ->
-            enriched_notice
-
-          regulator_id ->
-            # [] on error
-            %{offence_breaches: breaches} = NoticeScraper.get_notice_breaches(regulator_id)
-            Map.put(enriched_notice, :offence_breaches, breaches)
-        end
-
-      processed = %ProcessedNotice{
-        regulator_id: enriched_notice_with_breaches.regulator_id,
-        agency_code: @hse_agency_code,
-        offender_attrs: build_offender_attrs(enriched_notice_with_breaches, actor),
-        notice_date: parse_date(enriched_notice_with_breaches[:notice_date]),
-        operative_date: parse_date(enriched_notice_with_breaches[:operative_date]),
-        compliance_date: parse_date(enriched_notice_with_breaches[:offence_compliance_date]),
-        notice_body: enriched_notice_with_breaches[:offence_description],
-        offence_action_type: enriched_notice_with_breaches.offence_action_type,
-        offence_action_date: enriched_notice_with_breaches.offence_action_date,
-        offence_breaches: format_breaches(enriched_notice_with_breaches[:offence_breaches]),
-        regulator_function: enriched_notice_with_breaches[:regulator_function],
-        regulator_url: build_regulator_url(enriched_notice_with_breaches.regulator_id),
-        source_metadata: build_source_metadata(enriched_notice_with_breaches)
-      }
-
-      Logger.debug("Successfully processed notice: #{enriched_notice_with_breaches.regulator_id}")
-      {:ok, processed}
+      basic_notice
+      |> fetch_details()
+      |> process_enriched(actor)
     rescue
       error ->
         Logger.error("Failed to process notice #{basic_notice.regulator_id}: #{inspect(error)}")
         {:error, {:processing_error, error}}
     end
+  end
+
+  @doc """
+  Process a notice that already carries its details and breaches (no HTTP):
+  the basic fields, `NoticeScraper.notice_details_from/1` and
+  `NoticeScraper.breaches_from/1` merged. The raw-store loader's entry.
+
+  Returns {:ok, %ProcessedNotice{}} or {:error, reason}
+  """
+  def process_enriched(notice, actor) when is_map(notice) do
+    processed = %ProcessedNotice{
+      regulator_id: notice.regulator_id,
+      agency_code: @hse_agency_code,
+      offender_attrs: build_offender_attrs(notice, actor),
+      notice_date: parse_date(notice[:notice_date]),
+      operative_date: parse_date(notice[:operative_date]),
+      compliance_date: parse_date(notice[:offence_compliance_date]),
+      notice_body: notice[:offence_description],
+      offence_action_type: notice.offence_action_type,
+      offence_action_date: notice.offence_action_date,
+      offence_breaches: format_breaches(notice[:offence_breaches]),
+      regulator_function: notice[:regulator_function],
+      regulator_url: build_regulator_url(notice.regulator_id),
+      source_metadata: build_source_metadata(notice)
+    }
+
+    Logger.debug("Successfully processed notice: #{notice.regulator_id}")
+    {:ok, processed}
+  rescue
+    error ->
+      Logger.error("Failed to process notice #{notice[:regulator_id]}: #{inspect(error)}")
+      {:error, {:processing_error, error}}
+  end
+
+  # The details (%{} on error) and breaches ([] on error) from HSE
+  defp fetch_details(%{regulator_id: id} = notice) when id in [nil, ""], do: notice
+
+  defp fetch_details(%{regulator_id: id} = notice) do
+    %{offence_breaches: breaches} = NoticeScraper.get_notice_breaches(id)
+
+    notice
+    |> Map.merge(NoticeScraper.get_notice_details(id))
+    |> Map.put(:offence_breaches, breaches)
   end
 
   @doc """
@@ -197,6 +197,44 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeProcessor do
       {:error, reason} ->
         {:error, {:agency_error, reason}}
     end
+  end
+
+  @doc """
+  Create the notice, or update it when HSE already has one with its
+  `regulator_id` (the identity `unique_regulator_per_agency`). An update keeps
+  the notice's offender. Returns {:ok, :created | :updated, %Notice{}} or
+  {:error, reason}.
+  """
+  def upsert_notice_from_processed(%ProcessedNotice{} = processed, actor) do
+    case existing_notice(processed.regulator_id, actor) do
+      {:ok, nil} ->
+        with {:ok, notice} <- create_notice_from_processed(processed, actor),
+             do: {:ok, :created, notice}
+
+      {:ok, notice} ->
+        attrs = %{
+          notice_date: processed.notice_date,
+          operative_date: processed.operative_date,
+          compliance_date: processed.compliance_date,
+          notice_body: processed.notice_body,
+          offence_action_type: processed.offence_action_type,
+          offence_action_date: processed.offence_action_date,
+          offence_breaches: processed.offence_breaches,
+          url: processed.regulator_url
+        }
+
+        with {:ok, notice} <- Ash.update(notice, attrs, action: :update, actor: actor),
+             do: {:ok, :updated, notice}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp existing_notice(regulator_id, actor) do
+    EhsEnforcement.Enforcement.Notice
+    |> Ash.Query.filter(regulator_id == ^regulator_id and agency.code == ^@hse_agency_code)
+    |> Ash.read_one(actor: actor)
   end
 
   # Private Functions

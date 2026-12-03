@@ -71,17 +71,8 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeScraper do
     Logger.debug("Fetching breaches for HSE notice #{notice_number}")
 
     case Api.notice_breaches(notice_number, api_opts(opts)) do
-      {:ok, breaches} when is_list(breaches) ->
-        texts =
-          breaches
-          |> Enum.sort_by(&(Api.value(&1, "breachNo") || ""))
-          |> Enum.map(&Api.value(&1, "actOrRegulation"))
-          |> Enum.reject(&is_nil/1)
-
-        %{offence_breaches: texts}
-
-      {:ok, _} ->
-        %{offence_breaches: []}
+      {:ok, breaches} ->
+        breaches_from(breaches)
 
       {:error, reason} ->
         Logger.warning("Failed to fetch breaches for notice #{notice_number}: #{inspect(reason)}")
@@ -101,6 +92,42 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeScraper do
       offence_revised_compliance_date: Api.date(detail, "revComplianceDate")
     }
     |> Map.reject(fn {_k, v} -> is_nil(v) end)
+  end
+
+  @doc """
+  The breaches map from a `GetBreachesByNoticeNo` body: %{offence_breaches: [text]},
+  in breach order; an empty list for anything but a list.
+  """
+  @spec breaches_from(term()) :: %{offence_breaches: [String.t()]}
+  def breaches_from(breaches) when is_list(breaches) do
+    texts =
+      breaches
+      |> Enum.sort_by(&(Api.value(&1, "breachNo") || ""))
+      |> Enum.map(&Api.value(&1, "actOrRegulation"))
+      |> Enum.reject(&is_nil/1)
+
+    %{offence_breaches: texts}
+  end
+
+  def breaches_from(_breaches), do: %{offence_breaches: []}
+
+  @doc """
+  The search row's fields from a `GetNoticeById` body, for a notice known only
+  by its detail (the raw-store loader). The detail's `noticeIssuedDate` is the
+  search row's `offenceDate`, and its `country` replaces the search's country
+  filter.
+  """
+  @spec basic_from_detail(map()) :: map()
+  def basic_from_detail(detail) do
+    %{
+      regulator_id: Api.value(detail, "noticeNo"),
+      offender_name: Api.value(detail, "recipient"),
+      offence_action_type: Api.value(detail, "noticeTypeDesc"),
+      offence_action_date: Api.date(detail, "noticeIssuedDate"),
+      offender_local_authority: Api.value(detail, "laDesc"),
+      offender_sic: Api.value(detail, "mainActivity"),
+      offender_country: Api.value(detail, "country")
+    }
   end
 
   defp api_opts(opts), do: Keyword.take(opts, [:actor, :config, :req_options, :retry_delay_ms])

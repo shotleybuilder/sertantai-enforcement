@@ -111,16 +111,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
 
     case Api.case_by_id(regulator_id, api_opts(opts)) do
       {:ok, %{"caseNo" => _} = detail} ->
-        basic = %ScrapedCase{
-          regulator_id: Api.value(detail, "caseNo"),
-          offender_name: Api.value(detail, "defendant"),
-          offence_action_date: Api.date(detail, "dateOffenceStarted"),
-          offender_local_authority: Api.value(detail, "localAuthority"),
-          offender_main_activity: Api.value(detail, "mainActivity"),
-          scrape_timestamp: DateTime.utc_now()
-        }
-
-        {:ok, enrich(basic, opts)}
+        {:ok, enrich(basic_from_detail(detail), opts)}
 
       {:ok, _} ->
         {:error, :case_not_found}
@@ -199,6 +190,39 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
     |> Map.reject(fn {_k, v} -> is_nil(v) end)
   end
 
+  @doc """
+  The basic `%ScrapedCase{}` (the search row's fields) from a `GetCaseById`
+  body. Its `dateOffenceStarted` is the search row's `offenceDate`. Used by
+  `scrape_case_by_id/2` and the raw-store loader.
+  """
+  @spec basic_from_detail(map()) :: %ScrapedCase{}
+  def basic_from_detail(detail) do
+    %ScrapedCase{
+      regulator_id: Api.value(detail, "caseNo"),
+      offender_name: Api.value(detail, "defendant"),
+      offence_action_date: Api.date(detail, "dateOffenceStarted"),
+      offender_local_authority: Api.value(detail, "localAuthority"),
+      offender_main_activity: Api.value(detail, "mainActivity"),
+      scrape_timestamp: DateTime.utc_now()
+    }
+  end
+
+  @doc """
+  The `related_cases` string from a `GetLinkedCasesByCaseId` body: the other
+  case numbers as `"HSE_<no>"` joined with ",", or nil.
+  """
+  @spec related_from(term(), String.t()) :: String.t() | nil
+  def related_from(linked, case_no) when is_list(linked) do
+    linked
+    |> Enum.map(&Api.value(&1, "linkedCaseNo"))
+    |> Enum.reject(&(is_nil(&1) or &1 == case_no))
+    |> Enum.uniq()
+    |> Enum.map_join(",", &("HSE_" <> &1))
+    |> blank_to_nil()
+  end
+
+  def related_from(_linked, _case_no), do: nil
+
   # Private functions
 
   defp api_opts(opts), do: Keyword.take(opts, [:actor, :config, :req_options, :retry_delay_ms])
@@ -235,16 +259,8 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
 
   defp related_cases(case_no, api_opts) do
     case Api.linked_cases(case_no, api_opts) do
-      {:ok, linked} when is_list(linked) ->
-        linked
-        |> Enum.map(&Api.value(&1, "linkedCaseNo"))
-        |> Enum.reject(&(is_nil(&1) or &1 == case_no))
-        |> Enum.uniq()
-        |> Enum.map_join(",", &("HSE_" <> &1))
-        |> blank_to_nil()
-
-      _ ->
-        nil
+      {:ok, linked} -> related_from(linked, case_no)
+      _ -> nil
     end
   end
 
