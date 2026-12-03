@@ -58,6 +58,7 @@ runs/<UTC>.log  every request: time, status, bytes, ms, x-azure-ref, URL
   {"ts":"…","kind":"case|case_breaches|case_linked|notice|notice_breaches|search","register":"…|null","id":"…|null","path":"cases/4871708/case.json.gz","sha256":"<of the raw bytes>","bytes":1234,"change":"new|changed"}
   ```
   A reader keeps its byte offset into `index.jsonl` and reads only the lines after it to see what's new or changed. It's append-only.
+- **The app's reader** is `EhsEnforcement.Scraping.Hse.RawLoader` (session `2026-12-03-hse-raw-load`). It keeps its offset in the `raw_store_cursors` table, reads complete lines only, skips `search` lines, and loads each record from its folder alone (`case.json` carries the search row's fields; so does `notice.json`). The admin image runs it hourly from `HSE_RAW_STORE`; `mix hse.raw_load` runs it by hand. **A change to the layout or the index line is a change to that reader.**
 - **The NAS:** after each successful run (exit 0) the store is copied to `/var/mnt/nas/sertantai-data/data/sertantai-enforcement-backups/hse-raw/` (`rsync -rt --inplace --modify-window=1`, never `--delete`). A missing NAS is a warning, not a failure. `--no-backup` skips the copy.
 
 ## Commands
@@ -119,7 +120,7 @@ systemctl --user enable --now hse-pull.timer  # nightly at 02:30 (Jason's go)
 - **Backing out:**
   - `--uninstall` removes the timer, the units and the binary;
   - the store and its NAS copy are deleted by hand, with Jason's go;
-  - nothing in the app depends on this tool until the loader lands (session `2026-12-02-hse-from-prod`).
+  - the app's hourly loader reads whatever arrives; without this tool it just finds nothing new.
 
 ## Development
 

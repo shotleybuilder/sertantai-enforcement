@@ -135,4 +135,4 @@ A notice recipient's detail. We don't call it.
 
 **Our clients:**
 - `lib/ehs_enforcement/scraping/hse/api.ex`, the app's scraper;
-- `tools/hse-pull`, the raw pull from Jason's PC: 3 s pacing, a cap per run, and a stop at the first block.
+- `tools/hse-pull`, the raw pull from Jason's PC: 3 s pacing, a cap per run, and a stop at the first block. The app loads its store with `Scraping.Hse.RawLoader`, which needs no HTTP: `GetCaseById` and `GetNoticeById` carry every field the search rows give (a case's `dateOffenceStarted` is the row's `offenceDate`; a notice's `noticeIssuedDate` is taken as its `offenceDate`).
