@@ -51,7 +51,6 @@ defmodule EhsEnforcement.Scraping.Hse.RawStore do
   A store file gunzipped and decoded. A missing file is `{:ok, nil}` (a case's
   `linked` or a notice's `breaches` can be absent).
   """
-  @spec read_json(Path.t(), Path.t()) :: {:ok, term()} | {:error, term()}
   def read_json(store, path) do
     case File.read(Path.join(store, path)) do
       {:ok, gz} -> decode(gz, path)

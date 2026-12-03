@@ -195,7 +195,6 @@ defmodule EhsEnforcement.Scraping.Hse.CaseScraper do
   body. Its `dateOffenceStarted` is the search row's `offenceDate`. Used by
   `scrape_case_by_id/2` and the raw-store loader.
   """
-  @spec basic_from_detail(map()) :: %ScrapedCase{}
   def basic_from_detail(detail) do
     %ScrapedCase{
       regulator_id: Api.value(detail, "caseNo"),

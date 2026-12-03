@@ -1,6 +1,7 @@
 defmodule EhsEnforcement.Oban.ScheduledJobsTest do
   @moduledoc """
-  The 12 scheduled jobs (session 2026-11-28-metrics-refresh-trigger, #22):
+  The 13 scheduled jobs (session 2026-11-28-metrics-refresh-trigger, #22;
+  `:load_hse_raw` added in 2026-12-03-hse-raw-load):
   cron-only AshOban scheduled actions on generic actions. Each runs once per
   tick, as `system("oban")`, instead of a per-record trigger that enqueued one
   crashing worker per row.
@@ -14,6 +15,7 @@ defmodule EhsEnforcement.Oban.ScheduledJobsTest do
   @jobs [
     {Case, :scheduled_scrape_hse, "0 2 * * *", :scrape_hse_cases},
     {Case, :weekly_scrape_deep, "0 3 * * 0", :scrape_hse_cases_deep},
+    {Case, :load_hse_raw, "20 * * * *", :load_hse_raw},
     {Case, :scheduled_scrape_ea, "0 4 * * 1", :scrape_ea_cases},
     {Case, :weekly_scrape_nrw, "0 5 * * 2", :scrape_nrw_cases},
     {Case, :monthly_scrape_caa, "0 6 15 * *", :scrape_caa_prosecutions},
@@ -33,7 +35,7 @@ defmodule EhsEnforcement.Oban.ScheduledJobsTest do
       end
     end
 
-    test "each of the 12 keeps its cron and runs a generic action" do
+    test "each of the 13 keeps its cron and runs a generic action" do
       for {resource, name, cron, action} <- @jobs do
         schedule =
           resource
@@ -59,7 +61,9 @@ defmodule EhsEnforcement.Oban.ScheduledJobsTest do
       crontab = config |> Keyword.fetch!(:plugins) |> Keyword.fetch!(Oban.Plugins.Cron)
       crontab = Keyword.fetch!(crontab, :crontab)
 
-      assert length(crontab) == 12
+      # AshOban's own crontab: all 13; Application.oban_config/0 then drops the
+      # switched-off ones (hse_raw_schedule_test.exs)
+      assert length(crontab) == 13
 
       for {_cron, module, _opts} <- crontab do
         refute module |> Module.split() |> Enum.member?("Scheduler")

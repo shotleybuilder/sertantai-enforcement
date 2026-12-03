@@ -117,7 +117,6 @@ defmodule EhsEnforcement.Scraping.Hse.NoticeScraper do
   search row's `offenceDate`, and its `country` replaces the search's country
   filter.
   """
-  @spec basic_from_detail(map()) :: map()
   def basic_from_detail(detail) do
     %{
       regulator_id: Api.value(detail, "noticeNo"),

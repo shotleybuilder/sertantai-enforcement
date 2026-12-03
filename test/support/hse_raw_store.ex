@@ -43,17 +43,17 @@ defmodule EhsEnforcement.HseRawStore do
   @doc "The fixture case (4900001) with its breaches and linked cases."
   def put_case(store, detail \\ fixture("case_detail.json"), change \\ "new") do
     id = detail["caseNo"]
-    put(store, "case", id, detail, change)
-    put(store, "case_breaches", id, fixture("case_breaches.json"), change)
-    put(store, "case_linked", id, fixture("case_linked.json"), change)
+    _ = put(store, "case", id, detail, change)
+    _ = put(store, "case_breaches", id, fixture("case_breaches.json"), change)
+    _ = put(store, "case_linked", id, fixture("case_linked.json"), change)
     id
   end
 
   @doc "The fixture notice (316288634) with its breaches."
   def put_notice(store, detail \\ fixture("notice_detail.json"), change \\ "new") do
     id = detail["noticeNo"]
-    put(store, "notice", id, detail, change)
-    put(store, "notice_breaches", id, fixture("notice_breaches.json"), change)
+    _ = put(store, "notice", id, detail, change)
+    _ = put(store, "notice_breaches", id, fixture("notice_breaches.json"), change)
     id
   end
 
