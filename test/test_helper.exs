@@ -7,7 +7,7 @@
 role_filters =
   case EhsEnforcement.Role.role() do
     :tenant -> [exclude: [:test], include: [:tenant, :tenant_only]]
-    :admin -> [exclude: [:integration, :slow, :external, :tenant_only]]
+    :admin -> [exclude: [:integration, :slow, :external, :tenant_only, :memory]]
   end
 
 ExUnit.start(
