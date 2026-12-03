@@ -3,9 +3,10 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Duplicates do
   `DuplicateDetector` finds no duplicate group that touches the batch's cases,
   notices or offenders. A group that does, or a detector error, blocks.
 
-  Cases and notices: the detector scans `workbench`, and a group is reported
-  when any of its members is in the batch. Offenders (check set v2): the
-  same-name groups that include a batch offender, across the whole table.
+  Cases and notices: the groups in `workbench` with any member in the batch
+  (since #38 found from the batch's keys, not by reading the whole table; the
+  same groups). Offenders (check set v2): the same-name groups that include a
+  batch offender, across the whole table.
   """
   @behaviour EhsEnforcement.Enforcement.Releases.Checks
 
@@ -13,8 +14,8 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Duplicates do
   alias EhsEnforcement.Enforcement.Releases.Checks
 
   @detectors [
-    {"cases", :find_duplicate_cases},
-    {"notices", :find_duplicate_notices},
+    {"cases", :find_duplicate_cases_among},
+    {"notices", :find_duplicate_notices_among},
     {"offenders", :find_duplicate_offenders_among}
   ]
 
@@ -43,10 +44,9 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Duplicates do
      }}
   end
 
-  defp detect(:find_duplicate_offenders_among, batch, actor),
-    do: DuplicateDetector.find_duplicate_offenders_among(MapSet.to_list(batch), actor)
-
-  defp detect(finder, _batch, actor), do: apply(DuplicateDetector, finder, [actor])
+  # Each finder reads only the groups that can touch the batch (#38).
+  defp detect(finder, batch, actor),
+    do: apply(DuplicateDetector, finder, [MapSet.to_list(batch), actor])
 
   defp groups_touching({:ok, groups}, batch) do
     {:ok,

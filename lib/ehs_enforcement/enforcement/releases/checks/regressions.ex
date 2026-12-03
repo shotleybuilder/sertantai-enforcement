@@ -30,21 +30,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Regressions do
   def name, do: "regressions"
 
   @impl true
-  def run(%{by_table: by_table, published: published}) do
-    changes =
-      Enum.flat_map(by_table, fn {table, %{upsert: upserts}} ->
-        live = Map.fetch!(published, table)
-        fields = Map.fetch!(@watched, table)
-
-        for item <- upserts,
-            record = live[item.row_id],
-            not is_nil(record),
-            before = Frozen.freeze(record),
-            changed = Enum.filter(fields, &(before[&1] != item.row[&1])),
-            changed != [],
-            do: %{"table" => table, "row_id" => item.row_id, "fields" => changed}
-      end)
-
+  def run(%{scans: %{"regressions" => changes}}) do
     level = if changes == [], do: :pass, else: :warn
 
     {level,
@@ -53,5 +39,19 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Regressions do
        "per_table" => Enum.frequencies_by(changes, & &1["table"]),
        "examples" => Checks.sample(changes)
      }}
+  end
+
+  @impl true
+  def scan(table, items, published) do
+    fields = Map.fetch!(@watched, table)
+
+    for item <- items,
+        item.op == :upsert,
+        record = published[item.row_id],
+        not is_nil(record),
+        before = Frozen.freeze(record),
+        changed = Enum.filter(fields, &(before[&1] != item.row[&1])),
+        changed != [],
+        do: %{"table" => table, "row_id" => item.row_id, "fields" => changed}
   end
 end

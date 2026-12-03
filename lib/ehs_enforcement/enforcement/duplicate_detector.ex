@@ -120,6 +120,129 @@ defmodule EhsEnforcement.Enforcement.DuplicateDetector do
     end
   end
 
+  @doc """
+  The duplicate-case groups (same agency and trimmed `regulator_id`) that
+  include at least one of `ids`: the same groups `find_duplicate_cases/1`
+  finds that touch them, without reading the whole table. For a release's
+  batch (Releases.Checks.Duplicates, #38). Rows carry only `id`,
+  `agency_id` and `regulator_id`.
+  """
+  @spec find_duplicate_cases_among([Ecto.UUID.t()], term()) ::
+          {:ok, [[struct()]]} | {:error, term()}
+  def find_duplicate_cases_among(ids, actor) do
+    fields = [:id, :agency_id, :regulator_id]
+
+    with {:ok, batch} <- read_chunked(ids, &by_ids(Case, &1, fields), actor),
+         keys = batch |> Enum.map(&regulator_key/1) |> Enum.reject(&is_nil/1) |> Enum.uniq(),
+         {:ok, matches} <- read_by_trimmed(Case, :regulator_id, keys, fields, actor) do
+      {:ok, groups_by(matches, &regulator_key/1)}
+    end
+  rescue
+    error -> {:error, error}
+  end
+
+  @doc """
+  The duplicate-notice groups that include at least one of `ids`: the groups
+  `find_duplicate_notices/1` finds (same agency and `regulator_id`, or same
+  `regulator_ref_number`, overlaps removed) that touch them, without reading
+  the whole table (#38). It reads the batch's matches, then one hop further
+  (the matches' other keys), so every group overlapping a touching group is
+  there when overlaps are removed.
+  """
+  @spec find_duplicate_notices_among([Ecto.UUID.t()], term()) ::
+          {:ok, [[struct()]]} | {:error, term()}
+  def find_duplicate_notices_among(ids, actor) do
+    fields = [:id, :agency_id, :regulator_id, :regulator_ref_number]
+    batch_ids = MapSet.new(ids)
+
+    with {:ok, batch} <- read_chunked(ids, &by_ids(Notice, &1, fields), actor),
+         {:ok, matches} <- notices_sharing_keys(batch, fields, actor),
+         {:ok, hop} <- notices_sharing_keys(matches, fields, actor) do
+      notices = Enum.uniq_by(hop, & &1.id)
+
+      groups =
+        remove_overlapping_groups(
+          groups_by(notices, &regulator_key/1) ++ groups_by(notices, &ref_key/1)
+        )
+
+      {:ok,
+       Enum.filter(groups, fn group -> Enum.any?(group, &MapSet.member?(batch_ids, &1.id)) end)}
+    end
+  rescue
+    error -> {:error, error}
+  end
+
+  defp notices_sharing_keys(notices, fields, actor) do
+    regulator_keys =
+      notices |> Enum.map(&regulator_key/1) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    ref_keys = notices |> Enum.map(&ref_key/1) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    with {:ok, by_regulator} <-
+           read_by_trimmed(Notice, :regulator_id, regulator_keys, fields, actor),
+         {:ok, by_ref} <-
+           read_chunked(
+             ref_keys,
+             &(Notice
+               |> Ash.Query.filter(fragment("trim(?)", regulator_ref_number) in ^&1)
+               |> Ash.Query.select(fields)),
+             actor
+           ) do
+      {:ok, by_regulator ++ by_ref}
+    end
+  end
+
+  # Rows whose trimmed `field` is one of the keys' values, kept only where
+  # the whole key (agency and value) is one of `keys`.
+  defp read_by_trimmed(resource, field, keys, fields, actor) do
+    wanted = MapSet.new(keys)
+    values = keys |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+
+    with {:ok, rows} <-
+           read_chunked(
+             values,
+             &(resource
+               |> Ash.Query.filter(fragment("trim(?)", ^Ash.Expr.ref(field)) in ^&1)
+               |> Ash.Query.select(fields)),
+             actor
+           ) do
+      {:ok, Enum.filter(rows, &MapSet.member?(wanted, regulator_key(&1)))}
+    end
+  end
+
+  defp by_ids(resource, ids, fields),
+    do: resource |> Ash.Query.filter(id in ^ids) |> Ash.Query.select(fields)
+
+  defp groups_by(rows, key_fun) do
+    rows
+    |> Enum.uniq_by(& &1.id)
+    |> Enum.group_by(key_fun)
+    |> Enum.reject(fn {key, _} -> is_nil(key) end)
+    |> Enum.map(fn {_key, group} -> group end)
+    |> Enum.filter(&match?([_, _ | _], &1))
+  end
+
+  # The keys find_duplicate_cases/1 and find_duplicate_notices/1 group by; nil
+  # where they skip the row.
+  defp regulator_key(%{regulator_id: id, agency_id: agency})
+       when is_binary(id) and not is_nil(agency) do
+    case String.trim(id) do
+      "" -> nil
+      trimmed -> {agency, trimmed}
+    end
+  end
+
+  defp regulator_key(_row), do: nil
+
+  defp ref_key(%{regulator_ref_number: ref}) when is_binary(ref) do
+    case String.trim(ref) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp ref_key(_row), do: nil
+
   @chunk 1_000
 
   defp read_chunked(values, query_for, actor) do

@@ -19,22 +19,21 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Validity do
   def name, do: "validity"
 
   @impl true
-  def run(%{by_table: by_table}) do
-    failures =
-      Enum.flat_map(by_table, fn {table, %{upsert: upserts}} ->
-        attributes = Ash.Resource.Info.attributes(Draft.resource!(table))
-        required = Map.get(@required, table, [])
-
-        Enum.flat_map(upserts, fn item ->
-          case problems(item.row, attributes, required) do
-            [] -> []
-            problems -> [%{"table" => table, "row_id" => item.row_id, "problems" => problems}]
-          end
-        end)
-      end)
-
+  def run(%{scans: %{"validity" => failures}}) do
     level = if failures == [], do: :pass, else: :block
     {level, %{"failures" => length(failures), "examples" => Checks.sample(failures)}}
+  end
+
+  @impl true
+  def scan(table, items, _published) do
+    attributes = Ash.Resource.Info.attributes(Draft.resource!(table))
+    required = Map.get(@required, table, [])
+
+    for item <- items,
+        item.op == :upsert,
+        problems = problems(item.row, attributes, required),
+        problems != [],
+        do: %{"table" => table, "row_id" => item.row_id, "problems" => problems}
   end
 
   defp problems(row, attributes, required) do

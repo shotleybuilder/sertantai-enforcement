@@ -22,6 +22,9 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Integrity do
     ]
   }
 
+  @doc "The foreign keys per table, `[{key, parent table}]`: an item keeps these from its row."
+  def foreign_keys, do: @foreign_keys
+
   @impl true
   def name, do: "integrity"
 

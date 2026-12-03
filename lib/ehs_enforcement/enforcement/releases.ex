@@ -23,6 +23,7 @@ defmodule EhsEnforcement.Enforcement.Releases do
 
   alias EhsEnforcement.Enforcement.Releases.{
     Checks,
+    Chunks,
     Draft,
     Frozen,
     Publish,
@@ -45,9 +46,8 @@ defmodule EhsEnforcement.Enforcement.Releases do
   @spec run_checks(Ash.Resource.Record.t(), Actor.t()) ::
           {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def run_checks(%Release{} = release, actor) do
-    with {:ok, release} <- update(release, :start_checks, %{}, actor),
-         {:ok, items} <- items(release, actor) do
-      results = Checks.run(items, actor)
+    with {:ok, release} <- update(release, :start_checks, %{}, actor) do
+      results = Checks.run_release(release, actor)
 
       release
       |> update(:record_checks, outcome(release, results, actor), actor)
@@ -181,25 +181,46 @@ defmodule EhsEnforcement.Enforcement.Releases do
   end
 
   @doc """
+  A release's items for one table, as a lazy stream of chunks by `row_id`
+  (`Releases.Chunks`), so no caller holds every item at once (#38).
+  """
+  @spec stream_items(Ash.Resource.Record.t(), String.t(), Actor.t()) :: Enumerable.t()
+  def stream_items(%Release{id: id}, table, actor) do
+    ReleaseItem
+    |> Ash.Query.for_read(:for_release, %{release_id: id}, actor: actor)
+    |> Ash.Query.filter(source_table == ^table)
+    |> Chunks.stream(:row_id)
+  end
+
+  @doc """
   Re-hashes every item from its frozen row and recomputes the release's
-  `items_hash`: `:ok` only if both match what the draft stored.
+  `items_hash`: `:ok` only if both match what the draft stored. Reads the
+  items a chunk at a time and keeps only their keys and hashes.
   """
   @spec verify_hash(Ash.Resource.Record.t(), Actor.t()) :: :ok | {:error, String.t()}
   def verify_hash(%Release{} = release, actor) do
-    with {:ok, items} <- items(release, actor) do
-      tampered = Enum.reject(items, &(Frozen.hash(&1.row) == &1.sha256))
-
-      cond do
-        tampered != [] ->
-          {:error, "#{length(tampered)} item(s) no longer match their hash"}
-
-        Frozen.items_hash(items) != release.items_hash ->
-          {:error, "the release's items no longer match its items_hash"}
-
-        true ->
-          :ok
+    {keys, tampered} =
+      for {table, _} <- Draft.resources(),
+          chunk <- stream_items(release, table, actor),
+          item <- chunk,
+          reduce: {[], 0} do
+        {keys, tampered} ->
+          key = Map.take(item, [:source_table, :row_id, :sha256])
+          {[key | keys], tampered + if(Frozen.hash(item.row) == item.sha256, do: 0, else: 1)}
       end
+
+    cond do
+      tampered > 0 ->
+        {:error, "#{tampered} item(s) no longer match their hash"}
+
+      Frozen.items_hash(keys) != release.items_hash ->
+        {:error, "the release's items no longer match its items_hash"}
+
+      true ->
+        :ok
     end
+  rescue
+    error -> {:error, "the items couldn't be read: #{Exception.message(error)}"}
   end
 
   @doc ~s(The login recorded for an actor: an admin's login, or "system:<source>".)

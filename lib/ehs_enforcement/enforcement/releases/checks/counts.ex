@@ -14,12 +14,12 @@ defmodule EhsEnforcement.Enforcement.Releases.Checks.Counts do
   def name, do: "counts"
 
   @impl true
-  def run(%{by_table: by_table, published: published, actor: actor}) do
+  def run(%{by_table: by_table, published_ids: published_ids, actor: actor}) do
     per_table =
       Map.new(by_table, fn {table, %{upsert: upserts, delete: deletes}} ->
-        live = Map.fetch!(published, table)
-        {changed, new} = Enum.split_with(upserts, &Map.has_key?(live, &1.row_id))
-        deleted = Enum.count(deletes, &Map.has_key?(live, &1.row_id))
+        live = Map.fetch!(published_ids, table)
+        {changed, new} = Enum.split_with(upserts, &MapSet.member?(live, &1.row_id))
+        deleted = Enum.count(deletes, &MapSet.member?(live, &1.row_id))
 
         total = Published.count(Draft.resource!(table), actor)
 

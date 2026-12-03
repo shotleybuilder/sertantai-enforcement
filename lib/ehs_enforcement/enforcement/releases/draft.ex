@@ -22,7 +22,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
 
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Enforcement.Releases
-  alias EhsEnforcement.Enforcement.Releases.{Frozen, Release, ReleaseHold, ReleaseItem}
+  alias EhsEnforcement.Enforcement.Releases.{Chunks, Frozen, Release, ReleaseHold, ReleaseItem}
   alias EhsEnforcement.Repo
 
   # Parents before children, the order Publish (6b) applies them in.
@@ -51,13 +51,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
     with :ok <- refuse_if_open(actor),
          {:ok, last_watermark} <- last_watermark(actor),
          {:ok, holds} <- holds(actor) do
-      rows = collect(last_watermark, holds, actor)
-
-      if rows == [] do
-        {:error, :nothing_to_release}
-      else
-        rows |> write(last_watermark, actor) |> explain_conflict(actor)
-      end
+      last_watermark |> write(holds, actor) |> explain_conflict(actor)
     end
   end
 
@@ -107,17 +101,13 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
     ReleaseHold |> Ash.Query.for_read(action, %{}, actor: actor) |> Ash.read()
   end
 
-  defp collect(watermark, holds, actor) do
-    Enum.flat_map(@resources, fn {table, resource} ->
-      %{active: active, cleared: cleared} = Map.fetch!(holds, table)
-
-      resource
-      |> Ash.Query.for_read(:read_archived, %{}, actor: actor)
-      |> changed_since(watermark, cleared)
-      |> not_held(active)
-      |> Ash.read!()
-      |> Enum.map(&{table, &1})
-    end)
+  # The changed rows of one table, a chunk at a time (#38).
+  defp changed_rows(resource, watermark, %{active: active, cleared: cleared}, actor) do
+    resource
+    |> Ash.Query.for_read(:read_archived, %{}, actor: actor)
+    |> changed_since(watermark, cleared)
+    |> not_held(active)
+    |> Chunks.stream()
   end
 
   defp changed_since(query, nil, _cleared), do: query
@@ -128,22 +118,18 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
   defp not_held(query, []), do: query
   defp not_held(query, active), do: Ash.Query.filter(query, id not in ^active)
 
-  defp write(rows, last_watermark, actor) do
-    items = Enum.map(rows, &item/1)
-    watermark = rows |> Enum.map(fn {_, row} -> row.updated_at end) |> newest(last_watermark)
-
-    counts =
-      items
-      |> Enum.group_by(& &1.source_table)
-      |> Map.new(fn {table, items} ->
-        {table, items |> Enum.frequencies_by(&to_string(&1.op))}
-      end)
-
+  # Opens the draft, then reads, freezes and inserts each table's changed rows
+  # a chunk at a time, keeping only the counts, the newest updated_at and each
+  # item's key and hash (for items_hash), all in one transaction. No changed
+  # row rolls it back as :nothing_to_release.
+  defp write(last_watermark, holds, actor) do
     Repo.transaction(
       fn ->
         with {:ok, release} <- open_draft(actor),
-             :ok <- insert_items(release, items, actor),
-             {:ok, release} <- freeze(release, watermark, items, counts, actor) do
+             {:ok, totals} <- insert_tables(release, last_watermark, holds, actor),
+             :ok <- something(totals),
+             {:ok, release} <-
+               freeze(release, totals.watermark, totals.keys, totals.counts, actor) do
           release
         else
           {:error, error} -> Repo.rollback(error)
@@ -152,6 +138,44 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
       timeout: @timeout
     )
   end
+
+  defp insert_tables(release, last_watermark, holds, actor) do
+    totals = %{watermark: last_watermark, keys: [], counts: %{}}
+
+    Enum.reduce_while(@resources, {:ok, totals}, fn {table, resource}, {:ok, totals} ->
+      resource
+      |> changed_rows(last_watermark, Map.fetch!(holds, table), actor)
+      |> Enum.reduce_while({:ok, totals}, fn rows, {:ok, totals} ->
+        items = Enum.map(rows, &item({table, &1}))
+
+        case insert_items(release, items, actor) do
+          :ok -> {:cont, {:ok, add(totals, table, rows, items)}}
+          error -> {:halt, error}
+        end
+      end)
+      |> case do
+        {:ok, totals} -> {:cont, {:ok, totals}}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp add(totals, table, rows, items) do
+    counts =
+      items
+      |> Enum.frequencies_by(&to_string(&1.op))
+      |> Map.merge(Map.get(totals.counts, table, %{}), fn _op, a, b -> a + b end)
+
+    %{
+      watermark: rows |> Enum.map(& &1.updated_at) |> newest(totals.watermark),
+      keys:
+        Enum.reduce(items, totals.keys, &[Map.take(&1, [:source_table, :row_id, :sha256]) | &2]),
+      counts: Map.put(totals.counts, table, counts)
+    }
+  end
+
+  defp something(%{keys: []}), do: {:error, :nothing_to_release}
+  defp something(_totals), do: :ok
 
   defp item({table, record}) do
     row = Frozen.freeze(record)
@@ -197,11 +221,11 @@ defmodule EhsEnforcement.Enforcement.Releases.Draft do
     end
   end
 
-  defp freeze(release, watermark, items, counts, actor) do
+  defp freeze(release, watermark, keys, counts, actor) do
     release
     |> Ash.Changeset.for_update(
       :freeze,
-      %{watermark: watermark, items_hash: Frozen.items_hash(items), counts: counts},
+      %{watermark: watermark, items_hash: Frozen.items_hash(keys), counts: counts},
       actor: actor
     )
     |> Ash.update(return_notifications?: true)

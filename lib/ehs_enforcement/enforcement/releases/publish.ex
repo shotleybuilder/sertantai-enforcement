@@ -10,6 +10,10 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
      released, and the release `published`.
 
   Any error rolls all of it back; the release is then marked `failed`.
+
+  The items are read a chunk at a time (`Releases.stream_items/3`, #38): one
+  pass stores the before-images, a second applies the upserts, parents
+  first, and keeps only the ids to delete and the keys it carried.
   """
 
   require Logger
@@ -32,10 +36,9 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
 
   @spec run(Ash.Resource.Record.t(), term()) :: {:ok, Ash.Resource.Record.t()} | {:error, term()}
   def run(%Release{} = release, actor) do
-    with {:ok, release} <- update(release, :start_publishing, %{}, actor),
-         {:ok, items} <- Releases.items(release, actor) do
+    with {:ok, release} <- update(release, :start_publishing, %{}, actor) do
       try do
-        Repo.transaction(fn -> publish!(release, items, actor) end, timeout: @timeout)
+        Repo.transaction(fn -> publish!(release, actor) end, timeout: @timeout)
       rescue
         error -> {:error, Exception.message(error)}
       end
@@ -51,22 +54,27 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
     end
   end
 
-  defp publish!(release, items, actor) do
+  defp publish!(release, actor) do
     # Approval re-hashed the batch; so does Publish, in case an item changed
     # between the approval and this job.
     with {:error, reason} <- Releases.verify_hash(release, actor), do: Repo.rollback(reason)
 
-    items |> before_images(actor) |> store_before_images!(items, actor)
+    # Every before-image is read before anything in public changes.
+    each_chunk(release, actor, &store_before_images!(&1, &2, actor))
 
-    {upserts, deletes} = Enum.split_with(items, &(&1.op == :upsert))
+    {deletes, carried} =
+      Enum.reduce(Draft.resources(), {%{}, MapSet.new()}, fn {table, _}, acc ->
+        release
+        |> Releases.stream_items(table, actor)
+        |> Enum.reduce(acc, &apply_upserts!(table, &1, &2, actor))
+      end)
 
     Published.with_published(fn ->
-      upserts |> Enum.group_by(& &1.source_table, & &1.row) |> Apply.upsert!(actor)
-      deletes |> Enum.group_by(& &1.source_table, & &1.row_id) |> Apply.purge!(actor)
+      Apply.purge!(deletes, actor)
       Apply.refresh_metrics!()
     end)
 
-    mark_holds_released!(release, items, actor)
+    mark_holds_released!(release, carried, actor)
 
     case update(release, :mark_published, %{}, actor) do
       {:ok, published} -> published
@@ -74,43 +82,58 @@ defmodule EhsEnforcement.Enforcement.Releases.Publish do
     end
   end
 
-  # %{{table, row_id} => frozen published row}
-  defp before_images(items, actor) do
-    items
-    |> Enum.group_by(& &1.source_table, & &1.row_id)
-    |> Enum.flat_map(fn {table, ids} ->
-      table
-      |> Draft.resource!()
-      |> Published.rows_by_id(ids, actor)
-      |> Enum.map(fn {id, record} -> {{table, id}, Frozen.freeze(record)} end)
-    end)
-    |> Map.new()
+  # Upserts one chunk's rows into public; keeps its delete ids and its keys.
+  defp apply_upserts!(table, chunk, {deletes, carried}, actor) do
+    {upserts, gone} = Enum.split_with(chunk, &(&1.op == :upsert))
+    rows = Enum.map(upserts, & &1.row)
+
+    if rows != [],
+      do: Published.with_published(fn -> Apply.upsert!(%{table => rows}, actor) end)
+
+    gone_ids = Enum.map(gone, & &1.row_id)
+
+    {Map.update(deletes, table, gone_ids, &(gone_ids ++ &1)),
+     Enum.reduce(chunk, carried, &MapSet.put(&2, {table, &1.row_id}))}
   end
 
-  # One upsert per batch, not an update per item (6b F1).
-  defp store_before_images!(before_images, items, actor) do
-    inputs =
-      for item <- items, image = Map.get(before_images, {item.source_table, item.row_id}) do
-        item
-        |> Map.take([:release_id, :source_table, :row_id, :op, :row, :sha256])
-        |> Map.put(:before_image, image)
-      end
-
-    %Ash.BulkResult{status: :success} =
-      Ash.bulk_create(inputs, ReleaseItem, :store_before_image,
-        actor: actor,
-        batch_size: 500,
-        return_errors?: true,
-        stop_on_error?: true,
-        return_notifications?: true
-      )
+  defp each_chunk(release, actor, fun) do
+    for {table, _} <- Draft.resources(), chunk <- Releases.stream_items(release, table, actor) do
+      fun.(table, chunk)
+    end
 
     :ok
   end
 
-  defp mark_holds_released!(release, items, actor) do
-    carried = MapSet.new(items, &{&1.source_table, &1.row_id})
+  # One upsert per chunk, not an update per item (6b F1). A row not yet
+  # published has no before-image.
+  defp store_before_images!(table, items, actor) do
+    published =
+      table
+      |> Draft.resource!()
+      |> Published.rows_by_id(Enum.map(items, & &1.row_id), actor)
 
+    inputs =
+      for item <- items, record = published[item.row_id], not is_nil(record) do
+        item
+        |> Map.take([:release_id, :source_table, :row_id, :op, :row, :sha256])
+        |> Map.put(:before_image, Frozen.freeze(record))
+      end
+
+    if inputs != [] do
+      %Ash.BulkResult{status: :success} =
+        Ash.bulk_create(inputs, ReleaseItem, :store_before_image,
+          actor: actor,
+          batch_size: 500,
+          return_errors?: true,
+          stop_on_error?: true,
+          return_notifications?: true
+        )
+    end
+
+    :ok
+  end
+
+  defp mark_holds_released!(release, carried, actor) do
     ReleaseHold
     |> Ash.Query.for_read(:cleared_unreleased, %{}, actor: actor)
     |> Ash.read!()
