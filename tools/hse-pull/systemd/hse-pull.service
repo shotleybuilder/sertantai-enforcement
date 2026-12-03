@@ -6,7 +6,8 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=%h/.local/bin/hse-pull update
+ExecStart=%h/.local/bin/hse-pull update --push
 Nice=10
-# Exit 0 is done or capped; 2 means HSE blocked the run: look before running again.
+# Exit 0 is done or capped (and pushed); 2 means HSE blocked the run: look before running again;
+# 5 means the push to the VPS failed (the store and the NAS copy are fine; the next run pushes again).
 SuccessExitStatus=0

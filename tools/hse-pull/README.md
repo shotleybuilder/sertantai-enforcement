@@ -114,6 +114,7 @@ systemctl --user enable --now hse-pull.timer  # nightly at 02:30 (Jason's go)
 ./install.sh --uninstall                      # disable, and remove the units and the binary
 ```
 
+- **The unit runs `update --push`**: each night it fetches new list pages and up to the cap of pending details, backs up to the NAS, then pushes to the VPS. Enabled 2026-12-03 (Jason). The 6,940 notice details pending after the catch-up drip in at up to 1,500 requests a night (about 10 nights), by Jason's choice.
 - **Linger is off.** The timer runs only while Jason is logged in, and a missed night runs at the next login (`Persistent=true`).
 - **Backing out:**
   - `--uninstall` removes the timer, the units and the binary;
