@@ -47,10 +47,13 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
 - ⬜ Run: (g) `build.sh`, `test-container.sh`, `push.sh`; deploy both images, oauth2-proxy, the admin DNS — Jason's go
 - ⬜ Run: (f) the first full release in prod — Jason's go
 - ⬜ Run: (h) gate the hub tile; (i) nginx drops `/electric/`, Electric and the tenant get `ELECTRIC_SECRET`, `FRONTEND_URL`, the hub's `SERVICE_ORIGINS`; remove the retired `GITHUB_*` and `TOKEN_SIGNING_SECRET` env — Jason's go
+- ⬜ Check (from `2026-12-03-hse-raw-load`): with stack#13's mount, the admin container's `:load_hse_raw` loads the VPS store (`mix hse.raw_load` once, or the hourly job), including the first notice details (pass rule 5's notice part, deferred); whether the VPS reaches Companies House (a keyless request: 401 = reachable) and whether the admin service gets `COMPANIES_HOUSE_API_KEY` (add to stack#13 if so) — Jason's go
 - ⬜ Smoke-test: a tenant reads published data; admin unreachable without the gate; `frontend/scripts/check-crawlable.sh`; GlitchTip receives a test event
 - ⬜ Close (closes #18)
 
 ## Parking list
+
+- The note to HSE asking to allow the VPS (drafted in `.claude/reviews/2026-12-02-hse-vps-review.md`; carried from `2026-12-03-hse-raw-load`): Jason sends it.
 
 ## Findings
 

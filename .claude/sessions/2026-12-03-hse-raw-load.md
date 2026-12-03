@@ -1,16 +1,18 @@
 ---
 session: HSE Raw Load
 type: feature
-status: active
+status: closed
+closed: 2026-12-03
+outcome: success
 opened: 2026-12-03
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # approved 2026-12-03
+plan: .claude/plans/hse-raw-load.md   # approved 2026-12-03; copied from ~/.claude/plans/greedy-wobbling-yao.md
 issue: "#18"
 topics: [deploy]
 depends_on: [2026-12-02-hse-raw-pull, 2026-12-02-hse-from-prod]
 enables: [2026-12-01-admin-split-cutover]
 ---
 
-# Session: HSE Raw Load (ACTIVE)
+# Session: HSE Raw Load (CLOSED)
 
 ## Problem
 
@@ -18,7 +20,7 @@ enables: [2026-12-01-admin-split-cutover]
 
 **Aim:** the admin app loads new and changed HSE cases and notices from `HSE_RAW_STORE` every hour, with no HTTP call.
 
-Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03.
+Plan: `.claude/plans/hse-raw-load.md`, approved 2026-12-03.
 
 **Jason's choices (2026-12-03):**
 - **The offset:** a new Ash resource (`Scraping.RawStoreCursor`).
@@ -40,7 +42,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03.
 - ✅ Test: the profile's Checks (summariser for long output)
 - ✅ Run: the dev load and an idempotent re-run — Jason's go (dev DB write)
 - ✅ Docs: CLAUDE.md (scraping), the design doc, the README, `hse-api.md`; the note to HSE stays parked for Jason
-- ⬜ Close
+- ✅ Close
 
 ## Pass rule (fixed)
 
@@ -86,11 +88,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03.
 
 ## Parking list
 
-- The live HSE notice paths (`Agencies.Hse`, `HseNoticeCoordinator`) enrich a notice, then `process_notice/2` fetches it again: twice the requests.
-- `HseNoticeCoordinator`'s "updated" notices go to create and fail on the identity; the new upsert could fix it.
-- `CompaniesHouse.get_api_key/0`: treat an empty `COMPANIES_HOUSE_API_KEY` as missing (Finding 7).
-- Whether the VPS can reach Companies House, and whether the admin service has the key (Jason asked, 2026-12-03): a read-only check needs Jason's go.
-- The note to HSE asking to allow the VPS (drafted in `.claude/reviews/2026-12-02-hse-vps-review.md`): Jason sends it.
+Cleared at close: the Companies House checks and the note to HSE went to the 8d stub; the rest are Findings 8–10.
 
 ## Findings
 
@@ -102,9 +100,37 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03.
 | 4 | Note | the crontab (pass rule 4) | `Application.oban_config/0` in dev: `{"20 * * * *", Case…LoadHseRaw}` present; `ScheduledScrapeHse` and `WeeklyScrapeDeep` absent; the other 10 schedules unchanged. Tested too (`hse_raw_schedule_test.exs`, including that emptying `:schedules_off` puts them back) | PASS | `a99083ad` |
 | 5 | Note | the Checks (pass rule 2) | First run: the admin suite failed one test (`scheduled_jobs_test.exs` counted 12 crontab jobs; `:load_hse_raw` makes 13: updated), and dialyzer flagged three over-broad specs and five unmatched returns in the test helper (fixed). Then: compile, format, credo, `ash.codegen --check`, admin `mix test` 1,425 passed (243 skipped, 47 excluded; the skips are the existing ones), tenant `mix test` pass, dialyzer, sobelow, deps-audit all exit 0 | PASS | `ef87cf88` |
 | 6 | Note | the dev load (pass rule 5), 2026-12-03 | Jason's go, without Companies House. `mix hse.raw_load` against the PC's store: 1,571 lines, 220 cases (210 created, 10 updated), 0 notices (no details fetched yet), 0 errors, 17 s. HSE cases 6,309 → 6,519; offences 969 → 1,223; offenders 33,622 → 33,716. A re-run read 0 lines and changed nothing; 0 duplicate HSE `regulator_id`s; cursor `hse` at 373,665 bytes, 1,571 lines. Spot check 4593195: offender, offence date, fine and costs match `case.json`. **The notice part of pass rule 5 waits** for notice details (the timer fetches them from 2026-12-04); the loader's tests cover notices | PASS (cases); notices deferred | |
-| 7 | Minor | the dev load's command (process) | Asked to run without Companies House, I blanked the key with `COMPANIES_HOUSE_API_KEY=`, which sets it to "" rather than unsetting it. `CompaniesHouse.get_api_key/0` treats only nil as missing, so about 160 searches went out with an empty key and were all refused (400): no data came back, and none was stored. The re-run used `env -u`. Also a code gap: an empty `COMPANIES_HOUSE_API_KEY` in prod would make the same refused calls | Reported to Jason; the "" check is parked | |
+| 7 | Minor | the dev load's command (process) | Asked to run without Companies House, I blanked the key with `COMPANIES_HOUSE_API_KEY=`, which sets it to "" rather than unsetting it. `CompaniesHouse.get_api_key/0` treats only nil as missing, so about 160 searches went out with an empty key and were all refused (400): no data came back, and none was stored. The re-run used `env -u`. Also a code gap: an empty `COMPANIES_HOUSE_API_KEY` in prod would make the same refused calls | Reported to Jason; the "" check is Finding 10 | |
+| 8 | Minor | `Agencies.Hse`, `HseNoticeCoordinator` (live HSE notices) | Each enriches a notice, then `NoticeProcessor.process_notice/2` fetches its details and breaches again: twice the HSE requests | Parked: the live scrapes are off in prod; for a later HSE session | |
+| 9 | Minor | `HseNoticeCoordinator.filter_against_db/2` | Notices it marks "updated" go to create and fail on the identity `unique_regulator_per_agency` | Parked: `NoticeProcessor.upsert_notice_from_processed/2` now exists to fix it; for a later HSE session | |
+| 10 | Minor | `CompaniesHouse.get_api_key/0` | An empty `COMPANIES_HOUSE_API_KEY` counts as a key, so every lookup is sent and refused (Finding 7) | Parked: a one-line fix (treat "" as nil) for a later session; prod has no key set today | |
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| — | none | — | No agents called | — | — |
+
+## Outcome
+
+**Success** (2026-12-03), with pass rule 5's notice part deferred to 8d (Jason). The admin app loads HSE's raw store with no HTTP call: `RawStore` reads `index.jsonl` from a cursor in `raw_store_cursors`, and `RawLoader` loads each case and notice through the existing processors (notices through the new `process_enriched/2` and the upsert). The admin image runs it hourly (`:load_hse_raw`). The live HSE schedules are switched off, not deleted (`config :schedules_off`). `mix hse.raw_load` loads by hand.
+
+**Pass rule:**
+1. PASS: every test named in plan §7 (`raw_store_test` 13, `raw_loader_test` 10, `hse_raw_schedule_test` 5).
+2. PASS: the Checks (Finding 5).
+3. PASS: the live scraper tests green; the two processor test files are skipped under #33 and fail the same 15 of 19 before and after (Finding 1).
+4. PASS: the crontab (Finding 4).
+5. PASS for cases: 220 loaded, a re-run idempotent (Finding 6). **The notice part is deferred to 8d** (Jason): no notice details existed yet; it's a todo in the 8d stub.
+6. PASS: the hooks, `session_index.py --check`, and `git status` clean.
+
+**Findings:** 2 fixed in-session (`duplicate_error?/1`, Major; the Checks' first-run failures). 1 process slip, reported (Finding 7: the blank Companies House key). 3 parked (Findings 8–10). The rest are PASS notes.
+
+**Docs:** `admin-production-split.md` v1.21 §4, the scraping `CLAUDE.md`, `tools/hse-pull/README.md`, `hse-api.md`. Cross-repo: the stack, through stack#13 (the mount and `HSE_RAW_STORE`, already asked for). Whether the admin service needs `COMPANIES_HOUSE_API_KEY` is decided in 8d.
+
+**Knowledge:** none; no fleet note covers HSE's store.
+
+**Changelog:** Operators: the hourly loader, `HSE_RAW_STORE`, `mix hse.raw_load`, the migration, the live HSE schedules off; Fixed: re-scraped HSE cases update.
+
+**Next:**
+- 8d (`2026-12-01-admin-split-cutover`), which now carries the loader's prod check, the Companies House questions and the note to HSE;
+- stack#13.

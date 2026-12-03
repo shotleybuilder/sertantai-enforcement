@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Operators
+- The admin image loads HSE cases and notices hourly from the raw store that `tools/hse-pull` pushes to the VPS: set `HSE_RAW_STORE` to its read-only mount (stack#13); without it the job skips. `mix hse.raw_load [--from-start]` loads or reloads by hand. A migration adds `raw_store_cursors`. The live HSE scrape schedules are switched off (`config :schedules_off`), since prod can't reach HSE. (#18, session `2026-12-03-hse-raw-load`.)
+- Fixed: re-scraping an HSE case that already exists updates it instead of failing (`46ec655d`).
 - Deploys use the fleet's staged `deploy-prod.sh`, with enforcement's settings in `deploy-prod.conf`. The admin container is the shared script's second backend (`--up admin`, `--logs admin`; #44). Enforcement's extra stages are in `deploy-prod.local.sh`:
   - `--migrate`, because the images don't migrate on start;
   - an Electric restart.
