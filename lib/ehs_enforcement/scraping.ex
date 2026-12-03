@@ -17,5 +17,6 @@ defmodule EhsEnforcement.Scraping do
     resource(EhsEnforcement.Scraping.ScrapeSession)
     resource(EhsEnforcement.Scraping.ProcessingLog)
     resource(EhsEnforcement.Scraping.ScrapedCase)
+    resource(EhsEnforcement.Scraping.RawStoreCursor)
   end
 end
