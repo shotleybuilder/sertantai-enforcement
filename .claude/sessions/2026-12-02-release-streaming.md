@@ -44,13 +44,13 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03 (copied to `
 
 ## Todo
 
-- ⬜ Diagnose: the memory test, and today's baseline peaks per phase
-- ⬜ Fix: `stream_items`, the incremental `items_hash`, and the streamed `verify_hash`
-- ⬜ Fix: the draft per table per chunk
-- ⬜ Fix: the checks (an id-level context, and chunked row-level checks)
-- ⬜ Fix: Publish (and Rollback) per chunk
-- ⬜ Fix: the raw store's path, inflate and line limits, with tests
-- ⬜ Verify: the profile's Checks; the memory test after the change, with peaks recorded for 8d; the docs (design doc §4.4, scraping CLAUDE.md, CHANGELOG)
+- ✅ Diagnose: the memory test, and today's baseline peaks per phase (`ed62ff12`; draft +1,419, checks +1,689, publish +2,042 MB at 87k rows)
+- ✅ Fix: `stream_items`, the incremental `items_hash`, and the streamed `verify_hash` (`f18747eb`; Finding 2: keys, not an incremental hash)
+- ✅ Fix: the draft per table per chunk (`f18747eb`)
+- ✅ Fix: the checks (an id-level context, and chunked row-level checks) (`f18747eb`; Finding 3)
+- ✅ Fix: Publish (and Rollback) per chunk (`f18747eb`)
+- ✅ Fix: the raw store's path, inflate and line limits, with tests (`997854a7`)
+- ✅ Verify: the profile's Checks; the memory test after the change, with peaks recorded for 8d; the docs (design doc §4.4, scraping CLAUDE.md, CHANGELOG) (admin 1,436 passed, tenant 96 passed, dialyzer, sobelow, deps-audit, codegen clean; memory test passes; design doc v1.22)
 - ⬜ Close (closes #38; tell stack the hardening is done)
 
 ## Runs that write (each Jason's go)
@@ -64,6 +64,12 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-03 (copied to `
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | `releases/` | **The baseline** (memory test, 87,000 rows: 33,060 offenders, 6,960 cases, 46,980 notices; peak over each phase's start): draft +1,419 MB, checks +1,689 MB, publish +2,042 MB. It matches the dev release's figures in #38 | Fix in session | `f18747eb`: draft +150, checks +341, publish +118 MB (pass rule 3) |
+| 2 | Minor | `Frozen.items_hash` | The plan's incremental hash isn't needed: the draft and `verify_hash` keep only each item's key and hash (about 20 MB at 100k items) and call the existing `items_hash/1`, so the stored hashes match by construction | Plan changed | `f18747eb`; `chunks_test.exs` checks the stored hash and a tampered item in a later chunk |
+| 3 | Major | `Checks.Duplicates`, `DuplicateDetector` | After chunking, the checks still peaked at +927 MB: the duplicates check called `find_duplicate_cases/1` and `find_duplicate_notices/1`, which load every case and notice with offender and agency (notices twice), then kept the groups touching the batch | Fix in session | `f18747eb`: `find_duplicate_cases_among/2` and `find_duplicate_notices_among/2` read only the batch's keys (notices one hop further, so overlap removal sees the same groups); `duplicate_detector_among_test.exs` compares them with the whole-table finders |
+| 4 | Minor | `DuplicatesController` (admin duplicates page) | Still uses the whole-table finders, so opening that page loads every case or notice (notices twice) | Parked: not a release path; for a later admin session | — |
+| 5 | Minor | raw store | Stack asked (stack#13) for the store to be treated as untrusted. Paths were used unchecked (`../`), gunzip had no cap, and the index was read to its end | Fix in session | `997854a7`: safe `cases/<id>/<file>` / `notices/<id>/<file>` paths only, 16 MB inflate cap, 64 KB lines, 4 MB index reads |
+| 6 | Minor | `test/support/data_case.ex` | The memory test holds its sandbox connection for ~13 min; the sandbox's default is 2 min | Fix in session | `ownership_timeout` tag (`ed62ff12`) |
 
 ## Agent use
 
