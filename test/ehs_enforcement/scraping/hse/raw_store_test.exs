@@ -90,6 +90,66 @@ defmodule EhsEnforcement.Scraping.Hse.RawStoreTest do
     end
   end
 
+  describe "untrusted input" do
+    @tag :capture_log
+    test "an index line whose path isn't cases/<id>/<file> or notices/<id>/<file> is skipped" do
+      bad = [
+        "cases/../../etc/case.json.gz",
+        "../cases/1/case.json.gz",
+        "/etc/cases/1/case.json.gz",
+        "cases/1/passwd",
+        "cases/1/sub/case.json.gz",
+        "cases/./case.json.gz",
+        "notices/1/case.json.gz",
+        "cases//case.json.gz",
+        nil
+      ]
+
+      lines =
+        Enum.map(bad, &%{"kind" => "case", "path" => &1}) ++
+          [
+            %{"kind" => "notice", "path" => "cases/2/case.json.gz"},
+            %{"kind" => "case", "path" => "cases/3/linked.json.gz"},
+            %{"kind" => "notice_breaches", "path" => "notices/4/breaches.json.gz"}
+          ]
+
+      assert RawStore.records(lines) == [{:case, "cases/3"}, {:notice, "notices/4"}]
+    end
+
+    test "a file that inflates past the cap is an error, not a crash", %{tmp_dir: store} do
+      File.mkdir_p!(Path.join(store, "cases/1"))
+      bomb = :zlib.gzip(:binary.copy(" ", 17 * 1024 * 1024))
+      File.write!(Path.join(store, "cases/1/case.json.gz"), bomb)
+
+      assert {:error, {:too_large, "cases/1/case.json.gz"}} =
+               RawStore.read_json(store, "cases/1/case.json.gz")
+    end
+
+    test "an index line over 64 KB is an error at its offset", %{tmp_dir: store} do
+      HseRawStore.put_case(store)
+      {:ok, _, offset} = RawStore.read_new(store, 0, 100)
+      long = Jason.encode!(%{"kind" => "case", "path" => String.duplicate("x", 70_000)})
+      File.write!(RawStore.index_path(store), long <> "\n", [:append])
+
+      assert {:error, {:line_too_long, ^offset}} = RawStore.read_new(store, offset, 100)
+      # Still being written, with no newline yet: the same
+      File.write!(RawStore.index_path(store), "", [])
+      File.write!(RawStore.index_path(store), long)
+      assert {:error, {:line_too_long, 0}} = RawStore.read_new(store, 0, 100)
+    end
+
+    test "a read of the index is bounded, and carries on from where it stopped",
+         %{tmp_dir: store} do
+      for _ <- 1..30, do: HseRawStore.put_search(store, "notices", 1)
+      size = File.stat!(RawStore.index_path(store)).size
+
+      {:ok, lines, offset} = RawStore.read_new(store, 0, 10)
+      assert length(lines) == 10 and offset < size
+      {:ok, rest, ^size} = RawStore.read_new(store, offset, 100)
+      assert length(rest) == 20
+    end
+  end
+
   describe "the HTTP-free builders" do
     test "a case's basic fields from its detail" do
       case_data = CaseScraper.basic_from_detail(HseRawStore.fixture("case_detail.json"))

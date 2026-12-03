@@ -186,6 +186,29 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoaderTest do
     end
   end
 
+  describe "untrusted input" do
+    test "a path outside the store and a gzip bomb fail alone; the batch loads",
+         %{tmp_dir: store} do
+      File.mkdir_p!(Path.join(store, "cases/1"))
+
+      File.write!(
+        Path.join(store, "cases/1/case.json.gz"),
+        :zlib.gzip(:binary.copy(" ", 17_000_000))
+      )
+
+      File.write!(
+        Path.join(store, "index.jsonl"),
+        ~s({"kind":"case","id":"x","path":"cases/../../../etc/case.json.gz"}\n) <>
+          ~s({"kind":"case","id":"1","path":"cases/1/case.json.gz"}\n)
+      )
+
+      HseRawStore.put_notice(store)
+
+      assert {:ok, %{lines: 4, cases: 1, notices: 1, created: 1, errors: 1}} =
+               RawLoader.run(store, test_actor())
+    end
+  end
+
   describe "no store" do
     test "nil or a folder without an index is skipped", %{tmp_dir: store} do
       assert {:ok, %{skipped: :no_store}} = RawLoader.run(nil, test_actor())
