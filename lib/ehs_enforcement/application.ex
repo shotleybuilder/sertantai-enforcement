@@ -51,13 +51,28 @@ defmodule EhsEnforcement.Application do
     Supervisor.start_link(children, opts)
   end
 
-  defp oban_child do
-    {Oban,
-     AshOban.config(
-       Application.fetch_env!(:ehs_enforcement, :ash_domains),
-       Application.fetch_env!(:ehs_enforcement, Oban)
-     )}
+  defp oban_child, do: {Oban, oban_config()}
+
+  @doc """
+  The Oban config: AshOban's (its crontab added) without the scheduled
+  actions switched off in `config :ehs_enforcement, :schedules_off`.
+  """
+  @spec oban_config() :: keyword()
+  def oban_config do
+    off = Application.get_env(:ehs_enforcement, :schedules_off, [])
+
+    :ehs_enforcement
+    |> Application.fetch_env!(:ash_domains)
+    |> AshOban.config(Application.fetch_env!(:ehs_enforcement, Oban))
+    |> Keyword.update(:plugins, [], fn plugins -> Enum.map(plugins, &drop_off(&1, off)) end)
   end
+
+  defp drop_off({Oban.Plugins.Cron, opts}, off) do
+    crontab = Enum.reject(opts[:crontab] || [], fn entry -> elem(entry, 1) in off end)
+    {Oban.Plugins.Cron, Keyword.put(opts, :crontab, crontab)}
+  end
+
+  defp drop_off(plugin, _off), do: plugin
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.

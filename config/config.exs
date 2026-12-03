@@ -175,6 +175,15 @@ config :ehs_enforcement, Oban,
   # 2026-11-28-metrics-refresh-trigger, #22).
   plugins: [{Oban.Plugins.Cron, []}, {Oban.Plugins.Pruner, max_age: 604_800}]
 
+# Scheduled actions switched off: their workers are dropped from the crontab
+# AshOban builds (EhsEnforcement.Application.oban_config/0). The live HSE
+# scrapes can't reach HSE from prod; :load_hse_raw loads the raw store instead
+# (session 2026-12-03-hse-raw-load). Empty the list to switch them back on.
+config :ehs_enforcement, :schedules_off, [
+  EhsEnforcement.Enforcement.Case.AshOban.Worker.ScheduledScrapeHse,
+  EhsEnforcement.Enforcement.Case.AshOban.Worker.WeeklyScrapeDeep
+]
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

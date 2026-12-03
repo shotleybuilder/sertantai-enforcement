@@ -470,6 +470,19 @@ defmodule EhsEnforcement.Enforcement.Case do
       end)
     end
 
+    action :load_hse_raw, :map do
+      description("""
+      Load new and changed HSE cases and notices from the raw store
+      (HSE_RAW_STORE, pushed from tools/hse-pull) - no HTTP call
+      """)
+
+      argument(:max_lines, :integer, default: 2_000)
+
+      run(fn input, context ->
+        EhsEnforcement.Enforcement.ScheduledScrapes.hse_raw(input.arguments, context.actor)
+      end)
+    end
+
     action :scrape_hse_cases_deep, :map do
       description("Deep scheduled scraping of HSE cases - weekly comprehensive scrape")
 
@@ -738,6 +751,18 @@ defmodule EhsEnforcement.Enforcement.Case do
     domain(EhsEnforcement.Enforcement)
 
     scheduled_actions do
+      # Hourly at :20: HSE cases and notices from the raw store. Prod can't
+      # reach HSE, so this replaces the two live HSE scrapes below.
+      schedule :load_hse_raw, "20 * * * *" do
+        action(:load_hse_raw)
+        queue(:scraping)
+        max_attempts(1)
+        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.LoadHseRaw)
+      end
+
+      # The two live HSE scrapes are switched off, not deleted:
+      # config :ehs_enforcement, :schedules_off (config/config.exs) drops their
+      # workers from the crontab (AshOban's `state :paused` needs Oban Pro).
       # Daily at 2 AM
       schedule :scheduled_scrape_hse, "0 2 * * *" do
         action(:scrape_hse_cases)
@@ -810,6 +835,7 @@ defmodule EhsEnforcement.Enforcement.Case do
     define(:sync_from_airtable)
     define(:scrape_hse_cases)
     define(:scrape_hse_cases_deep)
+    define(:load_hse_raw)
     define(:scrape_ea_cases)
     define(:scrape_ea_cases_historical)
     define(:scrape_nrw_cases)

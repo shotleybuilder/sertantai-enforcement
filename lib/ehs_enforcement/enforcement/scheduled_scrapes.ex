@@ -14,6 +14,7 @@ defmodule EhsEnforcement.Enforcement.ScheduledScrapes do
 
   alias EhsEnforcement.Scraping.Agencies
   alias EhsEnforcement.Scraping.Api.{NrwCoordinator, SepaCoordinator}
+  alias EhsEnforcement.Scraping.Hse.RawLoader
   alias EhsEnforcement.Scraping.ScrapeCoordinator
 
   @count_keys [
@@ -40,6 +41,22 @@ defmodule EhsEnforcement.Enforcement.ScheduledScrapes do
     ]
     |> ScrapeCoordinator.start_scraping_session()
     |> summarise(job)
+  end
+
+  @doc """
+  HSE cases and notices from the raw store (`Scraping.Hse.RawLoader`), one
+  batch. No store configured is a skip, not a failure.
+  """
+  @spec hse_raw(map(), term()) :: {:ok, summary()} | {:error, term()}
+  def hse_raw(args, actor) do
+    case RawLoader.run(RawLoader.store(), actor, max_lines: args.max_lines) do
+      {:ok, summary} ->
+        Logger.info("Scheduled job hse_raw completed", Map.to_list(summary))
+        {:ok, Map.put(summary, :job, :hse_raw)}
+
+      {:error, reason} ->
+        summarise({:error, reason}, :hse_raw)
+    end
   end
 
   @doc "EA court cases for a recent date range."

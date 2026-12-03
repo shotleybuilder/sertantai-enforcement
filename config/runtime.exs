@@ -30,6 +30,12 @@ end
 # any compile-time configuration in here, as it won't be applied.
 # The block below contains prod specific runtime configuration.
 
+# The HSE raw store (tools/hse-pull's folder, mounted read-only into the admin
+# container; stack#13). Unset, the :load_hse_raw job skips.
+if config_env() != :test do
+  config :ehs_enforcement, :hse_raw_store, System.get_env("HSE_RAW_STORE")
+end
+
 # Development database configuration from environment variables
 if config_env() == :dev do
   if db_username = System.get_env("DB_USERNAME") do
