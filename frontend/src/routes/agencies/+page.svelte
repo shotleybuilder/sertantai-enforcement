@@ -113,7 +113,7 @@
 				</div>
 				<div>
 					<p class="text-sm text-gray-600 mb-1">Status</p>
-					<p class="text-sm font-medium text-green-600">✓ All agencies synced</p>
+					<p class="text-sm font-medium text-green-600">✓ All agencies loaded</p>
 				</div>
 			</div>
 		</div>
