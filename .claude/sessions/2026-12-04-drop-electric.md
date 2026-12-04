@@ -1,15 +1,40 @@
 ---
 session: Drop Electric
 type: feature
-status: active
+status: closed
 opened: 2026-12-04
-plan: ~/.claude/plans/greedy-wobbling-yao.md   # v1 approved 2026-12-04; v2 (re-plan) approved 2026-12-04
+closed: 2026-12-04
+plan: .claude/plans/drop-electric.md   # v1 and v2 approved 2026-12-04
+outcome: success
+summary: >
+  Electric is gone from enforcement: the SPA reads GET /api/tables/:table (cases, offenders,
+  offences, legislation, whole) and GET /api/notices (counted first, capped at 5,000, the last
+  12 months by default), tagged by release (ETag, 304). Every check, search parity and the speed
+  limits pass; the dev Electric container, slot, publication and role are dropped.
+decisions:
+  - what: progressive loading for notices, whole tables for the rest, no PGlite
+    why: "v1 (whole tables everywhere) hit its speed stop: notices is 74 MB"
+    result: notices default 0.15-0.24 s, filtered 0.8 s, offenders 1.6 s
+  - what: notices read in one chunk of the cap
+    why: each filtered scan costs ~0.4 s, and 1,000-row chunks scanned 3 times (1.03 s, over the limit)
+    result: 0.79-0.84 s, no migration
+  - what: also uninstall @tanstack/db
+    why: nothing used it
+    result: 4,332 lines removed in all
+lessons:
+  - Measure against the incumbent before committing to a design; the baseline caught v1 in Design, not in Build.
+  - The dev admin server runs Oban's cron; check the schedules (and the weekday) before starting it for a check.
+artifacts:
+  - lib/ehs_enforcement_web/controllers/api/{tables_controller,notice_search,release_tag,json_stream}.ex
+  - frontend/src/lib/data/
+  - frontend/src/routes/notices/+page.svelte
+  - scripts/maintenance/schema-move/, docker-compose*.yml, scripts/deployment/
 topics: [deploy]
 depends_on: [2026-12-02-release-streaming]
 enables: [2026-12-01-admin-split-cutover]
 ---
 
-# Session: Drop Electric (ACTIVE)
+# Session: Drop Electric (CLOSED)
 
 ## Problem
 
@@ -66,9 +91,9 @@ The plan holds the row format, the caching tag (D4), the edge cases (D3) and the
 - ✅ Build: the frontend `getJson` and loaders; the whole-table pages and both agencies pages moved onto them
 - ✅ Build: the notices page made progressive (the default window, the cap message, server filters, local refining)
 - ✅ Build: remove Electric (every file in C, `@electric-sql/client`, the TanStack DB data collections)
-- ⬜ Verify: the profile's Checks ✅; search parity ✅; speed ✅; the dev run with Electric stopped and its slot, publication and role dropped (Jason's go) ⬜
+- ✅ Verify: the profile's Checks; search parity; speed; the dev run with Electric stopped and its slot, publication and role dropped (Jason's go)
 - ✅ Docs: CLAUDE.md (Tenant auth, Schemas), `admin-production-split.md` (§4.3, §4.11), the deployment, schema-move and development READMEs, `.claude/session-profile.md`, CHANGELOG
-- ⬜ Close: tell stack (the pg-role session, compose, the prod publication, gzip, ROUTING_ARCHITECTURE)
+- ✅ Close: tell stack (the pg-role session, compose, the prod publication, gzip, ROUTING_ARCHITECTURE)
 
 ## Runs that write (each Jason's go)
 
@@ -96,7 +121,7 @@ Electric serves from its own disk cache, built once per shape.
 | 4. Vitest | PASS: `src/lib/data/data.test.ts` (12: `getJson`, `tableLoader` types, notices, the agencies refetch), `routes/notices/page.test.ts` (2), `auth/client.test.ts`. Full run 442 passed, 33 skipped |
 | 5. Parity | PASS: `asbestos` 1,591, `scaffold` 2,216, `A10` 1,268, each equal to SQL `ILIKE` on the 4 fields in `public` |
 | 6. Speed (3 runs) | PASS after finding 5: notices default 144–238 ms; `q=scaffold` 793–838 ms; cases 291–331 ms; offenders 1.58–1.62 s; 304 0–2 ms |
-| 7. Dev run with Electric stopped | ⬜ needs Jason's go (the Electric teardown) and the dev servers |
+| 7. Dev run with Electric stopped | PASS (Jason's go): the container, slot, publication and role dropped; my own Phoenix and both Vite servers (auth and the hub were up). Playwright: the 8 tenant pages and `/admin/agencies` load from the new endpoints with 0 console errors and no Electric request; notices from 2000-01-01 shows "16,159 notices match… limit is 5,000" and keeps the rows; Clear goes back to the last 12 months. The 304 isn't visible in dev (the dev server is the admin role: `no-store`); it was checked in the tenant role (rule 6) and ExUnit |
 | 8. Checks | PASS: compile, format, credo, `ash.codegen --check`, dialyzer (0 after the 17 existing skips), sobelow, deps-audit; frontend format:check, lint (0 errors), check, check:admin, test:run, build, build:admin |
 
 Rules 5 and 6 ran as a read-only `mix run` in the tenant role (`public`, as `enforcement_tenant`, no HTTP server), calling the controllers with a `Tenant.Actor`. So the timings leave out the network and gzip. Not `curl`: the dev admin server would start Oban's cron, and the tenant server needs a hub sign-in.
@@ -117,6 +142,7 @@ Rules 5 and 6 ran as a read-only `mix run` in the tenant role (`public`, as `enf
 | 5 | A filtered notices search took 1.02–1.03 s (rule 6: ≤ 1 s). Each scan with `q` costs ~350–450 ms, and 1,000-row chunks scanned 3 times for 2,216 rows | Fixed in scope, no migration: notices read in one chunk of the cap (the count bounds it), so a count plus one read | 793–838 ms |
 | 6 | The agencies refetch test is in `lib/data/data.test.ts` (`loadAgencies({ fresh: true })` refetches and updates the store), not in the admin page test, which mocks the query layer | Within scope | Done |
 | 7 | 27 older files in `docs-dev/` (research, old plans, generated `exdoc/`) still mention Electric | Left: history, not instructions; the design doc has v1.23 | — |
+| 8 | The tenant agencies page still said "All agencies synced" | Within scope | "loaded" |
 
 ## Agent use
 
@@ -124,3 +150,15 @@ Rules 5 and 6 ran as a read-only `mix run` in the tenant role (`public`, as `enf
 |---|---|---|---|
 | reviewer (local) | Fable | Plan review v1 (standard `plan`) | 1 blocker, 6 major, 2 nits; all folded in |
 | reviewer (local) | Fable | Plan review v2 (standard `plan`) | 1 blocker, 4 major, 2 nits; all folded in (D1–D7) |
+
+| sertantai:summariser | Haiku | — | Not needed: the check output was short |
+
+## Outcome
+
+**Success.** All 9 pass-rule lines pass (9: the hooks, the index check and a clean tree, at this commit). Pushed: `3f184ac2` (the build), `e0219fb3`; the close follows.
+
+- **Parked:** progressive offenders (needs an activity date) and column trimming; both stay on the parking list for a later session.
+- **Docs:** CLAUDE.md, `admin-production-split.md` v1.23, the deployment, development and schema-move READMEs, `PORT_ALLOCATION.md`, `TANSTACK_ARCHITECTURE.md`, the session profile.
+- **Changelog:** three entries under Unreleased (end users, other apps, operators).
+- **Cross-repo:** stack told (the pg-role session, compose, the prod publication, nginx gzip, `ROUTING_ARCHITECTURE.md`).
+- **Knowledge:** none changed (enforcement's data layer has no hub note).
