@@ -14,6 +14,7 @@ depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling,
 
 Re-planned after `2026-12-04-drop-electric` (plan: `~/.claude/plans/greedy-wobbling-yao.md`). It overrides the sections below where they differ.
 
+- **Gate status (2026-12-04):** PITR is clear: stack#10 closed, v0.1.9, with WAL archiving to the Storage Box, a passed prod restore drill and stack's `docs/infrastructure/pitr.md`. The legacy merge is done. **Still open: stack#13.**
 - **Gates:** nothing writes to prod until stack#10 (PITR) and stack#13 (the HSE raw store's read-only mount) are closed, and `2026-12-04-legacy-notice-merge` is done. Jason, 2026-12-04: wait for PITR. Stack's real-IP work is done (2026-12-04), so it no longer blocks.
 - **Prod's data comes from dev's `workbench`**, after the legacy-notice merge (Jason, 2026-12-04). This replaces (e)'s schema move:
   1. In dev: `pg_dump -Fc` of the `workbench` and `app` schemas, with no `public` and no `oban_jobs` rows.
