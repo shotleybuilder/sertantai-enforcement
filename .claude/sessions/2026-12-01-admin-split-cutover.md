@@ -1,14 +1,15 @@
 ---
 session: Admin Split Cutover
 type: ops
-status: pending
+status: active
+plan: .claude/plans/admin-split-cutover.md   # approved 2026-12-04 (after the reviewer's 4 blockers and 5 majors were fixed)
 opened: 2026-12-01
 issue: "#18"
 topics: [deploy, errors]
 depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling, 2026-12-01-admin-split-preflight, 2026-12-02-release-streaming, 2026-12-02-hse-from-prod, 2026-12-03-hse-raw-load, 2026-12-04-drop-electric, 2026-12-04-legacy-notice-merge]
 ---
 
-# Session: Admin Split Cutover (PENDING)
+# Session: Admin Split Cutover (ACTIVE)
 
 ## Re-plan (2026-12-04)
 
@@ -66,16 +67,23 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
 - **HSE refuses the VPS** (403 from Azure Front Door, over IPv4 and IPv6; 200 from a home connection). Prod can't scrape HSE. The route (design doc v1.19): `tools/hse-pull` on the PC stores HSE's raw JSON (session `2026-12-02-hse-raw-pull`); 8d rsyncs the store to the VPS and mounts it read-only into the admin container (a stack change), and the admin's loader parses it into `workbench` (session `2026-12-02-hse-from-prod`). The other eight regulators answer the VPS.
   - **The transfer is built** (2026-12-02, `hse-from-prod`, design doc v1.20). `hse-pull push` rsyncs to `/home/jason/sertantai-data/enforcement/hse-raw/` on the VPS, through a key restricted with `rrsync -wo -no-del`, and the first push is verified. For 8d: the stack's read-only mount into `sertantai-enforcement-admin` and `HSE_RAW_STORE` (stack#13), and the loader (`2026-12-03-hse-raw-load`).
 
-## Todo (draft)
+## Todo
 
-- ⬜ Prepare: the run sheet with the hub (stack compose, nginx, oauth2-proxy, DNS, the GitHub OAuth app, the hub tile, `SERVICE_ORIGINS`, `glitchtip.sh setup enforcement`)
-- ⬜ Run: (d) the prod roles; (e) restore dev's `workbench` and `app` (the Re-plan's data path) and both migration passes — Jason's go
-- ⬜ Run: (g) `build.sh`, `test-container.sh`, `push.sh`; deploy both images, oauth2-proxy, the admin DNS — Jason's go
-- ⬜ Run: (f) the first full release in prod — Jason's go
-- ⬜ Run: (h) gate the hub tile; (i) the tenant gets `FRONTEND_URL`, the compose `SERTANTAI_AUTH_URL`, the hub's `SERVICE_ORIGINS`; remove the retired `GITHUB_*` and `TOKEN_SIGNING_SECRET` env — Jason's go
-- ⬜ Check (from `2026-12-03-hse-raw-load`): with stack#13's mount, the admin container's `:load_hse_raw` loads the VPS store (`mix hse.raw_load` once, or the hourly job), including the first notice details (pass rule 5's notice part, deferred); whether the VPS reaches Companies House (a keyless request: 401 = reachable) and whether the admin service gets `COMPANIES_HOUSE_API_KEY` (add to stack#13 if so) — Jason's go
-- ⬜ Smoke-test: a tenant reads published data; admin unreachable without the gate; `frontend/scripts/check-crawlable.sh`; GlitchTip receives a test event
-- ⬜ Close (closes #18)
+Plan: `.claude/plans/admin-split-cutover.md`, approved 2026-12-04. Its run sheet, rollback table and data path replace the Re-plan's path above: drop and recreate `sertantai_enforcement_prod`, then restore a whole-DB dev dump; `02-move.sql` and `03-publish.sql` are not run.
+
+- ⬜ Prepare: GlitchTip (hub), DSN committed, upload token, stack#13 and the staged block confirmed, the env keys, `--check-only`
+- ⬜ Run: `release.sh 0.2.0`, push, CI; `build.sh`, `test-container.sh`, `deploy-dev.sh`, `push.sh` — Jason's go
+- ⬜ Run: prod data: roles (stack), the dev dump, the prod dumps, recreate and restore, post-checks, `--pull`, `--backup-db`, `--pin`, `--migrate` — Jason's go
+- ⬜ Run: `--up`, `--up admin`, nginx and oauth2-proxy (stack), `deploy-frontend.sh` (live site tarred first) — Jason's go
+- ⬜ Run: the first full release; one HSE batch; the Companies House check and Jason's key decision; the hub tile and `SERVICE_ORIGINS` — Jason's go
+- ⬜ Smoke-test: the pass rule
+- ⬜ Close: docs (§6 row 8; CHANGELOG 0.2.0, dated by `release.sh`; CLAUDE.md's "wired in 8d" lines; the memory `prod-intentionally-down.md` updated or removed), closes #18
+
+## Pass rule (fixed)
+
+The plan's 8 rules: data parity (the notices count equals the dump's, expected 55,242); versions 0.2.0; the tenant (401 without a session; 200 and 304 with one); the admin gate (a redirect without a session, and a forged header still redirects); `check-crawlable.sh`; GlitchTip events; one HSE batch; the close.
+
+**The stop:** a count or post-check differs; `pg_restore`, `--migrate` or Publish fails; a container is unhealthy for more than 5 minutes; the gate leaks; a code change is needed; or the window passes 3 hours.
 
 ## Parking list
 
@@ -90,3 +98,4 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| 2026-12-04 | reviewer (local) | Fable | the 8d plan, standard `plan` | 78k | 4 blockers, 5 majors, 1 nit, all fixed in the plan (its triage table) |
