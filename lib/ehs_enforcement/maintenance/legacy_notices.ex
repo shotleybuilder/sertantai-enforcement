@@ -25,12 +25,12 @@ defmodule EhsEnforcement.Maintenance.LegacyNotices do
   @copied ~w(regulator_id regulator_ref_number offence_action_type notice_date
              operative_date compliance_date notice_body offence_action_date url
              regulator_event_reference environmental_impact environmental_receptor
-             legal_act legal_section regulator_function offence_breaches)
+             legal_act legal_section regulator_function offence_breaches)a
 
   # Compared for a conflict when the working copy has the row
-  @compared ~w(notice_date legal_section regulator_event_reference)
+  @compared ~w(notice_date legal_section regulator_event_reference)a
 
-  @offender_fields ~w(name postcode local_authority main_activity business_type industry)
+  @offender_fields ~w(name postcode local_authority main_activity business_type industry)a
 
   @type row :: %{String.t() => String.t() | nil}
 
@@ -78,11 +78,11 @@ defmodule EhsEnforcement.Maintenance.LegacyNotices do
   def dev_keys(actor) do
     Notice
     |> Ash.Query.for_read(:read, %{}, actor: actor)
-    |> Ash.Query.select([:agency_id, :regulator_id | Enum.map(@compared, &String.to_atom/1)])
+    |> Ash.Query.select([:agency_id, :regulator_id | @compared])
     |> Ash.read!()
     |> Map.new(fn notice ->
       {{notice.agency_id, notice.regulator_id},
-       Map.new(@compared, &{&1, text(Map.get(notice, String.to_atom(&1)))})}
+       Map.new(@compared, &{Atom.to_string(&1), text(Map.get(notice, &1))})}
     end)
   end
 
@@ -124,7 +124,8 @@ defmodule EhsEnforcement.Maintenance.LegacyNotices do
     end
   end
 
-  defp conflict?(row, dev), do: Enum.any?(@compared, &(row[&1] != dev[&1]))
+  defp conflict?(row, dev),
+    do: Enum.any?(@compared, &(row[Atom.to_string(&1)] != dev[Atom.to_string(&1)]))
 
   @doc """
   Creates the `:new` notices. `legacy_offenders` maps a legacy offender id to
@@ -184,7 +185,12 @@ defmodule EhsEnforcement.Maintenance.LegacyNotices do
   defp resolve_offender(id, legacy_offenders, resolved, actor) do
     with {:ok, legacy} <- Map.fetch(legacy_offenders, id) |> found(id),
          attrs =
-           for(f <- @offender_fields, legacy[f], into: %{}, do: {String.to_atom(f), legacy[f]}),
+           for(
+             f <- @offender_fields,
+             legacy[Atom.to_string(f)],
+             into: %{},
+             do: {f, legacy[Atom.to_string(f)]}
+           ),
          {:ok, offender} <- Offender.find_or_create_offender(attrs, actor) do
       {:ok, offender.id, Map.put(resolved, id, offender.id), true}
     end
@@ -196,7 +202,7 @@ defmodule EhsEnforcement.Maintenance.LegacyNotices do
   defp create_notice(row, offender_id, actor) do
     attrs =
       @copied
-      |> Map.new(&{String.to_atom(&1), row[&1]})
+      |> Map.new(&{&1, row[Atom.to_string(&1)]})
       |> Map.put(:last_synced_at, datetime(row["last_synced_at"]))
       |> Map.merge(%{agency_id: row["agency_id"], offender_id: offender_id})
 
