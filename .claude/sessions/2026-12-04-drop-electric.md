@@ -62,12 +62,12 @@ The plan holds the row format, the caching tag (D4), the edge cases (D3) and the
 ## Todo
 
 - ✅ Design: the speed baseline (recorded; it triggered this re-plan)
-- ⬜ Build: `GET /api/tables/:table` and `GET /api/notices` (count, cap, filters, `ETag`/304, edge cases), with tests in both roles
-- ⬜ Build: the frontend `getJson` and loaders; the whole-table pages and both agencies pages moved onto them
-- ⬜ Build: the notices page made progressive (the default window, the cap message, server filters, local refining)
-- ⬜ Build: remove Electric (every file in C, `@electric-sql/client`, the TanStack DB data collections)
-- ⬜ Verify: the profile's Checks; search parity; speed; the dev run with Electric stopped and its slot, publication and role dropped (Jason's go)
-- ⬜ Docs: CLAUDE.md (Tenant auth, Schemas), `admin-production-split.md` (§4.3, §4.11), the deployment, schema-move and development READMEs, `.claude/session-profile.md`, CHANGELOG
+- ✅ Build: `GET /api/tables/:table` and `GET /api/notices` (count, cap, filters, `ETag`/304, edge cases), with tests in both roles
+- ✅ Build: the frontend `getJson` and loaders; the whole-table pages and both agencies pages moved onto them
+- ✅ Build: the notices page made progressive (the default window, the cap message, server filters, local refining)
+- ✅ Build: remove Electric (every file in C, `@electric-sql/client`, the TanStack DB data collections)
+- ⬜ Verify: the profile's Checks ✅; search parity ✅; speed ✅; the dev run with Electric stopped and its slot, publication and role dropped (Jason's go) ⬜
+- ✅ Docs: CLAUDE.md (Tenant auth, Schemas), `admin-production-split.md` (§4.3, §4.11), the deployment, schema-move and development READMEs, `.claude/session-profile.md`, CHANGELOG
 - ⬜ Close: tell stack (the pg-role session, compose, the prod publication, gzip, ROUTING_ARCHITECTURE)
 
 ## Runs that write (each Jason's go)
@@ -87,6 +87,20 @@ The plan holds the row format, the caching tag (D4), the edge cases (D3) and the
 
 Electric serves from its own disk cache, built once per shape.
 
+## Verification (2026-12-04)
+
+| Rule | Result |
+|---|---|
+| 1. The grep | PASS, with one hit: `02-move.sql:45`'s `DROP PUBLICATION IF EXISTS electric_publication_default` (it drops the old publication when a DB is moved; finding 4). `03-publish.sql` no longer mentions Electric |
+| 2–3. ExUnit | PASS: `tables_controller_test.exs`, tenant 12, admin 6. Full suites: admin 1,439 passed (243 skipped), tenant 96 passed |
+| 4. Vitest | PASS: `src/lib/data/data.test.ts` (12: `getJson`, `tableLoader` types, notices, the agencies refetch), `routes/notices/page.test.ts` (2), `auth/client.test.ts`. Full run 442 passed, 33 skipped |
+| 5. Parity | PASS: `asbestos` 1,591, `scaffold` 2,216, `A10` 1,268, each equal to SQL `ILIKE` on the 4 fields in `public` |
+| 6. Speed (3 runs) | PASS after finding 5: notices default 144–238 ms; `q=scaffold` 793–838 ms; cases 291–331 ms; offenders 1.58–1.62 s; 304 0–2 ms |
+| 7. Dev run with Electric stopped | ⬜ needs Jason's go (the Electric teardown) and the dev servers |
+| 8. Checks | PASS: compile, format, credo, `ash.codegen --check`, dialyzer (0 after the 17 existing skips), sobelow, deps-audit; frontend format:check, lint (0 errors), check, check:admin, test:run, build, build:admin |
+
+Rules 5 and 6 ran as a read-only `mix run` in the tenant role (`public`, as `enforcement_tenant`, no HTTP server), calling the controllers with a `Tenant.Actor`. So the timings leave out the network and gzip. Not `curl`: the dev admin server would start Oban's cron, and the tenant server needs a hub sign-in.
+
 ## Parking list
 
 - Progressive offenders: it needs an activity date (`last_seen_date` is null on every row) and a server-side offender report.
@@ -97,6 +111,12 @@ Electric serves from its own disk cache, built once per shape.
 | # | Finding | Triage | Fix |
 |---|---|---|---|
 | 1 | v1's per-request whole-table read can't come within 2× of Electric's disk-cached transfer (notices 74 MB in 0.3 s), so v1 hit its speed stop | Re-plan (Jason, 2026-12-04): progressive loading for notices, no PGlite | v2 |
+| 2 | `@tanstack/db` was unused (the saved views are in `svelte-table-views-tanstack`), so it was uninstalled with `@electric-sql/client`, and `lib/db/index.client.ts` and its README were removed. The plan said it stays | Departure from the plan, within scope (dead code) | Done |
+| 3 | `lib/query/offenders.ts` and `lib/query/notices.ts` had no importers, so they were deleted, not edited (D1 said edit `offenders.ts`) | Within scope | Done |
+| 4 | The grep's one remaining hit is `02-move.sql`'s `DROP PUBLICATION IF EXISTS electric_publication_default`, not a `03-publish.sql` comment: a DB moved later (prod) may still have the old publication. Prod's empty publication is stack's to drop | Kept on purpose | Stack told at close |
+| 5 | A filtered notices search took 1.02–1.03 s (rule 6: ≤ 1 s). Each scan with `q` costs ~350–450 ms, and 1,000-row chunks scanned 3 times for 2,216 rows | Fixed in scope, no migration: notices read in one chunk of the cap (the count bounds it), so a count plus one read | 793–838 ms |
+| 6 | The agencies refetch test is in `lib/data/data.test.ts` (`loadAgencies({ fresh: true })` refetches and updates the store), not in the admin page test, which mocks the query layer | Within scope | Done |
+| 7 | 27 older files in `docs-dev/` (research, old plans, generated `exdoc/`) still mention Electric | Left: history, not instructions; the design doc has v1.23 | — |
 
 ## Agent use
 
