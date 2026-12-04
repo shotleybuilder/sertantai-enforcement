@@ -31,6 +31,7 @@ Re-planned after `2026-12-04-drop-electric` (plan: `~/.claude/plans/greedy-wobbl
   3. `02-move.sql` and `04-copy-dev.sql` are not run.
 - **The legacy merge is done** (2026-12-04, `2026-12-04-legacy-notice-merge`): dev's `workbench` has 55,242 live notices, up 7,181 (3,548 HSE and 3,633 EA). After the cutover, check that prod has the same count. The 657 EA conflicts keep dev's version (`.claude/reviews/2026-12-04-legacy-ea-conflicts.tsv`).
 - **Electric is gone.** Every Electric item below is void: `/electric/`, `ELECTRIC_SECRET`, `ELECTRIC_URL` and `--electric-restart`. Stack drops prod's empty `electric_publication_default`, and has been told about gzip for `application/json` and `ROUTING_ARCHITECTURE` (`/api/tables/:table`, `/api/notices`).
+- **Stack's isolation (2026-12-04):** the admin is on three networks of its own: `enforcement_admin_net` (internal: nginx, oauth2-proxy, admin), `enforcement_egress`, and `enforcement_db_net` (internal: postgres, admin; auth is left off). It has its own `SERTANTAI_ENFORCEMENT_ADMIN_SECRET_KEY_BASE`, which I set with `--set-env` along with the tenant's. Jason sets the DB passwords and the three OAuth2 values. Stack's step 2 recreates postgres, auth and nginx once (about a minute's blip) before the restore. `/live/` leaves the tenant vhost.
 - **The compose passes `SERTANTAI_AUTH_URL`**, which the image reads, not `SERTANTAI_AUTH_JWKS_URL`. The public JWKS URL 404s by design (stack#2).
 - **Rollback:** restore the fresh prod dump. The legacy `ehs_enforcement_prod` stays untouched until the merged notices are verified in prod, plus a grace period. Then stack drops it, along with `baserow_readonly`.
 
@@ -93,6 +94,9 @@ The plan's 8 rules: data parity (the notices count equals the dump's, expected 5
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Minor | `application.ex:38` | `JwksClient` starts in the admin role too, and fetches JWKS that only the tenant uses. Stack keeps auth off the admin's networks, so the admin will log "JWKS fetch failed" every retry | Parked: start it only in the tenant role (after 8d) | — |
+| 2 | Minor | admin pipeline | `RequireOrigin` is tenant-only. Stack's admin vhost refuses unsafe methods from other origins (403), which covers it in prod | Parked: add it to the admin pipeline (after 8d) | — |
+| 3 | Minor | admin SPA | oauth2-proxy answers `/api/*` with a plain 401 when the 12h cookie expires; the SPA doesn't redirect to `/oauth2/start` | Parked: handle 401 by navigating to `/oauth2/start?rd=…` (after 8d); meanwhile a reload signs in again | — |
 
 ## Agent use
 
