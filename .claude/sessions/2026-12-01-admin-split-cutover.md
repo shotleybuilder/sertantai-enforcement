@@ -84,8 +84,8 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
 
 Plan: `.claude/plans/admin-split-cutover.md`, approved 2026-12-04. Its run sheet, rollback table and data path replace the Re-plan's path above: drop and recreate `sertantai_enforcement_prod`, then restore a whole-DB dev dump; `02-move.sql` and `03-publish.sql` are not run.
 
-- ⬜ Prepare: GlitchTip (hub), DSN committed, upload token, stack#13 and the staged block confirmed, the env keys, `--check-only`
-- ⬜ Run: `release.sh 0.2.0`, push, CI; `build.sh`, `test-container.sh`, `deploy-dev.sh`, `push.sh` — Jason's go
+- ✅ Prepare: GlitchTip (hub), DSN committed, upload token, stack#13 and the staged block confirmed, the env keys, `--check-only` (2026-12-04: frontend DSN `03b80342`; prod `.env` got the admin key base, the proxy token, the logins and the backend DSN, each backed up `.env.bak-2026-12-04-env{,-1,-2,-3}`; `--check-only` green)
+- ✅ Run: `release.sh 0.2.0`, push, CI; `build.sh`, `test-container.sh`, `deploy-dev.sh`, `push.sh` — Jason's go (2026-12-04: `v0.2.0` at `7c8524ec`, CI green; tag **`2026-12-04-7c8524e`**, the first build died on a transient DNS failure, the retry passed; smoke and every gate case passed; dev healthy on the tag, 0 migrations; pushed to GHCR, tag sent to stack)
 - ⬜ Run: prod data: roles (stack), the dev dump, the prod dumps, recreate and restore, post-checks, `--pull`, `--backup-db`, `--pin`, `--migrate` — Jason's go
 - ⬜ Run: `--up`, `--up admin`, nginx and oauth2-proxy (stack), `deploy-frontend.sh` (live site tarred first) — Jason's go
 - ⬜ Run: the first full release; one HSE batch; the Companies House check and Jason's key decision; the hub tile and `SERVICE_ORIGINS` — Jason's go
@@ -101,6 +101,7 @@ The plan's 8 rules: data parity (the notices count equals the dump's, expected 5
 ## Parking list
 
 - The note to HSE asking to allow the VPS (drafted in `.claude/reviews/2026-12-02-hse-vps-review.md`; carried from `2026-12-03-hse-raw-load`): Jason sends it.
+- After 8d, recopy `lib.sh` and `deploy-prod.sh` from the hub masters (hub#51, `3e898e5`: a generic extra-images list; our confs work unchanged). Until then the drift check flags them.
 
 ## Findings
 
