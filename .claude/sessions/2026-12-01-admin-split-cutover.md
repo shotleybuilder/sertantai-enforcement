@@ -32,6 +32,18 @@ Re-planned after `2026-12-04-drop-electric` (plan: `~/.claude/plans/greedy-wobbl
 - **The legacy merge is done** (2026-12-04, `2026-12-04-legacy-notice-merge`): dev's `workbench` has 55,242 live notices, up 7,181 (3,548 HSE and 3,633 EA). After the cutover, check that prod has the same count. The 657 EA conflicts keep dev's version (`.claude/reviews/2026-12-04-legacy-ea-conflicts.tsv`).
 - **Electric is gone.** Every Electric item below is void: `/electric/`, `ELECTRIC_SECRET`, `ELECTRIC_URL` and `--electric-restart`. Stack drops prod's empty `electric_publication_default`, and has been told about gzip for `application/json` and `ROUTING_ARCHITECTURE` (`/api/tables/:table`, `/api/notices`).
 - **Stack's isolation (2026-12-04):** the admin is on three networks of its own: `enforcement_admin_net` (internal: nginx, oauth2-proxy, admin), `enforcement_egress`, and `enforcement_db_net` (internal: postgres, admin; auth is left off). It has its own `SERTANTAI_ENFORCEMENT_ADMIN_SECRET_KEY_BASE`, which I set with `--set-env` along with the tenant's. Jason sets the DB passwords and the three OAuth2 values. Stack's step 2 recreates postgres, auth and nginx once (about a minute's blip) before the restore. `/live/` leaves the tenant vhost.
+- **Stack staged (2026-12-04):** branch `enforcement-8d` pushed at `0844b68`, not merged. The DNS record, the GitHub OAuth app and the cert (to 2027-03-04) are done; Jason's five `.env` values are set; a baseline is in `~/enforcement-8d-baseline/` on the server.
+  - **Mine, by `--set-env`:** `SERTANTAI_ENFORCEMENT_ADMIN_SECRET_KEY_BASE` (hex), `SERTANTAI_ENFORCEMENT_ADMIN_PROXY_TOKEN` (`openssl rand -hex 32`, exactly 64 hex characters, which stack's gate script checks) and `SERTANTAI_ENFORCEMENT_ADMIN_GITHUB_LOGINS`. The existing `SERTANTAI_ENFORCEMENT_SECRET_KEY_BASE` stays as it is; `_SENTRY_DSN` is replaced with the hub's new DSN.
+  - **Stack's step 2, before my step 3:**
+    1. `enforcement-roles.sh create`;
+    2. merge the branch and pull;
+    3. `enforcement-admin-gate.sh write` and `check`;
+    4. a dry run (only postgres and nginx pending);
+    5. recreate postgres, then nginx (a fleet blip of about a minute);
+    6. a re-check against the baseline.
+
+    After my recreate, stack runs `enforcement-roles.sh verify`.
+  - **Stack's step 4, after my `--up` and `--up admin`:** oauth2-proxy up, the vhost enabled, `nginx -t` and a reload, then the smoke, including Jason's GitHub sign-in.
 - **The compose passes `SERTANTAI_AUTH_URL`**, which the image reads, not `SERTANTAI_AUTH_JWKS_URL`. The public JWKS URL 404s by design (stack#2).
 - **Rollback:** restore the fresh prod dump. The legacy `ehs_enforcement_prod` stays untouched until the merged notices are verified in prod, plus a grace period. Then stack drops it, along with `baserow_readonly`.
 
