@@ -26,6 +26,7 @@ Re-planned after `2026-12-04-drop-electric` (plan: `~/.claude/plans/greedy-wobbl
      - `03-publish.sql`;
      - (f) the first full release.
   3. `02-move.sql` and `04-copy-dev.sql` are not run.
+- **The legacy merge is done** (2026-12-04, `2026-12-04-legacy-notice-merge`): dev's `workbench` has 55,242 live notices, up 7,181 (3,548 HSE and 3,633 EA). After the cutover, check that prod has the same count. The 657 EA conflicts keep dev's version (`.claude/reviews/2026-12-04-legacy-ea-conflicts.tsv`).
 - **Electric is gone.** Every Electric item below is void: `/electric/`, `ELECTRIC_SECRET`, `ELECTRIC_URL` and `--electric-restart`. Stack drops prod's empty `electric_publication_default`, and has been told about gzip for `application/json` and `ROUTING_ARCHITECTURE` (`/api/tables/:table`, `/api/notices`).
 - **The compose passes `SERTANTAI_AUTH_URL`**, which the image reads, not `SERTANTAI_AUTH_JWKS_URL`. The public JWKS URL 404s by design (stack#2).
 - **Rollback:** restore the fresh prod dump. The legacy `ehs_enforcement_prod` stays untouched until the merged notices are verified in prod, plus a grace period. Then stack drops it, along with `baserow_readonly`.
