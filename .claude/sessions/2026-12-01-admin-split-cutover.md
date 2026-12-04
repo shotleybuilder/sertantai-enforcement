@@ -5,10 +5,30 @@ status: pending
 opened: 2026-12-01
 issue: "#18"
 topics: [deploy, errors]
-depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling, 2026-12-01-admin-split-preflight, 2026-12-02-release-streaming, 2026-12-02-hse-from-prod, 2026-12-03-hse-raw-load]
+depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling, 2026-12-01-admin-split-preflight, 2026-12-02-release-streaming, 2026-12-02-hse-from-prod, 2026-12-03-hse-raw-load, 2026-12-04-drop-electric, 2026-12-04-legacy-notice-merge]
 ---
 
 # Session: Admin Split Cutover (PENDING)
+
+## Re-plan (2026-12-04)
+
+Re-planned after `2026-12-04-drop-electric` (plan: `~/.claude/plans/greedy-wobbling-yao.md`). It overrides the sections below where they differ.
+
+- **Gates:** nothing writes to prod until stack#10 (PITR) and stack#13 (the HSE raw store's read-only mount) are closed, and `2026-12-04-legacy-notice-merge` is done. Jason, 2026-12-04: wait for PITR. Stack's real-IP work is done (2026-12-04), so it no longer blocks.
+- **Prod's data comes from dev's `workbench`**, after the legacy-notice merge (Jason, 2026-12-04). This replaces (e)'s schema move:
+  1. In dev: `pg_dump -Fc` of the `workbench` and `app` schemas, with no `public` and no `oban_jobs` rows.
+  2. On prod `sertantai_enforcement_prod`, in order:
+     - a fresh dump;
+     - `01-roles.sql` with the prod passwords;
+     - clear its leftovers (only Oban and migrations, per 8c);
+     - `pg_restore`;
+     - `--migrate` (both passes; `public` is built fresh);
+     - `03-publish.sql`;
+     - (f) the first full release.
+  3. `02-move.sql` and `04-copy-dev.sql` are not run.
+- **Electric is gone.** Every Electric item below is void: `/electric/`, `ELECTRIC_SECRET`, `ELECTRIC_URL` and `--electric-restart`. Stack drops prod's empty `electric_publication_default`, and has been told about gzip for `application/json` and `ROUTING_ARCHITECTURE` (`/api/tables/:table`, `/api/notices`).
+- **The compose passes `SERTANTAI_AUTH_URL`**, which the image reads, not `SERTANTAI_AUTH_JWKS_URL`. The public JWKS URL 404s by design (stack#2).
+- **Rollback:** restore the fresh prod dump. The legacy `ehs_enforcement_prod` stays untouched until the merged notices are verified in prod, plus a grace period. Then stack drops it, along with `baserow_readonly`.
 
 ## Problem
 
@@ -46,10 +66,10 @@ Split step 8d (#18, `admin-production-split.md` §6 row 8, items (d)–(i) and t
 ## Todo (draft)
 
 - ⬜ Prepare: the run sheet with the hub (stack compose, nginx, oauth2-proxy, DNS, the GitHub OAuth app, the hub tile, `SERVICE_ORIGINS`, `glitchtip.sh setup enforcement`)
-- ⬜ Run: (d) the prod roles; (e) the schema move (§4.3 steps 1–5, `scripts/maintenance/schema-move/`) and both migration passes — Jason's go
+- ⬜ Run: (d) the prod roles; (e) restore dev's `workbench` and `app` (the Re-plan's data path) and both migration passes — Jason's go
 - ⬜ Run: (g) `build.sh`, `test-container.sh`, `push.sh`; deploy both images, oauth2-proxy, the admin DNS — Jason's go
 - ⬜ Run: (f) the first full release in prod — Jason's go
-- ⬜ Run: (h) gate the hub tile; (i) nginx drops `/electric/`, Electric and the tenant get `ELECTRIC_SECRET`, `FRONTEND_URL`, the hub's `SERVICE_ORIGINS`; remove the retired `GITHUB_*` and `TOKEN_SIGNING_SECRET` env — Jason's go
+- ⬜ Run: (h) gate the hub tile; (i) the tenant gets `FRONTEND_URL`, the compose `SERTANTAI_AUTH_URL`, the hub's `SERVICE_ORIGINS`; remove the retired `GITHUB_*` and `TOKEN_SIGNING_SECRET` env — Jason's go
 - ⬜ Check (from `2026-12-03-hse-raw-load`): with stack#13's mount, the admin container's `:load_hse_raw` loads the VPS store (`mix hse.raw_load` once, or the hourly job), including the first notice details (pass rule 5's notice part, deferred); whether the VPS reaches Companies House (a keyless request: 401 = reachable) and whether the admin service gets `COMPANIES_HOUSE_API_KEY` (add to stack#13 if so) — Jason's go
 - ⬜ Smoke-test: a tenant reads published data; admin unreachable without the gate; `frontend/scripts/check-crawlable.sh`; GlitchTip receives a test event
 - ⬜ Close (closes #18)
