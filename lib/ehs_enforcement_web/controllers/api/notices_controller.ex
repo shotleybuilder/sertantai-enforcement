@@ -2,6 +2,53 @@ defmodule EhsEnforcementWeb.Api.NoticesController do
   use EhsEnforcementWeb, :controller
 
   alias EhsEnforcement.Enforcement.Notice
+  alias EhsEnforcement.Enforcement.Releases.Chunks
+  alias EhsEnforcementWeb.Api.{JsonStream, NoticeSearch, ReleaseTag, TablesController}
+
+  @doc """
+  Search notices progressively (session 2026-12-04, HTTP loads).
+
+  GET /api/notices?from=&to=&agency=&type=&q=  (filters: `NoticeSearch`)
+
+  Counts the matches first. Over the cap (5,000; `:notices_cap`) the answer is
+  `{"count": n, "capped": true, "rows": []}` and no row is read; otherwise
+  `{"count": n, "capped": false, "rows": [...]}`, read in one chunk of the cap
+  (the count bounds it; a filtered read scans the table, so one read instead of
+  several keeps a search under a second).
+  Each row is every attribute, as `GET /api/tables/:table` sends them. Caching
+  is `ReleaseTag`'s; a bad param is 400.
+  """
+  def index(conn, params) do
+    actor = Ash.PlugHelpers.get_actor(conn)
+
+    with {:ok, filters} <- NoticeSearch.parse(params),
+         {:ok, conn, tag} <- ReleaseTag.check(conn, actor) do
+      send_matches(conn, NoticeSearch.query(filters, actor), actor, tag)
+    else
+      {:not_modified, conn} -> conn
+      {:error, message} -> conn |> put_status(:bad_request) |> json(%{error: message})
+    end
+  end
+
+  defp send_matches(conn, query, actor, tag) do
+    count = Ash.count!(query)
+
+    cap = cap()
+
+    if count > cap do
+      json(conn, %{count: count, capped: true, rows: []})
+    else
+      chunks =
+        query
+        |> Chunks.stream(:id, cap)
+        |> Stream.map(&TablesController.rows(&1, Notice))
+
+      prefix = [~s({"count":), Integer.to_string(count), ~s(,"capped":false,"rows":[)]
+      JsonStream.send(conn, prefix, chunks, "]}", fn -> ReleaseTag.unchanged!(actor, tag) end)
+    end
+  end
+
+  defp cap, do: Application.get_env(:ehs_enforcement, :notices_cap, 5_000)
 
   @doc """
   Get a single notice by ID for editing.

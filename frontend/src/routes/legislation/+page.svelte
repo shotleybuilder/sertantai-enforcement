@@ -1,12 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import {
-		initLegislationSync,
-		legislationSyncProgress,
-		cachedLegislation
-	} from '$lib/electric/sync-legislation';
-	import { checkElectricHealth } from '$lib/electric/sync';
+	import { legislation as legislationLoader } from '$lib/data/loaders';
 	import { TableKit } from '@shotleybuilder/svelte-table-kit';
 	import type { ColumnDef } from '@tanstack/svelte-table';
 	import type { Legislation } from '$lib/db/schema';
@@ -21,7 +16,8 @@
 
 	// State
 	let loading = true;
-	let electricHealthy = false;
+	const cachedLegislation = legislationLoader.rows;
+	const legislationLoad = legislationLoader.state;
 
 	// Saved views state
 	let showSaveModal = false;
@@ -36,24 +32,8 @@
 
 	// Initialize sync on mount (WITH baseline - all legislation)
 	onMount(async () => {
-		try {
-			electricHealthy = await checkElectricHealth();
-			console.log('[Legislation Page] Electric health:', electricHealthy);
-
-			if (!electricHealthy) {
-				console.warn('[Legislation Page] Electric service unavailable, working offline');
-				loading = false;
-				return;
-			}
-
-			// Initialize with baseline (all legislation)
-			await initLegislationSync();
-			console.log('[Legislation Page] Baseline sync complete - all legislation loaded');
-			loading = false;
-		} catch (err) {
-			console.error('[Legislation Page] Initialization error:', err);
-			loading = false;
-		}
+		await legislationLoader.load();
+		loading = false;
 	});
 
 	// Helper function to format legislation type
@@ -303,22 +283,22 @@
 	</div>
 
 	<!-- Sync Status Banner -->
-	{#if $legislationSyncProgress.phase === 'syncing'}
+	{#if $legislationLoad.phase === 'loading'}
 		<div class="mb-6 p-4 rounded-lg bg-blue-50 border border-blue-200">
 			<div class="flex items-center gap-3">
 				<div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
 				<div>
 					<div class="font-semibold text-blue-900">Loading...</div>
-					<div class="text-sm text-blue-700">Syncing legislation data</div>
+					<div class="text-sm text-blue-700">Loading legislation</div>
 				</div>
 			</div>
 		</div>
 	{/if}
 
-	{#if $legislationSyncProgress.error}
+	{#if $legislationLoad.error}
 		<div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
-			<div class="font-semibold text-red-900">Sync Error</div>
-			<div class="text-sm text-red-700">{$legislationSyncProgress.error}</div>
+			<div class="font-semibold text-red-900">Load error</div>
+			<div class="text-sm text-red-700">{$legislationLoad.error}</div>
 		</div>
 	{/if}
 
@@ -339,8 +319,8 @@
 			<div class="text-6xl mb-4">📚</div>
 			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Legislation Available</h3>
 			<p class="text-gray-600 mb-4">
-				{#if !electricHealthy}
-					Electric service is unavailable. Please check your connection.
+				{#if $legislationLoad.phase === 'error'}
+					The legislation couldn't be loaded. Try refreshing the page.
 				{:else}
 					No legislation found. The legislation database is currently empty.
 				{/if}

@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /electric/
 Disallow: /live/
 Disallow: /health
 Disallow: /admin

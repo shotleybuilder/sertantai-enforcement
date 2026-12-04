@@ -2,10 +2,8 @@
  * Database Type Definitions
  *
  * TypeScript types mirroring Ash resources from EhsEnforcement.Enforcement
- * These types are used by TanStack DB collections for type safety.
- *
- * The row types are `type` aliases, not interfaces: Electric's ShapeStream<T extends Row>
- * needs the implicit index signature that only a type alias gets.
+ * The row types of the API's JSON (`$lib/data`): every attribute, as Ash
+ * encodes it (counts as numbers, money as strings, timestamps as ISO 8601).
  */
 
 /**

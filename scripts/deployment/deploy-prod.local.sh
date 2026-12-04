@@ -7,26 +7,23 @@
 # What stays here:
 # - the images don't migrate on start: --migrate runs /app/bin/migrate (workbench, then
 #   public) in a one-off admin container. Run it after --pin, before --up;
-# - --electric-restart (docker restart, never compose up);
 # - the extra checks and the smoke.
 #
 # Not carried over from the pre-split deploy-prod.sh: the frontend rsync (deploy-frontend.sh
-# does it), --electric-clear-cache (rebuild Electric's cache by hand, in a session), and
-# --logs -f.
+# does it) and --logs -f. Enforcement has no sync service since 2026-12-04 (the SPA reads
+# the API over HTTP), so there is no restart stage for one.
 #
 # Order: --check-only, --pull <tag>, --backup-db, --pin <tag>, --migrate, --up,
-#   --up admin, --electric-restart (after a schema change), --smoke, --check-only
+#   --up admin, --smoke, --check-only
 
 LOCAL_STAGES_HELP="  --migrate               run /app/bin/migrate in a one-off admin container (compose run
-                          --rm --no-deps): both passes, on the pinned tag. After --pin
-  --electric-restart      docker restart sertantai_enforcement_electric (never compose up)"
+                          --rm --no-deps): both passes, on the pinned tag. After --pin"
 
 read -r -d '' REMOTE_EXTRA << 'REMOTE' || true
 # The ports inside the containers (the contract for step 8d's compose): the tenant keeps
 # the stack's SERTANTAI_ENFORCEMENT_PORT default, the admin the image's default.
 TENANT_PORT=4003
 ADMIN_PORT=4002
-ELECTRIC_CTR=sertantai_enforcement_electric
 
 # A container's /health version (from inside it) and its image's version label.
 versions_of() {
@@ -46,11 +43,6 @@ check_extra() {
     fi
     read -r live label <<< "$(versions_of "$PROD_BACKEND_CTR" "$TENANT_PORT")"
     echo "  tenant /health ${live}, image label ${label}"
-    if docker exec "$ELECTRIC_CTR" curl -sf http://localhost:3000/v1/health >/dev/null 2>&1; then
-        echo "  electric: /v1/health ok"
-    else
-        echo "  electric: /v1/health failed"
-    fi
 }
 
 migrate() {
@@ -62,21 +54,11 @@ migrate() {
     docker compose run --rm --no-deps "$PROD_ADMIN_SVC" /app/bin/migrate
 }
 
-electric_restart() {
-    docker restart "$ELECTRIC_CTR" >/dev/null
-    local i
-    for i in $(seq 1 24); do
-        [ "$(health "$ELECTRIC_CTR")" = healthy ] && { echo "✓ electric healthy"; return 0; }
-        sleep 5
-    done
-    die "electric not healthy after 2 min"
-}
-
 # --smoke: read-only, on the server. The admin container has no public port, so its
 # checks run from inside it.
 smoke_remote() {
     local fail=0 live label code
-    for c in "$PROD_BACKEND_CTR" "$PROD_ADMIN_CTR" "$ELECTRIC_CTR"; do
+    for c in "$PROD_BACKEND_CTR" "$PROD_ADMIN_CTR"; do
         if [ "$(health "$c")" = healthy ]; then echo "✓ ${c} healthy"; else echo "✗ ${c} $(health "$c")"; fail=1; fi
     done
     read -r live label <<< "$(versions_of "$PROD_BACKEND_CTR" "$TENANT_PORT")"
@@ -91,7 +73,6 @@ smoke_remote() {
 REMOTE
 
 local_stage_migrate() { remote "migrate"; }
-local_stage_electric_restart() { remote "electric_restart"; }
 
 # --smoke: the server-side checks, then the public site from here.
 smoke() {

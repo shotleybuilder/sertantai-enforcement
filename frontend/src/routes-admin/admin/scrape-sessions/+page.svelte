@@ -22,7 +22,7 @@
 	const stopScraping = browser ? useStopScrapingMutation() : null;
 
 	// State
-	// Sessions come from the admin API, polled by the query (no Electric: #18 step 5)
+	// Sessions come from the admin API, polled by the query (#18 step 5)
 	let loading = false;
 
 	// Track which session is being stopped (to show loading state on specific button)

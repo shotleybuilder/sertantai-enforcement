@@ -2,7 +2,7 @@
  * Report Aggregation Utilities
  *
  * Client-side data aggregation functions for reports.
- * These work on data from TanStack DB / ElectricSQL sync.
+ * These work on the rows the pages load from the API.
  */
 
 import type { Case } from '$lib/db/schema';

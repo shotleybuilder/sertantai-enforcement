@@ -17,7 +17,8 @@ defmodule EhsEnforcementWeb.RoleRoutes do
       {"GET", "/api/offences", EhsEnforcementWeb.Api.OffencesController, :index},
       {"GET", "/api/offences/1", EhsEnforcementWeb.Api.OffencesController, :show},
       {"GET", "/api/unified-data", EhsEnforcementWeb.UnifiedDataController, :index},
-      {"GET", "/api/electric/v1/shape", EhsEnforcementWeb.Api.ElectricProxyController, :shape}
+      {"GET", "/api/notices", EhsEnforcementWeb.Api.NoticesController, :index},
+      {"GET", "/api/tables/cases", EhsEnforcementWeb.Api.TablesController, :show}
     ]
   end
 
@@ -117,8 +118,8 @@ defmodule EhsEnforcementWeb.RoleRoutes do
   end
 
   @doc """
-  Retired in split step 7 (#15): NL Query (§4.10) and the shape gatekeeper,
-  which the authenticated Electric proxy replaces. Unrouted in both images.
+  Retired in split step 7 (#15): NL Query (§4.10) and the shape gatekeeper.
+  Unrouted in both images.
   """
   def retired_step7 do
     [

@@ -1,6 +1,6 @@
 /**
  * Svelte store for agencies data
- * Updated by ElectricSQL sync
+ * Filled from the API by `$lib/data/agencies`
  */
 
 import { writable } from 'svelte/store';

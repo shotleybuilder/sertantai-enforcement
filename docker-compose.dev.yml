@@ -4,12 +4,12 @@
 #
 # Usage modes:
 #
-# Mode 1: Core services (postgres + electric)
-#   docker compose -f docker-compose.dev.yml up -d postgres electric
+# Mode 1: Core services (postgres)
+#   docker compose -f docker-compose.dev.yml up -d postgres
 #   Run Phoenix on host for fast development with hot reload
 #
 # Mode 2: With Redis
-#   docker compose -f docker-compose.dev.yml up -d postgres electric redis
+#   docker compose -f docker-compose.dev.yml up -d postgres redis
 #
 # Mode 3: Full stack (all services including containerized app)
 #   docker compose -f docker-compose.dev.yml up --build app
@@ -19,7 +19,7 @@
 #   docker compose -f docker-compose.dev.yml --profile integration up -d
 
 services:
-  # PostgreSQL with logical replication for ElectricSQL
+  # PostgreSQL
   postgres:
     image: postgres:16
     container_name: sertantai_enforcement_postgres
@@ -49,43 +49,6 @@ services:
       - "max_wal_senders=10"
       - "-c"
       - "max_connections=200"
-
-  # ElectricSQL sync service (v1.0 - HTTP Shape API for local-first sync)
-  electric:
-    image: electricsql/electric:latest
-    container_name: sertantai_enforcement_electric
-    environment:
-      # A non-owner with REPLICATION and SELECT on the published tables, using the
-      # publication made by scripts/maintenance/schema-move/03-publish.sql
-      # (admin-production-split.md §4.3). sslmode=disable: the dev Postgres has no SSL.
-      DATABASE_URL: postgresql://enforcement_electric:enforcement_electric_dev@postgres:5432/sertantai_enforcement_dev?sslmode=disable
-      ELECTRIC_MANUAL_TABLE_PUBLISHING: "true"
-      ELECTRIC_REPLICATION_STREAM_ID: default
-      HTTP_PORT: 3000
-      # Step 7 (#15): Electric needs this secret, which only Phoenix's shape proxy
-      # holds (config/dev.exs :electric_secret). The browser never calls :3001.
-      ELECTRIC_SECRET: dev-electric-secret
-      PG_PROXY_PASSWORD: proxy_password
-    ports:
-      - "3001:3000" # HTTP API for Shape-based sync
-    networks:
-      - sertantai_enforcement_network
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "curl",
-          "-f",
-          "http://localhost:3000/v1/health",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
 
   # Redis (optional - for caching/sessions)
   redis:
@@ -120,7 +83,6 @@ services:
       PHX_SERVER: "true"
       PORT: "4002"
       POOL_SIZE: "10"
-      ELECTRIC_URL: http://electric:3000
       FRONTEND_URL: http://localhost:5174
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-dev_secret_key_base_at_least_64_chars_long_for_phoenix_security}
       TOKEN_SIGNING_SECRET: ${TOKEN_SIGNING_SECRET:-dev_token_secret}

@@ -9,7 +9,6 @@
 | **Phoenix Backend** | 4002 | - | Configured in `config/dev.exs` |
 | **SvelteKit Frontend** | 5173 | - | Vite default (configured in `package.json`) |
 | **PostgreSQL** | 5434 | 5432 | Docker mapped port (avoid default 5432) |
-| **ElectricSQL** | 3001 | 3000 | Docker mapped port (avoid conflict with controls) |
 | **Redis** | 6380 | 6379 | Docker mapped port (TBC) |
 
 ## Database
@@ -23,26 +22,27 @@
 
 The fleet's current allocation is the hub's `docs/knowledge/dev-stack.md`; this table may be out of date for other projects.
 
-| Project | Backend | Frontend | DB | Electric | Stack |
-|---------|---------|----------|-----|----------|-------|
-| **sertantai-auth** | 4000 | N/A | 5432 | N/A | Phoenix (no Ash) |
-| **sertantai-controls** | 4001 | 5174 | 5435 | 3000 | Ash + ElectricSQL + SvelteKit |
-| **sertantai-enforcement** | 4002 | 5174 (tenant), 5179 (admin) | 5434 | 3001 | Ash + ElectricSQL + SvelteKit |
+| Project | Backend | Frontend | DB |
+|---------|---------|----------|-----|
+| **sertantai-auth** | 4000 | N/A | 5432 |
+| **sertantai-controls** | 4001 | 5174 | 5435 |
+| **sertantai-enforcement** | 4002 | 5174 (tenant), 5179 (admin) | 5434 |
+
+Enforcement has no sync service since 2026-12-04: the SPA reads the API over HTTP.
 
 ## Port Allocation Rules
 
 1. **Phoenix Backends**: Increment from 4000 (4000, 4001, 4002, ...)
 2. **SvelteKit Frontends**: Use Vite defaults or increment (5173, 5174, ...)
 3. **PostgreSQL Docker**: Increment from 5434 to avoid default 5432 (5434, 5435, ...)
-4. **ElectricSQL**: Increment from 3000 (3000, 3001, 3002, ...)
-5. **Redis**: Increment from 6380 to avoid default 6379
+4. **Redis**: Increment from 6380 to avoid default 6379
 
 ## Starting Services
 
 ### Full Stack (Recommended for Development)
 ```bash
-# Backend + Database + ElectricSQL
-docker compose -f docker-compose.dev.yml up -d postgres electric redis
+# Backend + Database
+docker compose -f docker-compose.dev.yml up -d postgres redis
 mix phx.server  # Terminal 1
 
 # Frontend
@@ -52,7 +52,7 @@ cd frontend && npm run dev  # Terminal 2
 ### Services Only
 ```bash
 # Just infrastructure
-docker compose -f docker-compose.dev.yml up -d postgres electric redis
+docker compose -f docker-compose.dev.yml up -d postgres redis
 
 # Then run Phoenix and SvelteKit on host
 ```
@@ -64,7 +64,7 @@ docker compose -f docker-compose.dev.yml up -d postgres electric redis
 docker compose -f docker-compose.dev.yml down
 
 # Or stop individual services
-docker stop ehs_dev_postgres ehs_dev_electric ehs_dev_redis
+docker stop ehs_dev_postgres ehs_dev_redis
 ```
 
 ## Verifying No Conflicts
@@ -74,7 +74,6 @@ docker stop ehs_dev_postgres ehs_dev_electric ehs_dev_redis
 sudo lsof -i :4002  # Phoenix
 sudo lsof -i :5173  # SvelteKit
 sudo lsof -i :5434  # PostgreSQL
-sudo lsof -i :3001  # ElectricSQL
 
 # Check Docker containers
 docker ps | grep ehs_dev
@@ -84,7 +83,6 @@ docker ps | grep ehs_dev
 
 - **Phoenix**: http://localhost:4002
 - **SvelteKit**: http://localhost:5173
-- **ElectricSQL**: http://localhost:3001/v1/shape?table=cases&offset=-1
 - **PostgreSQL**: `psql -h localhost -p 5434 -U postgres -d sertantai_enforcement_dev`
 
 ## Environment Variables
@@ -97,7 +95,6 @@ http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT") || "40
 **Frontend** (`frontend/.env.example`):
 ```bash
 PUBLIC_API_URL=http://localhost:4002
-PUBLIC_ELECTRIC_URL=http://localhost:3001
 PUBLIC_ENV=development
 ```
 
@@ -106,8 +103,4 @@ PUBLIC_ENV=development
 postgres:
   ports:
     - "5434:5432"
-
-electric:
-  ports:
-    - "3001:3000"
 ```

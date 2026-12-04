@@ -11,7 +11,7 @@
 # enforcement-admin (containers in deploy.conf: DEV_BACKEND_CTR, DEV_ADMIN_CTR). Their
 # pin and dev secrets are in docker/.env.dev (gitignored, mode 600). This sets only
 # SERTANTAI_ENFORCEMENT_VERSION there (backup first, key names compared) and recreates
-# only the two enforcement services (--no-deps): never auth, Electric or Postgres.
+# only the two enforcement services (--no-deps): never auth or Postgres.
 #
 # The data is enforcement's own dev DB, sertantai_enforcement_dev on
 # sertantai_enforcement_postgres (:5434), shared with from-source dev. The images don't
@@ -113,14 +113,14 @@ for t in "${TARGETS[@]}"; do
         die "the dev stack has no $(svc_of "$t") service yet (sertantai-stack docker/docker-compose.dev.yml; the stack brief from session 2026-12-01-admin-split-deploy-tooling)"
 done
 [ "$(dev_health "$PG_CTR")" = healthy ] || [ "$(dev_health "$PG_CTR")" = running ] ||
-    die "${PG_CTR} isn't running: ./scripts/development/sert-enf-start (or docker compose -f docker-compose.dev.yml up -d postgres electric)"
+    die "${PG_CTR} isn't running: ./scripts/development/sert-enf-start (or docker compose -f docker-compose.dev.yml up -d postgres)"
 for t in "${TARGETS[@]}"; do
     docker image inspect "$(img_of "$t"):${TAG}" > /dev/null 2>&1 || docker pull -q "$(img_of "$t"):${TAG}" > /dev/null 2>&1 ||
         die "$(img_of "$t"):${TAG} is neither local nor pullable (build.sh first)"
 done
 for t in "${TARGETS[@]}"; do
     if [ "$(dev_health "$(ctr_of "$t")")" != healthy ] && [ -n "$(ss -ltnH "sport = :$(port_of "$t")" 2> /dev/null)" ]; then
-        die ":$(port_of "$t") is in use but $(ctr_of "$t") isn't running: enforcement from source? Stop its Phoenix first (keep Postgres and Electric up)"
+        die ":$(port_of "$t") is in use but $(ctr_of "$t") isn't running: enforcement from source? Stop its Phoenix first (keep Postgres up)"
     fi
 done
 

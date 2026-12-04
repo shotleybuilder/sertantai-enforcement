@@ -2,14 +2,14 @@
  * authFetch and the hub refresh against sertantai-auth's session contract
  * (split step 7, #15; SIF's tests, ported): the cookie, one refresh and retry
  * on a 401, 409 means another tab refreshed, and the hub's sign-in when the
- * session is gone. The Electric shapes use the same client.
+ * session is gone. The data layer (`$lib/data/http`) uses the same client.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { authFetch, apiUrl } from './client';
 import { session } from '$lib/stores/session';
 import { refreshSession } from './refresh';
-import { SHAPE_URL, shapeFetch } from '$lib/electric/shape';
+import { getJson, clearKept } from '$lib/data/http';
 
 const respond = (status: number) => new Response('{}', { status });
 
@@ -177,13 +177,14 @@ describe('authFetch', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 
-	it('the Electric shapes go through the proxy with the cookie', async () => {
-		fetchMock.mockResolvedValueOnce(respond(200));
+	it('the data layer reads the API with the cookie', async () => {
+		clearKept();
+		fetchMock.mockResolvedValueOnce(new Response('[]', { status: 200 }));
 
-		await shapeFetch(`${SHAPE_URL}?table=cases&offset=-1`, { method: 'GET' });
+		await getJson('/api/tables/cases');
 
 		const [url, init] = fetchMock.mock.calls[0];
-		expect(url).toBe('http://localhost:4002/api/electric/v1/shape?table=cases&offset=-1');
+		expect(url).toBe('http://localhost:4002/api/tables/cases');
 		expect(init.credentials).toBe('include');
 	});
 });

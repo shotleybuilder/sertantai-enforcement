@@ -1,12 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import {
-		initOffencesSync,
-		offencesSyncProgress,
-		cachedOffences
-	} from '$lib/electric/sync-offences';
-	import { checkElectricHealth } from '$lib/electric/sync';
+	import { offences as offencesLoader } from '$lib/data/loaders';
 	import { TableKit } from '@shotleybuilder/svelte-table-kit';
 	import type { ColumnDef } from '@tanstack/svelte-table';
 	import type { Offence } from '$lib/db/schema';
@@ -21,7 +16,8 @@
 
 	// State
 	let loading = true;
-	let electricHealthy = false;
+	const cachedOffences = offencesLoader.rows;
+	const offencesLoad = offencesLoader.state;
 
 	// Saved views state
 	let showSaveModal = false;
@@ -36,24 +32,8 @@
 
 	// Initialize sync on mount (WITH baseline - all offences)
 	onMount(async () => {
-		try {
-			electricHealthy = await checkElectricHealth();
-			console.log('[Offences Page] Electric health:', electricHealthy);
-
-			if (!electricHealthy) {
-				console.warn('[Offences Page] Electric service unavailable, working offline');
-				loading = false;
-				return;
-			}
-
-			// Initialize with baseline (all offences)
-			await initOffencesSync();
-			console.log('[Offences Page] Baseline sync complete - all offences loaded');
-			loading = false;
-		} catch (err) {
-			console.error('[Offences Page] Initialization error:', err);
-			loading = false;
-		}
+		await offencesLoader.load();
+		loading = false;
 	});
 
 	// Column definitions
@@ -289,11 +269,11 @@
 		</p>
 	</div>
 
-	<!-- Sync Error Banner -->
-	{#if $offencesSyncProgress.error}
+	<!-- Load error Banner -->
+	{#if $offencesLoad.error}
 		<div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
-			<div class="font-semibold text-red-900">Sync Error</div>
-			<div class="text-sm text-red-700">{$offencesSyncProgress.error}</div>
+			<div class="font-semibold text-red-900">Load error</div>
+			<div class="text-sm text-red-700">{$offencesLoad.error}</div>
 		</div>
 	{/if}
 
@@ -314,8 +294,8 @@
 			<div class="text-6xl mb-4">📋</div>
 			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Offences Available</h3>
 			<p class="text-gray-600 mb-4">
-				{#if !electricHealthy}
-					Electric service is unavailable. Please check your connection.
+				{#if $offencesLoad.phase === 'error'}
+					The offences couldn't be loaded. Try refreshing the page.
 				{:else}
 					No offences found. Offences data will appear here when cases are processed.
 				{/if}

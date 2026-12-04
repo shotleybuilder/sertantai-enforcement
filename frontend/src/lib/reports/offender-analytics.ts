@@ -3,7 +3,7 @@
  *
  * Ported from the retired Phoenix LiveView `EhsEnforcementWeb.ReportsLive.Offenders`
  * (session 2026-11-28-retire-legacy-liveviews). Pure functions over the offenders
- * synced by ElectricSQL, so the page needs no API call.
+ * the page loads whole (`$lib/data/loaders`).
  */
 import type { Offender } from '$lib/db/schema';
 
@@ -23,7 +23,7 @@ export interface IndustryStat {
 /** An offender with more than this many cases plus notices is a repeat offender. */
 export const REPEAT_THRESHOLD = 2;
 
-/** Electric can deliver numeric columns as strings; null and junk count as 0. */
+/** The API sends money columns as strings; null and junk count as 0. */
 function toNumber(value: unknown): number {
 	const n = typeof value === 'number' ? value : Number(value);
 	return Number.isFinite(n) ? n : 0;

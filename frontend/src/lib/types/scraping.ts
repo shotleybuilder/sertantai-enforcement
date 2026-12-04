@@ -66,7 +66,7 @@ export type SSEEvent =
 export type Agency = 'hse' | 'ea' | 'sepa' | 'nrw' | 'caa' | 'opss' | 'orr' | 'fra' | 'mca';
 
 /**
- * Scraping session (from API and ElectricSQL)
+ * Scraping session (from the admin API)
  */
 export interface ScrapingSession {
 	id: string;

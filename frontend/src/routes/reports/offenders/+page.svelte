@@ -2,8 +2,7 @@
 	// Offender Analytics Report. Ported from the retired Phoenix LiveView
 	// ReportsLive.Offenders (session 2026-11-28-retire-legacy-liveviews).
 	import { onMount } from 'svelte';
-	import { initOffendersSync, cachedOffenders } from '$lib/electric/sync-offenders';
-	import { checkElectricHealth } from '$lib/electric/sync';
+	import { offenders as offendersLoader } from '$lib/data/loaders';
 	import { formatCurrency, formatNumber } from '$lib/reports/aggregations';
 	import {
 		industryStats,
@@ -15,8 +14,9 @@
 	} from '$lib/reports/offender-analytics';
 
 	let loading = true;
-	let offline = false;
 	let loadError: string | null = null;
+	const cachedOffenders = offendersLoader.rows;
+	const offendersLoad = offendersLoader.state;
 
 	// Svelte 4 (the installed version, 4.2.20): reactive statements, not runes.
 	$: offenders = $cachedOffenders;
@@ -27,17 +27,9 @@
 	$: totalFines = industries.reduce((sum, s) => sum + s.totalFines, 0);
 
 	onMount(async () => {
-		try {
-			if (!(await checkElectricHealth())) {
-				offline = true;
-				return;
-			}
-			await initOffendersSync();
-		} catch (err) {
-			loadError = err instanceof Error ? err.message : String(err);
-		} finally {
-			loading = false;
-		}
+		await offendersLoader.load();
+		loadError = $offendersLoad.error;
+		loading = false;
 	});
 
 	function exportCsv() {
@@ -95,13 +87,6 @@
 			<div class="bg-red-50 border border-red-200 rounded-lg p-6">
 				<h2 class="text-lg font-semibold text-red-800">Error Loading Data</h2>
 				<p class="mt-2 text-red-600">{loadError}</p>
-			</div>
-		{:else if offline && offenders.length === 0}
-			<div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
-				<h2 class="text-lg font-semibold text-yellow-800">Data Unavailable</h2>
-				<p class="mt-2 text-yellow-700">
-					The sync service can't be reached, so offender data can't be loaded right now.
-				</p>
 			</div>
 		{:else if offenders.length === 0}
 			<div class="bg-white rounded-lg shadow p-6 text-gray-600">No offenders found.</div>

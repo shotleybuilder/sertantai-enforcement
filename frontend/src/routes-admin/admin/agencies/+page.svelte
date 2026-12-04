@@ -1,40 +1,11 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { useAgenciesQuery } from '$lib/query/agencies';
 	import { useDeleteAgencyMutation } from '$lib/admin/query/agencies';
-	import { startSync, checkElectricHealth } from '$lib/electric/sync';
 
 	// TanStack Query for agencies data (only in browser, not SSR)
 	const agenciesQuery = browser ? useAgenciesQuery() : null;
 	const deleteMutation = browser ? useDeleteAgencyMutation() : null;
-
-	// State
-	let loading = true;
-
-	// Initialize database and start sync on mount
-	onMount(async () => {
-		try {
-			// Check if Electric service is available
-			const electricHealthy = await checkElectricHealth();
-			console.log('[Agencies Page] Electric health:', electricHealthy);
-
-			if (!electricHealthy) {
-				console.warn('[Agencies Page] Electric service unavailable, working offline');
-			}
-
-			// Start syncing data from PostgreSQL (if Electric is available)
-			if (electricHealthy) {
-				await startSync();
-				console.log('[Agencies Page] Sync started - TanStack Query will update automatically');
-			}
-
-			loading = false;
-		} catch (err) {
-			console.error('[Agencies Page] Initialization error:', err);
-			loading = false;
-		}
-	});
 
 	// Delete handler
 	function handleDelete(id: string) {
@@ -104,7 +75,7 @@
 	<!-- Main Content -->
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<!-- Loading State -->
-		{#if !agenciesQuery || $agenciesQuery?.isLoading || loading}
+		{#if !agenciesQuery || $agenciesQuery?.isLoading}
 			<div class="text-center py-12">
 				<div
 					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"

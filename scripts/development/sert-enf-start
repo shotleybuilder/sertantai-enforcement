@@ -62,8 +62,8 @@ if [ "$MANAGE_DOCKER" = true ]; then
     cd "$PROJECT_ROOT"
 
     if ! docker ps | grep -q "sertantai_enforcement_postgres"; then
-        echo "   Starting Docker services (postgres, electric, redis)..."
-        docker compose -f docker-compose.dev.yml up -d postgres electric redis
+        echo "   Starting Docker services (postgres, redis)..."
+        docker compose -f docker-compose.dev.yml up -d postgres redis
         echo "   Waiting for services to be healthy..."
         sleep 5
     else
@@ -133,7 +133,6 @@ echo "   Auth:     http://localhost:4000  (sertantai-auth)"
 echo "   Backend:  http://localhost:4002  (ehs-enforcement)"
 echo "   Frontend: http://localhost:5174  (svelte, tenant)"
 echo "   Admin:    http://localhost:5179/admin  (svelte, admin)"
-echo "   Electric: http://localhost:3001  (sync; needs the secret: the SPA goes through :4002/api/electric)"
 echo ""
 echo "To stop: sert-enf-stop"
 echo ""

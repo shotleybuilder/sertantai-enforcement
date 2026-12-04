@@ -38,7 +38,7 @@ describe('industryStats', () => {
 		expect(stats).toEqual([{ industry: 'Unknown', count: 2, totalFines: 0, avgFines: 0 }]);
 	});
 
-	it('reads numeric strings from Electric and treats junk as 0', () => {
+	it('reads numeric strings from the API and treats junk as 0', () => {
 		const stats = industryStats([
 			offender({ total_fines: '2500.50' as unknown as number }),
 			offender({ total_fines: null as unknown as number })

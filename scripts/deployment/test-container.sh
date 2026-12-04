@@ -103,7 +103,7 @@ app_env() {
     local role="$1"
     echo "-e DATABASE_URL=${DB_URL} -e SECRET_KEY_BASE=$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=')$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=')"
     echo "-e PHX_HOST=localhost -e PORT=4002 -e SENTRY_DSN= -e ENFORCEMENT_ROLE=${role}"
-    echo "-e SERTANTAI_AUTH_URL=http://auth.invalid -e ELECTRIC_URL=http://electric.invalid -e ELECTRIC_SECRET=smoke"
+    echo "-e SERTANTAI_AUTH_URL=http://auth.invalid"
     echo "-e AI_ENRICHMENT_PROVIDER=mock"
     [ "$role" = admin ] && echo "-e ADMIN_PROXY_TOKEN=${PROXY_TOKEN} -e ADMIN_GITHUB_LOGINS=${GATE_LOGIN}"
     return 0

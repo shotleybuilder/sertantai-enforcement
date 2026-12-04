@@ -115,11 +115,9 @@ export function useCreateAgencyMutation() {
 			// Remove the optimistic agency
 			removeAgency(context.optimisticAgency.id);
 
-			// The server agency will be synced automatically via ElectricSQL
-			// But we can manually add it immediately for instant feedback
+			// Add the server's agency at once, then reload the list from the API
 			addAgency(serverAgency);
 
-			// Invalidate queries to refetch from TanStack DB (which will have the real data from ElectricSQL)
 			queryClient?.invalidateQueries({ queryKey: agenciesKeys.all });
 		},
 
@@ -215,7 +213,7 @@ export function useUpdateAgencyMutation() {
 			return { previousAgencies };
 		},
 
-		// On success: ElectricSQL will sync the real update
+		// On success: the invalidation reloads the list from the API
 		onSuccess: (serverAgency, _variables, _context) => {
 			// Update with server response immediately
 			updateAgency(serverAgency.id, serverAgency);
@@ -294,7 +292,7 @@ export function useDeleteAgencyMutation() {
 			return { previousAgencies };
 		},
 
-		// On success: ElectricSQL will sync the deletion
+		// On success: the invalidation reloads the list from the API
 		onSuccess: (_data, _variables, _context) => {
 			// Invalidate queries to refetch
 			queryClient?.invalidateQueries({ queryKey: agenciesKeys.all });

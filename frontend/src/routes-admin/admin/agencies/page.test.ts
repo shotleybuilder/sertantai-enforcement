@@ -15,15 +15,9 @@ vi.mock('$lib/admin/query/agencies', () => ({
 	useDeleteAgencyMutation: vi.fn()
 }));
 
-vi.mock('$lib/electric/sync', () => ({
-	startSync: vi.fn(() => Promise.resolve()),
-	checkElectricHealth: vi.fn(() => Promise.resolve(true))
-}));
-
 // Import mocked modules
 import * as agenciesQuery from '$lib/query/agencies';
 import * as agenciesWrites from '$lib/admin/query/agencies';
-import * as electricSync from '$lib/electric/sync';
 
 // Helper to create TanStack Query store
 function createMockStore(value: any) {
@@ -37,8 +31,7 @@ function createMockStore(value: any) {
 
 // NOTE: onMount Testing Limitation
 // Per SKILLS.md Section 13: Svelte's onMount lifecycle hook does NOT execute
-// reliably in Svelte Testing Library tests. The component's onMount initializes
-// ElectricSQL sync and sets loading = false, but this never completes in tests.
+// reliably in Svelte Testing Library tests.
 // Tests that depend on onMount completing are skipped and should be covered by E2E tests.
 
 // Mock agency data
@@ -406,30 +399,6 @@ describe('Agencies Page', () => {
 
 			expect(mockMutate).not.toHaveBeenCalled();
 			confirmSpy.mockRestore();
-		});
-	});
-
-	describe.skip('Electric Sync Integration', () => {
-		it('checks Electric health on mount', async () => {
-			render(AgenciesPage);
-			expect(electricSync.checkElectricHealth).toHaveBeenCalled();
-		});
-
-		it('starts sync when Electric is healthy', async () => {
-			vi.mocked(electricSync.checkElectricHealth).mockResolvedValue(true);
-
-			render(AgenciesPage);
-			expect(electricSync.startSync).toHaveBeenCalled();
-		});
-
-		it('does not start sync when Electric is unhealthy', async () => {
-			vi.mocked(electricSync.checkElectricHealth).mockResolvedValue(false);
-			vi.mocked(electricSync.startSync).mockClear();
-
-			render(AgenciesPage);
-
-			expect(electricSync.checkElectricHealth).toHaveBeenCalled();
-			expect(electricSync.startSync).not.toHaveBeenCalled();
 		});
 	});
 

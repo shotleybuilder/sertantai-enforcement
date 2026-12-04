@@ -2,8 +2,7 @@
  * TanStack Query Hooks for Scrape Sessions
  *
  * Provides reactive queries for browsing scraping session history.
- * Data is synced from PostgreSQL via ElectricSQL to Svelte store,
- * with fallback to REST API when ElectricSQL is unavailable.
+ * Data comes from the admin API, polled into the Svelte store.
  */
 
 import { createQuery } from '@tanstack/svelte-query';
@@ -36,9 +35,8 @@ export interface SessionFilters {
 }
 
 /**
- * Fetch sessions from the admin API. `scrape_sessions` lives in `workbench`,
- * which Electric can't read (admin-production-split.md §4.7), so the API is
- * the only source. Errors throw, so the query keeps its last data.
+ * Fetch sessions from the admin API (`scrape_sessions` lives in `workbench`,
+ * admin-production-split.md §4.7). Errors throw, so the query keeps its last data.
  */
 async function fetchSessionsFromApi(filters?: SessionFilters): Promise<ScrapeSession[]> {
 	const params = new URLSearchParams();

@@ -1,28 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		initAgenciesSync,
-		stopAgenciesSync,
-		cachedAgencies,
-		agenciesSyncProgress
-	} from '$lib/electric/sync-agencies';
+	import { agenciesStore } from '$lib/stores/agencies';
+	import { agenciesState, loadAgencies } from '$lib/data/agencies';
 
 	// Reactive data
-	$: agencies = $cachedAgencies || [];
-	$: syncProgress = $agenciesSyncProgress;
-	$: loading = syncProgress.phase === 'syncing';
+	$: agencies = $agenciesStore || [];
+	$: syncProgress = $agenciesState;
+	$: loading = syncProgress.phase === 'loading';
 
-	// Initialize sync on mount
-	// Sync (not async) so Svelte keeps the cleanup: an async callback's
-	// returned function is ignored, and the sync was never stopped.
 	onMount(() => {
-		initAgenciesSync().catch((error) => {
-			console.error('[Agencies Page] Sync initialization failed:', error);
+		loadAgencies().catch(() => {
+			// agenciesState carries the error for the page
 		});
-
-		return () => {
-			stopAgenciesSync();
-		};
 	});
 
 	// Agency display helpers
@@ -71,7 +60,7 @@
 		</p>
 	</div>
 
-	<!-- Sync Progress Banner -->
+	<!-- Load Banner -->
 	{#if loading}
 		<div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
 			<div class="flex items-center gap-3">

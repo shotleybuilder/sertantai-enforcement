@@ -1,34 +1,24 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
-	import {
-		initLegislationSync,
-		stopLegislationSync,
-		cachedLegislation,
-		legislationSyncProgress
-	} from '$lib/electric/sync-legislation';
+	import { legislation as legislationLoader } from '$lib/data/loaders';
 	import type { Legislation } from '$lib/db/schema';
 
 	// Get legislation ID from URL
 	$: legislationId = $page.params.id;
 
 	// Reactive data
+	const cachedLegislation = legislationLoader.rows;
+	const legislationLoad = legislationLoader.state;
+
 	$: allLegislation = $cachedLegislation || [];
 	$: legislation = allLegislation.find((l) => l.id === legislationId) || null;
-	$: syncProgress = $legislationSyncProgress;
-	$: loading = syncProgress.phase === 'syncing';
+	$: syncProgress = $legislationLoad;
+	$: loading = syncProgress.phase === 'loading' || syncProgress.phase === 'idle';
 
-	// Initialize sync on mount
-	// Sync (not async) so Svelte keeps the cleanup: an async callback's
-	// returned function is ignored, and the sync was never stopped.
+	// Load the legislation (the whole table, kept for the other pages)
 	onMount(() => {
-		initLegislationSync().catch((error) => {
-			console.error('[Legislation Detail Page] Sync initialization failed:', error);
-		});
-
-		return () => {
-			stopLegislationSync();
-		};
+		legislationLoader.load();
 	});
 
 	// Helpers

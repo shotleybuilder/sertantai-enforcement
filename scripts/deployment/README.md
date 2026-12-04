@@ -10,7 +10,6 @@ This application uses a modern full-stack architecture:
 |-----------|------------|------|------------|
 | **Frontend** | Svelte 5 + TanStack | - | Static files via nginx |
 | **Backend** | Phoenix API | 4003 | Docker container |
-| **Real-time** | ElectricSQL | 3000 | Docker container |
 | **Auth** | sertantai-auth (JWT SSO) | 4001 | Separate service |
 | **Database** | PostgreSQL 16 | 5432 | Shared infrastructure |
 
@@ -107,7 +106,7 @@ What a run does:
 
 If the containers aren't healthy within 3 minutes, it restores the previous pin and brings that back up. Migrations aren't rolled back: restore the dump for that.
 
-Stop the from-source Phoenix (:4002) first; keep Postgres and Electric up. **Every run writes to the dev DB, so each is Jason's go.**
+Stop the from-source Phoenix (:4002) first; keep Postgres up. **Every run writes to the dev DB, so each is Jason's go.**
 
 ---
 
@@ -142,22 +141,20 @@ Enforcement's stages (`deploy-prod.local.sh`):
 | Stage | Does |
 |---|---|
 | `--migrate` | `/app/bin/migrate` (`workbench`, then `public`) in a one-off admin container, on the pinned tag. After `--pin` |
-| `--electric-restart` | `docker restart sertantai_enforcement_electric`, never `compose up` |
 
-`--check-only` also shows the admin container's tag and health (the master), whether tenant and admin run different tags, the tenant's `/health` version against its image label, and Electric's health.
+`--check-only` also shows the admin container's tag and health (the master), whether tenant and admin run different tags and the tenant's `/health` version against its image label.
 
 `--smoke` checks, server-side:
-- the three containers are healthy;
+- the two containers are healthy;
 - the tenant's version matches its image label;
 - admin gives 403 without the gate's headers.
 
 Then it checks, from here, that the site's `/` gives 200. A signed-in read is still to come (8d).
 
-**Order:** `--check-only`, `--pull <tag>`, `--backup-db`, `--pin <tag>`, `--migrate`, `--up`, `--up admin`, `--electric-restart` (after a schema change), `--smoke`, `--check-only`. Record the rollback line in the session doc before the first write.
+**Order:** `--check-only`, `--pull <tag>`, `--backup-db`, `--pin <tag>`, `--migrate`, `--up`, `--up admin`, `--smoke`, `--check-only`. Record the rollback line in the session doc before the first write.
 
 Not carried over from the pre-split script:
 - the frontend rsync (`deploy-frontend.sh` does it);
-- `--electric-clear-cache` (do it by hand, in a session);
 - following the logs.
 
 ---
@@ -240,7 +237,6 @@ VITE_SENTRY_DSN=          # enforcement-frontend's DSN, once the project exists 
 ```bash
 SERTANTAI_ENFORCEMENT_VERSION=<tag>   # a build.sh tag, never latest; pins both images
 SERTANTAI_ENFORCEMENT_SECRET_KEY_BASE=<mix phx.gen.secret>
-SERTANTAI_ENFORCEMENT_ELECTRIC_SECRET=<shared with Electric; the tenant's shape proxy adds it>
 SERTANTAI_ENFORCEMENT_ADMIN_PROXY_TOKEN=<32+ bytes; also nginx's X-Admin-Proxy-Token>
 SERTANTAI_ENFORCEMENT_ADMIN_GITHUB_LOGINS=<comma-separated>
 POSTGRES_USER / POSTGRES_PASSWORD
@@ -281,13 +277,13 @@ The admin SPA is built into the admin image (the Dockerfile's `admin_spa` stage)
 
 The production infrastructure (managed in `~/Desktop/infrastructure`) needs:
 
-1. **PostgreSQL** with logical replication enabled (`wal_level=logical`)
-2. **ElectricSQL** container for real-time sync
-3. **nginx** configured to:
+1. **PostgreSQL**
+2. **nginx** configured to:
    - Serve frontend static files at root
-   - Proxy `/api/` to Phoenix backend
-   - not proxy `/electric/` (dropped in step 8d; shapes go through the tenant's `/api/electric/v1/shape`)
-4. **sertantai-auth** for JWT SSO
+   - Proxy `/api/` to Phoenix backend, gzipping `application/json` (the SPA loads whole tables from `/api/tables/:table` and notices from `/api/notices`)
+3. **sertantai-auth** for JWT SSO
+
+Enforcement has no sync service since 2026-12-04: the SPA reads the API over HTTP, cached by release (`ETag`).
 
 See `~/Desktop/infrastructure/.claude/sessions/2025-12-15-sertantai-enforcement-deployment.md` for full infrastructure setup instructions.
 
@@ -339,17 +335,6 @@ cd ~/infrastructure/docker
 docker compose logs sertantai-enforcement
 ```
 
-### ElectricSQL not syncing
-```bash
-# Check Electric health (from the server; Electric isn't public since step 7)
-./scripts/deployment/deploy-prod.sh --check-only
-
-# Check PostgreSQL replication
-ssh sertantai-hz
-docker exec shared_postgres psql -U postgres -c "SHOW wal_level;"
-# Should return: logical
-```
-
 ---
 
 ## Production Details
@@ -362,7 +347,6 @@ docker exec shared_postgres psql -U postgres -c "SHOW wal_level;"
 | **Frontend Path** | `/var/www/enforcement-frontend` |
 | **Tenant Container** | `sertantai_enforcement_app` |
 | **Admin Container** | `sertantai_enforcement_admin` (from step 8d) |
-| **Electric Container** | `sertantai_enforcement_electric` |
 | **Database** | `sertantai_enforcement_prod` |
 | **Backend Port** | 4003 |
 

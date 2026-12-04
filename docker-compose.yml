@@ -5,12 +5,12 @@
 #
 # Usage modes:
 #
-# Mode 1: Core services only (postgres + electric)
-#   docker compose up -d postgres electric
+# Mode 1: Core services only (postgres)
+#   docker compose up -d postgres
 #   Run Phoenix on host for fast development with hot reload
 #
 # Mode 2: With Redis
-#   docker compose up -d postgres electric redis
+#   docker compose up -d postgres redis
 #
 # Mode 3: Full stack (all services including containerized app)
 #   docker compose up --build app
@@ -21,7 +21,7 @@
 #   Test with Baserow integration
 
 services:
-  # PostgreSQL with logical replication for ElectricSQL
+  # PostgreSQL
   postgres:
     image: postgres:16
     container_name: sertantai_enforcement_postgres
@@ -41,7 +41,6 @@ services:
     networks:
       - sertantai_network
     restart: unless-stopped
-    # Enable logical replication for ElectricSQL
     command:
       - "postgres"
       - "-c"
@@ -52,37 +51,6 @@ services:
       - "max_wal_senders=10"
       - "-c"
       - "max_connections=200"
-
-  # ElectricSQL sync service (v1.0 - HTTP Shape API for local-first sync)
-  electric:
-    image: electricsql/electric:latest
-    container_name: sertantai_enforcement_electric
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/sertantai_enforcement_dev
-      HTTP_PORT: 3000
-      # Step 7 (#15): only Phoenix's shape proxy holds the secret.
-      ELECTRIC_SECRET: ${ELECTRIC_SECRET:?ELECTRIC_SECRET must be set (step 7)}
-      PG_PROXY_PASSWORD: proxy_password # Secure in production!
-    ports:
-      - "3001:3000" # HTTP API for Shape-based sync
-    networks:
-      - sertantai_network
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "curl",
-          "-f",
-          "http://localhost:3000/v1/shape?table=_electric_metadata&offset=-1",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
 
   # Redis (optional - for caching/sessions)
   redis:
@@ -121,10 +89,6 @@ services:
       PHX_SERVER: "true"
       PORT: "4002"
       POOL_SIZE: "10"
-
-      # ElectricSQL sync service URL (for backend reference)
-      ELECTRIC_URL: http://electric:3000
-      ELECTRIC_SECRET: ${ELECTRIC_SECRET:?ELECTRIC_SECRET must be set (step 7)}
 
       # CORS configuration for frontend
       FRONTEND_URL: http://localhost:5174

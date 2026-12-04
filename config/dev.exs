@@ -34,12 +34,8 @@ config :ehs_enforcement, :ai_enrichment,
 config :ehs_enforcement, auth_url: "http://localhost:4000"
 
 # Step 7 (#15). The tenant frontend's origin, for RequireOrigin on unsafe
-# cookie requests; and Electric, reachable only through the shape proxy with
-# this dev-only secret (the same value as docker-compose.dev.yml's).
-config :ehs_enforcement,
-  allowed_origins: ["http://localhost:5174"],
-  electric_url: "http://localhost:3001",
-  electric_secret: "dev-electric-secret"
+# cookie requests.
+config :ehs_enforcement, allowed_origins: ["http://localhost:5174"]
 
 # Debug Ash PubSub events
 config :ash, :pub_sub, debug?: true

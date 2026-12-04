@@ -49,13 +49,13 @@ describe('static crawler files', () => {
 	it('robots.txt points to the sitemap and keeps server and private areas out', () => {
 		const robots = read('static/robots.txt');
 		expect(robots).toMatch(/^Sitemap: https:\/\/enforcement\.sertantai\.com\/sitemap\.xml$/m);
-		for (const p of ['/api/', '/electric/', '/live/', '/health', '/admin', '/auth/']) {
+		for (const p of ['/api/', '/live/', '/health', '/admin', '/auth/']) {
 			expect(robots).toContain(`Disallow: ${p}`);
 		}
 	});
 
 	it('the sitemap has no server endpoints', () => {
-		expect(read('static/sitemap.xml')).not.toMatch(/\/(api|electric|live|health)\b/);
+		expect(read('static/sitemap.xml')).not.toMatch(/\/(api|live|health)\b/);
 	});
 
 	it('security.txt has a Contact and an Expires in the future (RFC 9116)', () => {

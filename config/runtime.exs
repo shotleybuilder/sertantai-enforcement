@@ -156,15 +156,9 @@ if config_env() == :prod do
          System.get_env("SERTANTAI_AUTH_URL") ||
            raise("SERTANTAI_AUTH_URL environment variable is missing")
 
-  # Step 7 (#15): the tenant frontend's origin (RequireOrigin), and Electric,
-  # reachable only through the shape proxy with its secret.
+  # Step 7 (#15): the tenant frontend's origin (RequireOrigin).
   config :ehs_enforcement,
-    allowed_origins: [System.get_env("FRONTEND_URL") || "https://enforcement.sertantai.com"],
-    electric_url:
-      System.get_env("ELECTRIC_URL") || raise("ELECTRIC_URL environment variable is missing"),
-    electric_secret:
-      System.get_env("ELECTRIC_SECRET") ||
-        raise("ELECTRIC_SECRET environment variable is missing")
+    allowed_origins: [System.get_env("FRONTEND_URL") || "https://enforcement.sertantai.com"]
 
   # The admin gate (split step 8a, §4.6): the secret nginx sends in
   # X-Admin-Proxy-Token, and the GitHub logins allowed behind oauth2-proxy's

@@ -1,15 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
 	import {
-		initNoticesSync,
+		notices as cachedNotices,
+		noticesState,
 		searchNotices,
-		noticesSyncProgress,
-		cachedNotices,
-		getNoticesCacheState,
+		NOTICES_CAP,
 		type NoticesSearchParams
-	} from '$lib/electric/sync-notices';
-	import { checkElectricHealth } from '$lib/electric/sync';
+	} from '$lib/data/notices';
 	import {
 		createSvelteTable,
 		getCoreRowModel,
@@ -21,12 +18,8 @@
 	import type { Notice } from '$lib/db/schema';
 	import { escapeHtml } from '$lib/utils/html';
 
-	// Svelte stores for notices data
-	const cacheState = browser ? getNoticesCacheState() : null;
-
 	// State
 	let loading = true;
-	let electricHealthy = false;
 
 	// Table state
 	let sorting: SortingState = [{ id: 'notice_date', desc: true }];
@@ -43,27 +36,10 @@
 	let dateFrom = '';
 	let dateTo = '';
 
-	// Initialize sync on mount
+	// The first view is the server's default window (the last 12 months)
 	onMount(async () => {
-		try {
-			electricHealthy = await checkElectricHealth();
-			console.log('[Notices Page] Electric health:', electricHealthy);
-
-			if (!electricHealthy) {
-				console.warn('[Notices Page] Electric service unavailable, working offline');
-			}
-
-			// Initialize query-based sync (baseline + changes-only)
-			if (electricHealthy) {
-				await initNoticesSync();
-				console.log('[Notices Page] Query-based sync initialized');
-			}
-
-			loading = false;
-		} catch (err) {
-			console.error('[Notices Page] Initialization error:', err);
-			loading = false;
-		}
+		await searchNotices();
+		loading = false;
 	});
 
 	// Column definitions
@@ -146,45 +122,22 @@
 	// Reactive table data from Svelte store
 	$: data = $cachedNotices || [];
 
-	// Client-side filtering
+	// Local refining only: the dates, agency and type define the set, so the
+	// server answers them (searchNotices); the search text also narrows the
+	// loaded rows at once, before its debounced search reaches the server.
 	$: filteredData = data.filter((notice) => {
-		// Agency filter
-		if (agencyFilter && notice.agency_id !== agencyFilter) {
-			return false;
-		}
-
-		// Notice type filter
-		if (noticeTypeFilter && notice.offence_action_type !== noticeTypeFilter) {
-			return false;
-		}
-
-		// Date range
-		if (dateFrom && notice.notice_date && notice.notice_date < dateFrom) {
-			return false;
-		}
-		if (dateTo && notice.notice_date && notice.notice_date > dateTo) {
-			return false;
-		}
-
-		// Search term (already filtered by server via searchNotices, but apply here too)
-		if (searchTerm) {
-			const term = searchTerm.toLowerCase();
-			const searchable = [
-				notice.regulator_id,
-				notice.notice_body,
-				notice.offence_breaches,
-				notice.regulator_ref_number
-			]
-				.filter(Boolean)
-				.join(' ')
-				.toLowerCase();
-
-			if (!searchable.includes(term)) {
-				return false;
-			}
-		}
-
-		return true;
+		if (!searchTerm) return true;
+		const term = searchTerm.toLowerCase();
+		const searchable = [
+			notice.regulator_id,
+			notice.notice_body,
+			notice.offence_breaches,
+			notice.regulator_ref_number
+		]
+			.filter(Boolean)
+			.join(' ')
+			.toLowerCase();
+		return searchable.includes(term);
 	});
 
 	// TanStack Table instance
@@ -218,20 +171,12 @@
 		}
 
 		// Debounce search (500ms)
-		searchDebounceTimer = setTimeout(() => {
-			if (searchTerm.trim()) {
-				triggerSearch();
-			}
-		}, 500);
+		searchDebounceTimer = setTimeout(triggerSearch, 500);
 	}
 
-	// Trigger search (calls ElectricSQL sync)
+	// Search the server with the current filters; none is the default window.
+	// A search over the cap leaves the rows on screen (noticesState.cappedCount).
 	async function triggerSearch() {
-		if (!searchTerm.trim() && !agencyFilter && !noticeTypeFilter && !dateFrom && !dateTo) {
-			// No search params - just show baseline
-			return;
-		}
-
 		const params: NoticesSearchParams = {
 			searchTerm: searchTerm.trim() || undefined,
 			agencyId: agencyFilter || undefined,
@@ -239,17 +184,11 @@
 			dateFrom: dateFrom || undefined,
 			dateTo: dateTo || undefined
 		};
-
-		try {
-			await searchNotices(params);
-			// Results automatically update via cachedNotices store
-		} catch (error) {
-			console.error('[Notices Page] Search failed:', error);
-		}
+		await searchNotices(params);
 	}
 
-	// Clear all filters
-	function clearFilters() {
+	// Clear all filters and go back to the default window
+	async function clearFilters() {
 		searchTerm = '';
 		agencyFilter = '';
 		noticeTypeFilter = '';
@@ -258,6 +197,7 @@
 		if (searchDebounceTimer) {
 			clearTimeout(searchDebounceTimer);
 		}
+		await searchNotices();
 	}
 
 	// Format date
@@ -291,48 +231,19 @@
 		<p class="text-gray-600">Browse enforcement notices and improvement notices</p>
 	</div>
 
-	<!-- Sync Status Banner -->
-	<div
-		class="mb-6 p-4 rounded-lg {$noticesSyncProgress.phase === 'baseline_ready'
-			? 'bg-green-50 border border-green-200'
-			: $noticesSyncProgress.searchInProgress
-				? 'bg-blue-50 border border-blue-200'
-				: 'bg-yellow-50 border border-yellow-200'}"
-	>
-		<div class="flex items-center justify-between">
-			<div class="flex items-center gap-3">
-				<div
-					class="w-3 h-3 rounded-full {$noticesSyncProgress.phase === 'baseline_ready'
-						? 'bg-green-500'
-						: $noticesSyncProgress.searchInProgress
-							? 'bg-blue-500 animate-pulse'
-							: 'bg-yellow-500'}"
-				></div>
-				<span class="font-medium text-gray-900">
-					{#if $noticesSyncProgress.searchInProgress}
-						Searching... ({$noticesSyncProgress.currentSearch})
-					{:else if $noticesSyncProgress.phase === 'baseline_ready'}
-						✓ Baseline loaded ({$noticesSyncProgress.baselineCount} recent notices) • Search to load
-						more
-					{:else if $noticesSyncProgress.phase === 'initializing'}
-						Loading baseline...
-					{:else}
-						Offline Mode
-					{/if}
-				</span>
-			</div>
-			{#if $cacheState && $cacheState.totalShapes > 0}
-				<span class="text-sm text-gray-600">
-					{$cacheState.totalShapes} cached search{$cacheState.totalShapes !== 1 ? 'es' : ''}
-				</span>
-			{/if}
-		</div>
-		{#if $noticesSyncProgress.phase === 'baseline_ready' && !$noticesSyncProgress.searchInProgress}
-			<p class="mt-2 text-sm text-gray-600">
-				💡 Search to load more notices. Your search results are cached for offline access.
+	<!-- Over the cap: the search wasn't loaded -->
+	{#if $noticesState.cappedCount !== null}
+		<div
+			class="mb-6 p-4 rounded-lg bg-yellow-50 border border-yellow-200"
+			data-testid="notices-capped"
+		>
+			<p class="font-medium text-yellow-900">
+				{$noticesState.cappedCount.toLocaleString()} notices match. Narrow the filters to see them (the
+				limit is {NOTICES_CAP.toLocaleString()}).
 			</p>
-		{/if}
-	</div>
+			<p class="mt-1 text-sm text-yellow-800">The notices below are from your previous search.</p>
+		</div>
+	{/if}
 
 	<!-- SSR or Loading State -->
 	{#if loading}
@@ -346,36 +257,24 @@
 		</div>
 
 		<!-- Error State -->
-	{:else if $noticesSyncProgress.error}
+	{:else if $noticesState.error}
 		<div class="bg-red-50 border border-red-200 rounded-lg p-6">
-			<h3 class="text-red-900 font-semibold mb-2">Sync Error</h3>
-			<p class="text-red-700">{$noticesSyncProgress.error}</p>
-		</div>
-
-		<!-- Empty State (Baseline only) -->
-	{:else if !$cachedNotices || $cachedNotices.length === 0}
-		<div class="bg-gray-50 border border-gray-200 rounded-lg p-12 text-center">
-			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Notices Found</h3>
-			<p class="text-gray-600 mb-4">
-				{#if electricHealthy}
-					Baseline is loading... Search to find specific notices.
-				{:else}
-					No cached data available. Electric service is offline.
-				{/if}
-			</p>
+			<h3 class="text-red-900 font-semibold mb-2">Load error</h3>
+			<p class="text-red-700">{$noticesState.error}</p>
 		</div>
 
 		<!-- Notices Table -->
 	{:else}
 		<!-- Stats Card -->
 		<div class="bg-white border border-gray-200 rounded-lg p-4 mb-6">
-			<div class="text-sm text-gray-600 mb-1">Total Notices</div>
+			<div class="text-sm text-gray-600 mb-1">Notices</div>
 			<div class="text-2xl font-bold text-gray-900">{filteredData.length.toLocaleString()}</div>
-			<div class="text-xs text-gray-500 mt-1">
-				{#if $noticesSyncProgress.baselineLoaded}
-					Showing baseline + search results
+			<div class="text-xs text-gray-500 mt-1" data-testid="notices-scope">
+				{#if $noticesState.defaultWindow}
+					Showing {$noticesState.count.toLocaleString()} notices from the last 12 months. Search or set
+					dates to see others.
 				{:else}
-					Loading...
+					{$noticesState.count.toLocaleString()} notices match your search
 				{/if}
 			</div>
 		</div>
@@ -407,7 +306,7 @@
 						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
 					/>
 					<p class="mt-1 text-xs text-gray-500">
-						Type to search (debounced 500ms) • Triggers server sync on enter
+						Narrows the notices below as you type, then searches all notices
 					</p>
 				</div>
 
@@ -420,6 +319,7 @@
 						id="dateFrom"
 						type="date"
 						bind:value={dateFrom}
+						onchange={triggerSearch}
 						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
 					/>
 				</div>
@@ -433,6 +333,7 @@
 						id="dateTo"
 						type="date"
 						bind:value={dateTo}
+						onchange={triggerSearch}
 						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
 					/>
 				</div>
@@ -441,10 +342,10 @@
 				<div class="md:col-span-2">
 					<button
 						onclick={triggerSearch}
-						disabled={$noticesSyncProgress.searchInProgress}
+						disabled={$noticesState.phase === 'loading'}
 						class="w-full px-4 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
 					>
-						{#if $noticesSyncProgress.searchInProgress}
+						{#if $noticesState.phase === 'loading'}
 							Searching...
 						{:else}
 							Search Notices
@@ -457,28 +358,6 @@
 				Showing {filteredData.length} of {$cachedNotices.length} notices
 			</div>
 		</div>
-
-		<!-- Cached Searches Display -->
-		{#if $cacheState && $cacheState.totalShapes > 0}
-			<div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-				<h3 class="text-sm font-semibold text-blue-900 mb-2">
-					💾 Cached Searches (Available Offline)
-				</h3>
-				<div class="flex flex-wrap gap-2">
-					{#each Array.from($cacheState.cacheDescriptions.values()) as description}
-						<span
-							class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
-						>
-							{description}
-						</span>
-					{/each}
-				</div>
-				<p class="mt-2 text-xs text-blue-700">
-					These {$cacheState.totalShapes} search{$cacheState.totalShapes !== 1 ? 'es' : ''} are cached
-					for offline use
-				</p>
-			</div>
-		{/if}
 
 		<!-- Table -->
 		<div class="bg-white border border-gray-200 rounded-lg overflow-hidden">

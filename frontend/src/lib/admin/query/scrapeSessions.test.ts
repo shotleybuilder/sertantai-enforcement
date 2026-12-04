@@ -8,8 +8,8 @@ vi.mock('$app/environment', () => ({ browser: true }));
 import { fetchScrapeSessions } from './scrapeSessions';
 import { scrapeSessionsStore } from '$lib/admin/stores/scrapeSessions';
 
-// `scrape_sessions` lives in `workbench`, which Electric can't read, so every
-// poll must come from the admin API (#18 step 5)
+// `scrape_sessions` lives in `workbench`, so every poll comes from the admin
+// API (#18 step 5)
 const URL = 'http://localhost:4002/api/scraping/sessions';
 const session = (id: string, status: string) => ({ id, session_id: id, status });
 

@@ -99,7 +99,9 @@ defmodule EhsEnforcementWeb.Router do
 
     get "/agencies", AgencyController, :index
     get "/cases/:id", CasesController, :show
+    get "/notices", NoticesController, :index
     get "/notices/:id", NoticesController, :show
+    get "/tables/:table", TablesController, :show
     get "/offenders/:id", OffendersController, :show
     get "/offences", OffencesController, :index
     get "/offences/:id", OffencesController, :show
@@ -121,15 +123,6 @@ defmodule EhsEnforcementWeb.Router do
 
       get "/session", SessionController, :show
     end
-  end
-
-  # Electric shapes, through the authenticated proxy (step 7, D1/D2). It
-  # replaces the shape gatekeeper; Electric itself is reachable only with the
-  # secret the proxy holds.
-  scope "/api/electric", EhsEnforcementWeb.Api do
-    pipe_through @read_pipeline
-
-    get "/v1/shape", ElectricProxyController, :shape
   end
 
   # --- Admin image only -------------------------------------------------------

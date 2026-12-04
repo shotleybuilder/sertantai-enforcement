@@ -6,14 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### End users
+- The notices page opens on the last 12 months. Changing a filter asks the server, which counts the matches first: up to 5,000 are shown; over that, the page says how many match and asks you to narrow the filters, keeping the current results. Clear goes back to the last 12 months. The other tables load whole, as before, and a reload after no new release is answered from the browser's cache. (Session `2026-12-04-drop-electric`.)
+
+### Other apps
+- Removed: `GET /api/electric/v1/shape`. Added: `GET /api/tables/:table` (cases, offenders, offences, legislation) and `GET /api/notices?from=&to=&agency=&type=&q=` (`{count, capped, rows}`), both behind the hub session in the tenant image, with an `ETag` by release. nginx should gzip `application/json` on `/api/`; `ROUTING_ARCHITECTURE.md` follows. (Session `2026-12-04-drop-electric`.)
+
 ### Operators
+- Removed: the Electric container, its role (`enforcement_electric`), publication and slot, `ELECTRIC_URL` and `ELECTRIC_SECRET` (no longer required at boot), and `deploy-prod.sh --electric-restart`. Postgres needs no logical replication for enforcement. (Session `2026-12-04-drop-electric`.)
 - Releases no longer hold whole tables in memory: the draft, the checks, Publish and Rollback work 1,000 rows at a time. At 87,000 rows each phase peaks at most +341 MB (was up to +2 GB), so the admin container can run with a 1g memory limit. Results are unchanged. (#38, session `2026-12-02-release-streaming`.)
 - The HSE raw loader treats the store as untrusted input: an index line whose path isn't `cases/<id>/<file>` or `notices/<id>/<file>` is skipped and logged, a file may inflate to at most 16 MB, and an index line may be at most 64 KB. (stack#13.)
 - The admin image loads HSE cases and notices hourly from the raw store that `tools/hse-pull` pushes to the VPS: set `HSE_RAW_STORE` to its read-only mount (stack#13); without it the job skips. `mix hse.raw_load [--from-start]` loads or reloads by hand. A migration adds `raw_store_cursors`. The live HSE scrape schedules are switched off (`config :schedules_off`), since prod can't reach HSE. (#18, session `2026-12-03-hse-raw-load`.)
 - Fixed: re-scraping an HSE case that already exists updates it instead of failing (`46ec655d`).
 - Deploys use the fleet's staged `deploy-prod.sh`, with enforcement's settings in `deploy-prod.conf`. The admin container is the shared script's second backend (`--up admin`, `--logs admin`; #44). Enforcement's extra stages are in `deploy-prod.local.sh`:
   - `--migrate`, because the images don't migrate on start;
-  - an Electric restart.
+  - an Electric restart (removed 2026-12-04, with Electric).
 - `deploy-dev.sh` puts a tag on the dev stack before prod.
 - The tenant frontend is built from a tracked `frontend/.env.production`, and its source maps are uploaded to GlitchTip.
 - The admin SPA ships inside the admin image.

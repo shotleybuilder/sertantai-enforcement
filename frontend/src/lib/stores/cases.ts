@@ -1,6 +1,6 @@
 /**
  * Svelte store for cases data
- * Updated by ElectricSQL sync
+ * Filled from the API by `$lib/data/loaders`
  */
 
 import { writable } from 'svelte/store';

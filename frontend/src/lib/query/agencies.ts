@@ -1,13 +1,15 @@
 /**
  * TanStack Query functions for Agencies (reads)
  *
- * Queries that read from TanStack DB and provide reactive data to components.
+ * The list comes from `GET /api/agencies` (`$lib/data/agencies`); the single
+ * agency reads use the loaded store.
  * The writes (create, update, delete) are admin-only, in
  * `$lib/admin/query/agencies` (split step 7).
  */
 
 import { createQuery } from '@tanstack/svelte-query';
 import { agenciesStore } from '$lib/stores/agencies';
+import { loadAgencies } from '$lib/data/agencies';
 import { get } from 'svelte/store';
 import type { Agency } from '$lib/db/schema';
 
@@ -23,14 +25,11 @@ export const agenciesKeys = {
 };
 
 /**
- * Fetch all agencies from the store
- *
- * This reads from the Svelte store which is kept in sync by ElectricSQL
+ * Fetch all agencies from the API (fresh, so an admin write's invalidation
+ * reloads them).
  */
-async function fetchAllAgencies(): Promise<Agency[]> {
-	// Get current value from store
-	const agencies = get(agenciesStore);
-	return agencies;
+function fetchAllAgencies(): Promise<Agency[]> {
+	return loadAgencies({ fresh: true });
 }
 
 /**
@@ -58,8 +57,7 @@ export function useAgenciesQuery() {
 	return createQuery({
 		queryKey: agenciesKeys.list(),
 		queryFn: fetchAllAgencies,
-		// Since ElectricSQL handles real-time updates to the store,
-		// we don't need aggressive refetching
+		// Published data changes only at a release; the admin writes invalidate.
 		refetchOnMount: false,
 		refetchOnReconnect: false,
 		refetchOnWindowFocus: false

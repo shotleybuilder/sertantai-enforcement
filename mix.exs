@@ -118,7 +118,7 @@ defmodule EhsEnforcement.MixProject do
       {:sentry, "~> 13.5"},
       {:bypass, "~> 2.1", only: :test},
       # Ash Authentication
-      # JWT token verification for Electric SQL
+      # JWT token verification
       {:joken, "~> 2.6"},
       # EdDSA (Ed25519) JWT verification via JWKS
       {:jose, "~> 1.11"},

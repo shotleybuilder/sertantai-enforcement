@@ -1,13 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import {
-		initOffendersSync,
-		offendersSyncProgress,
-		cachedOffenders,
-		getOffendersCacheState
-	} from '$lib/electric/sync-offenders';
-	import { checkElectricHealth } from '$lib/electric/sync';
+	import { offenders as offendersLoader } from '$lib/data/loaders';
 	import { TableKit } from '@shotleybuilder/svelte-table-kit';
 	import type { ColumnDef } from '@tanstack/svelte-table';
 	import type { Offender } from '$lib/db/schema';
@@ -21,11 +15,11 @@
 	import type { TableConfig, SavedView } from 'svelte-table-views-tanstack';
 
 	// Svelte stores for offenders data
-	const cacheState = browser ? getOffendersCacheState() : null;
+	const cachedOffenders = offendersLoader.rows;
+	const offendersLoad = offendersLoader.state;
 
 	// State
 	let loading = true;
-	let electricHealthy = false;
 
 	// Saved views state
 	let showSaveModal = false;
@@ -40,24 +34,8 @@
 
 	// Initialize sync on mount (WITH baseline - all offenders)
 	onMount(async () => {
-		try {
-			electricHealthy = await checkElectricHealth();
-			console.log('[Offenders Page] Electric health:', electricHealthy);
-
-			if (!electricHealthy) {
-				console.warn('[Offenders Page] Electric service unavailable, working offline');
-				loading = false;
-				return;
-			}
-
-			// Initialize with baseline (all offenders)
-			await initOffendersSync();
-			console.log('[Offenders Page] Baseline sync complete - all offenders loaded');
-			loading = false;
-		} catch (err) {
-			console.error('[Offenders Page] Initialization error:', err);
-			loading = false;
-		}
+		await offendersLoader.load();
+		loading = false;
 	});
 
 	// Column definitions
@@ -285,23 +263,10 @@
 		</p>
 	</div>
 
-	<!-- Sync Status Banner -->
-	{#if $offendersSyncProgress.searchInProgress}
-		<div class="mb-6 p-4 rounded-lg bg-blue-50 border border-blue-200">
-			<div class="flex items-center gap-3">
-				<div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
-				<div>
-					<div class="font-semibold text-blue-900">Searching...</div>
-					<div class="text-sm text-blue-700">{$offendersSyncProgress.currentSearch}</div>
-				</div>
-			</div>
-		</div>
-	{/if}
-
-	{#if $offendersSyncProgress.error}
+	{#if $offendersLoad.error}
 		<div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
-			<div class="font-semibold text-red-900">Search Error</div>
-			<div class="text-sm text-red-700">{$offendersSyncProgress.error}</div>
+			<div class="font-semibold text-red-900">Load error</div>
+			<div class="text-sm text-red-700">{$offendersLoad.error}</div>
 		</div>
 	{/if}
 
@@ -322,10 +287,10 @@
 			<div class="text-6xl mb-4">📊</div>
 			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Offenders Available</h3>
 			<p class="text-gray-600 mb-4">
-				{#if !electricHealthy}
-					Electric service is unavailable. Please check your connection.
+				{#if $offendersLoad.phase === 'error'}
+					The offenders couldn't be loaded. Try refreshing the page.
 				{:else}
-					No offenders found. The baseline sync may have failed or returned no results.
+					No offenders have been published yet.
 				{/if}
 			</p>
 		</div>
@@ -437,23 +402,6 @@
 				{/if}
 			</svelte:fragment>
 		</TableKit>
-
-		<!-- Cached Searches Display -->
-		{#if $cacheState && $cacheState.totalShapes > 0}
-			<div class="mt-4 text-sm text-gray-600 bg-blue-50 border border-blue-200 rounded-lg p-4">
-				<div class="font-semibold text-blue-900 mb-2">
-					📦 Cached Searches ({$cacheState.totalShapes}/{$cacheState.maxShapes})
-				</div>
-				<div class="space-y-1">
-					{#each Array.from($cacheState.cacheDescriptions.values()) as description}
-						<div class="text-blue-700">• {description}</div>
-					{/each}
-				</div>
-				<p class="mt-2 text-xs text-blue-600">
-					These searches are available offline. When cache is full, oldest searches are removed.
-				</p>
-			</div>
-		{/if}
 	{/if}
 </div>
 

@@ -19,7 +19,7 @@
 	const sessions = browser ? useScrapeSessions(filters) : null;
 
 	// Loading/error state for sync initialization
-	// Sessions come from the admin API, polled by the query (no Electric: #18 step 5)
+	// Sessions come from the admin API, polled by the query (#18 step 5)
 	let loading = false;
 	let error: string | null = null;
 

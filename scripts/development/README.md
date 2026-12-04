@@ -42,7 +42,6 @@ Scripts for starting and managing your local development environment.
 **URLs after start:**
 - Backend: http://localhost:4002
 - Frontend: http://localhost:5173
-- Electric: http://localhost:3001
 
 ---
 

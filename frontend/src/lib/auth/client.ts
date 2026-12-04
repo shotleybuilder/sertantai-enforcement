@@ -11,8 +11,7 @@
  * holds for it before anything else happens (code review 2026-11-30,
  * finding 3).
  *
- * `authFetch` has `fetch`'s signature, so it is also the Electric shapes'
- * `fetchClient`.
+ * `authFetch` has `fetch`'s signature; `$lib/data/http` reads the API with it.
  */
 
 import { PUBLIC_API_URL } from '$env/static/public';

@@ -21,12 +21,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Start the Complete Development Environment
 
 ```bash
-# Start all services (PostgreSQL, ElectricSQL, Phoenix, Frontend)
+# Start all services (PostgreSQL, Phoenix, Frontend)
 ./scripts/development/sert-enf-start
 ```
 
 This script will:
-- Start Docker services (PostgreSQL on port 5434, ElectricSQL on port 3001)
+- Start Docker services (PostgreSQL on port 5434)
 - Start Phoenix backend (port 4002)
 - Start Frontend dev servers: the tenant app on port 5174 (5173 is the hub's) and the admin app on port 5179 (`npm run dev:admin`, `src/routes-admin`; `admin-production-split.md` §4.7)
 - Ensure all services are healthy before proceeding
@@ -41,7 +41,7 @@ This script will:
 This script will:
 - Stop frontend dev server
 - Stop Phoenix backend
-- Stop Docker services (PostgreSQL, ElectricSQL)
+- Stop Docker services (PostgreSQL)
 - Clean up processes
 
 ### Alternative Development Scripts
@@ -92,7 +92,7 @@ The data is in **`workbench`**, not `public` (`docs-dev/architecture/admin-produ
 | Schema | Holds | Who reads it |
 |---|---|---|
 | `workbench` | the working copy: every table, Oban, `schema_migrations` | the admin image, as `enforcement_admin` |
-| `public` | the published copy, written only by releases (the first full release went into dev on 2026-11-30) | the tenant image (`enforcement_tenant`), Electric (`enforcement_electric`) |
+| `public` | the published copy, written only by releases (the first full release went into dev on 2026-11-30) | the tenant image (`enforcement_tenant`) |
 | `app` | tenant-owned writes (`consent_settings`) | the tenant image |
 | `extensions` | citext, pg_trgm, uuid-ossp, pg_stat_statements | everyone |
 
@@ -120,8 +120,8 @@ In the tenant image, the actor is an `EhsEnforcement.Tenant.Actor` (from the hub
 
 `admin-production-split.md` §4.11 has the decisions. The tenant image's reads pipe through `:tenant_api`: `LoadFromCookie`, then `JwtAuth`, then `RequireOrigin`.
 - **The token:** the hub's `sertantai_token` cookie (or an `Authorization` header, which then decides alone), verified against auth's JWKS by `kid`. `JwtAuth` sets the `Tenant.Actor`. A failure is 401, logged with the reason only.
-- **Electric:** never call it directly. Shapes go through `GET /api/electric/v1/shape`, which allows only the published tables and adds `ELECTRIC_SECRET`. Electric refuses requests without the secret.
-- **The SPA:** use `authFetch` (`frontend/src/lib/auth/client.ts`) for every tenant API call, and `SHAPE_URL` with `shapeFetch` (`$lib/electric/shape`) for every shape. Never read or store the token in JS.
+- **Data loads (since 2026-12-04; no Electric):** the SPA reads `GET /api/tables/:table` (cases, offenders, offences, legislation, whole) and `GET /api/notices` (progressive: counted first, capped at 5,000, the last 12 months when no filter is given), through `$lib/data` (`getJson`, the loaders, `searchNotices`). The tenant image tags them by release (`Api.ReleaseTag`: `ETag`, 304); the admin image sends `no-store`.
+- **The SPA:** use `authFetch` (`frontend/src/lib/auth/client.ts`) for every tenant API call (`getJson` does). Never read or store the token in JS.
 - **Tests:** `EhsEnforcement.TenantSession` (`test/support/tenant_session.ex`) signs test tokens and installs the key; `TenantSession.with_session(conn)` adds the cookie.
 
 - **Requests:** the actor comes from the conn: `Ash.PlugHelpers.get_actor(conn)`, never `conn.assigns[:current_user]`. In dev and test, the stand-in sets `admin("dev-admin")` or `admin("test-admin")`; in prod, `Plugs.AdminGate` builds it from nginx's verified headers (`X-Admin-Proxy-Token`, `X-Auth-Request-User`; `ADMIN_PROXY_TOKEN`, `ADMIN_GITHUB_LOGINS`). The choice is compile-time (`:admin_actor_plug`, split step 8a).

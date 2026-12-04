@@ -1,6 +1,6 @@
 /**
  * Svelte store for scrape sessions data
- * Updated by ElectricSQL sync or REST API fallback
+ * Updated from the admin API
  */
 
 import { writable } from 'svelte/store';

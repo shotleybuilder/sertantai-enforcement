@@ -945,7 +945,7 @@
 			</div>
 		{/if}
 
-		<!-- All Processed Records Table (optimistically updated from ElectricSQL) -->
+		<!-- All Processed Records Table (optimistically updated) -->
 		<FullResultsTable records={allProcessedRecords} />
 	</div>
 </div>

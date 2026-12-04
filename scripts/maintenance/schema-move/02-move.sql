@@ -1,6 +1,6 @@
 -- Steps 1-3 of the schema move (admin-production-split.md §4.3): schemas,
 -- extensions, and every table into workbench. One transaction.
--- Run as a superuser, with every app, Electric and psql session on the DB stopped:
+-- Run as a superuser, with every app and psql session on the DB stopped:
 --   psql -v db=<database> -f 02-move.sql
 -- Next: the public migration pass as enforcement_admin (mix ehs.migrate, or
 -- EhsEnforcement.Release.migrate in a release), then 03-publish.sql.
@@ -32,7 +32,7 @@ CREATE SCHEMA workbench AUTHORIZATION enforcement_admin;
 CREATE SCHEMA extensions;
 CREATE SCHEMA app AUTHORIZATION enforcement_admin;
 ALTER SCHEMA public OWNER TO enforcement_admin;
-GRANT USAGE ON SCHEMA extensions TO enforcement_admin, enforcement_tenant, enforcement_electric;
+GRANT USAGE ON SCHEMA extensions TO enforcement_admin, enforcement_tenant;
 
 -- step 2: the four extensions
 ALTER EXTENSION citext SET SCHEMA extensions;
@@ -40,8 +40,8 @@ ALTER EXTENSION pg_trgm SET SCHEMA extensions;
 ALTER EXTENSION "uuid-ossp" SET SCHEMA extensions;
 ALTER EXTENSION pg_stat_statements SET SCHEMA extensions;
 
--- The old publication lists the tables by OID, so it would follow them into
--- workbench. 03-publish.sql recreates it on the published tables.
+-- A logical-replication publication from the old sync service (removed
+-- 2026-12-04) would follow the tables into workbench; nothing replaces it.
 DROP PUBLICATION IF EXISTS electric_publication_default;
 
 -- step 3: every table (owned sequences, indexes and constraints move with it),

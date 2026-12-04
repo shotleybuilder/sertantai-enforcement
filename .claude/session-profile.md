@@ -23,20 +23,20 @@ Read by the plugin's agents.
 - A Phoenix/Ash backend at the **repo root**: `lib/ehs_enforcement/` (Ash domains: `Enforcement`, `Scraping`, `Configuration`, `Events`, `Consent`), `lib/ehs_enforcement_web/` (router, controllers, the plugs `JwtAuth`, `LoadFromCookie`, `RequireOrigin`, `RequireAdminActor` and `AdminStandIn`), `test/`, `config/`, `priv/repo/migrations/`, `priv/resource_snapshots/`. It verifies sertantai-auth's EdDSA JWTs through JWKS (`JwksClient`).
 - Scrapers for the regulators (HSE, EA, SEPA, NRW, ORR, MCA, CAA, FRA, OPSS) under `lib/ehs_enforcement/scraping/` and `lib/ehs_enforcement/agencies/`, tested against saved fixtures.
 - Two role images from one tree (`ENFORCEMENT_ROLE`, `admin-production-split.md`): `admin` (the working copy in the `workbench` schema, Oban, releases) and `tenant` (reads only the published `public` copy).
-- A SvelteKit/TypeScript frontend (`frontend/`), two static builds (`src/routes` tenant, `src/routes-admin` admin), using TanStack and ElectricSQL.
+- A SvelteKit/TypeScript frontend (`frontend/`), two static builds (`src/routes` tenant, `src/routes-admin` admin), using TanStack; data over HTTP (`$lib/data`, `GET /api/tables/:table`, `GET /api/notices`; Electric removed 2026-12-04).
 - Commands: `mix` from the repo root (not `backend/`), `npm` from `frontend/`. The tenant test run: `ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/test_tenant mix test`.
 - Search: `lib/`, `test/`, `config/`, `priv/`, `frontend/src/`, `frontend/tests/`, `docs-dev/`, `scripts/`.
 - The route contract between nginx, the hub, auth and enforcement: `~/Desktop/sertantai-stack/docs/ROUTING_ARCHITECTURE.md`.
 
 ## Secrets
-`.env*`, `SECRET_KEY_BASE`, `ELECTRIC_SECRET`, `SENTRY_DSN`, `VITE_SENTRY_DSN`, AI provider keys (`RUNPOD_API_KEY`, `OPENAI_API_KEY`), `GHCR_TOKEN`, database URLs with credentials, real JWTs and `sertantai_token`/`sertantai_refresh` cookie values.
+`.env*`, `SECRET_KEY_BASE`, `SENTRY_DSN`, `VITE_SENTRY_DSN`, AI provider keys (`RUNPOD_API_KEY`, `OPENAI_API_KEY`), `GHCR_TOKEN`, database URLs with credentials, real JWTs and `sertantai_token`/`sertantai_refresh` cookie values.
 
 ## Agent limits
 - Never write to the dev database (`sertantai_enforcement_dev` on :5434): no `mix ash.migrate`, `ash.reset`, `ecto.rollback`, `ecto.reset`, seeds or imports. Never use `ehs_enforcement_dev`. Never touch a Docker volume, above all `sertantai-enforcement_postgres_data` (CLAUDE.md has the data-loss history).
 - Never run a scraper against a live regulator site; use saved fixtures.
 - Never edit `../sertantai-auth`, `../sertantai-hub` or `~/Desktop/sertantai-stack`.
 - Never change an `/api` route's path or response shape that the frontend or `ROUTING_ARCHITECTURE.md` depends on.
-- Never weaken: the JWT signature, `alg`, `exp`, `nbf`, `iss` or `aud` checks; the `Admin.Actor` / `Tenant.Actor` checks; an Ash policy; the Electric proxy's table allow-list.
+- Never weaken: the JWT signature, `alg`, `exp`, `nbf`, `iss` or `aud` checks; the `Admin.Actor` / `Tenant.Actor` checks; an Ash policy; `TablesController`'s table allow-list; the notices count cap.
 - Ash patterns only (CLAUDE.md): `Ash.read/create/update/destroy` with `actor:`, `AshPhoenix.Form`, no `Repo` or Ecto changesets, never `authorize?: false` in tests.
 - Playwright only if the caller says the dev servers are running; reviewers never run it.
 
@@ -61,9 +61,9 @@ Read by `/sertantai:deploy` (the process: the plugin's `skills/deploy/process.md
 - Release branch `main`; CI workflow `ci.yml`. Two role images from one tree share one tag (`admin-production-split.md` §4.1): `ghcr.io/shotleybuilder/sertantai-enforcement-{tenant,admin}` (`BACKEND_IMAGE` is the tenant one, `ADMIN_IMAGE` the admin one). The tenant frontend is static: `frontend/build`, deployed by rsync (`deploy-frontend.sh`), no image; `build-frontend.sh` uploads its source maps. The admin SPA is built inside the admin image (step 8a).
 - Build `build.sh` (releasable HEAD only; `--force-unreleased` for local checks), push `push.sh <tag>`.
 - Dev: `deploy-dev.sh <tag>` on the stack's dev services (`enforcement-tenant`, `enforcement-admin`; `DEV_BACKEND_CTR`, `DEV_ADMIN_CTR`). It dumps the dev DB and migrates, so each run is Jason's go. The services are in the stack (stack#9); the first run after the split release is their first start. A prod `--pin` needs both on the tag, healthy.
-- Prod stages: `deploy-prod.sh` is a byte-identical copy of the hub's master (step 8b); the values are in `deploy-prod.conf` (version key `SERTANTAI_ENFORCEMENT_VERSION`), the admin image is the master's second backend (hub#43; `--up admin`, `--logs admin`), and the extras are in `deploy-prod.local.sh`: `--migrate` (the images don't migrate on start), `--electric-restart`, the smoke. The first prod run is the cutover (step 8d). Order: the deployment README.
+- Prod stages: `deploy-prod.sh` is a byte-identical copy of the hub's master (step 8b); the values are in `deploy-prod.conf` (version key `SERTANTAI_ENFORCEMENT_VERSION`), the admin image is the master's second backend (hub#43; `--up admin`, `--logs admin`), and the extras are in `deploy-prod.local.sh`: `--migrate` (the images don't migrate on start), the smoke. The first prod run is the cutover (step 8d). Order: the deployment README.
 - Version files: `mix.exs`, `frontend/package.json` (one semver; `release.sh` bumps both; the images carry it as a label).
-- Never touch: auth (`sertantai-auth`) and the hub, only their health is read; the Electric container is restarted with `docker restart`, never recreated with compose.
+- Never touch: auth (`sertantai-auth`) and the hub, only their health is read.
 
 ## Extras
 - **The dev DB** is always `sertantai_enforcement_dev` on :5434 (postgres/postgres), in the Docker volume `sertantai-enforcement_postgres_data`. Never `ehs_enforcement_dev`; CLAUDE.md has the data-loss history.

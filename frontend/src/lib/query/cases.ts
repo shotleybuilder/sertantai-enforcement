@@ -23,7 +23,7 @@ export const casesKeys = {
 /**
  * Fetch all cases from the store
  *
- * This reads from the Svelte store which is kept in sync by ElectricSQL
+ * This reads `casesStore`, which `$lib/data/loaders` fills from the API
  */
 async function fetchAllCases(): Promise<Case[]> {
 	// Get current value from store
@@ -56,8 +56,7 @@ export function useCasesQuery() {
 	return createQuery({
 		queryKey: casesKeys.list(),
 		queryFn: fetchAllCases,
-		// Since ElectricSQL handles real-time updates to the store,
-		// we don't need aggressive refetching
+		// The cases page invalidates this query once the load completes
 		refetchOnMount: false,
 		refetchOnReconnect: false,
 		refetchOnWindowFocus: false

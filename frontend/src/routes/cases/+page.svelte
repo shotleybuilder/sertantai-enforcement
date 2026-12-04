@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import { useCasesQuery } from '$lib/query/cases';
-	import { startCasesSync, casesSyncProgress } from '$lib/electric/sync-cases';
-	import { checkElectricHealth } from '$lib/electric/sync';
+	import { useCasesQuery, casesKeys } from '$lib/query/cases';
+	import { queryClient } from '$lib/query/client';
+	import { cases } from '$lib/data/loaders';
 	import {
 		createSvelteTable,
 		getCoreRowModel,
@@ -25,7 +25,7 @@
 
 	// State
 	let loading = true;
-	let electricHealthy = false;
+	const casesState = cases.state;
 
 	// Table state
 	let sorting: SortingState = [{ id: 'offence_action_date', desc: true }]; // Default sort: date descending
@@ -55,29 +55,11 @@
 	let aiColumns: string[] = []; // AI-selected columns to display
 	let aiColumnOrder: string[] = []; // AI-determined column order
 
-	// Initialize database and start sync on mount
+	// Load the cases (the whole table; filters and sorting are local)
 	onMount(async () => {
-		try {
-			// 1. Check if Electric service is available
-			electricHealthy = await checkElectricHealth();
-			console.log('[Cases Page] Electric health:', electricHealthy);
-
-			if (!electricHealthy) {
-				console.warn('[Cases Page] Electric service unavailable, working offline');
-			}
-
-			// 2. Start hybrid progressive sync (recent → historical)
-			if (electricHealthy) {
-				await startCasesSync();
-				console.log('[Cases Page] Hybrid progressive sync started');
-			}
-
-			// The sync isn't stopped on unmount: it continues for other pages.
-			loading = false;
-		} catch (err) {
-			console.error('[Cases Page] Initialization error:', err);
-			loading = false;
-		}
+		await cases.load();
+		queryClient?.invalidateQueries({ queryKey: casesKeys.all });
+		loading = false;
 	});
 
 	// Get visible columns based on AI selection (reactive)
@@ -373,49 +355,16 @@
 		<p class="text-gray-600">Browse enforcement cases, prosecutions, and convictions</p>
 	</div>
 
-	<!-- Sync Status Banner -->
-	<div
-		class="mb-6 p-4 rounded-lg {$casesSyncProgress.phase === 'complete'
-			? 'bg-green-50 border border-green-200'
-			: $casesSyncProgress.phase === 'idle'
-				? 'bg-yellow-50 border border-yellow-200'
-				: 'bg-blue-50 border border-blue-200'}"
-	>
-		<div class="flex items-center justify-between">
-			<div class="flex items-center gap-3">
-				<div
-					class="w-3 h-3 rounded-full {$casesSyncProgress.phase === 'complete'
-						? 'bg-green-500'
-						: $casesSyncProgress.phase === 'idle'
-							? 'bg-yellow-500'
-							: 'bg-blue-500 animate-pulse'}"
-				></div>
-				<span class="font-medium text-gray-900">
-					{#if $casesSyncProgress.phase === 'syncing_recent'}
-						Syncing recent cases... ({$casesSyncProgress.recentCount} loaded)
-					{:else if $casesSyncProgress.phase === 'syncing_historical'}
-						✓ Recent cases ready • Syncing historical cases in background... ({$casesSyncProgress.historicalCount}
-						loaded)
-					{:else if $casesSyncProgress.phase === 'complete'}
-						✓ Full dataset synced ({$casesSyncProgress.totalSynced} cases) • Offline-capable
-					{:else}
-						Offline Mode
-					{/if}
-				</span>
-			</div>
-			{#if $casesSyncProgress.fullCompleteTime && $casesSyncProgress.startTime}
-				{@const syncTime =
-					($casesSyncProgress.fullCompleteTime.getTime() - $casesSyncProgress.startTime.getTime()) /
-					1000}
-				<span class="text-sm text-gray-600"> Sync time: {syncTime.toFixed(1)}s </span>
-			{/if}
+	<!-- Load Status -->
+	{#if $casesState.phase === 'error'}
+		<div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
+			<p class="text-sm text-red-700">{$casesState.error}</p>
 		</div>
-		{#if $casesSyncProgress.recentCasesLoaded && !$casesSyncProgress.historicalCasesLoaded}
-			<p class="mt-2 text-sm text-gray-600">
-				You can interact with the table now. Historical cases are syncing in the background.
-			</p>
-		{/if}
-	</div>
+	{:else if $casesState.phase === 'loading'}
+		<div class="mb-6 p-4 rounded-lg bg-blue-50 border border-blue-200">
+			<span class="font-medium text-gray-900">Loading cases…</span>
+		</div>
+	{/if}
 
 	<!-- SSR or Loading State -->
 	{#if !casesQuery || $casesQuery?.isLoading || loading}
@@ -440,10 +389,10 @@
 		<div class="bg-gray-50 border border-gray-200 rounded-lg p-12 text-center">
 			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Cases Found</h3>
 			<p class="text-gray-600 mb-4">
-				{#if electricHealthy}
-					Waiting for data to sync from PostgreSQL via ElectricSQL...
+				{#if $casesState.phase === 'error'}
+					The cases couldn't be loaded. Try refreshing the page.
 				{:else}
-					No cached data available. Electric service is offline.
+					No cases have been published yet.
 				{/if}
 			</p>
 		</div>

@@ -31,7 +31,6 @@
 #   PUBLIC_API_URL      - Phoenix backend URL (e.g., https://enforcement.sertantai.com)
 #   PUBLIC_HUB_URL      - the hub's sign-in (https://sertantai.com)
 #   PUBLIC_HUB_API_URL  - the hub's API, for /api/auth/refresh (https://sertantai.com)
-#   (No Electric URL: shapes go through PUBLIC_API_URL/api/electric, split step 7)
 #   PUBLIC_ENV          - Environment identifier (production)
 #
 # Next steps after successful build:

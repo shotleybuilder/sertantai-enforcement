@@ -175,8 +175,8 @@ if [ "$MANAGE_DOCKER" = true ]; then
     docker compose -f docker-compose.dev.yml down
 
     # Start fresh containers
-    echo "   Starting Docker services (postgres, electric, redis)..."
-    docker compose -f docker-compose.dev.yml up -d postgres electric redis
+    echo "   Starting Docker services (postgres, redis)..."
+    docker compose -f docker-compose.dev.yml up -d postgres redis
 
     echo "   Waiting for services to be healthy..."
     sleep 5
@@ -288,7 +288,6 @@ else
     echo "   Auth:     http://localhost:4000  (sertantai-auth)"
     echo "   Backend:  http://localhost:4002  (ehs-enforcement)"
     echo "   Frontend: http://localhost:5174  (svelte)"
-    echo "   Electric: http://localhost:3001  (sync)"
 fi
 echo ""
 echo "💡 Tips:"
