@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 ### End users
 - The notices page opens on the last 12 months. Changing a filter asks the server, which counts the matches first: up to 5,000 are shown; over that, the page says how many match and asks you to narrow the filters, keeping the current results. Clear goes back to the last 12 months. The other tables load whole, as before, and a reload after no new release is answered from the browser's cache. (Session `2026-12-04-drop-electric`.)
 
