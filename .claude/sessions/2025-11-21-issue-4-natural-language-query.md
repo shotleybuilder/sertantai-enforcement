@@ -1,10 +1,12 @@
 ---
 session: Natural language query landing page
-status: suspended
+status: closed
 opened: 2025-11-21
+closed: 2026-12-04
+outcome: deferred
 issue: '#4'
-summary: 'Legacy session doc (before the 2026-11-27 session format). Frontmatter added on 2026-11-28:
-  status and outcome come from the doc''s own status line.'
+summary: 'Closed as obsolete in housekeeping, 2026-12-04: NL Query (the Ollama natural-language
+  filter) was retired in admin split step 7 (2026-11-30, b64e187c), and issue #4 is closed with it.'
 ---
 
 # Natural Language Query Prompt as Landing Page
