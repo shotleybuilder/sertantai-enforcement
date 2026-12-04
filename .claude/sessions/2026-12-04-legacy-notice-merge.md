@@ -1,14 +1,15 @@
 ---
 session: Legacy Notice Merge
 type: ops
-status: pending
+status: active
+plan: .claude/plans/legacy-notice-merge.md   # approved 2026-12-04
 opened: 2026-12-04
 issue: "#18"
 topics: [deploy]
 depends_on: [2026-12-01-admin-split-preflight]
 ---
 
-# Session: Legacy Notice Merge (PENDING)
+# Session: Legacy Notice Merge (ACTIVE)
 
 ## Problem
 
@@ -23,19 +24,32 @@ Prod's data for the cutover (8d, `2026-12-01-admin-split-cutover`) comes from de
 
 This session merges groups 1 and 2 into dev's `workbench`, so that the cutover loses nothing. 8d waits for it.
 
-## Draft todo
+Plan: `.claude/plans/legacy-notice-merge.md`, approved 2026-12-04. A read-only check of the dump against dev reproduced the report's counts exactly (the plan's Context).
 
-- ⬜ Restore `ehs_enforcement_prod-2026-12-02.dump` (`~/backups/sertantai-enforcement/`, sha256 `19c1a343…b194`) into a throwaway local Postgres. Never into `sertantai_enforcement_dev` or its volume.
-- ⬜ Build a mix task, `ehs.legacy_notices`, with ExUnit tests. It creates the notices with Ash actions as `Actor.system("mix:legacy_notices")`, following §5's merge rules:
-  - group 1 is keyed on `regulator_id`;
-  - group 2 is keyed on the event reference, the date and the registration id, because the registration id alone collides;
-  - agencies are mapped by code;
-  - the missing offenders (about 26) are re-linked or created;
-  - group 4 (3,333 rows) is skipped;
-  - group 3's 657 conflicts keep dev's version, and each one is written to a report.
-- ⬜ Dry run: print the counts per group and check them against the diff report.
-- ⬜ Run it on dev (a dev DB write: Jason's go). Then check the dev row counts, and that a second run adds 0.
-- ⬜ Close: record the counts in 8d's doc.
+## Todo
+
+- ⬜ Build: `LegacyNotices` (parse, classify, create and offenders) with tests
+- ⬜ Build: `mix ehs.legacy_notices` (dry run, `--write`, `--report`)
+- ⬜ Verify: the dry run against rule 1; the checks
+- ⬜ Run: `--write` on dev (Jason's go); rule 2; the second dry run
+- ⬜ Close: counts into 8d's doc; the offender-totals finding
+
+## Pass rule (fixed)
+
+1. The dry run prints exactly: new HSE 3,548; new EA 3,633; junk 3,333; HSE in dev 28,530; EA in dev 1,146 (of them, the conflict count written to the report); 21 offenders to resolve.
+2. **`--write` on dev** (Jason's go) leaves:
+   - `workbench.notices` live rows going from 48,061 to **55,242**;
+   - HSE notices with a 2025 action date going from 24 to at least 1,800;
+   - 0 errors.
+3. **A second dry run** shows 0 new.
+4. The new tests pass, and the profile's Checks pass (both roles' suites, compile, format, credo, codegen check, dialyzer, sobelow).
+5. The close: the index check is clean, `git status` is clean, and 8d's doc records the counts.
+
+**The stop:** back to Jason if:
+- a count in rule 1 differs;
+- any create fails on a policy or a constraint;
+- the merge needs a resource or migration change;
+- 4 hours pass.
 
 ## Scope
 
