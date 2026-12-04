@@ -20,7 +20,7 @@ Re-planned after `2026-12-04-drop-electric` (plan: `~/.claude/plans/greedy-wobbl
   2. On prod `sertantai_enforcement_prod`, in order:
      - a fresh dump;
      - `01-roles.sql` with the prod passwords;
-     - clear its leftovers (only Oban and migrations, per 8c);
+     - clear its leftovers (only Oban and migrations, per 8c) and `DROP PUBLICATION IF EXISTS electric_publication_default` (stack deferred the drop to us, 2026-12-04; `02-move.sql`, which drops it otherwise, isn't run);
      - `pg_restore`;
      - `--migrate` (both passes; `public` is built fresh);
      - `03-publish.sql`;
