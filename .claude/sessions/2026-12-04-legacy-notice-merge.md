@@ -4,7 +4,7 @@ type: ops
 status: pending
 opened: 2026-12-04
 issue: "#18"
-topics: [data]
+topics: [deploy]
 depends_on: [2026-12-01-admin-split-preflight]
 ---
 
