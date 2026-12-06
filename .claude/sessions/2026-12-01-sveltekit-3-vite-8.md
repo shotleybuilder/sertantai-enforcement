@@ -16,12 +16,12 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-06.
 
 ## Todo
 
-- ⬜ Build: delete the stray root `package.json`/`package-lock.json`; confirm alerts 19–25 are the root manifest's only.
-- ⬜ Build: read the SvelteKit 3, Vite 6→8, vite-plugin-svelte 7, adapter-static 4 and TS 6 migration notes; list what breaks here (in Findings).
-- ⬜ Build: upgrade Kit 3 + Vite 8 + plugin 7 + adapter 4 + TS 6 together; fix config and code until `check`, `check:admin` and both builds pass.
-- ⬜ Build: echarts 6 on its own commit; fix `/reports` charts.
-- ⬜ Build: lock refresh / non-breaking `npm audit fix`; `npm audit` shows no high or critical.
-- ⬜ Test: all frontend checks + the `check:prerender` / crawlable check; backend checks untouched but the pre-push hook runs them.
+- ✅ Build: delete the stray root `package.json`/`package-lock.json`; confirm alerts 19–25 are the root manifest's only.
+- ✅ Build: read the SvelteKit 3, Vite 6→8, vite-plugin-svelte 7, adapter-static 4 and TS 6 migration notes; list what breaks here (in Findings).
+- ✅ Build: upgrade Kit 3 + Vite 8 + plugin 7 + adapter 4 + TS 6 together; fix config and code until `check`, `check:admin` and both builds pass.
+- ✅ Build: echarts 6 on its own commit; fix `/reports` charts.
+- ✅ Build: lock refresh / non-breaking `npm audit fix`; `npm audit` shows no high or critical.
+- ✅ Test: all frontend checks + the `check:prerender` / crawlable check; backend checks untouched but the pre-push hook runs them.
 - ⬜ Verify in dev: tenant (5174) and admin (5179) apps, `/reports` charts, a tenant table load and the hub sign-in.
 - ⬜ Close: comment on #48 with what cleared; Dependabot re-scan after push.
 
@@ -49,11 +49,27 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-06.
 ## Parking list
 
 - #47 Ash advisory round 2 (backend; not taken here).
+- svelte-table-kit: move off `$app/environment` (Finding 12; its own repo).
 
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | root `package.json`, `package-lock.json`, `node_modules/` | A stray from the Airtable removal (c9a6de7f): the manifest, the lock **and 1,248 files of `node_modules/` were committed**. Nothing builds from the root. | Fix | `a52e49da`: removed; `/node_modules/` ignored |
+| 2 | Info | `frontend/svelte.config.js` | Kit 3 reads no `svelte.config.js`; the config goes flat into `sveltekit({...})` in `vite.config.ts` (no `kit:` key). Every option we use survives: `files.routes`/`assets`, `outDir`, `extensions`, `preprocess`, `prerender.handleHttpError`, the adapter. The APP_ROLE switch moves with it. | Fix | `7fd479b4` |
+| 3 | Info | `tsconfig.json`, `tsconfig.admin.json` | Kit 3 writes no `.svelte-kit/tsconfig.json`: extend `$app/tsconfig` (hub `97cc298`). The admin one extends `.svelte-kit-admin/…`: check how it resolves with `outDir`. | Fix || `7fd479b4` |
+| 4 | Info | 12 files | `$app/stores` is gone in Kit 3 → `$app/state` (incl. 3 admin edit-page tests that mock it). | Fix || `7fd479b4` |
+| 5 | Info | 34 files | `$app/environment` → `$app/env`; `$lib` → `#lib` (keep `$lib` by alias, as the hub does); `HandleClientError` from `@sveltejs/kit/hooks`. | Fix || `7fd479b4` |
+| 6 | Info | `postcss.config.js` | Vite 8 + Tailwind 4: the hub moved to `@tailwindcss/vite` and dropped postcss/autoprefixer. | Fix || `7fd479b4` |
+| 7 | Info | peers | No blockers: svelte-table-kit, tanstack-table-8-svelte-5, svelte-table-views-tanstack, mdsvex (vite ≥6), @sentry/svelte 11, testing-library accept Svelte 5.57 / Vite 8. svelte-query 5 stays (6 not needed). | — | |
+| 8 | Major | `$env/static/public` | Kit 3 removed `$env/*`: public vars are declared in `src/env.ts` (`defineEnvVars`, `public`+`static`) and imported from `$app/env/public`. Verified: `.env.production` inlined in the tenant build; process env wins in the admin build (the image's build args). | Fix | `7fd479b4` |
+| 9 | Minor | `$app/state` in legacy `$:` | Legacy `$:` doesn't track `$app/state`; the 7 `[id]` pages read params through a `toStore` helper. First version made the store at module level → **500 on `/legislation/:id` in SSR** (`state_read_outside_render`); now `routeParams()` per component. Missed by check/test/build; caught by the dev smoke. | Fix | `bc25f33c` |
+| 10 | Major | Vite 8 command lock | Vite 8 refuses a second dev server on the same `cacheDir`: `dev:admin` (5179) would not start beside `dev` (5174), breaking `sert-enf-start`. Per-role `cacheDir`. | Fix | `bc25f33c` |
+| 11 | Minor | tests | msw 2.15 (lock refresh) throws on a second `listen()` (`admin.test.ts` → `beforeAll`); `seo.test` read `svelte.config.js`; `$app/environment` still mocked for svelte-table-kit; vitest 4's ignored `poolOptions` dropped. | Fix | `7fd479b4` |
+| 12 | Minor | `@shotleybuilder/svelte-table-kit` 0.6.0 | Imports the deprecated `$app/environment` (Kit 3 keeps a shim with a dev warning). Fix belongs in that package's repo. | Park | |
+| 13 | Minor | echarts 6 | New default palette and `grid.containLabel` layout; `/reports` keeps 5's look via `charts/theme.ts` (5's nine colours + `LegacyGridContainLabel`). | Fix | `cf283e16` |
+| 14 | Minor | `@tailwindcss/typography` 0.5.20 | Pins postcss-selector-parser 6.0.10 (moderate); scoped `overrides` to 6.1.6, `.prose` selectors unchanged. `npm audit`: 0. | Fix | `6a94bb85` |
+| 15 | Info | prettier-plugin-svelte 4 | Rewraps inline tags in 10 pages (whitespace). Lint 79 warnings, 0 errors. | — | `7fd479b4` |
 
 ## Agent use
 
