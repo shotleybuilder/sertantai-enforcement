@@ -41,6 +41,7 @@ npm-debug.log
 
 # Frontend (SvelteKit)
 /frontend/node_modules/
+/node_modules/
 /frontend/.svelte-kit/
 /frontend/build/
 /frontend/.svelte-kit-admin/
