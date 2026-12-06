@@ -88,7 +88,7 @@ Plan: `.claude/plans/admin-split-cutover.md`, approved 2026-12-04. Its run sheet
 
 - ✅ Prepare: GlitchTip (hub), DSN committed, upload token, stack#13 and the staged block confirmed, the env keys, `--check-only` (2026-12-04: frontend DSN `03b80342`; prod `.env` got the admin key base, the proxy token, the logins and the backend DSN, each backed up `.env.bak-2026-12-04-env{,-1,-2,-3}`; `--check-only` green)
 - ✅ Run: `release.sh 0.2.0`, push, CI; `build.sh`, `test-container.sh`, `deploy-dev.sh`, `push.sh` — Jason's go (2026-12-04: `v0.2.0` at `7c8524ec`, CI green; tag **`2026-12-04-7c8524e`**, the first build died on a transient DNS failure, the retry passed; smoke and every gate case passed; dev healthy on the tag, 0 migrations; pushed to GHCR, tag sent to stack)
-- ⬜ Run: prod data: roles (stack), the dev dump, the prod dumps, recreate and restore, post-checks, `--pull`, `--backup-db`, `--pin`, `--migrate` — Jason's go
+- ✅ Run: prod data: roles (stack), the dev dump, the prod dumps, recreate and restore, post-checks, `--pull`, `--backup-db`, `--pin`, `--migrate` — Jason's go (2026-12-06: dev dump sha256 `b6100d00…`, pubmig `98c1a5af…`; prod pre-8d dumps of both DBs in `~/backups/*-2026-12-06-pre8d.dump`; recreated and restored; workbench row counts equal dev's except `oban_jobs` (excluded); 56,294 live notices; public 22 tables, only `schema_migrations` (77); extensions in `extensions`; tenant privileges true; stack's roles verify passed; pinned `2026-12-04-7c8524e`; both migrate passes already up)
 - ⬜ Run: `--up`, `--up admin`, nginx and oauth2-proxy (stack), `deploy-frontend.sh` (live site tarred first) — Jason's go
 - ⬜ Run: the first full release; one HSE batch; the Companies House check and Jason's key decision; the hub tile and `SERVICE_ORIGINS` — Jason's go
 - ⬜ Smoke-test: the pass rule
@@ -112,6 +112,8 @@ The plan's 8 rules: data parity (the notices count equals the dump's, expected 5
 | 1 | Minor | `application.ex:38` | `JwksClient` starts in the admin role too, and fetches JWKS that only the tenant uses. Stack keeps auth off the admin's networks, so the admin will log "JWKS fetch failed" every retry | Parked: start it only in the tenant role (after 8d) | — |
 | 2 | Minor | admin pipeline | `RequireOrigin` is tenant-only. Stack's admin vhost refuses unsafe methods from other origins (403), which covers it in prod | Parked: add it to the admin pipeline (after 8d) | — |
 | 3 | Minor | admin SPA | oauth2-proxy answers `/api/*` with a plain 401 when the 12h cookie expires; the SPA doesn't redirect to `/oauth2/start` | Parked: handle 401 by navigating to `/oauth2/start?rd=…` (after 8d); meanwhile a reload signs in again | — |
+| 4 | Info | dev dump | 56,294 live notices, not the plan's 55,242: the dev admin's scheduled scrapes added 1,052 between 12-04 20:00 and 12-06 04:00. Pass rule 1 ties to the dump's count | Accepted: prod checked against the dump | — |
+| 5 | Minor | `--migrate` and `deploy-dev.sh` output | A Logger warning, "add `{:logger_backends, …}`… `LoggerBackends.add(CustomBackend)`", prints on every release command, so some code uses the removed Logger backends API | Parked: find the caller (after 8d) | — |
 
 ## Agent use
 
