@@ -1,7 +1,7 @@
 ---
 session: Admin Split Cutover
 type: ops
-status: active
+status: suspended
 plan: .claude/plans/admin-split-cutover.md   # approved 2026-12-04 (after the reviewer's 4 blockers and 5 majors were fixed)
 opened: 2026-12-01
 issue: "#18"
@@ -9,7 +9,20 @@ topics: [deploy, errors]
 depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling, 2026-12-01-admin-split-preflight, 2026-12-02-release-streaming, 2026-12-02-hse-from-prod, 2026-12-03-hse-raw-load, 2026-12-04-drop-electric, 2026-12-04-legacy-notice-merge]
 ---
 
-# Session: Admin Split Cutover (ACTIVE)
+# Session: Admin Split Cutover (SUSPENDED)
+
+## Suspended (2026-12-06): first prod attempt stopped as failed
+
+Jason, 2026-12-06: dev and prod stay in sync, so the data isn't fixed on the prod side. This attempt stops at Publish. A new session fixes Findings 1–3 and 5–9 and tests in dev, then this session resumes for a second prod run (re-plan on resume: the data stage is redone from a fresh dev dump).
+
+**Where it stopped:** the first full release (101,629 items) drafted on prod; checks blocked on `duplicates` (Finding 9). Nothing is published: prod `public` is empty.
+
+**Prod state at suspend:**
+- `sertantai_enforcement_prod` restored from the 12-06 dev dump (56,294 live notices), the copied release history cleared (Finding 8), one open draft release;
+- both containers up on `2026-12-04-7c8524e` (0.2.0), with `ENFORCEMENT_ROLE` set by stack's compose (stack 3cdd59b; Finding 7 stop-gap); the admin's `SECRET_KEY_BASE` rotated by stack;
+- stack's gate live (oauth2-proxy, the admin vhost; stack 66e18e1 scope fix); the tenant frontend deployed (rollback tar `~/backups/enforcement-frontend-2026-12-06-pre8d.tgz`);
+- rollback material on prod: `~/backups/{sertantai,ehs}_enforcement_prod-2026-12-06-pre8d.dump`, `sertantai_enforcement_prod-2026-12-06{,-1}.dump`, `.env.bak-2026-12-0{4,6}*`;
+- the hub tile and `SERVICE_ORIGINS` untouched; stack keeps the old `.env` names until told the rollback window is past.
 
 ## Re-plan (2026-12-04)
 
@@ -117,6 +130,7 @@ The plan's 8 rules: data parity (the notices count equals the dump's, expected 5
 | 6 | Minor | admin `/`, `/home` | After GitHub sign-in the admin lands on the stock Phoenix home page with the consent modal; the app is under `/admin/…` | #45; workaround: open `/admin/releases` | — |
 | 7 | Major | `Dockerfile` runner stage, `runtime.exs:166` | The admin image has no `ENFORCEMENT_ROLE` at runtime, so the gate's token and logins never load in prod: every admin API call is 403 `no_token_configured`. Dev's compose and `test-container.sh` set it, which hid it | Stop-gap: stack adds `ENFORCEMENT_ROLE` to the prod compose (Jason, 2026-12-06). Permanent fix: #46 (0.2.1) | — |
 | 8 | Major | the plan's dev dump | The dump carried dev's release history (`workbench.releases` 4 incl. one published 30/11, `release_items` 368,895). A draft takes only rows changed since the newest published watermark, so prod's first release would have published only post-30/11 changes into an empty `public`. Plan miss: the dump excluded Oban's data but not the release tables | Fixed (Jason's go, 2026-12-06): `--backup-db` (`sertantai_enforcement_prod-2026-12-06-1.dump`), then `TRUNCATE workbench.release_items, release_holds, releases` on prod; all 0. Lesson for any future copy: exclude `workbench.release*` data | ✅ |
+| 9 | Major | offenders, the release `duplicates` check | Dev's 12-05 04:20 HSE scrape created a same-name twin of an existing FRA offender (normalised "limited" vs "ltd", #37); the first release's `duplicates` check blocks. No admin merge UI; `sync_and_merge_duplicates` exists | Jason: fix in dev, not prod; this session suspended; a new session fixes the findings | — |
 
 ## Agent use
 
