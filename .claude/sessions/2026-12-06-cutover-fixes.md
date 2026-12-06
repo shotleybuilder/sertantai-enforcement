@@ -24,7 +24,7 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-06. Issues: #45
 - ✅ Build: Findings 1, 5, 3, 2 (`ea44be7c`, plus Finding 10 below)
 - ✅ Verify: the profile's Checks; `rehearse-cutover.sh` on a `--force-unreleased` build (2026-12-06, `2026-12-06-6de2a94-unreleased`: test-container all pass without the role; rehearsal all pass: dump 13 MB without release history, restore post-checks, migrate already up, `/` → `/admin/releases`, a full draft of 101,629 items, every check pass, published, public = workbench live in all six tables (notices 56,294), no JWKS client, no Logger warning)
 - ✅ Run: renormalise on dev (Jason's go); the dev release duplicates check clean (4 groups merged, 278 re-normalised; rerun 0/0; 0 same-name live groups)
-- ⬜ Run: `release.sh 0.2.1`, push, CI, build, test-container, rehearsal on the tag, `deploy-dev.sh`, Jason's manual dev check, `push.sh` — Jason's go
+- ✅ Run: `release.sh 0.2.1`, push, CI, build, test-container, rehearsal on the tag, `deploy-dev.sh`, Jason's manual dev check, `push.sh` — Jason's go (2026-12-06: `v0.2.1` at `8d19c854`, CI green; tag **`2026-12-06-8d19c85`**; test-container and the rehearsal pass on it; dev healthy on it, 0 migrations; Jason's check through a local header proxy (`:4013` → dev admin `:4012`): `/` lands on `/admin/releases`, releases, agencies (16), duplicates, `/admin`, config, offender reviews and scrape sessions load; pushed to GHCR)
 - ⬜ Close: 8d's doc findings ticked, #45 #46 #37 closed (Jason's go), CHANGELOG, then resume 8d
 
 ## Pass rule (fixed)
@@ -50,6 +50,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-06. Issues: #45
 - ✅ `2026-12-01-admin-split-cutover` suspended with prod's state recorded; prod containers stopped
 
 ## Parking list
+
+- The admin SPA has no navigation menu: pages are reached by typing their address (Jason, 2026-12-06).
+- The admin has no list pages for cases, notices or offenders (only `/admin/<x>/<id>/edit`).
 
 ## Findings
 
