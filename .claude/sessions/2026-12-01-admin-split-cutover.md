@@ -15,7 +15,7 @@ depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling,
 
 `2026-12-06-cutover-fixes` fixed every finding and shipped 0.2.1 (`2026-12-06-8d19c85`), rehearsed end to end. Re-plan approved 2026-12-06: `.claude/plans/admin-split-cutover-2.md`. Its todos:
 
-- ⬜ Run: data — dev dump (prod-copy), scp, prod dump, `restore.sh`, stack verify, `--pull`, `--backup-db`, `--pin`, `--migrate` — Jason's go
+- ✅ Run: data — dev dump (prod-copy), scp, prod dump, `restore.sh`, stack verify, `--pull`, `--backup-db`, `--pin`, `--migrate` — Jason's go (2026-12-06: dump 13 MB, 56,294 live notices, sha256 OK on prod; prod's prior state in `~/backups/sertantai_enforcement_prod-2026-12-06-pre8d2.dump`; `restore.sh` every post-check pass; stack verify pass; pinned `2026-12-06-8d19c85`; both migrate passes 0)
 - ⬜ Run: up — `--up`, `--up admin`, gate and JWKS checks, frontend 0.2.1 — Jason's go
 - ⬜ Run: publish — Jason's full release; parity; HSE batch; Companies House; the hub tile and `SERVICE_ORIGINS` — Jason's go
 - ⬜ Smoke-test: the pass rule (the re-plan's, 9 lines)
