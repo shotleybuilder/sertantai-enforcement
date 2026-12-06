@@ -22,7 +22,7 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-06.
 - ✅ Build: echarts 6 on its own commit; fix `/reports` charts.
 - ✅ Build: lock refresh / non-breaking `npm audit fix`; `npm audit` shows no high or critical.
 - ✅ Test: all frontend checks + the `check:prerender` / crawlable check; backend checks untouched but the pre-push hook runs them.
-- ⬜ Verify in dev: tenant (5174) and admin (5179) apps, `/reports` charts, a tenant table load and the hub sign-in.
+- ✅ Verify in dev: tenant (5174) and admin (5179) apps, `/reports` charts, a tenant table load and the hub sign-in. (Playwright/Firefox against auth :4010, 6/6; the hub login and refresh round-trip left to `2026-11-30-tenant-auth-e2e`: Finding 17.)
 - ⬜ Close: comment on #48 with what cleared; Dependabot re-scan after push.
 
 ## Pass rule (fixed)
@@ -50,6 +50,8 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-06.
 
 - #47 Ash advisory round 2 (backend; not taken here).
 - svelte-table-kit: move off `$app/environment` (Finding 12; its own repo).
+- `/reports` empty when opened directly (Finding 16): an issue, on Jason's go.
+- Commit the Playwright setup and specs: the `2026-11-30-tenant-auth-e2e` session (Finding 17 has the recipe).
 
 ## Findings
 
@@ -70,6 +72,8 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-06.
 | 13 | Minor | echarts 6 | New default palette and `grid.containLabel` layout; `/reports` keeps 5's look via `charts/theme.ts` (5's nine colours + `LegacyGridContainLabel`). | Fix | `cf283e16` |
 | 14 | Minor | `@tailwindcss/typography` 0.5.20 | Pins postcss-selector-parser 6.0.10 (moderate); scoped `overrides` to 6.1.6, `.prose` selectors unchanged. `npm audit`: 0. | Fix | `6a94bb85` |
 | 15 | Info | prettier-plugin-svelte 4 | Rewraps inline tags in 10 pages (whitespace). Lint 79 warnings, 0 errors. | — | `7fd479b4` |
+| 16 | Major | `/reports` (pre-existing) | Opened directly, `/reports` shows 0 everywhere and makes **no API call**: `useCasesQuery` reads `casesStore`, which only the `/cases` loader fills (since the Electric removal, `3f184ac2`, 2026-12-04). Not caused by the upgrade; the charts draw on echarts 6 with no errors. | Issue (Jason's go) | |
+| 17 | Info | e2e | Browser check, SIF-style (Playwright 1.59 from SIF's node_modules, Firefox 1543), scratchpad only: auth from source on :4010 (the auth session's window; prefix `enforcement-e2e-`, one reset at the end, orgs `[]` after); a tenant-role dev backend on :4022 (`ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/dev_tenant SERTANTAI_AUTH_URL=http://localhost:4010`), since :4002 is the stack's 0.2.1 container; the tenant Vite with `PUBLIC_API_URL=http://localhost:4022`. 6/6: public pages; `/auth/callback` → `/cases` with 20 rows (`/api/tables/cases` 200); `/reports` 4 canvases; `/legislation/:id` renders (Finding 9's fix); signed out → `http://localhost:4006/api/auth/refresh` (`$app/env/public`); admin SPA routes on :5179, no page errors. Not covered: the hub login and the refresh round-trip (the hub was on Docker auth). | — | |
 
 ## Agent use
 
