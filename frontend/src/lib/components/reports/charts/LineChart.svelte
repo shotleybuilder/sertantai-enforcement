@@ -11,6 +11,7 @@
 	} from 'echarts/components';
 	import { CanvasRenderer } from 'echarts/renderers';
 	import type { EChartsOption } from 'echarts';
+	import { THEME } from './theme';
 
 	// Register only what we need (tree-shaking)
 	echarts.use([
@@ -37,7 +38,7 @@
 	let chart: echarts.ECharts | null = $state(null);
 
 	onMount(() => {
-		chart = echarts.init(chartContainer);
+		chart = echarts.init(chartContainer, THEME);
 
 		// Handle window resize
 		const handleResize = () => chart?.resize();

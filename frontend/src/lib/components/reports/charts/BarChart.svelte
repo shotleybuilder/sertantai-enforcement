@@ -10,6 +10,7 @@
 	} from 'echarts/components';
 	import { CanvasRenderer } from 'echarts/renderers';
 	import type { EChartsOption } from 'echarts';
+	import { THEME } from './theme';
 
 	echarts.use([
 		EBarChart,
@@ -42,7 +43,7 @@
 	let chart: echarts.ECharts | null = $state(null);
 
 	onMount(() => {
-		chart = echarts.init(chartContainer);
+		chart = echarts.init(chartContainer, THEME);
 
 		const handleResize = () => chart?.resize();
 		window.addEventListener('resize', handleResize);
