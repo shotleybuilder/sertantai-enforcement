@@ -163,7 +163,19 @@ if config_env() == :prod do
   # The admin gate (split step 8a, §4.6): the secret nginx sends in
   # X-Admin-Proxy-Token, and the GitHub logins allowed behind oauth2-proxy's
   # own allowlist. Admin image only; the tenant image has no admin routes.
-  if System.get_env("ENFORCEMENT_ROLE") == "admin" do
+  # The role the image was compiled for (config.exs) must match the one it runs
+  # as: a missing or different ENFORCEMENT_ROLE would skip the gate's settings
+  # below and refuse every admin request (#46), so refuse to boot instead.
+  compiled_role = Application.get_env(:ehs_enforcement, :role)
+  runtime_role = System.get_env("ENFORCEMENT_ROLE")
+
+  if compiled_role && runtime_role != Atom.to_string(compiled_role),
+    do:
+      raise(
+        "ENFORCEMENT_ROLE is #{inspect(runtime_role)} but this image was compiled as #{compiled_role}"
+      )
+
+  if runtime_role == "admin" do
     admin_proxy_token =
       System.get_env("ADMIN_PROXY_TOKEN") ||
         raise("ADMIN_PROXY_TOKEN environment variable is missing")
@@ -182,7 +194,11 @@ if config_env() == :prod do
 
     config :ehs_enforcement,
       admin_proxy_token: admin_proxy_token,
-      admin_github_logins: admin_github_logins
+      admin_github_logins: admin_github_logins,
+      # The admin site's own origin, for RequireOrigin's admin mode
+      admin_allowed_origins: [
+        "https://#{System.get_env("PHX_HOST") || "admin.enforcement.sertantai.com"}"
+      ]
   end
 
   # Companies House API configuration for production

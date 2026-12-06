@@ -102,7 +102,8 @@ role_image() {
 app_env() {
     local role="$1"
     echo "-e DATABASE_URL=${DB_URL} -e SECRET_KEY_BASE=$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=')$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=')"
-    echo "-e PHX_HOST=localhost -e PORT=4002 -e SENTRY_DSN= -e ENFORCEMENT_ROLE=${role}"
+    echo "-e PHX_HOST=localhost -e PORT=4002 -e SENTRY_DSN="
+    # No ENFORCEMENT_ROLE: the image must carry its own, as in prod (#46).
     echo "-e SERTANTAI_AUTH_URL=http://auth.invalid"
     echo "-e AI_ENRICHMENT_PROVIDER=mock"
     [ "$role" = admin ] && echo "-e ADMIN_PROXY_TOKEN=${PROXY_TOKEN} -e ADMIN_GITHUB_LOGINS=${GATE_LOGIN}"
@@ -129,6 +130,9 @@ for role in "${ROLES[@]}"; do
     esac
     [ "$ver" = "$want_version" ] && pass "${role}: version label ${ver}" ||
         fail "${role}: version label '${ver:-none}', this commit is ${want_version}"
+    docker image inspect --format '{{ range .Config.Env }}{{ println . }}{{ end }}' "${image}:${TAG}" |
+        grep -qx "ENFORCEMENT_ROLE=${role}" && pass "${role}: the image carries ENFORCEMENT_ROLE=${role}" ||
+        fail "${role}: the image doesn't carry ENFORCEMENT_ROLE=${role} (#46)"
 done
 echo ""
 
@@ -210,6 +214,9 @@ for role in "${ROLES[@]}"; do
         page=$(docker exec "$ctr" curl -s http://localhost:4002/admin/releases || true)
         [[ "$page" == *"<html"* && "$page" == *"/_app/"* ]] && pass "admin: /admin/releases serves the admin SPA" ||
             fail "admin: /admin/releases didn't serve the admin SPA"
+        loc=$(docker exec "$ctr" curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:4002/ || true)
+        [[ "$loc" == "302 "*"/admin/releases" ]] && pass "admin: / redirects to /admin/releases" ||
+            fail "admin: / gave '${loc}', want a 302 to /admin/releases (#45)"
     fi
 
     if [ "$role" = tenant ]; then

@@ -114,6 +114,12 @@ RUN useradd --system --create-home --shell /bin/bash app && chown -R app /app
 ENV MIX_ENV="prod"
 ENV PHX_SERVER="true"
 
+# The image carries the role it was compiled for (#46): config/runtime.exs reads
+# it at boot (the admin gate's settings load only in the admin role) and refuses
+# to boot if it disagrees with the compiled role.
+ARG ENFORCEMENT_ROLE
+ENV ENFORCEMENT_ROLE=${ENFORCEMENT_ROLE}
+
 # Erlang VM settings (matching production values)
 # These prevent memory allocation errors and tune the VM for container environments
 ENV ERL_MAX_PORTS="1024"
