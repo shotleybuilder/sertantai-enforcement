@@ -18,12 +18,12 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-06. Issues: #45
 
 ## Todo
 
-- ⬜ Build: #46 role at runtime (Dockerfile, runtime check, test-container), #45 landing
-- ⬜ Build: prod-copy `dump.sh` / `restore.sh` / README (Finding 8)
-- ⬜ Build: `mix ehs.renormalise_offenders` with tests (#37, Finding 9)
-- ⬜ Build: Findings 1, 5, 3, 2
+- ✅ Build: #46 role at runtime (Dockerfile, runtime check, test-container), #45 landing (`639bd2c6`)
+- ✅ Build: prod-copy `dump.sh` / `restore.sh` / README (Finding 8) (`3b76cbf9`, with `rehearse-cutover.sh`)
+- ✅ Build: `mix ehs.renormalise_offenders` with tests (#37, Finding 9) (`3b76cbf9`)
+- ✅ Build: Findings 1, 5, 3, 2 (`ea44be7c`, plus Finding 10 below)
 - ⬜ Verify: the profile's Checks; `rehearse-cutover.sh` on a `--force-unreleased` build
-- ⬜ Run: renormalise on dev (Jason's go); the dev release duplicates check clean
+- ✅ Run: renormalise on dev (Jason's go); the dev release duplicates check clean (4 groups merged, 278 re-normalised; rerun 0/0; 0 same-name live groups)
 - ⬜ Run: `release.sh 0.2.1`, push, CI, build, test-container, rehearsal on the tag, `deploy-dev.sh`, Jason's manual dev check, `push.sh` — Jason's go
 - ⬜ Close: 8d's doc findings ticked, #45 #46 #37 closed (Jason's go), CHANGELOG, then resume 8d
 
@@ -55,6 +55,9 @@ Plan: `~/.claude/plans/greedy-wobbling-yao.md`, approved 2026-12-06. Issues: #45
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Minor | the plan's stop rule | The renormalise dry run found 280 stale names (260 "ltd", 20 from an older rule that dropped "&") and 4 groups, not 213 and about 3: the plan's count looked only for a trailing "ltd" | Jason: go, run on dev | ✅ 4 merged, 278 updated |
+| 10 | Major | admin SPA query modules | 11 admin modules and the SSE store hard-coded `http://localhost:4002`, so in prod only the releases page could reach the API | Fixed with Finding 3: `$lib/admin/fetch.ts` `API` | ✅ `ea44be7c` |
+| 2 | Info | `JwksClient` in tests | Tenant-only broke the `:tenant` JWT tests in the admin run | `start_jwks_client: true` in `config/test.exs` | ✅ |
 
 ## Agent use
 
