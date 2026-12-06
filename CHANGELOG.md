@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### End users
+- Security: the frontend moves to SvelteKit 3, Vite 8 and echarts 6, which clears every open Dependabot alert, including the three highs: SvelteKit's form-data denial of service, Vite's launch-editor issue and source-map-js. It also clears echarts' chart XSS and the Svelte SSR advisories. The pages and the `/reports` charts look the same (#48).
+
 ## [0.2.1] - 2026-12-06
 
 ### Operators

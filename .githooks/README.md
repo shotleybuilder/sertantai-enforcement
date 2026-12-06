@@ -20,7 +20,7 @@ Each hook first runs the shared light check, then the docs-only skip, then:
 
 1. **The toolchain guard:** Elixir, OTP and Node must be exactly `.tool-versions`' versions (CI and the Dockerfiles read the same file). After a `brew upgrade`, either pin back or move `.tool-versions` in its own commit, with `_build` and the PLT rebuilt.
 2. **The backend checks**, when the change touches anything outside `frontend/`.
-3. **The frontend checks**, when it touches `frontend/`. They need `frontend/.env` (`cp frontend/.env.example frontend/.env`): `$env/static/public` needs the `PUBLIC_*` names.
+3. **The frontend checks**, when it touches `frontend/`. They need `frontend/.env` (`cp frontend/.env.example frontend/.env`): `src/env.ts` declares the `PUBLIC_*` names (`$app/env/public`, SvelteKit 3), and the build needs them set.
 
 ### pre-commit (~30 s backend, ~1 min frontend)
 

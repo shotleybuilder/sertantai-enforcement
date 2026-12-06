@@ -598,7 +598,7 @@ A **stand-in plug** builds the actor from a configured login. It's allowed only 
 
 ### 4.7 The frontend split
 
-- **One SvelteKit tree, two builds.** `svelte.config.js` reads `APP_ROLE` at build time and sets `kit.files.routes`:
+- **One SvelteKit tree, two builds.** `vite.config.ts` reads `APP_ROLE` at build time and sets `files.routes` (in `svelte.config.js` until SvelteKit 3, 2026-12-06, #48):
   - **tenant:** `src/routes`, holding the public and tenant pages;
   - **admin:** `src/routes-admin`, which `/admin/*` moves into.
 - Shared code stays in `src/lib`. Admin-only lib code (`lib/query/{admin,cases-edit,…}.ts`, `stores/{scrapeSessions,sse}.ts`) moves to `src/lib/admin/`, and a lint rule stops tenant routes importing it.
@@ -607,7 +607,7 @@ A **stand-in plug** builds the actor from a configured login. It's allowed only 
 - **The tenant build** stays adapter-static, with prerendering, served by the stack nginx as today. `npm run check:prerender` keeps passing.
 - **The admin build** is adapter-static too, served by the admin Phoenix (`Plug.Static` from `priv/static/admin`) on the admin hostname, behind the same nginx and oauth2-proxy gate.
 - **As built (v1.11, step 5):**
-  - **The config.** `svelte.config.js` reads `APP_ROLE`, which defaults to `tenant`. `admin` sets `kit.files.routes: 'src/routes-admin'`, `outDir: '.svelte-kit-admin'`, `files.assets: 'static-admin'` (its `robots.txt` disallows everything) and adapter-static output `build-admin`, as an SPA: `ssr = false`, no prerender, fallback `200.html`.
+  - **The config.** `vite.config.ts` (the `sveltekit()` options; SvelteKit 3 reads no `svelte.config.js`) reads `APP_ROLE`, which defaults to `tenant`. `admin` sets `files.routes: 'src/routes-admin'`, its own Vite `cacheDir` (Vite 8 locks a second dev server out of a shared one), `outDir: '.svelte-kit-admin'`, `files.assets: 'static-admin'` (its `robots.txt` disallows everything) and adapter-static output `build-admin`, as an SPA: `ssr = false`, no prerender, fallback `200.html`.
   - **The scripts:** `build:admin`, `dev:admin` (:5179) and `check:admin` (`tsconfig.admin.json`).
   - **The pages** moved to `src/routes-admin/admin/`, so their URLs and links are unchanged. The admin root `/` redirects to `/admin`, and the edit pages return to `/admin`, because `/cases` and the other lists are tenant pages.
   - **Admin-only lib code** is in `src/lib/admin/{query,stores,components}`. An ESLint `no-restricted-imports` rule bans `$lib/admin` in `src/routes/**` and the rest of `src/lib/**`.
