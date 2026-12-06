@@ -64,6 +64,9 @@
 		"svelte-table-views-tanstack": "^0.1.2"
 	},
 	"overrides": {
-		"@tanstack/svelte-table": "$@tanstack/svelte-table"
+		"@tanstack/svelte-table": "$@tanstack/svelte-table",
+		"@tailwindcss/typography": {
+			"postcss-selector-parser": "^6.1.6"
+		}
 	}
 }
