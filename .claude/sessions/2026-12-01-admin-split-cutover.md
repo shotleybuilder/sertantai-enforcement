@@ -1,15 +1,27 @@
 ---
 session: Admin Split Cutover
 type: ops
-status: suspended
-plan: .claude/plans/admin-split-cutover.md   # approved 2026-12-04 (after the reviewer's 4 blockers and 5 majors were fixed)
+status: active
+plan: .claude/plans/admin-split-cutover-2.md   # second attempt, approved 2026-12-06; the first: .claude/plans/admin-split-cutover.md
 opened: 2026-12-01
 issue: "#18"
 topics: [deploy, errors]
 depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling, 2026-12-01-admin-split-preflight, 2026-12-02-release-streaming, 2026-12-02-hse-from-prod, 2026-12-03-hse-raw-load, 2026-12-04-drop-electric, 2026-12-04-legacy-notice-merge]
 ---
 
-# Session: Admin Split Cutover (SUSPENDED)
+# Session: Admin Split Cutover (ACTIVE)
+
+## Resumed (2026-12-06): second attempt on 0.2.1
+
+`2026-12-06-cutover-fixes` fixed every finding and shipped 0.2.1 (`2026-12-06-8d19c85`), rehearsed end to end. Re-plan approved 2026-12-06: `.claude/plans/admin-split-cutover-2.md`. Its todos:
+
+- ⬜ Run: data — dev dump (prod-copy), scp, prod dump, `restore.sh`, stack verify, `--pull`, `--backup-db`, `--pin`, `--migrate` — Jason's go
+- ⬜ Run: up — `--up`, `--up admin`, gate and JWKS checks, frontend 0.2.1 — Jason's go
+- ⬜ Run: publish — Jason's full release; parity; HSE batch; Companies House; the hub tile and `SERVICE_ORIGINS` — Jason's go
+- ⬜ Smoke-test: the pass rule (the re-plan's, 9 lines)
+- ⬜ Close: docs, memory, #18 (Jason's go), stack's rollback-window notice
+
+The first attempt's todos below stay as its record.
 
 ## Suspended (2026-12-06): first prod attempt stopped as failed
 
