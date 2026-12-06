@@ -64,13 +64,49 @@ unset _key
 if [ -z "$FRONTEND_IMAGE" ] && [ -n "$DEV_FRONTEND_CTR" ]; then
     die "deploy.conf sets DEV_FRONTEND_CTR but FRONTEND_IMAGE empty: a repo with one image leaves both empty"
 fi
-# Optional: a second backend image built from the same tree and tag (enforcement's
-# admin image, hub#43). ADMIN_IMAGE and DEV_ADMIN_CTR are both set or both empty.
+# Optional: extra images built from the same tree and tag (hub#43 enforcement's admin,
+# hub#51 sif's redactor). EXTRA_IMAGES lists lowercase names; for each name n (upper N):
+#   N_IMAGE        the image (required)
+#   DEV_N_CTR      its dev container (empty: --pin refuses, as for the backend)
+#   N_DOCKERFILE   for build_extra_image (optional), e.g. redactor/Dockerfile
+#   N_CONTEXT      for build_extra_image (optional, default .), relative to the repo root
+# and deploy-prod.conf sets PROD_N_SVC and PROD_N_CTR. Back-compat: a conf with
+# ADMIN_IMAGE and no EXTRA_IMAGES means EXTRA_IMAGES=admin.
 ADMIN_IMAGE="${ADMIN_IMAGE:-}"
 DEV_ADMIN_CTR="${DEV_ADMIN_CTR:-}"
 if [ -z "$ADMIN_IMAGE" ] && [ -n "$DEV_ADMIN_CTR" ]; then
     die "deploy.conf sets DEV_ADMIN_CTR but ADMIN_IMAGE empty: a repo with no admin image leaves both empty"
 fi
+if [ -z "${EXTRA_IMAGES:-}" ] && [ -n "$ADMIN_IMAGE" ]; then EXTRA_IMAGES="admin"; fi
+EXTRA_IMAGES="${EXTRA_IMAGES:-}"
+
+# The value of key <prefix><N><suffix> for extra image name $3 (empty if unset).
+_extra_key() { local k; k="${1}$(printf '%s' "$3" | tr 'a-z' 'A-Z')${2}"; echo "${!k:-}"; }
+extra_image() { _extra_key "" "_IMAGE" "$1"; }
+extra_dev_ctr() { _extra_key "DEV_" "_CTR" "$1"; }
+is_extra() { case " $EXTRA_IMAGES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+_seen=" "
+for _n in $EXTRA_IMAGES; do
+    [[ "$_n" =~ ^[a-z][a-z0-9]*$ ]] || die "EXTRA_IMAGES: '$_n' isn't a lowercase name (letters and digits)"
+    case "$_n" in backend | frontend) die "EXTRA_IMAGES: '$_n' is reserved" ;; esac
+    case "$_seen" in *" $_n "*) die "EXTRA_IMAGES lists '$_n' twice" ;; esac
+    _seen="$_seen$_n "
+    [ -n "$(extra_image "$_n")" ] ||
+        die "EXTRA_IMAGES lists '$_n' but deploy.conf sets $(printf '%s' "$_n" | tr 'a-z' 'A-Z')_IMAGE empty"
+done
+unset _n _seen
+if [ -n "$ADMIN_IMAGE" ] && ! is_extra admin; then
+    die "deploy.conf sets ADMIN_IMAGE but EXTRA_IMAGES doesn't list admin"
+fi
+
+# Every image of this repo: the backend, the frontend if any, then each extra.
+all_images() {
+    local n
+    echo "$BACKEND_IMAGE"
+    [ -z "$FRONTEND_IMAGE" ] || echo "$FRONTEND_IMAGE"
+    for n in $EXTRA_IMAGES; do extra_image "$n"; done
+}
 
 head_sha() { git -C "$PROJECT_ROOT" rev-parse HEAD; }
 head_short() { git -C "$PROJECT_ROOT" rev-parse --short=7 HEAD; }
@@ -200,20 +236,40 @@ dev_health() {
 }
 
 # Dev before prod (Jason, 2026-11-21): refuse unless the local dev containers (the
-# backend's, the frontend's unless FRONTEND_IMAGE is empty, and the admin's if
-# ADMIN_IMAGE is set) run <tag> and are healthy. deploy-prod.sh --pin calls this
-# before any ssh; --rollback doesn't (it returns to a tag prod already ran).
+# backend's, the frontend's unless FRONTEND_IMAGE is empty, and each extra image's)
+# run <tag> and are healthy. deploy-prod.sh --pin calls this before any ssh;
+# --rollback doesn't (it returns to a tag prod already ran).
 require_dev_runs() {
     require_dev_runs_main "$1"
-    [ -n "$ADMIN_IMAGE" ] || return 0
-    local tag="$1" a
-    [ -n "$DEV_ADMIN_CTR" ] ||
-        die "no admin dev container for $REPO (DEV_ADMIN_CTR empty in deploy.conf, ADMIN_IMAGE set): dev before prod can't be checked, so --pin refuses"
-    a=$(dev_image "$DEV_ADMIN_CTR")
-    if [ "$a" != "${ADMIN_IMAGE}:${tag}" ] || [ "$(dev_health "$DEV_ADMIN_CTR")" != healthy ]; then
-        die "dev admin runs ${a##*:} ($(dev_health "$DEV_ADMIN_CTR")), not ${tag}. Run deploy-dev.sh ${tag} and test in dev first"
-    fi
-    ok "dev runs ${tag} (admin healthy)"
+    local tag="$1" n N img ctr a
+    for n in $EXTRA_IMAGES; do
+        N=$(printf '%s' "$n" | tr 'a-z' 'A-Z')
+        img=$(extra_image "$n"); ctr=$(extra_dev_ctr "$n")
+        [ -n "$ctr" ] ||
+            die "no $n dev container for $REPO (DEV_${N}_CTR empty in deploy.conf, ${N}_IMAGE set): dev before prod can't be checked, so --pin refuses"
+        a=$(dev_image "$ctr")
+        if [ "$a" != "${img}:${tag}" ] || [ "$(dev_health "$ctr")" != healthy ]; then
+            die "dev $n runs ${a##*:} ($(dev_health "$ctr")), not ${tag}. Run deploy-dev.sh ${tag} and test in dev first"
+        fi
+        ok "dev runs ${tag} ($n healthy)"
+    done
+}
+
+# Build extra image <name> as <image>:<tag>, labelled like the main images, from
+# N_DOCKERFILE in N_CONTEXT (default the repo root). A repo's build.sh calls it.
+build_extra_image() {
+    local n="$1" tag="$2" version="$3" revision="$4" img df ctx
+    is_extra "$n" || die "build_extra_image: '$n' isn't in EXTRA_IMAGES"
+    img=$(extra_image "$n")
+    df=$(_extra_key "" "_DOCKERFILE" "$n"); ctx=$(_extra_key "" "_CONTEXT" "$n")
+    [ -n "$df" ] || die "build_extra_image: $(printf '%s' "$n" | tr 'a-z' 'A-Z')_DOCKERFILE isn't set in deploy.conf"
+    [ -f "$PROJECT_ROOT/$df" ] || die "build_extra_image: no $df"
+    info "Building ${img}:${tag} (${df}, context ${ctx:-.})"
+    docker build -f "$PROJECT_ROOT/$df" \
+        --label "${REVISION_LABEL}=${revision}" \
+        --label "${VERSION_LABEL}=${version}" \
+        --tag "${img}:${tag}" "$PROJECT_ROOT/${ctx:-.}" || die "build failed: ${img}:${tag}"
+    ok "Built ${img}:${tag}"
 }
 
 # The backend and frontend half of require_dev_runs.

@@ -14,6 +14,7 @@ Usage:
     scripts/maintenance/session_index.py                     # rebuild .claude/sessions/sessions.db
     scripts/maintenance/session_index.py --check             # validate every session doc
     scripts/maintenance/session_index.py --check F ...       # validate these files (pre-commit)
+    scripts/maintenance/session_index.py --versions          # each version line and its sessions
     scripts/maintenance/session_index.py --root DIR --db F   # another repo, another database
     scripts/maintenance/session_index.py --archive [--archive-days N] [--paths FOLDER ...]
                          # git mv sessions closed over N days ago (or any closed one under
@@ -31,6 +32,12 @@ session-index.conf (optional; key=value lines, # comments; an unknown key is an 
 `topics` must be slugs in devkit/knowledge/topics.conf (this repo's devkit/, else
 $SERTANTAI_HUB, else ~/Desktop/sertantai-hub; skipped with a note if none is
 found). Docs under archive/ are history: indexed, never checked.
+
+Version lines (session `2026-12-01-roadmap-versioning`; devkit/versions/README.md):
+the roadmaps in .claude/versions/vX.Y.md are indexed into `versions`, and --check
+validates them (`version` quoted "X.Y" matching the file name, `status` from
+VERSION_STATUSES, `opened`; at most one `active`). A session's optional
+`version: "X.Y"` must name a line that has a file, when the repo has .claude/versions/.
 
 Query, e.g.:
     sqlite3 .claude/sessions/sessions.db "select id, status, outcome from sessions order by opened"
@@ -59,6 +66,9 @@ except ModuleNotFoundError:
 STATUSES = {"active", "pending", "suspended", "closed"}
 OUTCOMES = {"success", "partial", "failed", "deferred"}
 TYPES = {"review", "bugfix", "feature", "ops", "meta"}
+VERSION_STATUSES = {"planned", "active", "released", "closed"}
+VERSION_LINE = re.compile(r"^\d+\.\d+$")
+VERSION_FILE = re.compile(r"^v(\d+\.\d+)\.md$")
 
 LEGACY_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)\.md$")
 FENCE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
@@ -68,7 +78,11 @@ SCHEMA = """
 CREATE TABLE sessions (
     id TEXT PRIMARY KEY, path TEXT NOT NULL, subdir TEXT, title TEXT NOT NULL, type TEXT,
     status TEXT NOT NULL, outcome TEXT, opened TEXT, closed TEXT, plan TEXT, issue TEXT,
-    topics TEXT, summary TEXT
+    topics TEXT, summary TEXT, version TEXT
+);
+CREATE TABLE versions (
+    version TEXT PRIMARY KEY, path TEXT NOT NULL, title TEXT, status TEXT NOT NULL, opened TEXT,
+    target TEXT, releases TEXT, milestone TEXT
 );
 CREATE TABLE decisions (
     id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL REFERENCES sessions(id),
@@ -105,6 +119,7 @@ CREATE TABLE feedback_links (
 );
 CREATE INDEX idx_sessions_status ON sessions(status);
 CREATE INDEX idx_sessions_opened ON sessions(opened);
+CREATE INDEX idx_sessions_version ON sessions(version);
 CREATE INDEX idx_lessons_tag ON lessons(tag);
 CREATE INDEX idx_dependencies_direction ON dependencies(direction);
 CREATE INDEX idx_bugs_status ON bugs(status);
@@ -119,7 +134,7 @@ SELECT b.* FROM bugs b
 WHERE b.status = 'open'
   AND NOT EXISTS (SELECT 1 FROM bugs b2 WHERE b2.pattern = b.pattern AND b2.status = 'fixed');
 """
-TABLES = ("sessions", "decisions", "lessons", "metrics", "artifacts", "dependencies", "bugs",
+TABLES = ("sessions", "versions", "decisions", "lessons", "metrics", "artifacts", "dependencies", "bugs",
           "feedback", "feedback_links")
 
 
@@ -224,6 +239,7 @@ def problems(fm: dict, root: Path) -> list[str]:
     if fm.get("type") and fm["type"] not in TYPES:
         out.append(f"type `{fm['type']}` is not one of {sorted(TYPES)}")
     out += shape_problems(fm)
+    out += session_version_problems(fm, root)
     topics = fm.get("topics")
     if topics is not None:
         if not isinstance(topics, list) or not all(isinstance(t, str) for t in topics):
@@ -236,6 +252,70 @@ def problems(fm: dict, root: Path) -> list[str]:
 
 
 HINT = " (an unquoted ': ' makes YAML read a mapping: quote the item)"
+
+
+def versions_dir(root: Path) -> Path:
+    return root / ".claude" / "versions"
+
+
+def session_version_problems(fm: dict, root: Path) -> list[str]:
+    """A session's optional `version`: a quoted "X.Y" naming a line in .claude/versions/."""
+    if "version" not in fm or fm["version"] is None:
+        return []
+    v = fm["version"]
+    if not isinstance(v, str):
+        return [f"`version` must be a quoted \"X.Y\" string (YAML read {v!r} as a {type(v).__name__})"]
+    if not VERSION_LINE.match(v):
+        return [f"`version` `{v}` is not X.Y"]
+    vdir = versions_dir(root)
+    if vdir.is_dir() and not (vdir / f"v{v}.md").exists():
+        return [f"`version` {v} has no roadmap .claude/versions/v{v}.md"]
+    return []
+
+
+def version_problems(path: Path, fm: dict) -> list[str]:
+    """What's missing or wrong in a roadmap file (devkit/versions/README.md)."""
+    out = [f"missing `{k}`" for k in ("version", "status", "opened") if not fm.get(k)]
+    m = VERSION_FILE.match(path.name)
+    if not m:
+        out.append("a roadmap file is named vX.Y.md")
+    v = fm.get("version")
+    if v is not None and not isinstance(v, str):
+        out.append(f"`version` must be a quoted \"X.Y\" string (YAML read {v!r} as a {type(v).__name__})")
+    elif v and m and v != m.group(1):
+        out.append(f"`version` {v} doesn't match the file name {path.name}")
+    status = fm.get("status")
+    if status and status not in VERSION_STATUSES:
+        out.append(f"status `{status}` is not one of {sorted(VERSION_STATUSES)}")
+    if fm.get("releases") is not None and not (
+            isinstance(fm["releases"], list) and all(isinstance(r, str) for r in fm["releases"])):
+        out.append("`releases` must be a list of tags (e.g. [v0.2.0])")
+    return out
+
+
+def is_version_doc(path: Path) -> bool:
+    return path.suffix == ".md" and path.parent.name == "versions" and path.parent.parent.name == ".claude"
+
+
+def check_versions(paths: list[Path], whole: bool, root: Path) -> int:
+    """Validate roadmap files; with `whole`, also that at most one line is active."""
+    bad, active = 0, []
+    for path in paths:
+        try:
+            fm = frontmatter(path.read_text(encoding="utf-8"))
+            issues = version_problems(path, fm)
+            if fm.get("status") == "active":
+                active.append(path.name)
+        except FrontmatterError as e:
+            issues = [str(e)]
+        for issue in issues:
+            print(f"{path}: {issue}", file=sys.stderr)
+        bad += bool(issues)
+    if whole and len(active) > 1:
+        print(f"{versions_dir(root)}: {len(active)} lines are active ({', '.join(active)}); "
+              "a repo has one", file=sys.stderr)
+        bad += 1
+    return bad
 
 
 def shape_problems(fm: dict) -> list[str]:
@@ -268,9 +348,9 @@ def shape_problems(fm: dict) -> list[str]:
 
 def check(paths: list[Path], root: Path, conf: dict) -> int:
     """Print `path: problem` lines; return 1 if any doc has a problem."""
-    bad = 0
+    bad = check_versions([p for p in paths if is_version_doc(p)], False, root)
     for path in paths:
-        if not is_session_doc(path) or in_archive(path):
+        if is_version_doc(path) or not is_session_doc(path) or in_archive(path):
             continue
         text = path.read_text(encoding="utf-8")
         if legacy_date(path, text, conf):
@@ -318,11 +398,12 @@ def index_session(conn, path: Path, sessions: Path, root: Path, conf: dict) -> s
             print(f"  WARN: {rel}: {issue}", file=sys.stderr)
     topics = fm.get("topics")
     conn.execute(
-        "INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (sid, rel, subdir, as_text(fm.get("session")) or sid, as_text(fm.get("type")),
          as_text(fm.get("status")) or "unknown", as_text(fm.get("outcome")), as_text(fm.get("opened")),
          as_text(fm.get("closed")), as_text(fm.get("plan")), as_text(fm.get("issue")),
-         json.dumps(topics) if isinstance(topics, list) else None, as_text(fm.get("summary"))),
+         json.dumps(topics) if isinstance(topics, list) else None, as_text(fm.get("summary")),
+         fm["version"] if isinstance(fm.get("version"), str) else None),
     )
     for d in as_list(fm.get("decisions")):
         if isinstance(d, dict) and d.get("what"):
@@ -444,15 +525,79 @@ def build(root: Path, db: Path, conf: dict) -> int:
         tally[index_session(conn, path, sessions, root, conf)] += 1
         if conf["max_lines"]:
             warn_if_long(path, sessions, conf["max_lines"])
+    nversions = index_versions(conn, root)
     feedback_ok = index_feedback(conn, root, conf["feedback_registers"]) if conf["feedback_registers"] else True
     conn.commit()
     counts = {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in TABLES}
     conn.close()
     print(f"Indexed {tally['indexed'] + tally['legacy']} sessions into {db} ({tally['legacy']} legacy, "
-          f"{tally['skipped']} without frontmatter, {tally['error']} that don't parse)")
+          f"{tally['skipped']} without frontmatter, {tally['error']} that don't parse), "
+          f"and {nversions} version lines")
     for table, count in counts.items():
         print(f"  {table}: {count}")
     return 1 if tally["error"] or not feedback_ok else 0
+
+
+def index_versions(conn, root: Path) -> int:
+    """Index .claude/versions/*.md (warning on problems); returns how many were indexed."""
+    vdir = versions_dir(root)
+    paths = sorted(vdir.glob("*.md")) if vdir.is_dir() else []
+    n = 0
+    for path in paths:
+        rel = path.relative_to(root).as_posix()
+        try:
+            fm = frontmatter(path.read_text(encoding="utf-8"))
+        except FrontmatterError as e:
+            print(f"  WARN: {rel}: {e}", file=sys.stderr)
+            continue
+        for issue in version_problems(path, fm):
+            print(f"  WARN: {rel}: {issue}", file=sys.stderr)
+        m = VERSION_FILE.match(path.name)
+        version = fm["version"] if isinstance(fm.get("version"), str) else (m.group(1) if m else path.stem)
+        title = next((ln[2:].strip() for ln in FENCE.sub("", path.read_text(encoding="utf-8"), count=1)
+                      .splitlines() if ln.startswith("# ")), None)
+        releases = fm.get("releases")
+        conn.execute("INSERT OR REPLACE INTO versions VALUES (?,?,?,?,?,?,?,?)",
+                     (version, rel, title, as_text(fm.get("status")) or "unknown", as_text(fm.get("opened")),
+                      as_text(fm.get("target")), json.dumps(releases) if isinstance(releases, list) else None,
+                      as_text(fm.get("milestone"))))
+        n += 1
+    return n
+
+
+def show_versions(db: Path) -> int:
+    """Print each version line, then its sessions by status (from a built index)."""
+    if not db.exists():
+        print(f"No index at {db}: run without --versions first", file=sys.stderr)
+        return 1
+    conn = sqlite3.connect(db)
+    lines = conn.execute("SELECT version, status, title, releases FROM versions").fetchall()
+    lines.sort(key=lambda r: tuple(int(x) for x in r[0].split(".")) if VERSION_LINE.match(r[0]) else (0,))
+    tagged = {r[0] for r in lines}
+    if not lines:
+        print("No version lines (.claude/versions/ is empty or missing).")
+    for version, status, title, releases in lines:
+        rel = ", ".join(json.loads(releases)) if releases else ""
+        rel = rel or "none"
+        print(f"v{version}  {status}  (releases: {rel})  {title or ''}".rstrip())
+        rows = conn.execute("SELECT id, status FROM sessions WHERE version = ? ORDER BY opened, id",
+                            (version,)).fetchall()
+        by: dict[str, list[str]] = {}
+        for sid, st in rows:
+            by.setdefault(st, []).append(sid)
+        for st in ("active", "pending", "suspended", "closed"):
+            if by.get(st):
+                print(f"  {st} ({len(by[st])}): " + ", ".join(by.pop(st)))
+        for st, ids in by.items():
+            print(f"  {st} ({len(ids)}): " + ", ".join(ids))
+        if not rows:
+            print("  no sessions")
+    orphans = [r[0] for r in conn.execute("SELECT DISTINCT version FROM sessions WHERE version IS NOT NULL")
+               if r[0] not in tagged]
+    if orphans:
+        print("Sessions name lines with no roadmap: " + ", ".join(sorted(orphans)))
+    conn.close()
+    return 0
 
 
 def archive_old_sessions(root: Path, days: int, paths: list[str] | None):
@@ -505,6 +650,7 @@ def main() -> int:
     parser.add_argument("--conf", type=Path,
                         help="the settings file (default: <root>/scripts/maintenance/session-index.conf)")
     parser.add_argument("--check", action="store_true", help="validate instead of building (exit 1 on a problem)")
+    parser.add_argument("--versions", action="store_true", help="list each version line and its sessions, after a build")
     parser.add_argument("--archive", action="store_true", help="archive old closed sessions via git mv, then build")
     parser.add_argument("--archive-days", type=int, default=30, help="the archive cutoff in days (default 30)")
     parser.add_argument("--paths", nargs="+", help="with --archive: folders whose closed sessions go at any age")
@@ -513,10 +659,19 @@ def main() -> int:
     root = args.root.resolve()
     conf = load_conf(root, args.conf)
     if args.check:
-        return check(args.files or sorted((root / ".claude" / "sessions").rglob("*.md")), root, conf)
+        if args.files:
+            return check(args.files, root, conf)
+        vdir = versions_dir(root)
+        bad = check(sorted((root / ".claude" / "sessions").rglob("*.md")), root, conf)
+        vbad = check_versions(sorted(vdir.glob("*.md")) if vdir.is_dir() else [], True, root)
+        return 1 if bad or vbad else 0
     if args.archive:
         archive_old_sessions(root, args.archive_days, args.paths)
-    return build(root, args.db or root / ".claude" / "sessions" / "sessions.db", conf)
+    db = args.db or root / ".claude" / "sessions" / "sessions.db"
+    if args.versions:
+        rc = build(root, db, conf)
+        return show_versions(db) or rc
+    return build(root, db, conf)
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ GHCR_TOKEN=$(gh auth token) ./scripts/deployment/push.sh <tag>
 ```
 
 **Since split step 8b (2026-12-02)** the deploy is the fleet's: `deploy-prod.sh` is a byte-identical copy of the hub's master. Its prod values are in `deploy-prod.conf`, and enforcement's extras in `deploy-prod.local.sh`. The first run is the cutover, step 8d. Until then the prod compose still has the pre-split single container.
-- **The admin image is the master's second backend** (hub#43, adopted in 8c, 2026-12-02): `--pull`, `--pin`, `--up admin`, `--logs admin` and `--rollback` cover it, and a prod `--pin` needs both dev containers on the tag, healthy.
+- **The admin image is the master's `admin` extra image** (hub#43, adopted in 8c, 2026-12-02; the generic `EXTRA_IMAGES` list since hub#51, recopied 2026-12-06: our `ADMIN_IMAGE` conf means `EXTRA_IMAGES=admin`): `--pull`, `--pin`, `--up admin`, `--logs admin` and `--rollback` cover it, and a prod `--pin` needs both dev containers on the tag, healthy.
 - **The dev services** are in the stack's dev compose (stack#9). The split images aren't on GHCR yet, so the first `deploy-dev.sh <tag>` after the split release is their first start.
 
 ## Available Scripts
