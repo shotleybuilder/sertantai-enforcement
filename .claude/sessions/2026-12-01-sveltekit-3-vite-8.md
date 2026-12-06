@@ -1,13 +1,45 @@
 ---
 session: SvelteKit 3 and Vite 8
 type: feature
-status: active
+status: closed
 opened: 2026-12-01
-plan: ~/.claude/plans/wondrous-toasting-plum.md   # approved 2026-12-06; copied to .claude/plans/ at close
+closed: 2026-12-06
+plan: .claude/plans/2026-12-01-sveltekit-3-vite-8.md   # approved 2026-12-06
 issue: "#48"
+topics: [e2e]
+outcome: success
+summary: >
+  Cleared all 25 Dependabot alerts (3 high) by removing a stray root manifest with
+  committed node_modules and upgrading the frontend to SvelteKit 3.5, Vite 8, TS 6
+  and echarts 6.1; npm audit 0, CI green, #48 closed. A Playwright/Firefox check
+  against auth from source on :4010 passed 6/6 and surfaced an older /reports bug (#49).
+decisions:
+  - what: Do the full Kit 3 / Vite 8 upgrade rather than a Vite-only bump
+    why: Kit's high (alert 17) has no 2.x fix; Kit 3 peers on Vite 8, TS 6 and vite-plugin-svelte 7
+    result: One upgrade; the hub's ebf3271 / 97cc298 were the map
+  - what: Keep echarts 5's look on /reports (palette + LegacyGridContainLabel)
+    why: A security upgrade shouldn't change what users see
+    result: charts/theme.ts, one place to drop it later
+  - what: Read route params through a per-component toStore helper, not runes
+    why: Legacy $ statements don't track $app/state; runes would flip whole components out of legacy mode
+    result: routeParams() in 7 [id] pages
+lessons:
+  - The checks (svelte-check, vitest, both builds, prerender) passed with an SSR 500 and a dev server that wouldn't start; only running the dev servers and a browser caught them. Smoke the dev servers before calling an upgrade done.
+  - Kit 3 removes svelte.config.js, $env/*, $app/stores and $app/environment's types, and writes $app/tsconfig into node_modules; the hub's upgrade commits were the fastest guide.
+  - "grep here is ugrep, where $ in a double-quoted pattern is an anchor; use -F for literal $app/... strings."
+  - On a shared :4010, reset only once at the end of the whole run (the hub's suite shares captured emails and rate limiters).
+artifacts:
+  - frontend/vite.config.ts, frontend/src/env.ts, frontend/src/lib/navigation/params.ts
+  - frontend/src/lib/components/reports/charts/theme.ts
+  - frontend/package.json, frontend/package-lock.json, tsconfig.json, tsconfig.admin.json
+  - removed root package.json, package-lock.json, node_modules/
+  - docs-dev/architecture/admin-production-split.md, .githooks/README.md, CHANGELOG.md
+enables:
+  - 2026-11-30-tenant-auth-e2e (recipe recorded there)
+  - "#49 /reports cold open"
 ---
 
-# Session: SvelteKit 3 and Vite 8 (ACTIVE)
+# Session: SvelteKit 3 and Vite 8 (CLOSED)
 
 ## Problem
 
@@ -23,7 +55,7 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-06.
 - ✅ Build: lock refresh / non-breaking `npm audit fix`; `npm audit` shows no high or critical.
 - ✅ Test: all frontend checks + the `check:prerender` / crawlable check; backend checks untouched but the pre-push hook runs them.
 - ✅ Verify in dev: tenant (5174) and admin (5179) apps, `/reports` charts, a tenant table load and the hub sign-in. (Playwright/Firefox against auth :4010, 6/6; the hub login and refresh round-trip left to `2026-11-30-tenant-auth-e2e`: Finding 17.)
-- ⬜ Close: comment on #48 with what cleared; Dependabot re-scan after push.
+- ✅ Close: comment on #48 with what cleared; Dependabot re-scan after push.
 
 ## Pass rule (fixed)
 
@@ -48,10 +80,10 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-06.
 
 ## Parking list
 
-- #47 Ash advisory round 2 (backend; not taken here).
-- svelte-table-kit: move off `$app/environment` (Finding 12; its own repo).
-- `/reports` empty when opened directly (Finding 16): an issue, on Jason's go.
-- Commit the Playwright setup and specs: the `2026-11-30-tenant-auth-e2e` session (Finding 17 has the recipe).
+- #47 Ash advisory round 2 → dropped here: tracked by its own devkit-drift issue #47.
+- svelte-table-kit off `$app/environment` → Finding 12, parked with its owner.
+- `/reports` empty when opened directly → GitHub issue #49.
+- Commit the Playwright setup and specs → the pending `2026-11-30-tenant-auth-e2e` session (recipe added to its doc).
 
 ## Findings
 
@@ -68,14 +100,26 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-06.
 | 9 | Minor | `$app/state` in legacy `$:` | Legacy `$:` doesn't track `$app/state`; the 7 `[id]` pages read params through a `toStore` helper. First version made the store at module level → **500 on `/legislation/:id` in SSR** (`state_read_outside_render`); now `routeParams()` per component. Missed by check/test/build; caught by the dev smoke. | Fix | `bc25f33c` |
 | 10 | Major | Vite 8 command lock | Vite 8 refuses a second dev server on the same `cacheDir`: `dev:admin` (5179) would not start beside `dev` (5174), breaking `sert-enf-start`. Per-role `cacheDir`. | Fix | `bc25f33c` |
 | 11 | Minor | tests | msw 2.15 (lock refresh) throws on a second `listen()` (`admin.test.ts` → `beforeAll`); `seo.test` read `svelte.config.js`; `$app/environment` still mocked for svelte-table-kit; vitest 4's ignored `poolOptions` dropped. | Fix | `7fd479b4` |
-| 12 | Minor | `@shotleybuilder/svelte-table-kit` 0.6.0 | Imports the deprecated `$app/environment` (Kit 3 keeps a shim with a dev warning). Fix belongs in that package's repo. | Park | |
+| 12 | Minor | `@shotleybuilder/svelte-table-kit` 0.6.0 | Imports the deprecated `$app/environment` (Kit 3 keeps a shim with a dev warning). Fix belongs in that package's repo. | Park | Owner: svelte-table-kit repo; works until Kit drops the shim |
 | 13 | Minor | echarts 6 | New default palette and `grid.containLabel` layout; `/reports` keeps 5's look via `charts/theme.ts` (5's nine colours + `LegacyGridContainLabel`). | Fix | `cf283e16` |
 | 14 | Minor | `@tailwindcss/typography` 0.5.20 | Pins postcss-selector-parser 6.0.10 (moderate); scoped `overrides` to 6.1.6, `.prose` selectors unchanged. `npm audit`: 0. | Fix | `6a94bb85` |
 | 15 | Info | prettier-plugin-svelte 4 | Rewraps inline tags in 10 pages (whitespace). Lint 79 warnings, 0 errors. | — | `7fd479b4` |
-| 16 | Major | `/reports` (pre-existing) | Opened directly, `/reports` shows 0 everywhere and makes **no API call**: `useCasesQuery` reads `casesStore`, which only the `/cases` loader fills (since the Electric removal, `3f184ac2`, 2026-12-04). Not caused by the upgrade; the charts draw on echarts 6 with no errors. | Issue (Jason's go) | |
+| 16 | Major | `/reports` (pre-existing) | Opened directly, `/reports` shows 0 everywhere and makes **no API call**: `useCasesQuery` reads `casesStore`, which only the `/cases` loader fills (since the Electric removal, `3f184ac2`, 2026-12-04). Not caused by the upgrade; the charts draw on echarts 6 with no errors. | Issue | #49 |
 | 17 | Info | e2e | Browser check, SIF-style (Playwright 1.59 from SIF's node_modules, Firefox 1543), scratchpad only: auth from source on :4010 (the auth session's window; prefix `enforcement-e2e-`, one reset at the end, orgs `[]` after); a tenant-role dev backend on :4022 (`ENFORCEMENT_ROLE=tenant MIX_BUILD_PATH=_build/dev_tenant SERTANTAI_AUTH_URL=http://localhost:4010`), since :4002 is the stack's 0.2.1 container; the tenant Vite with `PUBLIC_API_URL=http://localhost:4022`. 6/6: public pages; `/auth/callback` → `/cases` with 20 rows (`/api/tables/cases` 200); `/reports` 4 canvases; `/legislation/:id` renders (Finding 9's fix); signed out → `http://localhost:4006/api/auth/refresh` (`$app/env/public`); admin SPA routes on :5179, no page errors. Not covered: the hub login and the refresh round-trip (the hub was on Docker auth). | — | |
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Outcome
+
+Pass rule:
+1. PASS: `npm audit` in `frontend/` reports 0 vulnerabilities; no root manifest remains (`a52e49da`).
+2. PASS: after the push (`fb1a976d..11edd6ec`), Dependabot shows 25 alerts, all `fixed`, 0 open.
+3. PASS: `format:check`, `lint` (0 errors, 79 warnings), `check`, `check:admin`, `test:run` (446 passed, 33 skipped), `build`, `build:admin`, `check:prerender`, all at `bc25f33c`. The pre-push hook passed the backend checks too (Dialyzer, Sobelow, deps audit, `mix test` in both roles), and CI was green on all 5 jobs.
+4. PASS: dev smoke, Playwright/Firefox against auth on :4010, 6/6 (Finding 17). The hub login and the refresh round-trip are left to `2026-11-30-tenant-auth-e2e`.
+
+Docs: `docs-dev/architecture/admin-production-split.md` (the role config is now in `vite.config.ts`, with a per-role `cacheDir`) and `.githooks/README.md` (`src/env.ts`, not `$env/static/public`). No `/api` or auth-contract change, so no hub, auth or stack follow-up. The images build the frontend from the same `PUBLIC_*` build args.
+Knowledge: e2e — no change to the hub note; the enforcement recipe is in the tenant-auth-e2e session.
+Changelog: a Security entry under [Unreleased]. Ships at the next deploy.
