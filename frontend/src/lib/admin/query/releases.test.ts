@@ -15,7 +15,7 @@ import {
 	type SampleEntry
 } from './releases';
 
-vi.mock('$env/static/public', () => ({
+vi.mock('$app/env/public', () => ({
 	PUBLIC_API_URL: 'http://localhost:4002'
 }));
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import PageMeta from '$lib/components/PageMeta.svelte';
 	import { isPrerenderedPath } from '$lib/seo';
 
@@ -9,12 +9,12 @@
 	export let description = '';
 </script>
 
-{#if isPrerenderedPath($page.url.pathname)}
-	<PageMeta path={$page.url.pathname} />
+{#if isPrerenderedPath(page.url.pathname)}
+	<PageMeta path={page.url.pathname} />
 {/if}
 
 <svelte:head>
-	{#if !isPrerenderedPath($page.url.pathname)}
+	{#if !isPrerenderedPath(page.url.pathname)}
 		<title>{title} | Sertantai Enforcement</title>
 		{#if description}<meta name="description" content={description} />{/if}
 	{/if}

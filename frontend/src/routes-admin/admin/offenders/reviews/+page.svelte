@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useMatchReviewsQuery, type ReviewStatus } from '$lib/admin/query/match-reviews';
 
 	// Active status filter
@@ -128,9 +128,9 @@
 				>
 					All Reviews
 					{#if activeStatus === 'all' && reviews.length > 0}
-						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800"
-							>{reviews.length}</span
-						>
+						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800">
+							{reviews.length}
+						</span>
 					{/if}
 				</button>
 
@@ -142,9 +142,9 @@
 				>
 					Pending
 					{#if activeStatus === 'pending' && reviews.length > 0}
-						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800"
-							>{reviews.length}</span
-						>
+						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800">
+							{reviews.length}
+						</span>
 					{/if}
 				</button>
 
@@ -156,9 +156,9 @@
 				>
 					Needs Review
 					{#if activeStatus === 'needs_review' && reviews.length > 0}
-						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-yellow-100 text-yellow-800"
-							>{reviews.length}</span
-						>
+						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-yellow-100 text-yellow-800">
+							{reviews.length}
+						</span>
 					{/if}
 				</button>
 
@@ -170,9 +170,9 @@
 				>
 					Approved
 					{#if activeStatus === 'approved' && reviews.length > 0}
-						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-green-100 text-green-800"
-							>{reviews.length}</span
-						>
+						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-green-100 text-green-800">
+							{reviews.length}
+						</span>
 					{/if}
 				</button>
 
@@ -184,9 +184,9 @@
 				>
 					Skipped
 					{#if activeStatus === 'skipped' && reviews.length > 0}
-						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-gray-100 text-gray-800"
-							>{reviews.length}</span
-						>
+						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-gray-100 text-gray-800">
+							{reviews.length}
+						</span>
 					{/if}
 				</button>
 			</nav>

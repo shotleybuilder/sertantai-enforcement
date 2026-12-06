@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useScrapeSessions } from '$lib/admin/query/scrapeSessions';
 	import type { SessionFilters } from '$lib/admin/query/scrapeSessions';
 	import { useStopScrapingMutation } from '$lib/admin/query/scraping';

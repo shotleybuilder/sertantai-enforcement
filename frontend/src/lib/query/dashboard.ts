@@ -1,5 +1,5 @@
 import { createQuery } from '@tanstack/svelte-query';
-import { PUBLIC_API_URL } from '$env/static/public';
+import { PUBLIC_API_URL } from '$app/env/public';
 import { authFetch } from '$lib/auth/client';
 
 export interface DashboardStats {

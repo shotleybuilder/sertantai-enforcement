@@ -14,7 +14,7 @@
  * `authFetch` has `fetch`'s signature; `$lib/data/http` reads the API with it.
  */
 
-import { PUBLIC_API_URL } from '$env/static/public';
+import { PUBLIC_API_URL } from '$app/env/public';
 import { refreshSession, redirectToLogin } from './refresh';
 import { session } from '$lib/stores/session';
 

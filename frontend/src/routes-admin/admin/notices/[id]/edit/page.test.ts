@@ -9,16 +9,11 @@ vi.mock('$app/navigation', () => ({
 	goto: vi.fn()
 }));
 
-vi.mock('$app/stores', () => ({
-	page: {
-		subscribe: (fn: (value: any) => void) => {
-			fn({ params: { id: 'test-notice-123' } });
-			return () => {};
-		}
-	}
+vi.mock('$app/state', () => ({
+	page: { params: { id: 'test-notice-123' } }
 }));
 
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	browser: true
 }));
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useScrapingConfigsQuery } from '$lib/admin/query/scraping-configs';
 
 	// TanStack Query for scraping configs
@@ -163,9 +163,9 @@
 				<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
 					<h3 class="text-lg leading-6 font-medium text-gray-900">Active Scraping Configuration</h3>
 					<p class="mt-1 text-sm text-gray-500">
-						Currently active configuration profile: <span class="font-medium text-gray-900"
-							>{activeConfig.name}</span
-						>
+						Currently active configuration profile: <span class="font-medium text-gray-900">
+							{activeConfig.name}
+						</span>
 					</p>
 				</div>
 

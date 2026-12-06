@@ -38,12 +38,12 @@
 				</div>
 			</div>
 			<nav class="flex items-center space-x-4">
-				<a href="/dashboard" class="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-					>Dashboard</a
-				>
-				<a href="/data" class="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-					>Browse Data</a
-				>
+				<a href="/dashboard" class="text-sm text-gray-600 hover:text-gray-900 transition-colors">
+					Dashboard
+				</a>
+				<a href="/data" class="text-sm text-gray-600 hover:text-gray-900 transition-colors">
+					Browse Data
+				</a>
 			</nav>
 		</div>
 	</header>

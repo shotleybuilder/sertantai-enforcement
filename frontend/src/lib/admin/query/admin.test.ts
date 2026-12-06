@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import { fetchAdminStats, type AdminStats } from './admin';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 // Mock PUBLIC_API_URL
-vi.mock('$env/static/public', () => ({
+vi.mock('$app/env/public', () => ({
 	PUBLIC_API_URL: 'http://localhost:4002'
 }));
 
@@ -70,9 +70,13 @@ function createTestQueryClient() {
 describe('Admin Query - API Integration', () => {
 	let queryClient: QueryClient;
 
+	// msw 2.15 throws on a second listen(): start once, reset between tests
+	beforeAll(() => {
+		server.listen({ onUnhandledRequest: 'error' });
+	});
+
 	beforeEach(() => {
 		queryClient = createTestQueryClient();
-		server.listen({ onUnhandledRequest: 'error' });
 	});
 
 	afterEach(() => {

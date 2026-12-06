@@ -137,9 +137,9 @@
 								<tr>
 									<td class="px-4 py-2 text-gray-500">{i + 1}</td>
 									<td class="px-4 py-2">
-										<a href="/offenders" class="text-blue-600 hover:text-blue-800"
-											>{offender.name}</a
-										>
+										<a href="/offenders" class="text-blue-600 hover:text-blue-800">
+											{offender.name}
+										</a>
 									</td>
 									<td class="px-4 py-2 text-gray-600">{offender.industry ?? 'Unknown'}</td>
 									<td class="px-4 py-2 text-right font-medium text-gray-900">

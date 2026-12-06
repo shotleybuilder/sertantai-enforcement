@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useCreateScrapingConfigMutation } from '$lib/admin/query/scraping-configs';
 
 	// TanStack mutation
@@ -276,9 +276,9 @@
 						</div>
 
 						<div class="sm:col-span-2">
-							<label for="description" class="block text-sm font-medium text-gray-700"
-								>Description</label
-							>
+							<label for="description" class="block text-sm font-medium text-gray-700">
+								Description
+							</label>
 							<textarea
 								id="description"
 								bind:value={description}
@@ -299,9 +299,9 @@
 				<div class="px-4 py-5 sm:p-6">
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 						<div>
-							<label for="hse_base_url" class="block text-sm font-medium text-gray-700"
-								>HSE Base URL *</label
-							>
+							<label for="hse_base_url" class="block text-sm font-medium text-gray-700">
+								HSE Base URL *
+							</label>
 							<input
 								type="url"
 								id="hse_base_url"
@@ -312,9 +312,9 @@
 						</div>
 
 						<div>
-							<label for="hse_database" class="block text-sm font-medium text-gray-700"
-								>HSE Database *</label
-							>
+							<label for="hse_database" class="block text-sm font-medium text-gray-700">
+								HSE Database *
+							</label>
 							<select
 								id="hse_database"
 								bind:value={hse_database}
@@ -338,9 +338,9 @@
 				<div class="px-4 py-5 sm:p-6">
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
 						<div>
-							<label for="requests_per_minute" class="block text-sm font-medium text-gray-700"
-								>Requests per Minute</label
-							>
+							<label for="requests_per_minute" class="block text-sm font-medium text-gray-700">
+								Requests per Minute
+							</label>
 							<input
 								type="number"
 								id="requests_per_minute"
@@ -352,9 +352,9 @@
 						</div>
 
 						<div>
-							<label for="network_timeout_ms" class="block text-sm font-medium text-gray-700"
-								>Network Timeout (ms)</label
-							>
+							<label for="network_timeout_ms" class="block text-sm font-medium text-gray-700">
+								Network Timeout (ms)
+							</label>
 							<input
 								type="number"
 								id="network_timeout_ms"
@@ -367,9 +367,9 @@
 						</div>
 
 						<div>
-							<label for="pause_between_pages_ms" class="block text-sm font-medium text-gray-700"
-								>Pause Between Pages (ms)</label
-							>
+							<label for="pause_between_pages_ms" class="block text-sm font-medium text-gray-700">
+								Pause Between Pages (ms)
+							</label>
 							<input
 								type="number"
 								id="pause_between_pages_ms"
@@ -395,8 +395,9 @@
 							<label
 								for="consecutive_existing_threshold"
 								class="block text-sm font-medium text-gray-700"
-								>Consecutive Existing Threshold</label
 							>
+								Consecutive Existing Threshold
+							</label>
 							<input
 								type="number"
 								id="consecutive_existing_threshold"
@@ -409,9 +410,9 @@
 						</div>
 
 						<div>
-							<label for="max_pages_per_session" class="block text-sm font-medium text-gray-700"
-								>Max Pages per Session</label
-							>
+							<label for="max_pages_per_session" class="block text-sm font-medium text-gray-700">
+								Max Pages per Session
+							</label>
 							<input
 								type="number"
 								id="max_pages_per_session"
@@ -423,9 +424,9 @@
 						</div>
 
 						<div>
-							<label for="max_consecutive_errors" class="block text-sm font-medium text-gray-700"
-								>Max Consecutive Errors</label
-							>
+							<label for="max_consecutive_errors" class="block text-sm font-medium text-gray-700">
+								Max Consecutive Errors
+							</label>
 							<input
 								type="number"
 								id="max_consecutive_errors"
@@ -437,9 +438,9 @@
 						</div>
 
 						<div>
-							<label for="batch_size" class="block text-sm font-medium text-gray-700"
-								>Batch Size</label
-							>
+							<label for="batch_size" class="block text-sm font-medium text-gray-700">
+								Batch Size
+							</label>
 							<input
 								type="number"
 								id="batch_size"
@@ -470,9 +471,9 @@
 								/>
 							</div>
 							<div class="ml-3">
-								<label for="scheduled_scraping_enabled" class="font-medium text-gray-700"
-									>Scheduled Scraping</label
-								>
+								<label for="scheduled_scraping_enabled" class="font-medium text-gray-700">
+									Scheduled Scraping
+								</label>
 								<p class="text-sm text-gray-500">Enable automatic scheduled scraping runs</p>
 							</div>
 						</div>
@@ -487,9 +488,9 @@
 								/>
 							</div>
 							<div class="ml-3">
-								<label for="manual_scraping_enabled" class="font-medium text-gray-700"
-									>Manual Scraping</label
-								>
+								<label for="manual_scraping_enabled" class="font-medium text-gray-700">
+									Manual Scraping
+								</label>
 								<p class="text-sm text-gray-500">Allow admin-triggered manual scraping</p>
 							</div>
 						</div>
@@ -504,9 +505,9 @@
 								/>
 							</div>
 							<div class="ml-3">
-								<label for="real_time_progress_enabled" class="font-medium text-gray-700"
-									>Real-time Progress</label
-								>
+								<label for="real_time_progress_enabled" class="font-medium text-gray-700">
+									Real-time Progress
+								</label>
 								<p class="text-sm text-gray-500">Enable real-time progress updates via PubSub</p>
 							</div>
 						</div>
@@ -521,9 +522,9 @@
 								/>
 							</div>
 							<div class="ml-3">
-								<label for="admin_notifications_enabled" class="font-medium text-gray-700"
-									>Admin Notifications</label
-								>
+								<label for="admin_notifications_enabled" class="font-medium text-gray-700">
+									Admin Notifications
+								</label>
 								<p class="text-sm text-gray-500">Send notifications for critical errors</p>
 							</div>
 						</div>
@@ -539,9 +540,9 @@
 				<div class="px-4 py-5 sm:p-6">
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 						<div>
-							<label for="daily_scrape_cron" class="block text-sm font-medium text-gray-700"
-								>Daily Scrape Schedule</label
-							>
+							<label for="daily_scrape_cron" class="block text-sm font-medium text-gray-700">
+								Daily Scrape Schedule
+							</label>
 							<input
 								type="text"
 								id="daily_scrape_cron"
@@ -553,9 +554,9 @@
 						</div>
 
 						<div>
-							<label for="weekly_scrape_cron" class="block text-sm font-medium text-gray-700"
-								>Weekly Scrape Schedule</label
-							>
+							<label for="weekly_scrape_cron" class="block text-sm font-medium text-gray-700">
+								Weekly Scrape Schedule
+							</label>
 							<input
 								type="text"
 								id="weekly_scrape_cron"

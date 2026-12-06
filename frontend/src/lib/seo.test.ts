@@ -33,7 +33,7 @@ describe('prerendered public pages', () => {
 	});
 
 	it('the SPA fallback is 200.html, so index.html can be the prerendered home', () => {
-		expect(read('svelte.config.js')).toMatch(/fallback: '200\.html'/);
+		expect(read('vite.config.ts')).toMatch(/fallback: '200\.html'/);
 	});
 
 	it('isPrerenderedPath matches only those paths', () => {

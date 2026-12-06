@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { params } from '$lib/navigation/params';
 	import { legislation as legislationLoader } from '$lib/data/loaders';
 	import type { Legislation } from '$lib/db/schema';
 
 	// Get legislation ID from URL
-	$: legislationId = $page.params.id;
+	$: legislationId = $params.id;
 
 	// Reactive data
 	const cachedLegislation = legislationLoader.rows;

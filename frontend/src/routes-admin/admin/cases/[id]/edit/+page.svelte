@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { params } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useCaseQuery, useUpdateCaseMutation } from '$lib/admin/query/cases-edit';
 
 	// Get case ID from URL
 	// Always set on this [id] route; the type allows undefined
-	$: caseId = $page.params.id ?? '';
+	$: caseId = $params.id ?? '';
 
 	// TanStack queries
 	$: caseQuery = browser ? useCaseQuery(caseId) : null;

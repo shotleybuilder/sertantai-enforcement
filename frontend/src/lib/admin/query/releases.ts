@@ -8,7 +8,7 @@
 
 import { createQuery, createMutation } from '@tanstack/svelte-query';
 import { queryClient } from '$lib/query/client';
-import { PUBLIC_API_URL } from '$env/static/public';
+import { PUBLIC_API_URL } from '$app/env/public';
 import { adminFetch } from '$lib/admin/fetch';
 
 export type ReleaseStatus =

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import LineChart from '$lib/components/reports/charts/LineChart.svelte';
 	import BarChart from '$lib/components/reports/charts/BarChart.svelte';
@@ -157,9 +157,9 @@
 			<div class="bg-white rounded-lg shadow p-6 mb-6">
 				<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
 					<div>
-						<label for="reports-period" class="block text-sm font-medium text-gray-700 mb-2"
-							>Time Period</label
-						>
+						<label for="reports-period" class="block text-sm font-medium text-gray-700 mb-2">
+							Time Period
+						</label>
 						<select
 							id="reports-period"
 							bind:value={period}
@@ -174,9 +174,9 @@
 					</div>
 
 					<div>
-						<label for="reports-agency" class="block text-sm font-medium text-gray-700 mb-2"
-							>Agency</label
-						>
+						<label for="reports-agency" class="block text-sm font-medium text-gray-700 mb-2">
+							Agency
+						</label>
 						<select
 							id="reports-agency"
 							bind:value={selectedAgency}
@@ -188,9 +188,9 @@
 					</div>
 
 					<div>
-						<label for="reports-result" class="block text-sm font-medium text-gray-700 mb-2"
-							>Result Type</label
-						>
+						<label for="reports-result" class="block text-sm font-medium text-gray-700 mb-2">
+							Result Type
+						</label>
 						<select
 							id="reports-result"
 							bind:value={selectedResult}

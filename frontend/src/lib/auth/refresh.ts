@@ -8,7 +8,7 @@
  * sets a new access cookie. One refresh per tab at a time.
  */
 
-import { PUBLIC_HUB_URL, PUBLIC_HUB_API_URL } from '$env/static/public';
+import { PUBLIC_HUB_URL, PUBLIC_HUB_API_URL } from '$app/env/public';
 
 /** `ok`: a new access cookie is set. `superseded`: another tab refreshed first (409), so the cookie is set too. */
 export type RefreshResult = 'ok' | 'superseded' | 'failed';

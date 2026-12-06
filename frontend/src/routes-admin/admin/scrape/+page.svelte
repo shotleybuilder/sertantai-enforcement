@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { writable } from 'svelte/store';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useStartScrapingMutation, useStopScrapingMutation } from '$lib/admin/query/scraping';
 	import { createSSEStore } from '$lib/admin/stores/sse';
 	import ScrapingProgress from '$lib/admin/components/ScrapingProgress.svelte';

@@ -8,7 +8,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import NoticesPage from './+page.svelte';
 import { clearKept } from '$lib/data/http';
 
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 const notice = (id: string) => ({

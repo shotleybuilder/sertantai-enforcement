@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useAgenciesQuery } from '$lib/query/agencies';
 	import { useDeleteAgencyMutation } from '$lib/admin/query/agencies';
 

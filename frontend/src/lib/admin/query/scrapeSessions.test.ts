@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { get } from 'svelte/store';
 
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 
 import { fetchScrapeSessions } from './scrapeSessions';
 import { scrapeSessionsStore } from '$lib/admin/stores/scrapeSessions';

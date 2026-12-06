@@ -1,4 +1,4 @@
-import type { HandleClientError } from '@sveltejs/kit';
+import type { HandleClientError } from '@sveltejs/kit/hooks';
 import { captureError, initErrorTracking } from '$lib/errorTracking';
 
 // Error reports to GlitchTip (#25; the hub's devkit/errors). Off unless

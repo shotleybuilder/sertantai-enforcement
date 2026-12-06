@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { params } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import {
 		useMatchReviewQuery,
 		useApproveMatchMutation,
@@ -12,7 +12,7 @@
 
 	// Get review ID from URL
 	// Always set on this [id] route; the type allows undefined
-	$: reviewId = $page.params.id ?? '';
+	$: reviewId = $params.id ?? '';
 
 	// TanStack queries
 	$: reviewQuery = browser ? useMatchReviewQuery(reviewId) : null;
@@ -374,8 +374,7 @@
 											rows="2"
 											class="flex-1 shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md"
 											placeholder="Add notes about why this needs later review..."
-											disabled={review.status !== 'pending'}
-										></textarea>
+											disabled={review.status !== 'pending'}></textarea>
 										<button
 											on:click={handleFlag}
 											disabled={$flagMutation?.isPending || review.status !== 'pending'}
@@ -404,9 +403,9 @@
 						{#if review.status !== 'pending'}
 							<div class="mt-4 p-4 bg-gray-50 rounded-md">
 								<p class="text-sm text-gray-700">
-									This review has already been processed with status: <strong class="capitalize"
-										>{review.status}</strong
-									>
+									This review has already been processed with status: <strong class="capitalize">
+										{review.status}
+									</strong>
 									{#if review.reviewed_at}
 										on {formatDate(review.reviewed_at)}
 									{/if}

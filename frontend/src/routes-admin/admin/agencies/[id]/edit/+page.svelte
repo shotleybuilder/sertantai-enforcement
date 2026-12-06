@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { params } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useAgencyQuery } from '$lib/query/agencies';
 	import { useUpdateAgencyMutation } from '$lib/admin/query/agencies';
 
 	// Get agency ID from route params
-	$: id = $page.params.id;
+	$: id = $params.id;
 
 	// TanStack queries/mutations (only in browser, not SSR)
 	$: agencyQuery = browser && id ? useAgencyQuery(id) : null;

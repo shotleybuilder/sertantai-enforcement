@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import { browser } from '$app/environment';
+	import { params } from '$lib/navigation/params';
+	import { browser } from '$app/env';
 	import {
 		useReleaseQuery,
 		useReleaseActionMutation,
@@ -11,7 +11,7 @@
 		type SampleEntry
 	} from '$lib/admin/query/releases';
 
-	$: id = $page.params.id ?? '';
+	$: id = $params.id ?? '';
 	$: releaseQuery = browser && id ? useReleaseQuery(id) : null;
 	const actionMutation = browser ? useReleaseActionMutation() : null;
 
@@ -87,8 +87,9 @@
 			<a href="/admin/releases" class="text-sm text-indigo-600 hover:underline">← Releases</a>
 			<h1 class="mt-2 text-3xl font-bold text-gray-900">
 				Release
-				{#if release}<span class="text-lg font-normal text-gray-500">{label(release.status)}</span
-					>{/if}
+				{#if release}<span class="text-lg font-normal text-gray-500">
+						{label(release.status)}
+					</span>{/if}
 			</h1>
 		</div>
 	</div>
@@ -162,9 +163,9 @@
 			{#if release.check_results}
 				<section>
 					<h2 class="text-lg font-semibold text-gray-900 mb-3">
-						Checks {#if release.check_set_version}<span class="text-sm font-normal text-gray-500"
-								>(set v{release.check_set_version})</span
-							>{/if}
+						Checks {#if release.check_set_version}<span class="text-sm font-normal text-gray-500">
+								(set v{release.check_set_version})
+							</span>{/if}
 					</h2>
 					<div class="bg-white shadow rounded-md divide-y divide-gray-100">
 						{#each Object.entries(release.check_results).sort() as [name, outcome] (name)}
@@ -172,8 +173,9 @@
 								<summary class="cursor-pointer flex items-center gap-3">
 									<span
 										class="px-2 py-0.5 rounded text-xs font-medium {resultClass[outcome.result]}"
-										>{outcome.result}</span
 									>
+										{outcome.result}
+									</span>
 									<span class="font-medium">{label(name)}</span>
 								</summary>
 								<pre class="mt-2 text-xs bg-gray-50 p-2 rounded overflow-x-auto">{JSON.stringify(
@@ -193,11 +195,13 @@
 					<div class="bg-white shadow rounded-md overflow-x-auto">
 						<table class="min-w-full text-sm divide-y divide-gray-200">
 							<thead class="bg-gray-50 text-left text-gray-500">
-								<tr
-									><th class="px-4 py-2">Table</th><th class="px-4 py-2">Upserts</th><th
-										class="px-4 py-2">Deletes</th
-									></tr
-								>
+								<tr>
+									<th class="px-4 py-2">Table</th><th class="px-4 py-2">Upserts</th><th
+										class="px-4 py-2"
+									>
+										Deletes
+									</th>
+								</tr>
 							</thead>
 							<tbody class="divide-y divide-gray-100">
 								{#each Object.entries(release.counts) as [table, ops] (table)}
@@ -259,9 +263,9 @@
 									<tr class="align-top">
 										<td class="pr-3 py-0.5 text-gray-500 w-48">{field}</td>
 										{#if entry.before}
-											<td class="pr-3 py-0.5 text-red-700 line-through break-all"
-												>{show(entry.before[field])}</td
-											>
+											<td class="pr-3 py-0.5 text-red-700 line-through break-all">
+												{show(entry.before[field])}
+											</td>
 										{/if}
 										<td class="py-0.5 break-all">{show(entry.row[field])}</td>
 									</tr>

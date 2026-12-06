@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import {
 		useDuplicatesQuery,
 		useDeleteDuplicatesMutation,
@@ -159,9 +159,9 @@
 				>
 					Cases
 					{#if activeTab === 'cases' && duplicateGroups.length > 0}
-						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800"
-							>{duplicateGroups.length}</span
-						>
+						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800">
+							{duplicateGroups.length}
+						</span>
 					{/if}
 				</button>
 
@@ -173,9 +173,9 @@
 				>
 					Notices
 					{#if activeTab === 'notices' && duplicateGroups.length > 0}
-						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800"
-							>{duplicateGroups.length}</span
-						>
+						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800">
+							{duplicateGroups.length}
+						</span>
 					{/if}
 				</button>
 
@@ -187,9 +187,9 @@
 				>
 					Offenders
 					{#if activeTab === 'offenders' && duplicateGroups.length > 0}
-						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800"
-							>{duplicateGroups.length}</span
-						>
+						<span class="ml-2 py-0.5 px-2 rounded-full text-xs bg-blue-100 text-blue-800">
+							{duplicateGroups.length}
+						</span>
 					{/if}
 				</button>
 			</nav>
@@ -314,70 +314,83 @@
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Regulator ID</th
 									>
+										Regulator ID
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Offender</th
 									>
+										Offender
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Result</th
 									>
+										Result
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Fine Amount</th
 									>
+										Fine Amount
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Sentence Date</th
 									>
+										Sentence Date
+									</th>
 								{:else if activeTab === 'notices'}
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Regulator ID</th
 									>
+										Regulator ID
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Ref Number</th
 									>
+										Ref Number
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Offender</th
 									>
+										Offender
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Type</th
 									>
+										Type
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Issued Date</th
 									>
+										Issued Date
+									</th>
 								{:else}
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Name</th
 									>
+										Name
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Company Number</th
 									>
+										Company Number
+									</th>
 									<th
 										scope="col"
 										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-										>Inserted At</th
 									>
+										Inserted At
+									</th>
 								{/if}
 							</tr>
 						</thead>
@@ -397,39 +410,39 @@
 									</td>
 									{#if activeTab === 'cases'}
 										{@const c = record as CaseDuplicate}
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{c.regulator_id || '—'}</td
-										>
+										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											{c.regulator_id || '—'}
+										</td>
 										<td class="px-6 py-4 text-sm text-gray-900">{c.offender_name || '—'}</td>
 										<td class="px-6 py-4 text-sm text-gray-900">{c.case_result || '—'}</td>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{c.fine_amount ? `£${c.fine_amount.toLocaleString()}` : '—'}</td
-										>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
-											>{formatDate(c.sentence_date)}</td
-										>
+										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											{c.fine_amount ? `£${c.fine_amount.toLocaleString()}` : '—'}
+										</td>
+										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+											{formatDate(c.sentence_date)}
+										</td>
 									{:else if activeTab === 'notices'}
 										{@const n = record as NoticeDuplicate}
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{n.regulator_id || '—'}</td
-										>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{n.regulator_ref_number || '—'}</td
-										>
+										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											{n.regulator_id || '—'}
+										</td>
+										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											{n.regulator_ref_number || '—'}
+										</td>
 										<td class="px-6 py-4 text-sm text-gray-900">{n.offender_name || '—'}</td>
 										<td class="px-6 py-4 text-sm text-gray-900">{n.notice_type || '—'}</td>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
-											>{formatDate(n.issued_date)}</td
-										>
+										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+											{formatDate(n.issued_date)}
+										</td>
 									{:else}
 										{@const o = record as OffenderDuplicate}
 										<td class="px-6 py-4 text-sm text-gray-900">{o.name || '—'}</td>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-											>{o.company_number || '—'}</td
-										>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
-											>{formatDate(o.inserted_at)}</td
-										>
+										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											{o.company_number || '—'}
+										</td>
+										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+											{formatDate(o.inserted_at)}
+										</td>
 									{/if}
 								</tr>
 							{/each}

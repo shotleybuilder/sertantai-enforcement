@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { params } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useOffenderQuery, useUpdateOffenderMutation } from '$lib/admin/query/offenders-edit';
 
 	// Get offender ID from URL
 	// Always set on this [id] route; the type allows undefined
-	$: offenderId = $page.params.id ?? '';
+	$: offenderId = $params.id ?? '';
 
 	// TanStack queries
 	$: offenderQuery = browser ? useOffenderQuery(offenderId) : null;

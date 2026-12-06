@@ -5,13 +5,13 @@
 	// `dest` is kept; anything else goes to the cases.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { safeDest } from '$lib/auth/redirect';
 	import { loadSession } from '$lib/stores/auth';
 
 	onMount(async () => {
 		await loadSession();
-		goto(safeDest($page.url.searchParams.get('dest')), { replaceState: true });
+		goto(safeDest(page.url.searchParams.get('dest')), { replaceState: true });
 	});
 </script>
 

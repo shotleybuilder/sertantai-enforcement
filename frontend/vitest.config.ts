@@ -23,19 +23,14 @@ export default defineConfig({
 				'**/.svelte-kit/**'
 			]
 		},
-		// Add pool options to help with Node 18 compatibility
-		pool: 'forks',
-		poolOptions: {
-			forks: {
-				singleFork: true
-			}
-		}
+		pool: 'forks'
 	},
 	resolve: {
 		alias: {
 			$lib: path.resolve('./src/lib'),
-			$app: path.resolve('./node_modules/@sveltejs/kit/src/runtime/app'),
-			'$env/static/public': path.resolve('./tests/mocks/env-static-public.ts')
+			// before $app, which would otherwise take it
+			'$app/env/public': path.resolve('./tests/mocks/env-public.ts'),
+			$app: path.resolve('./node_modules/@sveltejs/kit/src/runtime/app')
 		}
 	}
 });

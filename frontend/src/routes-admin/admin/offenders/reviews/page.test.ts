@@ -4,7 +4,7 @@ import MatchReviewsPage from './+page.svelte';
 import * as matchReviewsQuery from '$lib/admin/query/match-reviews';
 
 // Mock SvelteKit modules
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	browser: true
 }));
 

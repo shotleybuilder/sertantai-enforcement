@@ -8,12 +8,15 @@ afterEach(() => {
 });
 
 // Mock SvelteKit modules
-vi.mock('$app/environment', () => ({
+const appEnv = {
 	browser: true, // Set to true for client-side rendering in tests
 	dev: true,
 	building: false,
 	version: 'test'
-}));
+};
+vi.mock('$app/env', () => appEnv);
+// Kit 3's deprecated name, still imported by @shotleybuilder/svelte-table-kit
+vi.mock('$app/environment', () => appEnv);
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
@@ -25,17 +28,8 @@ vi.mock('$app/navigation', () => ({
 	afterNavigate: vi.fn()
 }));
 
-vi.mock('$app/stores', () => {
-	const readable = (value: any) => ({
-		subscribe: (fn: any) => {
-			fn(value);
-			return () => {};
-		}
-	});
-
-	return {
-		page: readable({ url: new URL('http://localhost'), params: {} }),
-		navigating: readable(null),
-		updated: readable(false)
-	};
-});
+vi.mock('$app/state', () => ({
+	page: { url: new URL('http://localhost'), params: {} },
+	navigating: { current: null },
+	updated: { current: false }
+}));

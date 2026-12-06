@@ -9,8 +9,8 @@ import { createQuery } from '@tanstack/svelte-query';
 import { scrapeSessionsStore, setScrapeSessions } from '$lib/admin/stores/scrapeSessions';
 import { get } from 'svelte/store';
 import type { ScrapeSession } from '$lib/db/schema';
-import { browser } from '$app/environment';
-import { PUBLIC_API_URL } from '$env/static/public';
+import { browser } from '$app/env';
+import { PUBLIC_API_URL } from '$app/env/public';
 import { adminFetch } from '$lib/admin/fetch';
 
 // Admin API base URL

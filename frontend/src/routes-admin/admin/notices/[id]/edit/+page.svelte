@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { params } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useNoticeQuery, useUpdateNoticeMutation } from '$lib/admin/query/notices-edit';
 
 	// Get notice ID from URL
 	// Always set on this [id] route; the type allows undefined
-	$: noticeId = $page.params.id ?? '';
+	$: noticeId = $params.id ?? '';
 
 	// TanStack queries
 	$: noticeQuery = browser ? useNoticeQuery(noticeId) : null;

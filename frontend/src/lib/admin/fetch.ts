@@ -10,7 +10,7 @@
  * 12h session cookie has expired) sends the browser to sign in again and back
  * to the current page (8d Finding 3).
  */
-import { PUBLIC_API_URL } from '$env/static/public';
+import { PUBLIC_API_URL } from '$app/env/public';
 
 export const API = `${PUBLIC_API_URL}/api`;
 

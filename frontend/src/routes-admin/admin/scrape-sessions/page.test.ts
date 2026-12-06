@@ -14,7 +14,7 @@ vi.mock('$lib/admin/query/scraping', () => ({
 }));
 
 // Mock $app/environment to ensure browser is true
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	browser: true
 }));
 

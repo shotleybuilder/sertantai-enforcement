@@ -5,7 +5,7 @@
  */
 
 import { QueryClient } from '@tanstack/svelte-query';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 /**
  * Create the QueryClient

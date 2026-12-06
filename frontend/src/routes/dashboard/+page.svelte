@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useDashboardStats } from '$lib/query/dashboard';
 	import RecentActivityTable from '$lib/components/RecentActivityTable.svelte';
 

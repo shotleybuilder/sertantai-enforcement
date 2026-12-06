@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { useCasesQuery, casesKeys } from '$lib/query/cases';
 	import { queryClient } from '$lib/query/client';
 	import { cases } from '$lib/data/loaders';
