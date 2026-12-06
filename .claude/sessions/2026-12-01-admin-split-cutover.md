@@ -150,7 +150,7 @@ Cleared at close (2026-12-06): the HSE note is Finding 14, the hub#51 recopy a p
 | 11 | Minor | the re-plan's Companies House step | The run sheet named no `.env` key; I gave Jason `--set-env COMPANIES_HOUSE_API_KEY`, but stack's compose (line 280) reads `SERTANTAI_ENFORCEMENT_COMPANIES_HOUSE_API_KEY`, so the admin still saw an empty key (length 0) | Stack renames the line in place and recreates the admin (asked 2026-12-06, Jason's go); then the key check (200) | ✅ 2026-12-06 12:29: stack renamed it (backup `.env.bak-20261206T122847Z`) and recreated the admin; key length 36, Companies House 200 |
 | 12 | Info | HSE batch | `RawLoader.run` `{:ok, …}` with 0 lines: the copied cursor is at prod's store's end (6,071/6,071), so the first real load is the next HSE pull | Accepted | — |
 | 13 | Info | stack's rollback window | Stack keeps the old `.env` names and its `ENFORCEMENT_ROLE` compose lines until told the window is past | Jason's call; suggested after a release built on a real HSE load publishes cleanly | ✅ Jason called it past at close; stack told |
-| 14 | Info | HSE blocks the VPS | The note asking HSE to allow the VPS (`.claude/reviews/2026-12-02-hse-vps-review.md`) | Parked: Jason sends it | ⏳ Jason |
+| 14 | Info | HSE blocks the VPS | The note asking HSE to allow the VPS (`.claude/reviews/2026-12-02-hse-vps-review.md`) | Not needed for now (Jason, 2026-12-06): HSE data reaches prod through the local pull (`tools/hse-pull`) and the raw store's rsync; the drafted note stays parked | ⏸️ parked |
 
 ## Agent use
 
@@ -174,7 +174,7 @@ Cleared at close (2026-12-06): the HSE note is Finding 14, the hub#51 recopy a p
 | 8. HSE | PASS: `{:ok, …}` (0 lines, Finding 12) |
 | 9. Close | PASS: docs below, index clean, tree clean; #18 on Jason's go |
 
-- Open after close: Finding 14 (the HSE note). 11 fixed (Companies House 200); 13: Jason called the window past, stack told.
+- Open after close: none. Finding 14 (the HSE note) is parked, since HSE data reaches prod through the local pull. 11 fixed (Companies House 200); 13: Jason called the window past, stack told.
 - Docs: `admin-production-split.md` v1.24 (§6 row 8: 8d done); CLAUDE.md (the gate is live); `.claude/session-profile.md` (prod is live); the memory `prod-intentionally-down` rewritten as `prod-live`.
 - Changelog: none: no code changed this session; 0.2.1's entries cover the release.
 - Checks: not re-run, as no code changed (0.2.1 passed every check and the rehearsal in `2026-12-06-cutover-fixes`).
