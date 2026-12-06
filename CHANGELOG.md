@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Operators
+- Fixed: the images carry their role (`ENFORCEMENT_ROLE`) at runtime, and a missing or different role refuses to boot. Before, a container started without it loaded no admin gate settings and refused every admin request with 403 (#46). `test-container.sh` now boots the images as prod does and checks it.
+- Added: `scripts/maintenance/prod-copy/` (`dump.sh`, `restore.sh`), the copy of the dev working data into prod, with its post-checks; the dump leaves out the release history, so prod's first release is a full one. `scripts/deployment/rehearse-cutover.sh` rehearses the copy, the boot and a full release against a throwaway Postgres.
+- Added: `mix ehs.renormalise_offenders` re-writes stored offender names under the current rule and merges the twins that collide (#37).
+- Changed: the admin image no longer starts the JWKS client (only the tenant verifies hub sessions), and the deprecated Logger `:backends` warning is gone.
+
+### End users (admin)
+- Fixed: after GitHub sign-in the admin site lands on the releases page, not Phoenix's welcome page (#45).
+- Fixed: every admin page reaches its API in prod (most called `localhost`), and an expired sign-in returns to GitHub sign-in.
+- Security: the admin API refuses unsafe requests from another site's `Origin`.
+
 ## [0.2.0] - 2026-12-04
 
 ### End users
