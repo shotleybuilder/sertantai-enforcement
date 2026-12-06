@@ -1,7 +1,9 @@
 ---
 session: Admin Split Cutover
 type: ops
-status: active
+status: closed
+closed: 2026-12-06
+outcome: success
 plan: .claude/plans/admin-split-cutover-2.md   # second attempt, approved 2026-12-06; the first: .claude/plans/admin-split-cutover.md
 opened: 2026-12-01
 issue: "#18"
@@ -9,7 +11,7 @@ topics: [deploy, errors]
 depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling, 2026-12-01-admin-split-preflight, 2026-12-02-release-streaming, 2026-12-02-hse-from-prod, 2026-12-03-hse-raw-load, 2026-12-04-drop-electric, 2026-12-04-legacy-notice-merge]
 ---
 
-# Session: Admin Split Cutover (ACTIVE)
+# Session: Admin Split Cutover (CLOSED)
 
 ## Resumed (2026-12-06): second attempt on 0.2.1
 
@@ -19,7 +21,7 @@ depends_on: [2026-12-01-admin-split-gate, 2026-12-01-admin-split-deploy-tooling,
 - ✅ Run: up — `--up`, `--up admin`, gate and JWKS checks, frontend 0.2.1 — Jason's go (2026-12-06 11:45: both healthy on 0.2.1; gate config loaded (token, 1 login, admin origin); admin log 0 JWKS and 0 Logger warnings; `/` signed out 302 to `/oauth2/start`, API 401, forged headers 302; tenant frontend 0.2.1 deployed, `/api/tables/cases` 401, crawlable OK)
 - ✅ Run: publish — Jason's full release; parity; HSE batch; Companies House; the hub tile and `SERVICE_ORIGINS` — Jason's go (2026-12-06: the first release published 11:55, approved `auto` (all seven checks pass, so no person approves); public = workbench live in all six tables (agencies 16, offenders 33,657, legislation 2,454, cases 7,405, notices 56,294, offences 1,223); HSE `RawLoader.run` `{:ok, …}`, 0 lines (the copied cursor is at the store's end, 6,071/6,071); Companies House reachable (keyless 401), **no key on prod or dev**: Jason sets it with `--set-env` (pending); the hub tile and `SERVICE_ORIGINS` done by stack (stack 3672965; Jason routed them; the origin needed no change; rollback is stack's))
 - ✅ Smoke-test: the pass rule (the re-plan's, 9 lines) (2026-12-06: lines 1–8 PASS. 1 data: restore's post-checks, stack verify, migrate 0/0. 2 versions: both healthy on 0.2.1, `--smoke` pass. 3 gate: signed out 302, forged headers 302, the API 401; Jason lands on `/admin/releases`. 4 release: as above. 5 tenant: signed out 401; Jason through the hub tile: cases, notices, offenders and legislation 200; an F5 on cases 304. 6 crawlable pass. 7 GlitchTip: ENFORCEMENT-BACKEND-1 (tenant), -2 (admin), ENFORCEMENT-FRONTEND-1. 8 HSE `{:ok, …}`. Line 9 is the close)
-- ⬜ Close: docs, memory, #18 (Jason's go), stack's rollback-window notice
+- ✅ Close: docs, memory, #18 (Jason's go), stack's rollback-window notice (2026-12-06; the rollback-window notice is Jason's call: Finding 13)
 
 The first attempt's todos below stay as its record.
 
@@ -115,9 +117,9 @@ Plan: `.claude/plans/admin-split-cutover.md`, approved 2026-12-04. Its run sheet
 - ✅ Run: `release.sh 0.2.0`, push, CI; `build.sh`, `test-container.sh`, `deploy-dev.sh`, `push.sh` — Jason's go (2026-12-04: `v0.2.0` at `7c8524ec`, CI green; tag **`2026-12-04-7c8524e`**, the first build died on a transient DNS failure, the retry passed; smoke and every gate case passed; dev healthy on the tag, 0 migrations; pushed to GHCR, tag sent to stack)
 - ✅ Run: prod data: roles (stack), the dev dump, the prod dumps, recreate and restore, post-checks, `--pull`, `--backup-db`, `--pin`, `--migrate` — Jason's go (2026-12-06: dev dump sha256 `b6100d00…`, pubmig `98c1a5af…`; prod pre-8d dumps of both DBs in `~/backups/*-2026-12-06-pre8d.dump`; recreated and restored; workbench row counts equal dev's except `oban_jobs` (excluded); 56,294 live notices; public 22 tables, only `schema_migrations` (77); extensions in `extensions`; tenant privileges true; stack's roles verify passed; pinned `2026-12-04-7c8524e`; both migrate passes already up)
 - ✅ Run: `--up`, `--up admin`, nginx and oauth2-proxy (stack), `deploy-frontend.sh` (live site tarred first) — Jason's go (2026-12-06: both healthy on 0.2.0 at 09:39; stack's gate live at 09:40:46, every unauthenticated or forged request gets 302, admin reaches api.github.com; live site tarred to `~/backups/enforcement-frontend-2026-12-06-pre8d.tgz`, then deployed; `/api/tables/cases` 401 signed out; check-crawlable OK)
-- ⬜ Run: the first full release; one HSE batch; the Companies House check and Jason's key decision; the hub tile and `SERVICE_ORIGINS` — Jason's go
-- ⬜ Smoke-test: the pass rule
-- ⬜ Close: docs (§6 row 8; CHANGELOG 0.2.0, dated by `release.sh`; CLAUDE.md's "wired in 8d" lines; the memory `prod-intentionally-down.md` updated or removed), closes #18
+- ⏸️ Run: the first full release; one HSE batch; the Companies House check and Jason's key decision; the hub tile and `SERVICE_ORIGINS` — Jason's go
+- ⏸️ Smoke-test: the pass rule
+- ⏸️ Close: docs (§6 row 8; CHANGELOG 0.2.0, dated by `release.sh`; CLAUDE.md's "wired in 8d" lines; the memory `prod-intentionally-down.md` updated or removed), closes #18
 
 ## Pass rule (fixed)
 
@@ -126,6 +128,8 @@ The plan's 8 rules: data parity (the notices count equals the dump's, expected 5
 **The stop:** a count or post-check differs; `pg_restore`, `--migrate` or Publish fails; a container is unhealthy for more than 5 minutes; the gate leaks; a code change is needed; or the window passes 3 hours.
 
 ## Parking list
+
+Cleared at close (2026-12-06): the HSE note is Finding 14, the hub#51 recopy a pending session (`2026-12-06-hub51-recopy`).
 
 - The note to HSE asking to allow the VPS (drafted in `.claude/reviews/2026-12-02-hse-vps-review.md`; carried from `2026-12-03-hse-raw-load`): Jason sends it.
 - After 8d, recopy `lib.sh` and `deploy-prod.sh` from the hub masters (hub#51, `3e898e5`: a generic extra-images list; our confs work unchanged). Until then the drift check flags them.
@@ -143,9 +147,35 @@ The plan's 8 rules: data parity (the notices count equals the dump's, expected 5
 | 7 | Major | `Dockerfile` runner stage, `runtime.exs:166` | The admin image has no `ENFORCEMENT_ROLE` at runtime, so the gate's token and logins never load in prod: every admin API call is 403 `no_token_configured`. Dev's compose and `test-container.sh` set it, which hid it | Stop-gap: stack adds `ENFORCEMENT_ROLE` to the prod compose (Jason, 2026-12-06). Permanent fix: #46 (0.2.1) | ✅ 0.2.1 (`2026-12-06-cutover-fixes`) |
 | 8 | Major | the plan's dev dump | The dump carried dev's release history (`workbench.releases` 4 incl. one published 30/11, `release_items` 368,895). A draft takes only rows changed since the newest published watermark, so prod's first release would have published only post-30/11 changes into an empty `public`. Plan miss: the dump excluded Oban's data but not the release tables | Fixed (Jason's go, 2026-12-06): `--backup-db` (`sertantai_enforcement_prod-2026-12-06-1.dump`), then `TRUNCATE workbench.release_items, release_holds, releases` on prod; all 0. Lesson for any future copy: exclude `workbench.release*` data | ✅ |
 | 9 | Major | offenders, the release `duplicates` check | Dev's 12-05 04:20 HSE scrape created a same-name twin of an existing FRA offender (normalised "limited" vs "ltd", #37); the first release's `duplicates` check blocks. No admin merge UI; `sync_and_merge_duplicates` exists | Jason: fix in dev, not prod; this session suspended; a new session fixes the findings | ✅ 0.2.1 (`2026-12-06-cutover-fixes`) |
+| 11 | Minor | the re-plan's Companies House step | The run sheet named no `.env` key; I gave Jason `--set-env COMPANIES_HOUSE_API_KEY`, but stack's compose (line 280) reads `SERTANTAI_ENFORCEMENT_COMPANIES_HOUSE_API_KEY`, so the admin still saw an empty key (length 0) | Stack renames the line in place and recreates the admin (asked 2026-12-06, Jason's go); then the key check (200) | ⏳ stack |
+| 12 | Info | HSE batch | `RawLoader.run` `{:ok, …}` with 0 lines: the copied cursor is at prod's store's end (6,071/6,071), so the first real load is the next HSE pull | Accepted | — |
+| 13 | Info | stack's rollback window | Stack keeps the old `.env` names and its `ENFORCEMENT_ROLE` compose lines until told the window is past | Jason's call; suggested after a release built on a real HSE load publishes cleanly | ⏳ Jason |
+| 14 | Info | HSE blocks the VPS | The note asking HSE to allow the VPS (`.claude/reviews/2026-12-02-hse-vps-review.md`) | Parked: Jason sends it | ⏳ Jason |
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
 | 2026-12-04 | reviewer (local) | Fable | the 8d plan, standard `plan` | 78k | 4 blockers, 5 majors, 1 nit, all fixed in the plan (its triage table) |
+
+## Outcome
+
+**Success** on the second attempt (2026-12-06). Prod enforcement is live: 0.2.1 (tag `2026-12-06-8d19c85`), tenant and admin behind stack's gate, its data a fresh copy of dev, and the first full release published. The first attempt (0.2.0) stopped at Publish; `2026-12-06-cutover-fixes` fixed its findings and rehearsed the run.
+
+| Pass rule (re-plan) | Result |
+|---|---|
+| 1. Data | PASS: `restore.sh` post-checks (counts = the dump; no release history; public 22 tables); stack verify; migrate 0/0 |
+| 2. Versions | PASS: both healthy, `/health` 0.2.1, `--smoke` |
+| 3. Admin gate | PASS: signed out 302 to sign-in, forged headers 302, API 401; Jason lands on `/admin/releases` |
+| 4. Release | PASS: published (approved `auto`, all seven checks pass); public = workbench live in all six tables |
+| 5. Tenant | PASS: signed out 401; through the hub tile cases, notices, offenders, legislation 200; F5 on cases 304 |
+| 6. Public site | PASS: `check-crawlable.sh` |
+| 7. Errors | PASS: ENFORCEMENT-BACKEND-1, -2 and ENFORCEMENT-FRONTEND-1 in GlitchTip |
+| 8. HSE | PASS: `{:ok, …}` (0 lines, Finding 12) |
+| 9. Close | PASS: docs below, index clean, tree clean; #18 on Jason's go |
+
+- Open after close: Finding 11 (stack's key rename, then the 200 check), 13 (the rollback window), 14 (the HSE note).
+- Docs: `admin-production-split.md` v1.24 (§6 row 8: 8d done); CLAUDE.md (the gate is live); `.claude/session-profile.md` (prod is live); the memory `prod-intentionally-down` rewritten as `prod-live`.
+- Changelog: none: no code changed this session; 0.2.1's entries cover the release.
+- Checks: not re-run, as no code changed (0.2.1 passed every check and the rehearsal in `2026-12-06-cutover-fixes`).
+- Cross-repo: stack (gate, compose, the hub tile via `VITE_COMING_SOON_SERVICES`, stack 3672965; the key rename), the hub (none needed: `SERVICE_ORIGINS` already had enforcement), SIF (told at each stage).
