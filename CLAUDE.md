@@ -368,7 +368,7 @@ This is a Phoenix LiveView application for collecting and managing UK environmen
 
 - Database configuration in `config/` directory
 - Agency-specific settings in `config/runtime.exs`
-- Environment variables for external services. There is no local login since 2026-11-29 (split step 4b): admin access is the stand-in actor in dev and test, and in prod `Plugs.AdminGate` behind nginx and oauth2-proxy (step 8a; wired in 8d)
+- Environment variables for external services. There is no local login since 2026-11-29 (split step 4b): admin access is the stand-in actor in dev and test, and in prod `Plugs.AdminGate` behind nginx and oauth2-proxy (step 8a; live in prod since 8d, 2026-12-06)
 
 ### Testing
 

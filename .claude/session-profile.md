@@ -68,6 +68,6 @@ Read by `/sertantai:deploy` (the process: the plugin's `skills/deploy/process.md
 ## Extras
 - **The dev DB** is always `sertantai_enforcement_dev` on :5434 (postgres/postgres), in the Docker volume `sertantai-enforcement_postgres_data`. Never `ehs_enforcement_dev`; CLAUDE.md has the data-loss history.
 - **Runs that write**, each Jason's go: `mix ash.codegen` / `mix ash.migrate` (never `mix ecto.migrate` for Ash migrations), dev DB restores or resets, scrapes that write to the dev DB, Docker builds and pushes, anything touching prod, pushes to GitHub, GitHub issues.
-- **Prod** enforcement is intentionally down until the admin split's step 8: its 502s are not an incident. Verify in dev.
+- **Prod** enforcement is live since 2026-12-06 (split step 8d): 0.2.1, the tenant and the admin behind stack's gate. Verify in dev first; prod changes go through `deploy-prod.sh`, each on Jason's go.
 - **Git:** commit straight to `main` (solo; no feature branches unless Jason asks). Stage by path; never `git add -f`. The git hooks run the shared light check (`.githooks/`), so never name tenants or customers in commits, issues or docs.
 - **Code:** Ash patterns only, never raw Ecto (CLAUDE.md). The frontend is Svelte 5 (since 2026-12-01); most components are still Svelte 4 syntax and compile in legacy mode. Don't mix runes into a legacy component: a file is one mode or the other.
