@@ -6,8 +6,9 @@
 
 import { createQuery, createMutation } from '@tanstack/svelte-query';
 import { queryClient } from '$lib/query/client';
+import { API, adminFetch } from '$lib/admin/fetch';
 
-const API_BASE_URL = 'http://localhost:4002/api/duplicates';
+const API_BASE_URL = `${API}/duplicates`;
 
 /**
  * Record types that can have duplicates
@@ -87,7 +88,7 @@ export const duplicatesKeys = {
  * Fetch duplicates for a specific type
  */
 async function fetchDuplicates(type: DuplicateType): Promise<DuplicateRecord[][]> {
-	const response = await fetch(`${API_BASE_URL}?type=${type}`, {
+	const response = await adminFetch(`${API_BASE_URL}?type=${type}`, {
 		method: 'GET',
 		headers: {
 			'Content-Type': 'application/json'
@@ -156,7 +157,7 @@ export interface DeleteDuplicatesResponse {
  * Delete selected duplicate records
  */
 async function deleteDuplicates(input: DeleteDuplicatesInput): Promise<DeleteDuplicatesResponse> {
-	const response = await fetch(API_BASE_URL, {
+	const response = await adminFetch(API_BASE_URL, {
 		method: 'DELETE',
 		headers: {
 			'Content-Type': 'application/json'

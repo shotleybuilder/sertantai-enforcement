@@ -6,8 +6,9 @@
 
 import { createQuery, createMutation } from '@tanstack/svelte-query';
 import { queryClient } from '$lib/query/client';
+import { API, adminFetch } from '$lib/admin/fetch';
 
-const API_BASE_URL = 'http://localhost:4002/api/cases';
+const API_BASE_URL = `${API}/cases`;
 
 /**
  * Case detail for editing
@@ -68,7 +69,7 @@ export const casesEditKeys = {
  * Fetch single case for editing
  */
 async function fetchCaseForEdit(id: string): Promise<CaseDetail> {
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'GET',
 		headers: {
 			'Content-Type': 'application/json'
@@ -115,7 +116,7 @@ export function useCaseQuery(id: string) {
 async function updateCase(input: UpdateCaseInput): Promise<CaseDetail> {
 	const { id, ...updateData } = input;
 
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'PATCH',
 		headers: {
 			'Content-Type': 'application/json'

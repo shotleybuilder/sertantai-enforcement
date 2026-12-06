@@ -6,8 +6,9 @@
 
 import { createQuery, createMutation } from '@tanstack/svelte-query';
 import { queryClient } from '$lib/query/client';
+import { API, adminFetch } from '$lib/admin/fetch';
 
-const API_BASE_URL = 'http://localhost:4002/api/configuration/scraping_configs';
+const API_BASE_URL = `${API}/configuration/scraping_configs`;
 
 /**
  * Scraping Config type based on Ash resource schema
@@ -64,7 +65,7 @@ export const scrapingConfigKeys = {
  * Fetch all scraping configs from JSON API
  */
 async function fetchScrapingConfigs(): Promise<ScrapingConfig[]> {
-	const response = await fetch(API_BASE_URL, {
+	const response = await adminFetch(API_BASE_URL, {
 		method: 'GET',
 		headers: {
 			'Content-Type': 'application/vnd.api+json',
@@ -89,7 +90,7 @@ async function fetchScrapingConfigs(): Promise<ScrapingConfig[]> {
  * Fetch a single scraping config by ID
  */
 async function fetchScrapingConfigById(id: string): Promise<ScrapingConfig> {
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'GET',
 		headers: {
 			'Content-Type': 'application/vnd.api+json',
@@ -185,7 +186,7 @@ export interface UpdateScrapingConfigInput {
 async function createScrapingConfigMutation(
 	input: CreateScrapingConfigInput
 ): Promise<ScrapingConfig> {
-	const response = await fetch(API_BASE_URL, {
+	const response = await adminFetch(API_BASE_URL, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/vnd.api+json',
@@ -222,7 +223,7 @@ async function updateScrapingConfigMutation(
 ): Promise<ScrapingConfig> {
 	const { id, ...attributes } = input;
 
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'PATCH',
 		headers: {
 			'Content-Type': 'application/vnd.api+json',
@@ -256,7 +257,7 @@ async function updateScrapingConfigMutation(
  * Delete scraping config mutation
  */
 async function deleteScrapingConfigMutation(id: string): Promise<void> {
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'DELETE',
 		headers: {
 			'Content-Type': 'application/vnd.api+json',

@@ -10,9 +10,11 @@ import { scrapeSessionsStore, setScrapeSessions } from '$lib/admin/stores/scrape
 import { get } from 'svelte/store';
 import type { ScrapeSession } from '$lib/db/schema';
 import { browser } from '$app/environment';
+import { PUBLIC_API_URL } from '$env/static/public';
+import { adminFetch } from '$lib/admin/fetch';
 
 // Admin API base URL
-const API_BASE = import.meta.env.PUBLIC_API_URL || 'http://localhost:4002';
+const API_BASE = PUBLIC_API_URL;
 
 /**
  * Query keys for session history
@@ -50,7 +52,7 @@ async function fetchSessionsFromApi(filters?: SessionFilters): Promise<ScrapeSes
 
 	const url = `${API_BASE}/api/scraping/sessions?${params.toString()}`;
 
-	const response = await fetch(url);
+	const response = await adminFetch(url);
 	if (!response.ok) {
 		throw new Error(`Failed to fetch scrape sessions: ${response.status}`);
 	}

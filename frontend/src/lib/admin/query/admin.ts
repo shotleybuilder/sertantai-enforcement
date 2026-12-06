@@ -1,5 +1,6 @@
 import { createQuery } from '@tanstack/svelte-query';
 import { PUBLIC_API_URL } from '$env/static/public';
+import { adminFetch } from '$lib/admin/fetch';
 
 export interface AdminStats {
 	stats: {
@@ -23,7 +24,7 @@ export interface AdminStats {
  * Fetch admin statistics for a given time period
  */
 export async function fetchAdminStats(period: 'week' | 'month' | 'year'): Promise<AdminStats> {
-	const response = await fetch(`${PUBLIC_API_URL}/api/admin/stats?period=${period}`);
+	const response = await adminFetch(`${PUBLIC_API_URL}/api/admin/stats?period=${period}`);
 
 	if (!response.ok) {
 		throw new Error(`Failed to fetch admin stats: ${response.statusText}`);

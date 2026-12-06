@@ -37,6 +37,14 @@ config :ehs_enforcement, auth_url: "http://localhost:4000"
 # cookie requests.
 config :ehs_enforcement, allowed_origins: ["http://localhost:5174"]
 
+# The admin SPA's origins: vite (5179), the dev admin container (4012), Phoenix (4002)
+config :ehs_enforcement,
+  admin_allowed_origins: [
+    "http://localhost:5179",
+    "http://localhost:4012",
+    "http://localhost:4002"
+  ]
+
 # Debug Ash PubSub events
 config :ash, :pub_sub, debug?: true
 
@@ -119,10 +127,6 @@ config :ehs_enforcement, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :console, format: "[$level] $message\n"
-
-# Configure logger to filter out noisy logs
-config :logger,
-  backends: [:console]
 
 # Note: Removed compile_time_purge_matching to allow debug logs after cleanup
 # Runtime filtering below still suppresses noisy Phoenix/Ecto logs

@@ -6,8 +6,9 @@
 
 import { createQuery, createMutation } from '@tanstack/svelte-query';
 import { queryClient } from '$lib/query/client';
+import { API, adminFetch } from '$lib/admin/fetch';
 
-const API_BASE_URL = 'http://localhost:4002/api/match-reviews';
+const API_BASE_URL = `${API}/match-reviews`;
 
 /**
  * Review status types
@@ -91,7 +92,7 @@ export const matchReviewsKeys = {
 async function fetchMatchReviews(status?: ReviewStatus): Promise<MatchReviewSummary[]> {
 	const url = status ? `${API_BASE_URL}?status=${status}` : API_BASE_URL;
 
-	const response = await fetch(url, {
+	const response = await adminFetch(url, {
 		method: 'GET',
 		headers: {
 			'Content-Type': 'application/json'
@@ -138,7 +139,7 @@ export function useMatchReviewsQuery(status?: ReviewStatus) {
  * Fetch single match review by ID
  */
 async function fetchMatchReview(id: string): Promise<MatchReviewDetail> {
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'GET',
 		headers: {
 			'Content-Type': 'application/json'
@@ -192,7 +193,7 @@ export interface ApproveMatchInput {
  * Approve a match review
  */
 async function approveMatch(input: ApproveMatchInput): Promise<MatchReviewDetail> {
-	const response = await fetch(`${API_BASE_URL}/${input.id}/approve`, {
+	const response = await adminFetch(`${API_BASE_URL}/${input.id}/approve`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json'
@@ -244,7 +245,7 @@ export function useApproveMatchMutation() {
  * Skip a match review
  */
 async function skipMatch(id: string): Promise<MatchReviewDetail> {
-	const response = await fetch(`${API_BASE_URL}/${id}/skip`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}/skip`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json'
@@ -301,7 +302,7 @@ export interface FlagForLaterInput {
  * Flag a match review for later
  */
 async function flagForLater(input: FlagForLaterInput): Promise<MatchReviewDetail> {
-	const response = await fetch(`${API_BASE_URL}/${input.id}/flag`, {
+	const response = await adminFetch(`${API_BASE_URL}/${input.id}/flag`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json'

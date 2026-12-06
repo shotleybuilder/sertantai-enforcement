@@ -33,12 +33,17 @@ defmodule EhsEnforcement.Application do
     # (docs-dev/architecture/admin-production-split.md §4.1).
     oban = if EhsEnforcement.Role.admin?(), do: [oban_child()], else: []
 
-    web = [
-      # Fetch and cache EdDSA public key from sertantai-auth JWKS endpoint
-      EhsEnforcement.Auth.JwksClient,
-      # Start to serve requests, typically the last entry
-      EhsEnforcementWeb.Endpoint
-    ]
+    # The tenant image verifies the hub session's JWTs against auth's JWKS; the
+    # admin image never does (oauth2-proxy signs it in) and can't reach auth.
+    # The test env starts it in both roles: the admin run includes the :tenant tests.
+    jwks =
+      if EhsEnforcement.Role.tenant?() or
+           Application.get_env(:ehs_enforcement, :start_jwks_client, false),
+         do: [EhsEnforcement.Auth.JwksClient],
+         else: []
+
+    # Start to serve requests, typically the last entry
+    web = jwks ++ [EhsEnforcementWeb.Endpoint]
 
     children = children ++ oban ++ web
 

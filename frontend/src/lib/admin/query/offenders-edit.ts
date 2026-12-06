@@ -6,8 +6,9 @@
 
 import { createQuery, createMutation } from '@tanstack/svelte-query';
 import { queryClient } from '$lib/query/client';
+import { API, adminFetch } from '$lib/admin/fetch';
 
-const API_BASE_URL = 'http://localhost:4002/api/offenders';
+const API_BASE_URL = `${API}/offenders`;
 
 /**
  * Offender detail for editing
@@ -65,7 +66,7 @@ export const offendersEditKeys = {
  * Fetch single offender for editing
  */
 async function fetchOffenderForEdit(id: string): Promise<OffenderDetail> {
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'GET',
 		headers: {
 			'Content-Type': 'application/json'
@@ -112,7 +113,7 @@ export function useOffenderQuery(id: string) {
 async function updateOffender(input: UpdateOffenderInput): Promise<OffenderDetail> {
 	const { id, ...updateData } = input;
 
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'PATCH',
 		headers: {
 			'Content-Type': 'application/json'

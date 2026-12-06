@@ -6,8 +6,9 @@
 
 import { createQuery, createMutation } from '@tanstack/svelte-query';
 import { queryClient } from '$lib/query/client';
+import { API, adminFetch } from '$lib/admin/fetch';
 
-const API_BASE_URL = 'http://localhost:4002/api/notices';
+const API_BASE_URL = `${API}/notices`;
 
 /**
  * Notice detail for editing
@@ -71,7 +72,7 @@ export const noticesEditKeys = {
  * Fetch single notice for editing
  */
 async function fetchNoticeForEdit(id: string): Promise<NoticeDetail> {
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'GET',
 		headers: {
 			'Content-Type': 'application/json'
@@ -118,7 +119,7 @@ export function useNoticeQuery(id: string) {
 async function updateNotice(input: UpdateNoticeInput): Promise<NoticeDetail> {
 	const { id, ...updateData } = input;
 
-	const response = await fetch(`${API_BASE_URL}/${id}`, {
+	const response = await adminFetch(`${API_BASE_URL}/${id}`, {
 		method: 'PATCH',
 		headers: {
 			'Content-Type': 'application/json'

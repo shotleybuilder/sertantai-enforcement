@@ -12,8 +12,9 @@ import type {
 	ErrorEvent,
 	CompletedEvent
 } from '$lib/types/scraping';
+import { API } from '$lib/admin/fetch';
 
-const API_BASE_URL = 'http://localhost:4002/api';
+const API_BASE_URL = `${API}`;
 
 export interface SSEConnectionState {
 	connected: boolean;

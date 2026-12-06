@@ -51,6 +51,8 @@ defmodule EhsEnforcementWeb.Router do
     if @admin_image? do
       plug @admin_actor_plug
       plug EhsEnforcementWeb.Plugs.RequireAdminActor
+      # A foreign Origin on an unsafe method is refused (8d Finding 2)
+      plug EhsEnforcementWeb.Plugs.RequireOrigin, mode: :admin
     end
   end
 

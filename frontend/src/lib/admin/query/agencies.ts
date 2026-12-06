@@ -11,6 +11,7 @@ import { queryClient } from '$lib/query/client';
 import { agenciesKeys } from '$lib/query/agencies';
 import { get } from 'svelte/store';
 import type { Agency } from '$lib/db/schema';
+import { API, adminFetch } from '$lib/admin/fetch';
 
 /**
  * Mutation types
@@ -33,7 +34,7 @@ interface CreateAgencyResponse {
  * Sends POST request to API and updates local state optimistically
  */
 async function createAgencyMutation(input: CreateAgencyInput): Promise<Agency> {
-	const response = await fetch('http://localhost:4002/api/agencies', {
+	const response = await adminFetch(`${API}/agencies`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json'
@@ -157,7 +158,7 @@ interface UpdateAgencyResponse {
 async function updateAgencyMutation(input: UpdateAgencyInput): Promise<Agency> {
 	const { id, ...updates } = input;
 
-	const response = await fetch(`http://localhost:4002/api/agencies/${id}`, {
+	const response = await adminFetch(`${API}/agencies/${id}`, {
 		method: 'PATCH',
 		headers: {
 			'Content-Type': 'application/json'
@@ -241,7 +242,7 @@ export function useUpdateAgencyMutation() {
  * Sends DELETE request to API and removes from local state optimistically
  */
 async function deleteAgencyMutation(id: string): Promise<void> {
-	const response = await fetch(`http://localhost:4002/api/agencies/${id}`, {
+	const response = await adminFetch(`${API}/agencies/${id}`, {
 		method: 'DELETE',
 		headers: {
 			'Content-Type': 'application/json'

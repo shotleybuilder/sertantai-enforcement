@@ -22,9 +22,7 @@ config :swoosh, api_client: Swoosh.ApiClient.Finch, finch_name: EhsEnforcement.F
 config :swoosh, local: false
 
 # Production logging configuration - Normal production levels
-config :logger,
-  level: :info,
-  backends: [:console]
+config :logger, level: :info
 
 # Enable Phoenix logging (normal production level)
 config :phoenix, :logger, true

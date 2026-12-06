@@ -78,6 +78,9 @@ config :ehs_enforcement,
   auth_url: "http://localhost:4000",
   jwks_req_plug: {Req.Test, EhsEnforcement.Auth.JwksClient},
   allowed_origins: ["http://localhost:5174"],
+  admin_allowed_origins: ["http://localhost:5179"],
+  # The admin run includes the :tenant tests, which need the JWKS client
+  start_jwks_client: true,
   # HSE's register APIs: no test calls them live (#23)
   hse_req_plug: {Req.Test, EhsEnforcement.Scraping.Hse.Api}
 

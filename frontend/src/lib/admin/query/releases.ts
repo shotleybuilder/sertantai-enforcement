@@ -9,6 +9,7 @@
 import { createQuery, createMutation } from '@tanstack/svelte-query';
 import { queryClient } from '$lib/query/client';
 import { PUBLIC_API_URL } from '$env/static/public';
+import { adminFetch } from '$lib/admin/fetch';
 
 export type ReleaseStatus =
 	| 'draft'
@@ -88,7 +89,7 @@ export const releasesKeys = {
 
 /** Fetches JSON from the API and unwraps `{success, data}`; throws the API's error. */
 async function request<T>(path: string, init?: Parameters<typeof fetch>[1]): Promise<T> {
-	const response = await fetch(`${base()}${path}`, {
+	const response = await adminFetch(`${base()}${path}`, {
 		...init,
 		headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) }
 	});

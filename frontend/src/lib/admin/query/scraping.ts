@@ -6,14 +6,15 @@
 
 import { createMutation } from '@tanstack/svelte-query';
 import type { StartScrapingRequest, StartScrapingResponse } from '$lib/types/scraping';
+import { API, adminFetch } from '$lib/admin/fetch';
 
-const API_BASE_URL = 'http://localhost:4002/api';
+const API_BASE_URL = `${API}`;
 
 /**
  * Start a new scraping session
  */
 async function startScrapingMutation(input: StartScrapingRequest): Promise<StartScrapingResponse> {
-	const response = await fetch(`${API_BASE_URL}/scraping/start`, {
+	const response = await adminFetch(`${API_BASE_URL}/scraping/start`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json'
@@ -62,7 +63,7 @@ export function useStartScrapingMutation() {
  * Stop an active scraping session
  */
 async function stopScrapingMutation(sessionId: string): Promise<void> {
-	const response = await fetch(`${API_BASE_URL}/scraping/stop/${sessionId}`, {
+	const response = await adminFetch(`${API_BASE_URL}/scraping/stop/${sessionId}`, {
 		method: 'DELETE'
 	});
 
@@ -89,16 +90,19 @@ async function completeScrapingMutation(params: {
 	recordsCreated: number;
 	recordsUpdated: number;
 }): Promise<void> {
-	const response = await fetch(`${API_BASE_URL}/scraping/sessions/${params.sessionId}/complete`, {
-		method: 'PATCH',
-		headers: {
-			'Content-Type': 'application/json'
-		},
-		body: JSON.stringify({
-			records_created: params.recordsCreated,
-			records_updated: params.recordsUpdated
-		})
-	});
+	const response = await adminFetch(
+		`${API_BASE_URL}/scraping/sessions/${params.sessionId}/complete`,
+		{
+			method: 'PATCH',
+			headers: {
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify({
+				records_created: params.recordsCreated,
+				records_updated: params.recordsUpdated
+			})
+		}
+	);
 
 	if (!response.ok) {
 		const data = await response.json().catch(() => ({}));
