@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { params } from '$lib/navigation/params';
+	import { routeParams } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
 	import {
@@ -9,6 +9,8 @@
 		useFlagForLaterMutation,
 		type CandidateCompany
 	} from '$lib/admin/query/match-reviews';
+
+	const params = routeParams();
 
 	// Get review ID from URL
 	// Always set on this [id] route; the type allows undefined

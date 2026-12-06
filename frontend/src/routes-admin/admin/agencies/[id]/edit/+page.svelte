@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { params } from '$lib/navigation/params';
+	import { routeParams } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
 	import { useAgencyQuery } from '$lib/query/agencies';
 	import { useUpdateAgencyMutation } from '$lib/admin/query/agencies';
+
+	const params = routeParams();
 
 	// Get agency ID from route params
 	$: id = $params.id;

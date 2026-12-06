@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { params } from '$lib/navigation/params';
+	import { routeParams } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
 	import { useOffenderQuery, useUpdateOffenderMutation } from '$lib/admin/query/offenders-edit';
+
+	const params = routeParams();
 
 	// Get offender ID from URL
 	// Always set on this [id] route; the type allows undefined

@@ -21,6 +21,9 @@ if (process.env.APP_ROLE && process.env.APP_ROLE !== role) {
 const out = role === 'admin' ? 'build-admin' : 'build';
 
 export default defineConfig({
+	// One cache per role: Vite 8 locks a second dev server out of the same
+	// cacheDir, and the tenant (5174) and admin (5179) servers run side by side.
+	cacheDir: role === 'admin' ? 'node_modules/.vite-admin' : 'node_modules/.vite',
 	plugins: [
 		tailwindcss(),
 		// SvelteKit 3 takes its config here; svelte.config.js is no longer read.

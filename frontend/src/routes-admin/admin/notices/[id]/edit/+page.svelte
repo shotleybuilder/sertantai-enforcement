@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { params } from '$lib/navigation/params';
+	import { routeParams } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
 	import { useNoticeQuery, useUpdateNoticeMutation } from '$lib/admin/query/notices-edit';
+
+	const params = routeParams();
 
 	// Get notice ID from URL
 	// Always set on this [id] route; the type allows undefined

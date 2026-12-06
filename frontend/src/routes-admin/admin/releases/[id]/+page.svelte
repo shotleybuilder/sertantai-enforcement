@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { params } from '$lib/navigation/params';
+	import { routeParams } from '$lib/navigation/params';
 	import { browser } from '$app/env';
 	import {
 		useReleaseQuery,
@@ -10,6 +10,8 @@
 		type CheckResult,
 		type SampleEntry
 	} from '$lib/admin/query/releases';
+
+	const params = routeParams();
 
 	$: id = $params.id ?? '';
 	$: releaseQuery = browser && id ? useReleaseQuery(id) : null;

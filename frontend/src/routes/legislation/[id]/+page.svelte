@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { params } from '$lib/navigation/params';
+	import { routeParams } from '$lib/navigation/params';
 	import { legislation as legislationLoader } from '$lib/data/loaders';
 	import type { Legislation } from '$lib/db/schema';
+
+	const params = routeParams();
 
 	// Get legislation ID from URL
 	$: legislationId = $params.id;
