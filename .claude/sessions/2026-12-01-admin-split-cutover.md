@@ -114,6 +114,8 @@ The plan's 8 rules: data parity (the notices count equals the dump's, expected 5
 | 3 | Minor | admin SPA | oauth2-proxy answers `/api/*` with a plain 401 when the 12h cookie expires; the SPA doesn't redirect to `/oauth2/start` | Parked: handle 401 by navigating to `/oauth2/start?rd=…` (after 8d); meanwhile a reload signs in again | — |
 | 4 | Info | dev dump | 56,294 live notices, not the plan's 55,242: the dev admin's scheduled scrapes added 1,052 between 12-04 20:00 and 12-06 04:00. Pass rule 1 ties to the dump's count | Accepted: prod checked against the dump | — |
 | 5 | Minor | `--migrate` and `deploy-dev.sh` output | A Logger warning, "add `{:logger_backends, …}`… `LoggerBackends.add(CustomBackend)`", prints on every release command, so some code uses the removed Logger backends API | Parked: find the caller (after 8d) | — |
+| 6 | Minor | admin `/`, `/home` | After GitHub sign-in the admin lands on the stock Phoenix home page with the consent modal; the app is under `/admin/…` | #45; workaround: open `/admin/releases` | — |
+| 7 | Major | `Dockerfile` runner stage, `runtime.exs:166` | The admin image has no `ENFORCEMENT_ROLE` at runtime, so the gate's token and logins never load in prod: every admin API call is 403 `no_token_configured`. Dev's compose and `test-container.sh` set it, which hid it | Stop-gap: stack adds `ENFORCEMENT_ROLE` to the prod compose (Jason, 2026-12-06). Permanent fix: #46 (0.2.1) | — |
 
 ## Agent use
 
