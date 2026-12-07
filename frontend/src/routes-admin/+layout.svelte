@@ -13,8 +13,9 @@
 
 	let { children }: { children: Snippet } = $props();
 
+	// No "Overview" link: the kit marks a link active on every path under it, and
+	// every admin page is under /admin. The app name (homeHref) goes to the overview.
 	const links: NavItem[] = [
-		{ href: '/admin', label: 'Overview' },
 		{ href: '/admin/releases', label: 'Releases' },
 		{
 			label: 'Scraping',
