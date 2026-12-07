@@ -85,7 +85,7 @@ docker start sertantai-enforcement-tenant
 ```
 
 - **The source backend runs Oban, cron included, against the dev DB** (`sertantai_enforcement_dev` on :5434). Scheduled scrapes and metrics refreshes can write while it is up, so keep the run short and stop it when done.
-- The tenant SPA (:5174) works with either backend on :4002. Its data comes from the published `public` schema, so admin edits show there only after a release.
+- The tenant SPA (:5174) is meant to run against the tenant container. That container reads the published `public` schema, so admin edits show there only after a release. While the source backend holds :4002, the tenant SPA gets the admin image's answers instead (the `workbench` working copy, `no-store`).
 - Admin pages are on the design kit's tokens like the tenant pages. Check a change in light and dark: the header has the toggle.
 
 ## Working with Ash Resources
