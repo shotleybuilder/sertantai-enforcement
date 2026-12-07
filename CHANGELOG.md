@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### End users
+- Changed: the site has the Sertantai look shared by every Sertantai app: the Moss brand, the Public Sans typeface, and one header and footer on every page. The header carries the main links once you're signed in, your account and role, and Sign In or Sign Out. Sign Out now signs you out of Sertantai through the hub, then takes you there (#50).
+- Added: a dark theme. It follows your device's setting by default, and the header's switch picks system, light or dark for this browser. The `/reports` charts follow it (#50).
+
+### Operators
+- Changed: the admin site has the same header and footer, with its own links and sign-out through GitHub; its pages keep their old colours until they move to the design tokens (session `2026-12-07-admin-design-tokens`). A commit that touches a frontend page with a raw Tailwind colour class is now refused (#50).
+
 ## [0.2.2] - 2026-12-07
 
 ### End users
