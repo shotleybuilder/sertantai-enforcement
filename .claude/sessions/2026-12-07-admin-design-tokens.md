@@ -23,7 +23,7 @@ issue: "#50"   # the brief, closed by 2026-12-07-design-kit; this is its follow-
 2. ✅ Test: update the admin test selectors; all frontend checks pass — 21 selectors in 5 files; all 8 checks pass (503 tests, lint 0 errors / 79 warnings as before)
 3. ✅ Build: `check:colours` script; pre-commit runs it over the whole tree; `.githooks/README.md`; dry-run block — `e6e8e53f`; dry run blocked by "frontend raw colours", then reverted
 4. ✅ Docs: the admin dev workflow in `docs-dev/DEVELOPMENT_WORKFLOW.md` — `5ff11f47`, `e45f0ac8`
-5. ⬜ Verify: screenshots of each admin page in light/dark at 390/1280 (reusing the scratchpad `e2e/shots.mjs`), then Jason's look
+5. ⬜ Verify: screenshots of each admin page in light/dark at 390/1280 (reusing the scratchpad `e2e/shots.mjs`), then Jason's look — in progress: 68 shots (17 routes × light/dark × 390/1280; the review detail skipped, no reviews in dev); dark and light read cleanly, no white slabs
 6. ⬜ Close: changelog (Operators: the admin pages follow the theme; the full-tree check), F-row for the CI gap, `/sertantai:session-close`
 
 ## Pass rule (fixed)
@@ -82,6 +82,8 @@ issue: "#50"   # the brief, closed by 2026-12-07-design-kit; this is its follow-
 |---|---|---|---|
 | F1 | The colour check can't run in CI: `raw-colours.sh` lives only in the hub, which is private | parked: a hub question (ship `raw-colours.sh` as a kit copy?) | pre-commit only for now; `.githooks/README.md` says so |
 | F2 | The full-tree check reads the working tree, not the index, so an unstaged raw class blocks an unrelated commit (and a staged one hidden by an unstaged fix passes) | accepted: same as the hub's `check:colours`; the tree is clean, so either way it shows up | none |
+| F3 | The kit's header marks a link active on every path under its href, so "Overview" (`/admin`) was lit on every admin page | fixed here; the kit rule is a hub question (treat `homeHref` as exact?) | `1b0da1bb`: Overview dropped, the app name links to it |
+| F4 | 8 admin pages are wider than a 390 px phone (tables and tab rows: agencies, config/scraping, duplicates, release, reviews, scrape, scrape-sessions, scrape-sessions-design; 429–587 px). Not new: layout, not colour | Jason's call (structural, so the stop rule) | — |
 
 ## Agent use
 
