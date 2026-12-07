@@ -5,6 +5,7 @@ This guide covers the day-to-day development workflow for the EHS Enforcement pr
 ## Table of Contents
 
 - [Daily Development Loop](#daily-development-loop)
+- [The Admin SPA in Dev](#the-admin-spa-in-dev)
 - [Working with Ash Resources](#working-with-ash-resources)
 - [Feature Development Process](#feature-development-process)
 - [Database Migrations](#database-migrations)
@@ -61,6 +62,31 @@ git add .
 git commit -m "feat: descriptive message"
 git push origin your-branch
 ```
+
+## The Admin SPA in Dev
+
+There is no login in dev. The admin SPA (`npm run dev:admin`, :5179, `src/routes-admin`) calls `PUBLIC_API_URL` (:4002), and the admin routes there answer only when :4002 is **the backend from source**: `mix phx.server` in the admin role (the default when `ENFORCEMENT_ROLE` is unset). `config/dev.exs` sets `EhsEnforcementWeb.Plugs.AdminStandIn` as the admin plug, so every request acts as `Actor.admin("dev-admin")`.
+
+Two things on the stack look like they should work, but don't:
+
+| Port | What runs there | Why admin fails |
+|---|---|---|
+| :4002 | the stack's `sertantai-enforcement-tenant` container | a tenant build: no admin routes, so `/api/admin/*` is 404 |
+| :4012 | the stack's `enforcement-admin` container | a prod build behind `Plugs.AdminGate`: 403 without oauth2-proxy's headers |
+
+To work on admin pages:
+
+```bash
+docker stop sertantai-enforcement-tenant      # frees :4002 (the container only, never a volume)
+mix phx.server                                # from the repo root: the admin role, AdminStandIn
+cd frontend && npm run dev:admin              # http://localhost:5179/admin
+# when done: stop both, then
+docker start sertantai-enforcement-tenant
+```
+
+- **The source backend runs Oban, cron included, against the dev DB** (`sertantai_enforcement_dev` on :5434). Scheduled scrapes and metrics refreshes can write while it is up, so keep the run short and stop it when done.
+- The tenant SPA (:5174) works with either backend on :4002. Its data comes from the published `public` schema, so admin edits show there only after a release.
+- Admin pages are on the design kit's tokens like the tenant pages. Check a change in light and dark: the header has the toggle.
 
 ## Working with Ash Resources
 
