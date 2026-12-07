@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### End users
 - Changed: the site has the Sertantai look shared by every Sertantai app: the Moss brand, the Public Sans typeface, and one header and footer on every page. The header carries the main links once you're signed in, your account and role, and Sign In or Sign Out. Sign Out now signs you out of Sertantai through the hub, then takes you there (#50).
 - Added: a dark theme. It follows your device's setting by default, and the header's switch picks system, light or dark for this browser. The `/reports` charts follow it (#50).
