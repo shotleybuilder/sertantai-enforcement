@@ -16,12 +16,12 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-07.
 
 ## Todo
 
-- ⬜ Build: unlock and fetch ash, ash_sql, yaml_elixir; raise the ash floor in `mix.exs`; check `mix.lock` diff moves only what's needed.
-- ⬜ Build: read the ash 3.38→3.39 and ash_sql 0.8→0.9 changelogs; log breaking changes in Findings.
-- ⬜ Test: `mix compile --warnings-as-errors`, `format`, `credo --strict`, `ash.codegen --check` (expect no migration).
-- ⬜ Test: `mix test --warnings-as-errors` in both roles; inspect aggregate/policy tests (offender totals, tenant reads).
-- ⬜ Test: `MIX_ENV=test mix dialyzer`, `sobelow`, `.githooks/deps-audit.sh` (0 advisories).
-- ⬜ Verify: dev smoke read-only — start the backend, hit `/api/tables/offenders` with a test tenant session and compare an offender's totals before/after (no DB writes).
+- ✅ Build: unlock and fetch ash, ash_sql, yaml_elixir; raise the ash floor in `mix.exs`; check `mix.lock` diff moves only what's needed. Only the three moved: ash 3.39.2, ash_sql 0.9.2, yaml_elixir 2.13.0 (37048317)
+- ✅ Build: read the ash 3.38→3.39 and ash_sql 0.8→0.9 changelogs; log breaking changes in Findings.
+- ✅ Test: `mix compile --warnings-as-errors`, `format`, `credo --strict`, `ash.codegen --check` (expect no migration). All clean; no migration
+- ✅ Test: `mix test --warnings-as-errors` in both roles; inspect aggregate/policy tests (offender totals, tenant reads). Admin 1448 passed, tenant 96 passed, 0 failures (F1, F2)
+- ✅ Test: `MIX_ENV=test mix dialyzer`, `sobelow`, `.githooks/deps-audit.sh` (0 advisories). Dialyzer passed (17 known, all skipped), sobelow and the audit clean
+- ✅ Verify: dev smoke read-only — start the backend, hit `/api/tables/offenders` with a test tenant session and compare an offender's totals before/after (no DB writes). Done as a boot smoke instead (F3): the tenant role from source on :4092, `/health` 200, `/api/tables/cases` and `/api/notices` 401 unsigned; stopped after
 - ⬜ Close: commit, push (Jason's go), comment on and close #47 (Jason's go).
 
 ## Pass rule (fixed)
@@ -49,6 +49,9 @@ Plan: `~/.claude/plans/wondrous-toasting-plum.md`, approved 2026-12-07.
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Nit | ash 3.39.1 | Aggregates (and a page's count) are now refused over a resource whose read policy needs a runtime check. Ours can't: the only checks are `SystemActor`, `AdminActor` and `TenantRead`, all `Ash.Policy.SimpleCheck`s decided from the actor. The agency aggregates (archival tests) and the notices count cap (tables-controller tests) pass | Take | No change needed |
+| 2 | Nit | plan | The plan's "offender totals" are stored attributes (`Offender.total_cases/total_notices`), not aggregates, so the aggregate fix can't change them. The only aggregates are `Agency.total_cases/total_fines/last_sync` over cases | Take | Pass rule 4 checked by the tests instead (F3) |
+| 3 | Nit | dev | Pass rule 4's before/after tenant read wasn't possible: :4002 is the stack's dev container (old image, not source), and auth (:4010) is down, so no tenant token. A local admin-role server would start Oban against the dev DB (writes), so not used | Take | Boot smoke in the tenant role instead (todo 6) |
 
 ## Agent use
 
