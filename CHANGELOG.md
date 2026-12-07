@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### End users
 - Security: the frontend moves to SvelteKit 3, Vite 8 and echarts 6, which clears every open Dependabot alert, including the three highs: SvelteKit's form-data denial of service, Vite's launch-editor issue and source-map-js. It also clears echarts' chart XSS and the Svelte SSR advisories. The pages and the `/reports` charts look the same (#48).
 
+### Operators
+- Security: the backend moves to ash 3.39.2, ash_sql 0.9.2 and yaml_elixir 2.13.0. This clears the Ash advisories of 2026-12-04: aggregates that skipped the read policies of the records they read (CVE-2026-140867), generic actions running their transaction hooks before authorization, aggregates read in the wrong tenant (CVE-2026-128360), and YAML alias expansion exhausting memory (CVE-2026-140436). No behaviour change: every policy check here is decided from the actor alone, so no aggregate or count is refused (#47).
+
 ## [0.2.1] - 2026-12-06
 
 ### Operators
