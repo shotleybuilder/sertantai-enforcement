@@ -19,10 +19,10 @@ issue: "#50"   # the brief, closed by 2026-12-07-design-kit; this is its follow-
 
 ## Todo
 
-1. ⬜ Build: run the converter over `src/lib/admin/` and the admin pages in batches (overview and releases; scrape, scrape-sessions and the design page; config and config/scraping; data edits: cases, notices, offenders, agencies; reviews and duplicates). Hand-review each batch: on-solid, `bg-white`, gradients, overlays, focus rings.
-2. ⬜ Test: update the admin test selectors; all frontend checks pass
-3. ⬜ Build: `check:colours` script; pre-commit runs it over the whole tree; `.githooks/README.md`; dry-run block
-4. ⬜ Docs: the admin dev workflow in `docs-dev/DEVELOPMENT_WORKFLOW.md`
+1. ✅ Build: run the converter over `src/lib/admin/` and the admin pages in batches (overview and releases; scrape, scrape-sessions and the design page; config and config/scraping; data edits: cases, notices, offenders, agencies; reviews and duplicates). Hand-review each batch: on-solid, `bg-white`, gradients, overlays, focus rings. — `f625f3cd`: 0 left over all of `src/`; by hand: 2 gradients → flat soft fills, greyed icon boxes and the disabled button → sunken/muted (bg-muted is no kit pair for on-solid), a dot → `bg-ok`
+2. ✅ Test: update the admin test selectors; all frontend checks pass — 21 selectors in 5 files; all 8 checks pass (503 tests, lint 0 errors / 79 warnings as before)
+3. ✅ Build: `check:colours` script; pre-commit runs it over the whole tree; `.githooks/README.md`; dry-run block — `e6e8e53f`; dry run blocked by "frontend raw colours", then reverted
+4. ✅ Docs: the admin dev workflow in `docs-dev/DEVELOPMENT_WORKFLOW.md` — `5ff11f47`, `e45f0ac8`
 5. ⬜ Verify: screenshots of each admin page in light/dark at 390/1280 (reusing the scratchpad `e2e/shots.mjs`), then Jason's look
 6. ⬜ Close: changelog (Operators: the admin pages follow the theme; the full-tree check), F-row for the CI gap, `/sertantai:session-close`
 
@@ -80,6 +80,8 @@ issue: "#50"   # the brief, closed by 2026-12-07-design-kit; this is its follow-
 
 | # | Finding | Triage | Fix |
 |---|---|---|---|
+| F1 | The colour check can't run in CI: `raw-colours.sh` lives only in the hub, which is private | parked: a hub question (ship `raw-colours.sh` as a kit copy?) | pre-commit only for now; `.githooks/README.md` says so |
+| F2 | The full-tree check reads the working tree, not the index, so an unstaged raw class blocks an unrelated commit (and a staged one hidden by an unstaged fix passes) | accepted: same as the hub's `check:colours`; the tree is clean, so either way it shows up | none |
 
 ## Agent use
 
