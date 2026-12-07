@@ -134,7 +134,7 @@
 			header: 'Actions',
 			cell: (info) => {
 				const caseId = info.row.original.id;
-				return `<a href="/cases/${caseId}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>`;
+				return `<a href="/cases/${caseId}" class="text-brand hover:text-brand-strong font-medium">View</a>`;
 			}
 		}
 	];
@@ -349,20 +349,20 @@
 	<!-- Header -->
 	<div class="mb-8">
 		<div class="flex items-center justify-between mb-2">
-			<h1 class="text-4xl font-bold text-gray-900">Enforcement Cases</h1>
-			<a href="/" class="text-blue-600 hover:text-blue-800 font-medium"> ← Back to Dashboard </a>
+			<h1 class="text-4xl font-bold text-ink">Enforcement Cases</h1>
+			<a href="/" class="text-brand hover:text-brand-strong font-medium"> ← Back to Dashboard </a>
 		</div>
-		<p class="text-gray-600">Browse enforcement cases, prosecutions, and convictions</p>
+		<p class="text-ink-soft">Browse enforcement cases, prosecutions, and convictions</p>
 	</div>
 
 	<!-- Load Status -->
 	{#if $casesState.phase === 'error'}
-		<div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
-			<p class="text-sm text-red-700">{$casesState.error}</p>
+		<div class="mb-6 p-4 rounded-lg bg-danger-soft border border-danger-soft">
+			<p class="text-sm text-danger-strong">{$casesState.error}</p>
 		</div>
 	{:else if $casesState.phase === 'loading'}
-		<div class="mb-6 p-4 rounded-lg bg-blue-50 border border-blue-200">
-			<span class="font-medium text-gray-900">Loading cases…</span>
+		<div class="mb-6 p-4 rounded-lg bg-brand-soft border border-brand-soft">
+			<span class="font-medium text-ink">Loading cases…</span>
 		</div>
 	{/if}
 
@@ -371,24 +371,24 @@
 		<div class="flex items-center justify-center py-12">
 			<div class="text-center">
 				<div
-					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"
+					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-brand mb-4"
 				></div>
-				<p class="text-gray-600">Loading cases from local database...</p>
+				<p class="text-ink-soft">Loading cases from local database...</p>
 			</div>
 		</div>
 
 		<!-- TanStack Query Error State -->
 	{:else if $casesQuery?.isError}
-		<div class="bg-red-50 border border-red-200 rounded-lg p-6">
-			<h3 class="text-red-900 font-semibold mb-2">Query Error</h3>
-			<p class="text-red-700">{$casesQuery?.error?.message || 'Unknown error'}</p>
+		<div class="bg-danger-soft border border-danger-soft rounded-lg p-6">
+			<h3 class="text-danger-strong font-semibold mb-2">Query Error</h3>
+			<p class="text-danger-strong">{$casesQuery?.error?.message || 'Unknown error'}</p>
 		</div>
 
 		<!-- Empty State -->
 	{:else if !$casesQuery?.data || $casesQuery?.data.length === 0}
-		<div class="bg-gray-50 border border-gray-200 rounded-lg p-12 text-center">
-			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Cases Found</h3>
-			<p class="text-gray-600 mb-4">
+		<div class="bg-surface border border-line rounded-lg p-12 text-center">
+			<h3 class="text-ink font-semibold text-lg mb-2">No Cases Found</h3>
+			<p class="text-ink-soft mb-4">
 				{#if $casesState.phase === 'error'}
 					The cases couldn't be loaded. Try refreshing the page.
 				{:else}
@@ -401,27 +401,27 @@
 	{:else}
 		<!-- Stats Cards -->
 		<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-			<div class="bg-white border border-gray-200 rounded-lg p-4">
-				<div class="text-sm text-gray-600 mb-1">Total Cases</div>
-				<div class="text-2xl font-bold text-gray-900">{filteredData.length.toLocaleString()}</div>
+			<div class="bg-raised border border-line rounded-lg p-4">
+				<div class="text-sm text-ink-soft mb-1">Total Cases</div>
+				<div class="text-2xl font-bold text-ink">{filteredData.length.toLocaleString()}</div>
 			</div>
-			<div class="bg-white border border-gray-200 rounded-lg p-4">
-				<div class="text-sm text-gray-600 mb-1">Total Fines</div>
-				<div class="text-2xl font-bold text-green-600">{formatCurrency(totalFines)}</div>
+			<div class="bg-raised border border-line rounded-lg p-4">
+				<div class="text-sm text-ink-soft mb-1">Total Fines</div>
+				<div class="text-2xl font-bold text-ok">{formatCurrency(totalFines)}</div>
 			</div>
-			<div class="bg-white border border-gray-200 rounded-lg p-4">
-				<div class="text-sm text-gray-600 mb-1">Total Costs</div>
-				<div class="text-2xl font-bold text-blue-600">{formatCurrency(totalCosts)}</div>
+			<div class="bg-raised border border-line rounded-lg p-4">
+				<div class="text-sm text-ink-soft mb-1">Total Costs</div>
+				<div class="text-2xl font-bold text-brand">{formatCurrency(totalCosts)}</div>
 			</div>
 		</div>
 
 		<!-- Filters Panel -->
-		<div class="bg-white border border-gray-200 rounded-lg p-6 mb-6">
+		<div class="bg-raised border border-line rounded-lg p-6 mb-6">
 			<div class="flex items-center justify-between mb-4">
-				<h2 class="text-lg font-semibold text-gray-900">Filters</h2>
+				<h2 class="text-lg font-semibold text-ink">Filters</h2>
 				<button
 					onclick={clearFilters}
-					class="text-sm text-blue-600 hover:text-blue-800 font-medium"
+					class="text-sm text-brand hover:text-brand-strong font-medium"
 				>
 					Clear All
 				</button>
@@ -430,7 +430,7 @@
 			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 				<!-- Global Search -->
 				<div class="md:col-span-3">
-					<label for="search" class="block text-sm font-medium text-gray-700 mb-1">
+					<label for="search" class="block text-sm font-medium text-ink-soft mb-1">
 						Search (reference, result, action type, breaches)
 					</label>
 					<input
@@ -438,37 +438,37 @@
 						type="text"
 						bind:value={globalFilter}
 						placeholder="Search cases..."
-						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="w-full px-3 py-2 border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus"
 					/>
 				</div>
 
 				<!-- Date From -->
 				<div>
-					<label for="dateFrom" class="block text-sm font-medium text-gray-700 mb-1">
+					<label for="dateFrom" class="block text-sm font-medium text-ink-soft mb-1">
 						Date From
 					</label>
 					<input
 						id="dateFrom"
 						type="date"
 						bind:value={dateFrom}
-						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="w-full px-3 py-2 border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus"
 					/>
 				</div>
 
 				<!-- Date To -->
 				<div>
-					<label for="dateTo" class="block text-sm font-medium text-gray-700 mb-1"> Date To </label>
+					<label for="dateTo" class="block text-sm font-medium text-ink-soft mb-1"> Date To </label>
 					<input
 						id="dateTo"
 						type="date"
 						bind:value={dateTo}
-						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="w-full px-3 py-2 border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus"
 					/>
 				</div>
 
 				<!-- Min Fine -->
 				<div>
-					<label for="minFine" class="block text-sm font-medium text-gray-700 mb-1">
+					<label for="minFine" class="block text-sm font-medium text-ink-soft mb-1">
 						Min Fine (£)
 					</label>
 					<input
@@ -478,13 +478,13 @@
 						placeholder="0"
 						min="0"
 						step="100"
-						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="w-full px-3 py-2 border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus"
 					/>
 				</div>
 
 				<!-- Max Fine -->
 				<div>
-					<label for="maxFine" class="block text-sm font-medium text-gray-700 mb-1">
+					<label for="maxFine" class="block text-sm font-medium text-ink-soft mb-1">
 						Max Fine (£)
 					</label>
 					<input
@@ -494,27 +494,27 @@
 						placeholder="No limit"
 						min="0"
 						step="100"
-						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="w-full px-3 py-2 border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus"
 					/>
 				</div>
 			</div>
 
-			<div class="mt-4 text-sm text-gray-600">
+			<div class="mt-4 text-sm text-ink-soft">
 				Showing {filteredData.length} of {$casesQuery?.data.length} cases
 			</div>
 		</div>
 
 		<!-- Table -->
-		<div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+		<div class="bg-raised border border-line rounded-lg overflow-hidden">
 			<div class="overflow-x-auto">
-				<table class="min-w-full divide-y divide-gray-200">
-					<thead class="bg-gray-50">
+				<table class="min-w-full divide-y divide-line">
+					<thead class="bg-surface">
 						{#each $table.getHeaderGroups() as headerGroup}
 							<tr>
 								{#each headerGroup.headers as header}
 									<th
 										scope="col"
-										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+										class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider cursor-pointer hover:bg-sunken select-none"
 										onclick={(event) => {
 											if (header.column.getCanSort()) {
 												header.column.getToggleSortingHandler()?.(event);
@@ -528,7 +528,7 @@
 												/>
 											{/if}
 											{#if header.column.getIsSorted()}
-												<span class="text-blue-600">
+												<span class="text-brand">
 													{header.column.getIsSorted() === 'asc' ? '↑' : '↓'}
 												</span>
 											{/if}
@@ -538,11 +538,11 @@
 							</tr>
 						{/each}
 					</thead>
-					<tbody class="bg-white divide-y divide-gray-200">
+					<tbody class="bg-raised divide-y divide-line">
 						{#each $table.getRowModel().rows as row}
-							<tr class="hover:bg-gray-50">
+							<tr class="hover:bg-sunken">
 								{#each row.getVisibleCells() as cell}
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+									<td class="px-6 py-4 whitespace-nowrap text-sm text-ink">
 										<svelte:component
 											this={flexRender(cell.column.columnDef.cell, cell.getContext())}
 										/>
@@ -555,15 +555,15 @@
 			</div>
 
 			<!-- Pagination -->
-			<div class="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200">
+			<div class="bg-surface px-6 py-4 flex items-center justify-between border-t border-line">
 				<div class="flex items-center gap-2">
-					<span class="text-sm text-gray-700">Rows per page:</span>
+					<span class="text-sm text-ink-soft">Rows per page:</span>
 					<select
 						bind:value={pagination.pageSize}
 						onchange={() => {
 							pagination = { ...pagination, pageIndex: 0 };
 						}}
-						class="border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="border border-line-strong rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-focus"
 					>
 						<option value={20}>20</option>
 						<option value={50}>50</option>
@@ -572,20 +572,20 @@
 				</div>
 
 				<div class="flex items-center gap-2">
-					<span class="text-sm text-gray-700">
+					<span class="text-sm text-ink-soft">
 						Page {$table.getState().pagination.pageIndex + 1} of {$table.getPageCount()}
 					</span>
 					<button
 						onclick={() => $table.previousPage()}
 						disabled={!$table.getCanPreviousPage()}
-						class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+						class="px-3 py-1 border border-line-strong rounded-md text-sm font-medium text-ink-soft hover:bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
 					>
 						Previous
 					</button>
 					<button
 						onclick={() => $table.nextPage()}
 						disabled={!$table.getCanNextPage()}
-						class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+						class="px-3 py-1 border border-line-strong rounded-md text-sm font-medium text-ink-soft hover:bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
 					>
 						Next
 					</button>

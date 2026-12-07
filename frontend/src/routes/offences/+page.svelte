@@ -98,11 +98,11 @@
 
 				// Color-code severity
 				const colors = {
-					Low: 'text-green-700 bg-green-100',
-					Medium: 'text-orange-700 bg-orange-100',
-					High: 'text-red-700 bg-red-100'
+					Low: 'text-ok-strong bg-ok-soft',
+					Medium: 'text-warn-strong bg-warn-soft',
+					High: 'text-danger-strong bg-danger-soft'
 				};
-				const colorClass = colors[severity as keyof typeof colors] || 'text-gray-700 bg-gray-100';
+				const colorClass = colors[severity as keyof typeof colors] || 'text-ink-soft bg-sunken';
 
 				return `<span class="px-2 py-1 rounded-full text-xs font-medium ${colorClass}">${severity}</span>`;
 			},
@@ -134,7 +134,7 @@
 			header: 'Actions',
 			cell: (info) => {
 				const offenceId = info.row.original.id;
-				return `<a href="/offences/${offenceId}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>`;
+				return `<a href="/offences/${offenceId}" class="text-brand hover:text-brand-strong font-medium">View</a>`;
 			},
 			enableSorting: false
 		}
@@ -263,17 +263,17 @@
 <div class="container mx-auto px-4 py-8">
 	<!-- Header -->
 	<div class="mb-6">
-		<h1 class="text-3xl font-bold text-gray-900 mb-2">Offences</h1>
-		<p class="text-gray-600">
+		<h1 class="text-3xl font-bold text-ink mb-2">Offences</h1>
+		<p class="text-ink-soft">
 			Legislative breaches and violations - filter, sort, and group dynamically
 		</p>
 	</div>
 
 	<!-- Load error Banner -->
 	{#if $offencesLoad.error}
-		<div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
-			<div class="font-semibold text-red-900">Load error</div>
-			<div class="text-sm text-red-700">{$offencesLoad.error}</div>
+		<div class="mb-6 p-4 rounded-lg bg-danger-soft border border-danger-soft">
+			<div class="font-semibold text-danger-strong">Load error</div>
+			<div class="text-sm text-danger-strong">{$offencesLoad.error}</div>
 		</div>
 	{/if}
 
@@ -282,18 +282,18 @@
 		<div class="flex items-center justify-center py-12">
 			<div class="text-center">
 				<div
-					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"
+					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-brand mb-4"
 				></div>
-				<p class="text-gray-600">Initializing...</p>
+				<p class="text-ink-soft">Initializing...</p>
 			</div>
 		</div>
 
 		<!-- Empty State (no data loaded) -->
 	{:else if !loading && data.length === 0}
-		<div class="bg-gray-50 border border-gray-200 rounded-lg p-12 text-center">
+		<div class="bg-surface border border-line rounded-lg p-12 text-center">
 			<div class="text-6xl mb-4">📋</div>
-			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Offences Available</h3>
-			<p class="text-gray-600 mb-4">
+			<h3 class="text-ink font-semibold text-lg mb-2">No Offences Available</h3>
+			<p class="text-ink-soft mb-4">
 				{#if $offencesLoad.phase === 'error'}
 					The offences couldn't be loaded. Try refreshing the page.
 				{:else}
@@ -305,22 +305,22 @@
 		<!-- Offences Table -->
 	{:else if data.length > 0}
 		<!-- Stats Card -->
-		<div class="bg-white border border-gray-200 rounded-lg px-6 py-4 mb-4">
+		<div class="bg-raised border border-line rounded-lg px-6 py-4 mb-4">
 			<div class="flex items-center justify-between">
 				<div>
-					<div class="text-sm text-gray-600">Total Offences</div>
-					<div class="text-2xl font-bold text-gray-900">{data.length.toLocaleString()}</div>
+					<div class="text-sm text-ink-soft">Total Offences</div>
+					<div class="text-2xl font-bold text-ink">{data.length.toLocaleString()}</div>
 				</div>
 				<div class="flex gap-6 text-sm">
 					<div>
-						<div class="text-gray-600">With Fines</div>
-						<div class="font-semibold text-gray-900">
+						<div class="text-ink-soft">With Fines</div>
+						<div class="font-semibold text-ink">
 							{data.filter((o) => o.fine && o.fine > 0).length.toLocaleString()}
 						</div>
 					</div>
 					<div>
-						<div class="text-gray-600">Multi-Violation</div>
-						<div class="font-semibold text-gray-900">
+						<div class="text-ink-soft">Multi-Violation</div>
+						<div class="font-semibold text-ink">
 							{data
 								.filter((o) => o.sequence_number && o.sequence_number > 1)
 								.length.toLocaleString()}
@@ -361,7 +361,7 @@
 						<button
 							type="button"
 							on:click={handleUpdateView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-l-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-l-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -377,7 +377,7 @@
 						<button
 							type="button"
 							on:click={handleSaveView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 border-l border-indigo-500 rounded-r-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand border-l border-brand rounded-r-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -395,7 +395,7 @@
 					<button
 						type="button"
 						on:click={handleSaveView}
-						class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+						class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 					>
 						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
@@ -417,7 +417,7 @@
 				{:else if column === 'actions'}
 					<a
 						href="/offences/{cell.row.original.id}"
-						class="text-blue-600 hover:text-blue-800 font-medium"
+						class="text-brand hover:text-brand-strong font-medium"
 					>
 						View
 					</a>

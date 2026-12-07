@@ -31,6 +31,7 @@ Each hook first runs the shared light check, then the docs-only skip, then:
 | backend | `mix credo --strict` |
 | backend | `mix ash.codegen --check` |
 | frontend | `npm run format:check`, `npm run lint`, `npm run check`, `npm run check:admin` |
+| frontend | the design kit's ratchet (#50): `../sertantai-hub/devkit/design/raw-colours.sh` over the staged `src/` pages, components and stylesheets (not tests or the kit's copies). A raw Tailwind palette class blocks; the hub checkout must sit beside this repo. Until the admin pages are migrated, touching one means migrating it |
 
 ### pre-push (several minutes)
 

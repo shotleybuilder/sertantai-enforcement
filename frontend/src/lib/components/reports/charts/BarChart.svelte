@@ -10,7 +10,7 @@
 	} from 'echarts/components';
 	import { CanvasRenderer } from 'echarts/renderers';
 	import type { EChartsOption } from 'echarts';
-	import { THEME } from './theme';
+	import { chartTheme, watchTheme } from './theme';
 
 	echarts.use([
 		EBarChart,
@@ -43,13 +43,16 @@
 	let chart: echarts.ECharts | null = $state(null);
 
 	onMount(() => {
-		chart = echarts.init(chartContainer, THEME);
+		chart = echarts.init(chartContainer, chartTheme());
+		// Redraw in the kit's colours when the light/dark theme changes
+		const stopWatching = watchTheme(() => chart?.setTheme(chartTheme()));
 
 		const handleResize = () => chart?.resize();
 		window.addEventListener('resize', handleResize);
 
 		return () => {
 			window.removeEventListener('resize', handleResize);
+			stopWatching();
 			chart?.dispose();
 		};
 	});

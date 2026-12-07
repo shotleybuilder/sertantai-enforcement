@@ -128,7 +128,7 @@
 			header: 'Actions',
 			cell: (info) => {
 				const offenderId = info.row.original.id;
-				return `<a href="/offenders/${offenderId}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>`;
+				return `<a href="/offenders/${offenderId}" class="text-brand hover:text-brand-strong font-medium">View</a>`;
 			},
 			enableSorting: false
 		}
@@ -257,16 +257,16 @@
 <div class="container mx-auto px-4 py-8">
 	<!-- Header -->
 	<div class="mb-6">
-		<h1 class="text-3xl font-bold text-gray-900 mb-2">Offenders</h1>
-		<p class="text-gray-600">
+		<h1 class="text-3xl font-bold text-ink mb-2">Offenders</h1>
+		<p class="text-ink-soft">
 			Companies and individuals subject to enforcement action - filter, sort, and group dynamically
 		</p>
 	</div>
 
 	{#if $offendersLoad.error}
-		<div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
-			<div class="font-semibold text-red-900">Load error</div>
-			<div class="text-sm text-red-700">{$offendersLoad.error}</div>
+		<div class="mb-6 p-4 rounded-lg bg-danger-soft border border-danger-soft">
+			<div class="font-semibold text-danger-strong">Load error</div>
+			<div class="text-sm text-danger-strong">{$offendersLoad.error}</div>
 		</div>
 	{/if}
 
@@ -275,18 +275,18 @@
 		<div class="flex items-center justify-center py-12">
 			<div class="text-center">
 				<div
-					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"
+					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-brand mb-4"
 				></div>
-				<p class="text-gray-600">Initializing...</p>
+				<p class="text-ink-soft">Initializing...</p>
 			</div>
 		</div>
 
 		<!-- Empty State (no data loaded) -->
 	{:else if !loading && data.length === 0}
-		<div class="bg-gray-50 border border-gray-200 rounded-lg p-12 text-center">
+		<div class="bg-surface border border-line rounded-lg p-12 text-center">
 			<div class="text-6xl mb-4">📊</div>
-			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Offenders Available</h3>
-			<p class="text-gray-600 mb-4">
+			<h3 class="text-ink font-semibold text-lg mb-2">No Offenders Available</h3>
+			<p class="text-ink-soft mb-4">
 				{#if $offendersLoad.phase === 'error'}
 					The offenders couldn't be loaded. Try refreshing the page.
 				{:else}
@@ -298,13 +298,13 @@
 		<!-- Offenders Table -->
 	{:else if data.length > 0}
 		<!-- Stats Card -->
-		<div class="bg-white border border-gray-200 rounded-lg px-6 py-4 mb-4">
+		<div class="bg-raised border border-line rounded-lg px-6 py-4 mb-4">
 			<div class="flex items-center justify-between">
 				<div>
-					<div class="text-sm text-gray-600">Total Offenders</div>
-					<div class="text-2xl font-bold text-gray-900">{data.length.toLocaleString()}</div>
+					<div class="text-sm text-ink-soft">Total Offenders</div>
+					<div class="text-2xl font-bold text-ink">{data.length.toLocaleString()}</div>
 				</div>
-				<div class="text-sm text-gray-600">All offenders loaded</div>
+				<div class="text-sm text-ink-soft">All offenders loaded</div>
 			</div>
 		</div>
 
@@ -339,7 +339,7 @@
 						<button
 							type="button"
 							on:click={handleUpdateView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-l-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-l-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -355,7 +355,7 @@
 						<button
 							type="button"
 							on:click={handleSaveView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 border-l border-indigo-500 rounded-r-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand border-l border-brand rounded-r-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -373,7 +373,7 @@
 					<button
 						type="button"
 						on:click={handleSaveView}
-						class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+						class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 					>
 						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
@@ -393,7 +393,7 @@
 				{#if column === 'actions'}
 					<a
 						href="/offenders/{cell.row.original.id}"
-						class="text-blue-600 hover:text-blue-800 font-medium"
+						class="text-brand hover:text-brand-strong font-medium"
 					>
 						View
 					</a>

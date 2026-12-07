@@ -78,7 +78,7 @@
 				const type = info.getValue() as string;
 				if (!type) return 'N/A';
 				// Display as badge
-				return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">${escapeHtml(type)}</span>`;
+				return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-soft text-brand-strong">${escapeHtml(type)}</span>`;
 			},
 			enableSorting: true
 		},
@@ -114,7 +114,7 @@
 			header: 'Actions',
 			cell: (info) => {
 				const noticeId = info.row.original.id;
-				return `<a href="/notices/${encodeURIComponent(noticeId)}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>`;
+				return `<a href="/notices/${encodeURIComponent(noticeId)}" class="text-brand hover:text-brand-strong font-medium">View</a>`;
 			}
 		}
 	];
@@ -225,23 +225,23 @@
 	<!-- Header -->
 	<div class="mb-8">
 		<div class="flex items-center justify-between mb-2">
-			<h1 class="text-4xl font-bold text-gray-900">Enforcement Notices</h1>
-			<a href="/" class="text-blue-600 hover:text-blue-800 font-medium"> ← Back to Dashboard </a>
+			<h1 class="text-4xl font-bold text-ink">Enforcement Notices</h1>
+			<a href="/" class="text-brand hover:text-brand-strong font-medium"> ← Back to Dashboard </a>
 		</div>
-		<p class="text-gray-600">Browse enforcement notices and improvement notices</p>
+		<p class="text-ink-soft">Browse enforcement notices and improvement notices</p>
 	</div>
 
 	<!-- Over the cap: the search wasn't loaded -->
 	{#if $noticesState.cappedCount !== null}
 		<div
-			class="mb-6 p-4 rounded-lg bg-yellow-50 border border-yellow-200"
+			class="mb-6 p-4 rounded-lg bg-warn-soft border border-warn-soft"
 			data-testid="notices-capped"
 		>
-			<p class="font-medium text-yellow-900">
+			<p class="font-medium text-warn-strong">
 				{$noticesState.cappedCount.toLocaleString()} notices match. Narrow the filters to see them (the
 				limit is {NOTICES_CAP.toLocaleString()}).
 			</p>
-			<p class="mt-1 text-sm text-yellow-800">The notices below are from your previous search.</p>
+			<p class="mt-1 text-sm text-warn-strong">The notices below are from your previous search.</p>
 		</div>
 	{/if}
 
@@ -250,26 +250,26 @@
 		<div class="flex items-center justify-center py-12">
 			<div class="text-center">
 				<div
-					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"
+					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-brand mb-4"
 				></div>
-				<p class="text-gray-600">Loading notices...</p>
+				<p class="text-ink-soft">Loading notices...</p>
 			</div>
 		</div>
 
 		<!-- Error State -->
 	{:else if $noticesState.error}
-		<div class="bg-red-50 border border-red-200 rounded-lg p-6">
-			<h3 class="text-red-900 font-semibold mb-2">Load error</h3>
-			<p class="text-red-700">{$noticesState.error}</p>
+		<div class="bg-danger-soft border border-danger-soft rounded-lg p-6">
+			<h3 class="text-danger-strong font-semibold mb-2">Load error</h3>
+			<p class="text-danger-strong">{$noticesState.error}</p>
 		</div>
 
 		<!-- Notices Table -->
 	{:else}
 		<!-- Stats Card -->
-		<div class="bg-white border border-gray-200 rounded-lg p-4 mb-6">
-			<div class="text-sm text-gray-600 mb-1">Notices</div>
-			<div class="text-2xl font-bold text-gray-900">{filteredData.length.toLocaleString()}</div>
-			<div class="text-xs text-gray-500 mt-1" data-testid="notices-scope">
+		<div class="bg-raised border border-line rounded-lg p-4 mb-6">
+			<div class="text-sm text-ink-soft mb-1">Notices</div>
+			<div class="text-2xl font-bold text-ink">{filteredData.length.toLocaleString()}</div>
+			<div class="text-xs text-muted mt-1" data-testid="notices-scope">
 				{#if $noticesState.defaultWindow}
 					Showing {$noticesState.count.toLocaleString()} notices from the last 12 months. Search or set
 					dates to see others.
@@ -280,12 +280,12 @@
 		</div>
 
 		<!-- Search & Filters Panel -->
-		<div class="bg-white border border-gray-200 rounded-lg p-6 mb-6">
+		<div class="bg-raised border border-line rounded-lg p-6 mb-6">
 			<div class="flex items-center justify-between mb-4">
-				<h2 class="text-lg font-semibold text-gray-900">Search & Filters</h2>
+				<h2 class="text-lg font-semibold text-ink">Search & Filters</h2>
 				<button
 					onclick={clearFilters}
-					class="text-sm text-blue-600 hover:text-blue-800 font-medium"
+					class="text-sm text-brand hover:text-brand-strong font-medium"
 				>
 					Clear All
 				</button>
@@ -294,7 +294,7 @@
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 				<!-- Search Input -->
 				<div class="md:col-span-2">
-					<label for="search" class="block text-sm font-medium text-gray-700 mb-1">
+					<label for="search" class="block text-sm font-medium text-ink-soft mb-1">
 						🔍 Search (regulator ID, body, breaches)
 					</label>
 					<input
@@ -303,16 +303,16 @@
 						value={searchTerm}
 						oninput={handleSearchInput}
 						placeholder="Search notices..."
-						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="w-full px-3 py-2 border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus"
 					/>
-					<p class="mt-1 text-xs text-gray-500">
+					<p class="mt-1 text-xs text-muted">
 						Narrows the notices below as you type, then searches all notices
 					</p>
 				</div>
 
 				<!-- Date From -->
 				<div>
-					<label for="dateFrom" class="block text-sm font-medium text-gray-700 mb-1">
+					<label for="dateFrom" class="block text-sm font-medium text-ink-soft mb-1">
 						Notice Date From
 					</label>
 					<input
@@ -320,13 +320,13 @@
 						type="date"
 						bind:value={dateFrom}
 						onchange={triggerSearch}
-						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="w-full px-3 py-2 border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus"
 					/>
 				</div>
 
 				<!-- Date To -->
 				<div>
-					<label for="dateTo" class="block text-sm font-medium text-gray-700 mb-1">
+					<label for="dateTo" class="block text-sm font-medium text-ink-soft mb-1">
 						Notice Date To
 					</label>
 					<input
@@ -334,7 +334,7 @@
 						type="date"
 						bind:value={dateTo}
 						onchange={triggerSearch}
-						class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="w-full px-3 py-2 border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus"
 					/>
 				</div>
 
@@ -343,7 +343,7 @@
 					<button
 						onclick={triggerSearch}
 						disabled={$noticesState.phase === 'loading'}
-						class="w-full px-4 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+						class="w-full px-4 py-2 bg-brand text-on-solid font-medium rounded-md hover:bg-brand-strong disabled:opacity-50 disabled:cursor-not-allowed"
 					>
 						{#if $noticesState.phase === 'loading'}
 							Searching...
@@ -354,22 +354,22 @@
 				</div>
 			</div>
 
-			<div class="mt-4 text-sm text-gray-600">
+			<div class="mt-4 text-sm text-ink-soft">
 				Showing {filteredData.length} of {$cachedNotices.length} notices
 			</div>
 		</div>
 
 		<!-- Table -->
-		<div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+		<div class="bg-raised border border-line rounded-lg overflow-hidden">
 			<div class="overflow-x-auto">
-				<table class="min-w-full divide-y divide-gray-200">
-					<thead class="bg-gray-50">
+				<table class="min-w-full divide-y divide-line">
+					<thead class="bg-surface">
 						{#each $table.getHeaderGroups() as headerGroup}
 							<tr>
 								{#each headerGroup.headers as header}
 									<th
 										scope="col"
-										class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+										class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider cursor-pointer hover:bg-sunken select-none"
 										onclick={(event) => {
 											if (header.column.getCanSort()) {
 												header.column.getToggleSortingHandler()?.(event);
@@ -385,7 +385,7 @@
 												{/if}
 											{/if}
 											{#if header.column.getIsSorted()}
-												<span class="text-blue-600">
+												<span class="text-brand">
 													{header.column.getIsSorted() === 'asc' ? '↑' : '↓'}
 												</span>
 											{/if}
@@ -395,11 +395,11 @@
 							</tr>
 						{/each}
 					</thead>
-					<tbody class="bg-white divide-y divide-gray-200">
+					<tbody class="bg-raised divide-y divide-line">
 						{#each $table.getRowModel().rows as row}
-							<tr class="hover:bg-gray-50">
+							<tr class="hover:bg-sunken">
 								{#each row.getVisibleCells() as cell}
-									<td class="px-6 py-4 text-sm text-gray-900">
+									<td class="px-6 py-4 text-sm text-ink">
 										{#if typeof cell.column.columnDef.cell === 'function'}
 											<!-- eslint-disable-next-line svelte/no-at-html-tags -- every cell function escapes its data -->
 											{@html cell.column.columnDef.cell(cell.getContext())}
@@ -415,15 +415,15 @@
 			</div>
 
 			<!-- Pagination -->
-			<div class="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200">
+			<div class="bg-surface px-6 py-4 flex items-center justify-between border-t border-line">
 				<div class="flex items-center gap-2">
-					<span class="text-sm text-gray-700">Rows per page:</span>
+					<span class="text-sm text-ink-soft">Rows per page:</span>
 					<select
 						bind:value={pagination.pageSize}
 						onchange={() => {
 							pagination = { ...pagination, pageIndex: 0 };
 						}}
-						class="border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+						class="border border-line-strong rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-focus"
 					>
 						<option value={20}>20</option>
 						<option value={50}>50</option>
@@ -432,20 +432,20 @@
 				</div>
 
 				<div class="flex items-center gap-2">
-					<span class="text-sm text-gray-700">
+					<span class="text-sm text-ink-soft">
 						Page {$table.getState().pagination.pageIndex + 1} of {$table.getPageCount()}
 					</span>
 					<button
 						onclick={() => $table.previousPage()}
 						disabled={!$table.getCanPreviousPage()}
-						class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+						class="px-3 py-1 border border-line-strong rounded-md text-sm font-medium text-ink-soft hover:bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
 					>
 						Previous
 					</button>
 					<button
 						onclick={() => $table.nextPage()}
 						disabled={!$table.getCanNextPage()}
-						class="px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+						class="px-3 py-1 border border-line-strong rounded-md text-sm font-medium text-ink-soft hover:bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
 					>
 						Next
 					</button>

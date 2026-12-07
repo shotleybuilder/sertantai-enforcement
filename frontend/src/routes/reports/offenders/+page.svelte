@@ -52,14 +52,14 @@
 	/>
 </svelte:head>
 
-<div class="min-h-screen bg-gray-50 py-8">
+<div class="py-8">
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 		<!-- Header -->
 		<div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 			<div>
-				<a href="/reports" class="text-sm text-blue-600 hover:text-blue-800">← Back to reports</a>
-				<h1 class="mt-2 text-3xl font-bold text-gray-900">Offender Analytics Report</h1>
-				<p class="mt-2 text-gray-600">
+				<a href="/reports" class="text-sm text-brand hover:text-brand-strong">← Back to reports</a>
+				<h1 class="mt-2 text-3xl font-bold text-ink">Offender Analytics Report</h1>
+				<p class="mt-2 text-ink-soft">
 					Industries, top offenders by fines, and repeat offenders across all agencies
 				</p>
 			</div>
@@ -67,7 +67,7 @@
 				type="button"
 				on:click={exportCsv}
 				disabled={loading || offenders.length === 0}
-				class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+				class="inline-flex items-center rounded-md bg-brand px-4 py-2 text-sm font-medium text-on-solid shadow-sm hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
 				data-testid="export-csv"
 			>
 				Export CSV
@@ -78,38 +78,38 @@
 			<div class="flex items-center justify-center py-12">
 				<div class="text-center">
 					<div
-						class="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
+						class="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-brand border-r-transparent"
 					></div>
-					<p class="mt-4 text-gray-600">Loading offender data...</p>
+					<p class="mt-4 text-ink-soft">Loading offender data...</p>
 				</div>
 			</div>
 		{:else if loadError}
-			<div class="bg-red-50 border border-red-200 rounded-lg p-6">
-				<h2 class="text-lg font-semibold text-red-800">Error Loading Data</h2>
-				<p class="mt-2 text-red-600">{loadError}</p>
+			<div class="bg-danger-soft border border-danger-soft rounded-lg p-6">
+				<h2 class="text-lg font-semibold text-danger-strong">Error Loading Data</h2>
+				<p class="mt-2 text-danger">{loadError}</p>
 			</div>
 		{:else if offenders.length === 0}
-			<div class="bg-white rounded-lg shadow p-6 text-gray-600">No offenders found.</div>
+			<div class="bg-raised rounded-lg shadow p-6 text-ink-soft">No offenders found.</div>
 		{:else}
 			<!-- Industry Analysis -->
-			<section class="bg-white rounded-lg shadow p-6 mb-6" data-testid="industry-analysis">
-				<h2 class="text-xl font-bold text-gray-900 mb-4">Industry Analysis</h2>
+			<section class="bg-raised rounded-lg shadow p-6 mb-6" data-testid="industry-analysis">
+				<h2 class="text-xl font-bold text-ink mb-4">Industry Analysis</h2>
 				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					{#each industries as stat (stat.industry)}
-						<div class="rounded-lg border border-gray-200 p-4">
-							<h3 class="text-sm font-medium text-gray-900">{stat.industry}</h3>
-							<dl class="mt-2 space-y-1 text-sm text-gray-600">
+						<div class="rounded-lg border border-line p-4">
+							<h3 class="text-sm font-medium text-ink">{stat.industry}</h3>
+							<dl class="mt-2 space-y-1 text-sm text-ink-soft">
 								<div class="flex justify-between">
 									<dt>Offenders</dt>
-									<dd class="font-medium text-gray-900">{formatNumber(stat.count)}</dd>
+									<dd class="font-medium text-ink">{formatNumber(stat.count)}</dd>
 								</div>
 								<div class="flex justify-between">
 									<dt>Total fines</dt>
-									<dd class="font-medium text-gray-900">{formatCurrency(stat.totalFines)}</dd>
+									<dd class="font-medium text-ink">{formatCurrency(stat.totalFines)}</dd>
 								</div>
 								<div class="flex justify-between">
 									<dt>Average fine</dt>
-									<dd class="font-medium text-gray-900">{formatCurrency(stat.avgFines)}</dd>
+									<dd class="font-medium text-ink">{formatCurrency(stat.avgFines)}</dd>
 								</div>
 							</dl>
 						</div>
@@ -118,35 +118,35 @@
 			</section>
 
 			<!-- Top Offenders -->
-			<section class="bg-white rounded-lg shadow p-6 mb-6" data-testid="top-offenders">
-				<h2 class="text-xl font-bold text-gray-900 mb-4">Top Offenders</h2>
+			<section class="bg-raised rounded-lg shadow p-6 mb-6" data-testid="top-offenders">
+				<h2 class="text-xl font-bold text-ink mb-4">Top Offenders</h2>
 				<div class="overflow-x-auto">
-					<table class="min-w-full divide-y divide-gray-200 text-sm">
-						<thead class="bg-gray-50">
+					<table class="min-w-full divide-y divide-line text-sm">
+						<thead class="bg-surface">
 							<tr>
-								<th class="px-4 py-2 text-left font-medium text-gray-500">#</th>
-								<th class="px-4 py-2 text-left font-medium text-gray-500">Offender</th>
-								<th class="px-4 py-2 text-left font-medium text-gray-500">Industry</th>
-								<th class="px-4 py-2 text-right font-medium text-gray-500">Total fines</th>
-								<th class="px-4 py-2 text-right font-medium text-gray-500">Cases</th>
-								<th class="px-4 py-2 text-right font-medium text-gray-500">Notices</th>
+								<th class="px-4 py-2 text-left font-medium text-muted">#</th>
+								<th class="px-4 py-2 text-left font-medium text-muted">Offender</th>
+								<th class="px-4 py-2 text-left font-medium text-muted">Industry</th>
+								<th class="px-4 py-2 text-right font-medium text-muted">Total fines</th>
+								<th class="px-4 py-2 text-right font-medium text-muted">Cases</th>
+								<th class="px-4 py-2 text-right font-medium text-muted">Notices</th>
 							</tr>
 						</thead>
-						<tbody class="divide-y divide-gray-200">
+						<tbody class="divide-y divide-line">
 							{#each top as offender, i (offender.id)}
 								<tr>
-									<td class="px-4 py-2 text-gray-500">{i + 1}</td>
+									<td class="px-4 py-2 text-muted">{i + 1}</td>
 									<td class="px-4 py-2">
-										<a href="/offenders" class="text-blue-600 hover:text-blue-800">
+										<a href="/offenders" class="text-brand hover:text-brand-strong">
 											{offender.name}
 										</a>
 									</td>
-									<td class="px-4 py-2 text-gray-600">{offender.industry ?? 'Unknown'}</td>
-									<td class="px-4 py-2 text-right font-medium text-gray-900">
+									<td class="px-4 py-2 text-ink-soft">{offender.industry ?? 'Unknown'}</td>
+									<td class="px-4 py-2 text-right font-medium text-ink">
 										{formatCurrency(Number(offender.total_fines) || 0)}
 									</td>
-									<td class="px-4 py-2 text-right text-gray-600">{offender.total_cases ?? 0}</td>
-									<td class="px-4 py-2 text-right text-gray-600">{offender.total_notices ?? 0}</td>
+									<td class="px-4 py-2 text-right text-ink-soft">{offender.total_cases ?? 0}</td>
+									<td class="px-4 py-2 text-right text-ink-soft">{offender.total_notices ?? 0}</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -155,39 +155,39 @@
 			</section>
 
 			<!-- Repeat Offenders -->
-			<section class="bg-white rounded-lg shadow p-6 mb-6" data-testid="repeat-offenders">
-				<h2 class="text-xl font-bold text-gray-900 mb-4">Repeat Offenders</h2>
+			<section class="bg-raised rounded-lg shadow p-6 mb-6" data-testid="repeat-offenders">
+				<h2 class="text-xl font-bold text-ink mb-4">Repeat Offenders</h2>
 				<div class="flex items-baseline gap-3">
-					<span class="text-4xl font-bold text-gray-900">{repeatPercentage}%</span>
-					<span class="text-gray-600">
+					<span class="text-4xl font-bold text-ink">{repeatPercentage}%</span>
+					<span class="text-ink-soft">
 						of offenders ({formatNumber(repeatCount)} of {formatNumber(offenders.length)}) have more
 						than {REPEAT_THRESHOLD} enforcement actions (cases plus notices)
 					</span>
 				</div>
-				<div class="mt-4 h-3 w-full rounded-full bg-gray-200">
-					<div class="h-3 rounded-full bg-blue-600" style="width: {repeatPercentage}%"></div>
+				<div class="mt-4 h-3 w-full rounded-full bg-line">
+					<div class="h-3 rounded-full bg-brand" style="width: {repeatPercentage}%"></div>
 				</div>
 			</section>
 
 			<!-- Summary Statistics -->
-			<section class="bg-white rounded-lg shadow p-6" data-testid="summary-statistics">
-				<h2 class="text-xl font-bold text-gray-900 mb-4">Summary Statistics</h2>
+			<section class="bg-raised rounded-lg shadow p-6" data-testid="summary-statistics">
+				<h2 class="text-xl font-bold text-ink mb-4">Summary Statistics</h2>
 				<dl class="grid grid-cols-1 gap-4 sm:grid-cols-4">
 					<div>
-						<dt class="text-sm text-gray-500">Offenders</dt>
-						<dd class="text-2xl font-semibold text-gray-900">{formatNumber(offenders.length)}</dd>
+						<dt class="text-sm text-muted">Offenders</dt>
+						<dd class="text-2xl font-semibold text-ink">{formatNumber(offenders.length)}</dd>
 					</div>
 					<div>
-						<dt class="text-sm text-gray-500">Industries</dt>
-						<dd class="text-2xl font-semibold text-gray-900">{industries.length}</dd>
+						<dt class="text-sm text-muted">Industries</dt>
+						<dd class="text-2xl font-semibold text-ink">{industries.length}</dd>
 					</div>
 					<div>
-						<dt class="text-sm text-gray-500">Total fines</dt>
-						<dd class="text-2xl font-semibold text-gray-900">{formatCurrency(totalFines)}</dd>
+						<dt class="text-sm text-muted">Total fines</dt>
+						<dd class="text-2xl font-semibold text-ink">{formatCurrency(totalFines)}</dd>
 					</div>
 					<div>
-						<dt class="text-sm text-gray-500">Repeat offenders</dt>
-						<dd class="text-2xl font-semibold text-gray-900">{repeatPercentage}%</dd>
+						<dt class="text-sm text-muted">Repeat offenders</dt>
+						<dd class="text-2xl font-semibold text-ink">{repeatPercentage}%</dd>
 					</div>
 				</dl>
 			</section>

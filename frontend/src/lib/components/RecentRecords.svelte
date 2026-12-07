@@ -18,16 +18,16 @@
 	}
 </script>
 
-<div class="bg-white shadow rounded-lg overflow-hidden">
+<div class="bg-raised shadow rounded-lg overflow-hidden">
 	<!-- Tabs -->
-	<div class="border-b border-gray-200">
+	<div class="border-b border-line">
 		<nav class="-mb-px flex">
 			<button
 				on:click={() => switchTab('records')}
 				class="w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm transition-colors {activeTab ===
 				'records'
-					? 'border-blue-500 text-blue-600'
-					: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}"
+					? 'border-brand text-brand'
+					: 'border-transparent text-muted hover:text-ink-soft hover:border-line-strong'}"
 			>
 				Recent Records ({recentRecords.length})
 			</button>
@@ -35,8 +35,8 @@
 				on:click={() => switchTab('errors')}
 				class="w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm transition-colors {activeTab ===
 				'errors'
-					? 'border-red-500 text-red-600'
-					: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}"
+					? 'border-danger text-danger'
+					: 'border-transparent text-muted hover:text-ink-soft hover:border-line-strong'}"
 			>
 				Errors ({recentErrors.length})
 			</button>
@@ -48,9 +48,9 @@
 		{#if activeTab === 'records'}
 			<!-- Recent Records Panel -->
 			{#if recentRecords.length === 0}
-				<div class="text-center py-8 text-gray-500 text-sm">
+				<div class="text-center py-8 text-muted text-sm">
 					<svg
-						class="mx-auto h-12 w-12 text-gray-400 mb-2"
+						class="mx-auto h-12 w-12 text-muted mb-2"
 						fill="none"
 						stroke="currentColor"
 						viewBox="0 0 24 24"
@@ -68,16 +68,11 @@
 				<div class="space-y-2">
 					{#each recentRecords as record (record.regulator_id)}
 						<div
-							class="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+							class="flex items-start space-x-3 p-3 bg-surface rounded-lg hover:bg-sunken transition-colors"
 						>
 							<!-- Icon -->
 							<div class="flex-shrink-0 mt-1">
-								<svg
-									class="h-5 w-5 text-green-500"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
+								<svg class="h-5 w-5 text-ok" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path
 										stroke-linecap="round"
 										stroke-linejoin="round"
@@ -91,14 +86,14 @@
 							<div class="flex-1 min-w-0">
 								<div class="flex items-start justify-between">
 									<div class="flex-1">
-										<p class="text-sm font-medium text-gray-900 truncate">
+										<p class="text-sm font-medium text-ink truncate">
 											{record.offender_name || 'Unknown Offender'}
 										</p>
-										<p class="text-xs text-gray-500 mt-1">
+										<p class="text-xs text-muted mt-1">
 											{record.notice_type || 'Notice'}
 										</p>
 									</div>
-									<span class="text-xs font-mono text-gray-400 ml-2">
+									<span class="text-xs font-mono text-muted ml-2">
 										#{record.regulator_id.slice(0, 8)}
 									</span>
 								</div>
@@ -110,9 +105,9 @@
 		{:else if activeTab === 'errors'}
 			<!-- Errors Panel -->
 			{#if recentErrors.length === 0}
-				<div class="text-center py-8 text-gray-500 text-sm">
+				<div class="text-center py-8 text-muted text-sm">
 					<svg
-						class="mx-auto h-12 w-12 text-gray-400 mb-2"
+						class="mx-auto h-12 w-12 text-muted mb-2"
 						fill="none"
 						stroke="currentColor"
 						viewBox="0 0 24 24"
@@ -129,11 +124,13 @@
 			{:else}
 				<div class="space-y-2">
 					{#each recentErrors as error, index (error.timestamp || index)}
-						<div class="flex items-start space-x-3 p-3 bg-red-50 rounded-lg border border-red-100">
+						<div
+							class="flex items-start space-x-3 p-3 bg-danger-soft rounded-lg border border-danger-soft"
+						>
 							<!-- Error Icon -->
 							<div class="flex-shrink-0 mt-1">
 								<svg
-									class="h-5 w-5 text-red-500"
+									class="h-5 w-5 text-danger"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -150,17 +147,17 @@
 							<!-- Error Content -->
 							<div class="flex-1 min-w-0">
 								<div class="flex items-start justify-between mb-2">
-									<p class="text-sm font-medium text-red-900">
+									<p class="text-sm font-medium text-danger-strong">
 										{error.message}
 									</p>
 								</div>
 
 								<!-- Error Details -->
-								<div class="flex flex-wrap gap-3 text-xs text-gray-600">
+								<div class="flex flex-wrap gap-3 text-xs text-ink-soft">
 									{#if error.regulator_id}
 										<span class="flex items-center">
 											<svg
-												class="h-3 w-3 mr-1 text-gray-400"
+												class="h-3 w-3 mr-1 text-muted"
 												fill="none"
 												stroke="currentColor"
 												viewBox="0 0 24 24"
@@ -179,7 +176,7 @@
 									{#if error.page}
 										<span class="flex items-center">
 											<svg
-												class="h-3 w-3 mr-1 text-gray-400"
+												class="h-3 w-3 mr-1 text-muted"
 												fill="none"
 												stroke="currentColor"
 												viewBox="0 0 24 24"
@@ -198,7 +195,7 @@
 									{#if error.timestamp}
 										<span class="flex items-center">
 											<svg
-												class="h-3 w-3 mr-1 text-gray-400"
+												class="h-3 w-3 mr-1 text-muted"
 												fill="none"
 												stroke="currentColor"
 												viewBox="0 0 24 24"

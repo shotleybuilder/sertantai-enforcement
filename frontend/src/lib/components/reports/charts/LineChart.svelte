@@ -11,7 +11,7 @@
 	} from 'echarts/components';
 	import { CanvasRenderer } from 'echarts/renderers';
 	import type { EChartsOption } from 'echarts';
-	import { THEME } from './theme';
+	import { chartTheme, watchTheme } from './theme';
 
 	// Register only what we need (tree-shaking)
 	echarts.use([
@@ -38,7 +38,9 @@
 	let chart: echarts.ECharts | null = $state(null);
 
 	onMount(() => {
-		chart = echarts.init(chartContainer, THEME);
+		chart = echarts.init(chartContainer, chartTheme());
+		// Redraw in the kit's colours when the light/dark theme changes
+		const stopWatching = watchTheme(() => chart?.setTheme(chartTheme()));
 
 		// Handle window resize
 		const handleResize = () => chart?.resize();
@@ -47,6 +49,7 @@
 		// Cleanup
 		return () => {
 			window.removeEventListener('resize', handleResize);
+			stopWatching();
 			chart?.dispose();
 		};
 	});

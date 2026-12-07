@@ -15,6 +15,6 @@
 	});
 </script>
 
-<div class="flex min-h-screen items-center justify-center bg-gray-50">
-	<div class="text-gray-600">Signing in...</div>
+<div class="flex min-h-[50vh] items-center justify-center">
+	<div class="text-ink-soft">Signing in...</div>
 </div>

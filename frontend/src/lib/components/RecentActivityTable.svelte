@@ -66,7 +66,7 @@
 </script>
 
 {#if data.length === 0}
-	<div class="px-4 py-8 text-center text-gray-500 bg-white rounded-lg border border-gray-200">
+	<div class="px-4 py-8 text-center text-muted bg-raised rounded-lg border border-line">
 		<p>No recent activity found for this time period.</p>
 	</div>
 {:else}
@@ -89,8 +89,8 @@
 			{#if column === 'type'}
 				<span
 					class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {cell.row.original.is_case
-						? 'bg-green-100 text-green-800'
-						: 'bg-blue-100 text-blue-800'}"
+						? 'bg-ok-soft text-ok-strong'
+						: 'bg-brand-soft text-brand-strong'}"
 				>
 					{cell.getValue()}
 				</span>
@@ -99,7 +99,7 @@
 					href={cell.getValue() as string}
 					target="_blank"
 					rel="noopener noreferrer"
-					class="text-indigo-600 hover:text-indigo-900"
+					class="text-brand hover:text-brand-strong"
 					aria-label="Open on the regulator's site"
 				>
 					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

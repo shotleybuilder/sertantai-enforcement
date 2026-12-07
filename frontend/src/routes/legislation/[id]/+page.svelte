@@ -36,12 +36,12 @@
 
 	function getLegislationTypeBadgeClass(type: string): string {
 		const classes: Record<string, string> = {
-			act: 'bg-blue-100 text-blue-800',
-			regulation: 'bg-green-100 text-green-800',
-			order: 'bg-yellow-100 text-yellow-800',
-			acop: 'bg-purple-100 text-purple-800'
+			act: 'bg-brand-soft text-brand-strong',
+			regulation: 'bg-ok-soft text-ok-strong',
+			order: 'bg-warn-soft text-warn-strong',
+			acop: 'bg-info-soft text-info-strong'
 		};
-		return classes[type] || 'bg-gray-100 text-gray-800';
+		return classes[type] || 'bg-sunken text-ink';
 	}
 
 	function getFullReference(leg: Legislation): string {
@@ -66,7 +66,7 @@
 	<div class="mb-6">
 		<a
 			href="/legislation"
-			class="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 hover:underline"
+			class="inline-flex items-center gap-2 text-brand hover:text-brand-strong hover:underline"
 		>
 			← Back to Legislation
 		</a>
@@ -74,9 +74,9 @@
 
 	<!-- Loading State -->
 	{#if loading}
-		<div class="bg-blue-50 border border-blue-200 rounded-lg p-8 text-center">
+		<div class="bg-brand-soft border border-brand-soft rounded-lg p-8 text-center">
 			<div class="animate-spin inline-block mb-4">
-				<svg class="h-8 w-8 text-blue-600" viewBox="0 0 24 24">
+				<svg class="h-8 w-8 text-brand" viewBox="0 0 24 24">
 					<circle
 						class="opacity-25"
 						cx="12"
@@ -93,14 +93,14 @@
 					></path>
 				</svg>
 			</div>
-			<p class="text-blue-800 font-medium">Loading legislation...</p>
+			<p class="text-brand-strong font-medium">Loading legislation...</p>
 		</div>
 	{/if}
 
 	<!-- Error State -->
 	{#if syncProgress.error}
-		<div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-			<p class="text-red-800">
+		<div class="bg-danger-soft border border-danger-soft rounded-lg p-4 mb-6">
+			<p class="text-danger-strong">
 				<strong>Error:</strong>
 				{syncProgress.error}
 			</p>
@@ -109,16 +109,16 @@
 
 	<!-- Not Found State -->
 	{#if !loading && !legislation}
-		<div class="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-12 text-center">
+		<div class="bg-warn-soft border-2 border-warn-soft rounded-lg p-12 text-center">
 			<div class="text-6xl mb-4">📚</div>
-			<h2 class="text-2xl font-bold text-gray-900 mb-3">Legislation Not Found</h2>
-			<p class="text-gray-600 max-w-2xl mx-auto mb-6">
+			<h2 class="text-2xl font-bold text-ink mb-3">Legislation Not Found</h2>
+			<p class="text-ink-soft max-w-2xl mx-auto mb-6">
 				The legislation you're looking for could not be found. It may have been removed or the ID is
 				incorrect.
 			</p>
 			<a
 				href="/legislation"
-				class="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium"
+				class="inline-block px-6 py-3 bg-brand text-on-solid rounded-lg hover:bg-brand-strong transition-colors duration-200 font-medium"
 			>
 				Browse All Legislation
 			</a>
@@ -128,9 +128,9 @@
 	<!-- Legislation Details -->
 	{#if !loading && legislation}
 		<!-- Header Card -->
-		<div class="bg-white border border-gray-200 rounded-lg p-8 mb-6 shadow-sm">
+		<div class="bg-raised border border-line rounded-lg p-8 mb-6 shadow-sm">
 			<div class="flex items-start justify-between mb-4">
-				<h1 class="text-3xl font-bold text-gray-900 flex-1">
+				<h1 class="text-3xl font-bold text-ink flex-1">
 					{legislation.legislation_title}
 				</h1>
 				<span
@@ -141,7 +141,7 @@
 			</div>
 
 			<!-- Full Reference -->
-			<p class="text-lg text-gray-700 mb-6">
+			<p class="text-lg text-ink-soft mb-6">
 				<strong>Full Reference:</strong>
 				{getFullReference(legislation)}
 			</p>
@@ -149,20 +149,20 @@
 			<!-- Metadata Grid -->
 			<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 				<div>
-					<p class="text-sm text-gray-600 mb-1">Year Enacted</p>
-					<p class="text-2xl font-bold text-gray-900">
+					<p class="text-sm text-ink-soft mb-1">Year Enacted</p>
+					<p class="text-2xl font-bold text-ink">
 						{legislation.legislation_year || '—'}
 					</p>
 				</div>
 				<div>
-					<p class="text-sm text-gray-600 mb-1">Legislation Number</p>
-					<p class="text-2xl font-bold text-gray-900">
+					<p class="text-sm text-ink-soft mb-1">Legislation Number</p>
+					<p class="text-2xl font-bold text-ink">
 						{legislation.legislation_number || '—'}
 					</p>
 				</div>
 				<div>
-					<p class="text-sm text-gray-600 mb-1">Type</p>
-					<p class="text-2xl font-bold text-gray-900">
+					<p class="text-sm text-ink-soft mb-1">Type</p>
+					<p class="text-2xl font-bold text-ink">
 						{formatLegislationType(legislation.legislation_type)}
 					</p>
 				</div>
@@ -170,9 +170,9 @@
 		</div>
 
 		<!-- Related Information Card -->
-		<div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
-			<h3 class="text-lg font-bold text-gray-900 mb-3">About This Legislation</h3>
-			<p class="text-gray-700 mb-4">
+		<div class="bg-brand-soft border border-brand-soft rounded-lg p-6 mb-6">
+			<h3 class="text-lg font-bold text-ink mb-3">About This Legislation</h3>
+			<p class="text-ink-soft mb-4">
 				This legislation is referenced in enforcement actions tracked in this system. Enforcement
 				agencies cite specific Acts, Regulations, and Orders when issuing notices or pursuing
 				prosecutions.
@@ -180,13 +180,13 @@
 			<div class="flex gap-3">
 				<a
 					href="/cases?legislation={legislation.id}"
-					class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium text-sm"
+					class="px-4 py-2 bg-brand text-on-solid rounded-lg hover:bg-brand-strong transition-colors duration-200 font-medium text-sm"
 				>
 					View Related Cases
 				</a>
 				<a
 					href="/notices?legislation={legislation.id}"
-					class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors duration-200 font-medium text-sm"
+					class="px-4 py-2 bg-sunken text-ink-soft rounded-lg hover:bg-line transition-colors duration-200 font-medium text-sm"
 				>
 					View Related Notices
 				</a>
@@ -194,11 +194,11 @@
 		</div>
 
 		<!-- Timestamps Card -->
-		<div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-			<h3 class="text-lg font-bold text-gray-900 mb-4">Record Information</h3>
-			<div class="space-y-2 text-sm text-gray-700">
+		<div class="bg-raised border border-line rounded-lg p-6 shadow-sm">
+			<h3 class="text-lg font-bold text-ink mb-4">Record Information</h3>
+			<div class="space-y-2 text-sm text-ink-soft">
 				<div class="flex justify-between">
-					<span class="text-gray-600">Record Created:</span>
+					<span class="text-ink-soft">Record Created:</span>
 					<span class="font-medium">
 						{new Date(legislation.created_at).toLocaleString('en-GB', {
 							dateStyle: 'medium',
@@ -207,7 +207,7 @@
 					</span>
 				</div>
 				<div class="flex justify-between">
-					<span class="text-gray-600">Last Updated:</span>
+					<span class="text-ink-soft">Last Updated:</span>
 					<span class="font-medium">
 						{new Date(legislation.updated_at).toLocaleString('en-GB', {
 							dateStyle: 'medium',
@@ -216,7 +216,7 @@
 					</span>
 				</div>
 				<div class="flex justify-between">
-					<span class="text-gray-600">Record ID:</span>
+					<span class="text-ink-soft">Record ID:</span>
 					<span class="font-mono text-xs">{legislation.id}</span>
 				</div>
 			</div>

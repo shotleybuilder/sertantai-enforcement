@@ -21,17 +21,15 @@
 	/>
 </svelte:head>
 
-<div class="min-h-screen bg-gray-50">
+<div>
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 		<!-- Page Header -->
 		<div class="md:flex md:items-center md:justify-between mb-8">
 			<div class="min-w-0 flex-1">
-				<h1
-					class="text-2xl font-bold leading-7 text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight"
-				>
+				<h1 class="text-2xl font-bold leading-7 text-ink sm:truncate sm:text-3xl sm:tracking-tight">
 					🏛️ UK EHS Enforcement Dashboard
 				</h1>
-				<p class="mt-1 text-sm text-gray-500">
+				<p class="mt-1 text-sm text-muted">
 					Environmental, Health & Safety enforcement data from UK regulatory agencies
 				</p>
 			</div>
@@ -39,7 +37,7 @@
 				<!-- Time Period Selector -->
 				<select
 					bind:value={selectedPeriod}
-					class="block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-base focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm"
+					class="block w-full rounded-md border-line-strong py-2 pl-3 pr-10 text-base focus:border-focus focus:outline-none focus:ring-focus sm:text-sm"
 				>
 					<option value="week">Last Week</option>
 					<option value="month">Last Month</option>
@@ -50,13 +48,13 @@
 
 		{#if !browser || $dashboardStats?.isLoading}
 			<div class="flex items-center justify-center py-12">
-				<div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+				<div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
 			</div>
 		{:else if $dashboardStats?.isError}
-			<div class="rounded-md bg-red-50 p-4">
+			<div class="rounded-md bg-danger-soft p-4">
 				<div class="flex">
 					<div class="flex-shrink-0">
-						<svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<svg class="h-5 w-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -66,8 +64,8 @@
 						</svg>
 					</div>
 					<div class="ml-3">
-						<h3 class="text-sm font-medium text-red-800">Error loading dashboard</h3>
-						<div class="mt-2 text-sm text-red-700">
+						<h3 class="text-sm font-medium text-danger-strong">Error loading dashboard</h3>
+						<div class="mt-2 text-sm text-danger-strong">
 							<p>{$dashboardStats.error.message}</p>
 						</div>
 					</div>
@@ -79,13 +77,13 @@
 			<!-- Statistics Overview -->
 			<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5 mb-8">
 				<!-- Active Agencies -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-indigo-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -101,8 +99,8 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Active Agencies</dt>
-									<dd class="text-lg font-medium text-gray-900">{stats.active_agencies}</dd>
+									<dt class="text-sm font-medium text-muted truncate">Active Agencies</dt>
+									<dd class="text-lg font-medium text-ink">{stats.active_agencies}</dd>
 								</dl>
 							</div>
 						</div>
@@ -110,13 +108,13 @@
 				</div>
 
 				<!-- Recent Cases -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-ok rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -132,9 +130,9 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Recent Cases</dt>
-									<dd class="text-lg font-medium text-gray-900">{stats.recent_cases}</dd>
-									<dd class="text-xs text-gray-400">{stats.timeframe}</dd>
+									<dt class="text-sm font-medium text-muted truncate">Recent Cases</dt>
+									<dd class="text-lg font-medium text-ink">{stats.recent_cases}</dd>
+									<dd class="text-xs text-muted">{stats.timeframe}</dd>
 								</dl>
 							</div>
 						</div>
@@ -142,13 +140,13 @@
 				</div>
 
 				<!-- Recent Notices -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -164,9 +162,9 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Recent Notices</dt>
-									<dd class="text-lg font-medium text-gray-900">{stats.recent_notices}</dd>
-									<dd class="text-xs text-gray-400">{stats.timeframe}</dd>
+									<dt class="text-sm font-medium text-muted truncate">Recent Notices</dt>
+									<dd class="text-lg font-medium text-ink">{stats.recent_notices}</dd>
+									<dd class="text-xs text-muted">{stats.timeframe}</dd>
 								</dl>
 							</div>
 						</div>
@@ -174,13 +172,13 @@
 				</div>
 
 				<!-- Total Fines -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-yellow-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-warn rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -196,11 +194,11 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Total Fines</dt>
-									<dd class="text-lg font-medium text-gray-900">
+									<dt class="text-sm font-medium text-muted truncate">Total Fines</dt>
+									<dd class="text-lg font-medium text-ink">
 										£{parseFloat(stats.total_fines).toLocaleString('en-GB')}
 									</dd>
-									<dd class="text-xs text-gray-400">{stats.timeframe}</dd>
+									<dd class="text-xs text-muted">{stats.timeframe}</dd>
 								</dl>
 							</div>
 						</div>
@@ -208,13 +206,13 @@
 				</div>
 
 				<!-- Period Indicator -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-red-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-danger rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -230,9 +228,9 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Time Period</dt>
-									<dd class="text-lg font-medium text-gray-900">{stats.period}</dd>
-									<dd class="text-xs text-gray-400">{stats.timeframe}</dd>
+									<dt class="text-sm font-medium text-muted truncate">Time Period</dt>
+									<dd class="text-lg font-medium text-ink">{stats.period}</dd>
+									<dd class="text-xs text-muted">{stats.timeframe}</dd>
 								</dl>
 							</div>
 						</div>
@@ -244,13 +242,13 @@
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-6 mb-8">
 				<!-- Enforcement Cases -->
 				<div
-					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-blue-400 hover:shadow-lg transition-shadow"
+					class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-brand hover:shadow-lg transition-shadow"
 				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
 								<svg
-									class="w-8 h-8 text-blue-500"
+									class="w-8 h-8 text-brand"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -264,31 +262,31 @@
 								</svg>
 							</div>
 							<div class="ml-3">
-								<h3 class="text-base font-medium text-gray-900">ENFORCEMENT CASES</h3>
+								<h3 class="text-base font-medium text-ink">ENFORCEMENT CASES</h3>
 							</div>
 						</div>
 
 						<div class="space-y-3">
 							<div>
-								<div class="text-3xl font-bold text-gray-900">{stats.total_cases}</div>
-								<div class="text-sm text-gray-500">Total Cases</div>
+								<div class="text-3xl font-bold text-ink">{stats.total_cases}</div>
+								<div class="text-sm text-muted">Total Cases</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-gray-900">{stats.recent_cases}</div>
-								<div class="text-sm text-gray-500">Recent (Last 30 Days)</div>
+								<div class="text-2xl font-semibold text-ink">{stats.recent_cases}</div>
+								<div class="text-sm text-muted">Recent (Last 30 Days)</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-gray-900">
+								<div class="text-2xl font-semibold text-ink">
 									£{parseFloat(stats.total_fines).toLocaleString('en-GB')}
 								</div>
-								<div class="text-sm text-gray-500">Total Fines</div>
+								<div class="text-sm text-muted">Total Fines</div>
 							</div>
 						</div>
 
 						<div class="mt-4 space-y-2">
 							<a
 								href="/cases"
-								class="block w-full text-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 transition-colors"
+								class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
 							>
 								Browse Recent →
 							</a>
@@ -296,10 +294,10 @@
 								<input
 									type="text"
 									placeholder="Search"
-									class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									class="w-full px-3 py-2 border border-line-strong rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-focus"
 								/>
 								<svg
-									class="absolute right-3 top-2.5 w-4 h-4 text-gray-400"
+									class="absolute right-3 top-2.5 w-4 h-4 text-muted"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -318,13 +316,13 @@
 
 				<!-- Enforcement Notices -->
 				<div
-					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-yellow-400 hover:shadow-lg transition-shadow"
+					class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-warn hover:shadow-lg transition-shadow"
 				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
 								<svg
-									class="w-8 h-8 text-yellow-600"
+									class="w-8 h-8 text-warn"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -338,29 +336,29 @@
 								</svg>
 							</div>
 							<div class="ml-3">
-								<h3 class="text-base font-medium text-gray-900">ENFORCEMENT NOTICES</h3>
+								<h3 class="text-base font-medium text-ink">ENFORCEMENT NOTICES</h3>
 							</div>
 						</div>
 
 						<div class="space-y-3">
 							<div>
-								<div class="text-3xl font-bold text-gray-900">{stats.total_notices}</div>
-								<div class="text-sm text-gray-500">Total Notices</div>
+								<div class="text-3xl font-bold text-ink">{stats.total_notices}</div>
+								<div class="text-sm text-muted">Total Notices</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-gray-900">{stats.recent_notices}</div>
-								<div class="text-sm text-gray-500">Recent (Last 30 Days)</div>
+								<div class="text-2xl font-semibold text-ink">{stats.recent_notices}</div>
+								<div class="text-sm text-muted">Recent (Last 30 Days)</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-gray-900">0</div>
-								<div class="text-sm text-gray-500">Compliance Required</div>
+								<div class="text-2xl font-semibold text-ink">0</div>
+								<div class="text-sm text-muted">Compliance Required</div>
 							</div>
 						</div>
 
 						<div class="mt-4 space-y-2">
 							<a
 								href="/notices"
-								class="block w-full text-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 transition-colors"
+								class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
 							>
 								Browse Recent →
 							</a>
@@ -368,10 +366,10 @@
 								<input
 									type="text"
 									placeholder="Search"
-									class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									class="w-full px-3 py-2 border border-line-strong rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-focus"
 								/>
 								<svg
-									class="absolute right-3 top-2.5 w-4 h-4 text-gray-400"
+									class="absolute right-3 top-2.5 w-4 h-4 text-muted"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -390,13 +388,13 @@
 
 				<!-- Offender Database -->
 				<div
-					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-purple-400 hover:shadow-lg transition-shadow"
+					class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-info hover:shadow-lg transition-shadow"
 				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
 								<svg
-									class="w-8 h-8 text-purple-500"
+									class="w-8 h-8 text-info"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -410,29 +408,29 @@
 								</svg>
 							</div>
 							<div class="ml-3">
-								<h3 class="text-base font-medium text-gray-900">OFFENDER DATABASE</h3>
+								<h3 class="text-base font-medium text-ink">OFFENDER DATABASE</h3>
 							</div>
 						</div>
 
 						<div class="space-y-3">
 							<div>
-								<div class="text-3xl font-bold text-gray-900">0</div>
-								<div class="text-sm text-gray-500">Total Organizations</div>
+								<div class="text-3xl font-bold text-ink">0</div>
+								<div class="text-sm text-muted">Total Organizations</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-gray-900">0 (0.0%)</div>
-								<div class="text-sm text-gray-500">Repeat Offenders</div>
+								<div class="text-2xl font-semibold text-ink">0 (0.0%)</div>
+								<div class="text-sm text-muted">Repeat Offenders</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-gray-900">£0.00</div>
-								<div class="text-sm text-gray-500">Average Fine</div>
+								<div class="text-2xl font-semibold text-ink">£0.00</div>
+								<div class="text-sm text-muted">Average Fine</div>
 							</div>
 						</div>
 
 						<div class="mt-4 space-y-2">
 							<a
 								href="/offenders"
-								class="block w-full text-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 transition-colors"
+								class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
 							>
 								Browse Top 50 →
 							</a>
@@ -440,10 +438,10 @@
 								<input
 									type="text"
 									placeholder="Search Offenders"
-									class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									class="w-full px-3 py-2 border border-line-strong rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-focus"
 								/>
 								<svg
-									class="absolute right-3 top-2.5 w-4 h-4 text-gray-400"
+									class="absolute right-3 top-2.5 w-4 h-4 text-muted"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -462,13 +460,13 @@
 
 				<!-- Legislation Database -->
 				<div
-					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-amber-400 hover:shadow-lg transition-shadow"
+					class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-warn hover:shadow-lg transition-shadow"
 				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
 								<svg
-									class="w-8 h-8 text-amber-600"
+									class="w-8 h-8 text-warn"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -482,30 +480,30 @@
 								</svg>
 							</div>
 							<div class="ml-3">
-								<h3 class="text-base font-medium text-gray-900">LEGISLATION DATABASE</h3>
+								<h3 class="text-base font-medium text-ink">LEGISLATION DATABASE</h3>
 							</div>
 						</div>
 
 						<div class="space-y-3">
 							<div>
-								<div class="text-3xl font-bold text-gray-900">0</div>
-								<div class="text-sm text-gray-500">Total Legislation</div>
+								<div class="text-3xl font-bold text-ink">0</div>
+								<div class="text-sm text-muted">Total Legislation</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-gray-900">0</div>
-								<div class="text-sm text-gray-500">Recent (Last 30 Days)</div>
-								<div class="text-xs text-gray-400">(0.0%)</div>
+								<div class="text-2xl font-semibold text-ink">0</div>
+								<div class="text-sm text-muted">Recent (Last 30 Days)</div>
+								<div class="text-xs text-muted">(0.0%)</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-gray-900">£0.00</div>
-								<div class="text-sm text-gray-500">Average Fine</div>
+								<div class="text-2xl font-semibold text-ink">£0.00</div>
+								<div class="text-sm text-muted">Average Fine</div>
 							</div>
 						</div>
 
 						<div class="mt-4 space-y-2">
 							<a
 								href="/legislation"
-								class="block w-full text-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 transition-colors"
+								class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
 							>
 								Browse Recent →
 							</a>
@@ -513,10 +511,10 @@
 								<input
 									type="text"
 									placeholder="Search"
-									class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+									class="w-full px-3 py-2 border border-line-strong rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-focus"
 								/>
 								<svg
-									class="absolute right-3 top-2.5 w-4 h-4 text-gray-400"
+									class="absolute right-3 top-2.5 w-4 h-4 text-muted"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -535,17 +533,12 @@
 
 				<!-- Reports & Analytics -->
 				<div
-					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-green-400 hover:shadow-lg transition-shadow"
+					class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-ok hover:shadow-lg transition-shadow"
 				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
-								<svg
-									class="w-8 h-8 text-green-600"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
+								<svg class="w-8 h-8 text-ok" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path
 										stroke-linecap="round"
 										stroke-linejoin="round"
@@ -555,17 +548,17 @@
 								</svg>
 							</div>
 							<div class="ml-3">
-								<h3 class="text-base font-medium text-gray-900">REPORTS & ANALYTICS</h3>
+								<h3 class="text-base font-medium text-ink">REPORTS & ANALYTICS</h3>
 							</div>
 						</div>
 
 						<div class="space-y-3">
 							<div>
-								<div class="text-3xl font-bold text-gray-900">5</div>
-								<div class="text-sm text-gray-500">Total Reports</div>
+								<div class="text-3xl font-bold text-ink">5</div>
+								<div class="text-sm text-muted">Total Reports</div>
 							</div>
 							<div class="mt-6">
-								<p class="text-sm text-gray-600">
+								<p class="text-sm text-ink-soft">
 									Generate comprehensive analytics and insights from enforcement data
 								</p>
 							</div>
@@ -574,7 +567,7 @@
 						<div class="mt-4">
 							<a
 								href="/reports"
-								class="block w-full text-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 transition-colors"
+								class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
 							>
 								View Reports →
 							</a>
@@ -584,13 +577,13 @@
 
 				<!-- Unified Data View -->
 				<div
-					class="bg-white overflow-hidden shadow rounded-lg border-l-4 border-l-cyan-400 hover:shadow-lg transition-shadow"
+					class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-info hover:shadow-lg transition-shadow"
 				>
 					<div class="p-5">
 						<div class="flex items-center mb-4">
 							<div class="flex-shrink-0">
 								<svg
-									class="w-8 h-8 text-cyan-600"
+									class="w-8 h-8 text-info"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -604,46 +597,44 @@
 								</svg>
 							</div>
 							<div class="ml-3">
-								<h3 class="text-base font-medium text-gray-900">UNIFIED DATA VIEW</h3>
+								<h3 class="text-base font-medium text-ink">UNIFIED DATA VIEW</h3>
 							</div>
 						</div>
 
 						<div class="space-y-3">
 							<div>
-								<div class="text-3xl font-bold text-gray-900">
+								<div class="text-3xl font-bold text-ink">
 									{stats.total_cases + stats.total_notices}
 								</div>
-								<div class="text-sm text-gray-500">Total Records</div>
+								<div class="text-sm text-muted">Total Records</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-green-600">{stats.total_cases}</div>
-								<div class="text-sm text-gray-500">Cases</div>
+								<div class="text-2xl font-semibold text-ok">{stats.total_cases}</div>
+								<div class="text-sm text-muted">Cases</div>
 							</div>
 							<div>
-								<div class="text-2xl font-semibold text-blue-600">{stats.total_notices}</div>
-								<div class="text-sm text-gray-500">Notices</div>
+								<div class="text-2xl font-semibold text-brand">{stats.total_notices}</div>
+								<div class="text-sm text-muted">Notices</div>
 							</div>
 						</div>
 
 						<div class="mt-4 space-y-2">
 							<a
 								href="/data"
-								class="block w-full text-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 transition-colors"
+								class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
 							>
 								Browse All Data →
 							</a>
-							<p class="text-xs text-gray-500 text-center">
-								Flexible filtering, sorting & grouping
-							</p>
+							<p class="text-xs text-muted text-center">Flexible filtering, sorting & grouping</p>
 						</div>
 					</div>
 				</div>
 			</div>
 
 			<!-- Recent Activity Section -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-lg p-6">
+			<div class="bg-raised shadow overflow-hidden sm:rounded-lg p-6">
 				<div class="mb-4">
-					<h3 class="text-lg leading-6 font-medium text-gray-900">Recent Activity</h3>
+					<h3 class="text-lg leading-6 font-medium text-ink">Recent Activity</h3>
 				</div>
 
 				<RecentActivityTable data={recentActivity} />

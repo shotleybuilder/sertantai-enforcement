@@ -41,6 +41,18 @@ if touches_frontend "${FILES[@]}"; then
     run_check "frontend lint" frontend npm run lint
     run_check "frontend check" frontend npm run check
     run_check "frontend check:admin" frontend npm run check:admin
+
+    # The design kit's ratchet (#50; hub devkit/design/README.md step 7): a staged
+    # page, component or stylesheet may hold no raw Tailwind palette class. The
+    # admin pages aren't migrated yet, so touching one means migrating it.
+    # raw-colours.sh is the hub's master, run from the hub checkout beside this repo.
+    mapfile -t STYLED < <(git diff --cached --name-only --diff-filter=ACMR -- 'frontend/src/*.svelte' 'frontend/src/*.ts' 'frontend/src/*.css' \
+        | grep -vE '\.test\.ts$|^frontend/src/lib/sertantai/' | sed 's|^frontend/||')
+    if [ ${#STYLED[@]} -gt 0 ]; then
+        RAW="$ROOT/../sertantai-hub/devkit/design/raw-colours.sh"
+        [ -x "$RAW" ] || blocked "frontend raw colours" "$RAW is missing: the hub checkout must sit beside this repo"
+        run_check "frontend raw colours (design kit tokens)" frontend "$RAW" "${STYLED[@]}"
+    fi
     echo ""
 fi
 

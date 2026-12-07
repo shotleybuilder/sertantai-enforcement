@@ -270,8 +270,8 @@ describe('Data Page (/data/+page.svelte)', () => {
 
 			// Find the "Total Records" label and get the value in the next sibling
 			const totalRecordsLabel = screen.getByText('Total Records');
-			const statsCard = totalRecordsLabel.closest('div.bg-white');
-			const valueDiv = statsCard?.querySelector('.text-2xl.font-bold.text-gray-900');
+			const statsCard = totalRecordsLabel.closest('div.bg-raised');
+			const valueDiv = statsCard?.querySelector('.text-2xl.font-bold.text-ink');
 			expect(valueDiv?.textContent).toBe('2');
 		});
 
@@ -280,8 +280,8 @@ describe('Data Page (/data/+page.svelte)', () => {
 
 			// Find the "Cases" label and get the value in the next sibling (green text)
 			const casesLabel = screen.getByText('Cases');
-			const statsCard = casesLabel.closest('div.bg-white');
-			const valueDiv = statsCard?.querySelector('.text-2xl.font-bold.text-green-600');
+			const statsCard = casesLabel.closest('div.bg-raised');
+			const valueDiv = statsCard?.querySelector('.text-2xl.font-bold.text-ok');
 			expect(valueDiv?.textContent).toBe('1');
 		});
 

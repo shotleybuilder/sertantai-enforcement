@@ -146,7 +146,7 @@
 			header: 'Actions',
 			cell: (info) => {
 				const legislationId = info.row.original.id;
-				return `<a href="/legislation/${legislationId}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>`;
+				return `<a href="/legislation/${legislationId}" class="text-brand hover:text-brand-strong font-medium">View</a>`;
 			},
 			enableSorting: false
 		}
@@ -275,8 +275,8 @@
 <div class="container mx-auto px-4 py-8">
 	<!-- Header -->
 	<div class="mb-6">
-		<h1 class="text-3xl font-bold text-gray-900 mb-2">Legislation</h1>
-		<p class="text-gray-600">
+		<h1 class="text-3xl font-bold text-ink mb-2">Legislation</h1>
+		<p class="text-ink-soft">
 			UK Acts, Regulations, and Orders referenced in enforcement actions - filter, sort, and group
 			dynamically
 		</p>
@@ -284,21 +284,21 @@
 
 	<!-- Sync Status Banner -->
 	{#if $legislationLoad.phase === 'loading'}
-		<div class="mb-6 p-4 rounded-lg bg-blue-50 border border-blue-200">
+		<div class="mb-6 p-4 rounded-lg bg-brand-soft border border-brand-soft">
 			<div class="flex items-center gap-3">
-				<div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+				<div class="animate-spin rounded-full h-5 w-5 border-b-2 border-brand"></div>
 				<div>
-					<div class="font-semibold text-blue-900">Loading...</div>
-					<div class="text-sm text-blue-700">Loading legislation</div>
+					<div class="font-semibold text-brand-strong">Loading...</div>
+					<div class="text-sm text-brand-strong">Loading legislation</div>
 				</div>
 			</div>
 		</div>
 	{/if}
 
 	{#if $legislationLoad.error}
-		<div class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200">
-			<div class="font-semibold text-red-900">Load error</div>
-			<div class="text-sm text-red-700">{$legislationLoad.error}</div>
+		<div class="mb-6 p-4 rounded-lg bg-danger-soft border border-danger-soft">
+			<div class="font-semibold text-danger-strong">Load error</div>
+			<div class="text-sm text-danger-strong">{$legislationLoad.error}</div>
 		</div>
 	{/if}
 
@@ -307,27 +307,27 @@
 		<div class="flex items-center justify-center py-12">
 			<div class="text-center">
 				<div
-					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"
+					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-brand mb-4"
 				></div>
-				<p class="text-gray-600">Initializing...</p>
+				<p class="text-ink-soft">Initializing...</p>
 			</div>
 		</div>
 
 		<!-- Empty State (no data loaded) -->
 	{:else if !loading && data.length === 0}
-		<div class="bg-gray-50 border border-gray-200 rounded-lg p-12 text-center">
+		<div class="bg-surface border border-line rounded-lg p-12 text-center">
 			<div class="text-6xl mb-4">📚</div>
-			<h3 class="text-gray-900 font-semibold text-lg mb-2">No Legislation Available</h3>
-			<p class="text-gray-600 mb-4">
+			<h3 class="text-ink font-semibold text-lg mb-2">No Legislation Available</h3>
+			<p class="text-ink-soft mb-4">
 				{#if $legislationLoad.phase === 'error'}
 					The legislation couldn't be loaded. Try refreshing the page.
 				{:else}
 					No legislation found. The legislation database is currently empty.
 				{/if}
 			</p>
-			<div class="bg-white border border-blue-200 rounded-lg p-6 max-w-xl mx-auto text-left">
-				<h4 class="font-semibold text-gray-900 mb-2">Examples of Legislation:</h4>
-				<ul class="text-sm text-gray-700 space-y-1">
+			<div class="bg-raised border border-brand-soft rounded-lg p-6 max-w-xl mx-auto text-left">
+				<h4 class="font-semibold text-ink mb-2">Examples of Legislation:</h4>
+				<ul class="text-sm text-ink-soft space-y-1">
 					<li>• Health and Safety at Work etc. Act 1974</li>
 					<li>• The Construction (Design and Management) Regulations 2015</li>
 					<li>• The Work at Height Regulations 2005</li>
@@ -339,28 +339,28 @@
 		<!-- Legislation Table -->
 	{:else if data.length > 0}
 		<!-- Stats Card -->
-		<div class="bg-white border border-gray-200 rounded-lg px-6 py-4 mb-4">
+		<div class="bg-raised border border-line rounded-lg px-6 py-4 mb-4">
 			<div class="flex items-center justify-between">
 				<div>
-					<div class="text-sm text-gray-600">Total Legislation</div>
-					<div class="text-2xl font-bold text-gray-900">{data.length.toLocaleString()}</div>
+					<div class="text-sm text-ink-soft">Total Legislation</div>
+					<div class="text-2xl font-bold text-ink">{data.length.toLocaleString()}</div>
 				</div>
 				<div class="flex gap-8">
 					<div>
-						<div class="text-sm text-gray-600">Acts</div>
-						<div class="text-lg font-semibold text-blue-600">
+						<div class="text-sm text-ink-soft">Acts</div>
+						<div class="text-lg font-semibold text-brand">
 							{data.filter((l) => l.legislation_type === 'act').length}
 						</div>
 					</div>
 					<div>
-						<div class="text-sm text-gray-600">Regulations</div>
-						<div class="text-lg font-semibold text-green-600">
+						<div class="text-sm text-ink-soft">Regulations</div>
+						<div class="text-lg font-semibold text-ok">
 							{data.filter((l) => l.legislation_type === 'regulation').length}
 						</div>
 					</div>
 					<div>
-						<div class="text-sm text-gray-600">Orders</div>
-						<div class="text-lg font-semibold text-yellow-600">
+						<div class="text-sm text-ink-soft">Orders</div>
+						<div class="text-lg font-semibold text-warn">
 							{data.filter((l) => l.legislation_type === 'order').length}
 						</div>
 					</div>
@@ -399,7 +399,7 @@
 						<button
 							type="button"
 							on:click={handleUpdateView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-l-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-l-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -415,7 +415,7 @@
 						<button
 							type="button"
 							on:click={handleSaveView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 border-l border-indigo-500 rounded-r-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand border-l border-brand rounded-r-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -433,7 +433,7 @@
 					<button
 						type="button"
 						on:click={handleSaveView}
-						class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+						class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 					>
 						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
@@ -453,7 +453,7 @@
 				{#if column === 'actions'}
 					<a
 						href="/legislation/{cell.row.original.id}"
-						class="text-blue-600 hover:text-blue-800 font-medium"
+						class="text-brand hover:text-brand-strong font-medium"
 					>
 						View
 					</a>

@@ -416,48 +416,46 @@
 
 <div class="container mx-auto px-4 py-8">
 	<div class="mb-6">
-		<h1 class="text-3xl font-bold text-gray-900 mb-2">Enforcement Data</h1>
-		<p class="text-gray-600">
+		<h1 class="text-3xl font-bold text-ink mb-2">Enforcement Data</h1>
+		<p class="text-ink-soft">
 			Unified view of Cases and Notices with flexible filtering, sorting, and grouping
 		</p>
 	</div>
 
 	{#if !browser || $unifiedData?.isLoading}
-		<div class="px-4 py-12 text-center bg-white rounded-lg border border-gray-200">
-			<div
-				class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"
-			></div>
-			<p class="mt-4 text-gray-600">Loading enforcement data...</p>
+		<div class="px-4 py-12 text-center bg-raised rounded-lg border border-line">
+			<div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
+			<p class="mt-4 text-ink-soft">Loading enforcement data...</p>
 		</div>
 	{:else if $unifiedData?.isError}
-		<div class="px-4 py-8 bg-red-50 border border-red-200 rounded-lg">
-			<h3 class="text-lg font-semibold text-red-800 mb-2">Error Loading Data</h3>
-			<p class="text-red-600">{$unifiedData.error?.message || 'Unknown error occurred'}</p>
+		<div class="px-4 py-8 bg-danger-soft border border-danger-soft rounded-lg">
+			<h3 class="text-lg font-semibold text-danger-strong mb-2">Error Loading Data</h3>
+			<p class="text-danger-strong">{$unifiedData.error?.message || 'Unknown error occurred'}</p>
 		</div>
 	{:else if $unifiedData?.data}
 		<!-- Stats Overview -->
 		<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-			<div class="bg-white rounded-lg border border-gray-200 px-4 py-3">
-				<div class="text-sm text-gray-600">Total Records</div>
-				<div class="text-2xl font-bold text-gray-900">
+			<div class="bg-raised rounded-lg border border-line px-4 py-3">
+				<div class="text-sm text-ink-soft">Total Records</div>
+				<div class="text-2xl font-bold text-ink">
 					{$unifiedData.data.meta.total_count.toLocaleString()}
 				</div>
 			</div>
-			<div class="bg-white rounded-lg border border-gray-200 px-4 py-3">
-				<div class="text-sm text-gray-600">Cases</div>
-				<div class="text-2xl font-bold text-green-600">
+			<div class="bg-raised rounded-lg border border-line px-4 py-3">
+				<div class="text-sm text-ink-soft">Cases</div>
+				<div class="text-2xl font-bold text-ok">
 					{$unifiedData.data.meta.cases_count.toLocaleString()}
 				</div>
 			</div>
-			<div class="bg-white rounded-lg border border-gray-200 px-4 py-3">
-				<div class="text-sm text-gray-600">Notices</div>
-				<div class="text-2xl font-bold text-blue-600">
+			<div class="bg-raised rounded-lg border border-line px-4 py-3">
+				<div class="text-sm text-ink-soft">Notices</div>
+				<div class="text-2xl font-bold text-brand">
 					{$unifiedData.data.meta.notices_count.toLocaleString()}
 				</div>
 			</div>
-			<div class="bg-white rounded-lg border border-gray-200 px-4 py-3">
-				<div class="text-sm text-gray-600">Showing</div>
-				<div class="text-2xl font-bold text-gray-900">
+			<div class="bg-raised rounded-lg border border-line px-4 py-3">
+				<div class="text-sm text-ink-soft">Showing</div>
+				<div class="text-2xl font-bold text-ink">
 					{$unifiedData.data.data.length.toLocaleString()}
 				</div>
 			</div>
@@ -495,7 +493,7 @@
 							<button
 								type="button"
 								on:click={handleUpdateView}
-								class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-l-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+								class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-l-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 							>
 								<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path
@@ -511,7 +509,7 @@
 							<button
 								type="button"
 								on:click={handleSaveView}
-								class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 border-l border-indigo-500 rounded-r-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+								class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand border-l border-brand rounded-r-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 							>
 								<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path
@@ -529,7 +527,7 @@
 						<button
 							type="button"
 							on:click={handleSaveView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -548,8 +546,8 @@
 						<span
 							class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {cell.getValue() ===
 							'case'
-								? 'bg-green-100 text-green-800'
-								: 'bg-blue-100 text-blue-800'}"
+								? 'bg-ok-soft text-ok-strong'
+								: 'bg-brand-soft text-brand-strong'}"
 						>
 							{cell.getValue() === 'case' ? 'Case' : 'Notice'}
 						</span>
@@ -558,7 +556,7 @@
 							href={cell.getValue() as string}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="text-indigo-600 hover:text-indigo-900"
+							class="text-brand hover:text-brand-strong"
 							aria-label="Open on the regulator's site"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
