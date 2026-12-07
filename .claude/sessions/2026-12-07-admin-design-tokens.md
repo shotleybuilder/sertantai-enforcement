@@ -1,26 +1,87 @@
 ---
 session: Admin pages on the design kit
 type: feature
-status: pending
+status: active
 opened: 2026-12-07
-plan: none yet
+plan: /var/home/jason/.claude/plans/wondrous-toasting-plum.md   # approved 2026-12-07
 issue: "#50"   # the brief, closed by 2026-12-07-design-kit; this is its follow-up
 ---
 
-# Session: Admin pages on the design kit (PENDING)
+# Session: Admin pages on the design kit (ACTIVE)
 
 ## Problem
 
-`2026-12-07-design-kit` adopted the fleet design kit: both apps sit under the shared header and footer, and the tenant pages are on the `--sx-*` tokens. The admin SPA's pages (`src/routes-admin/`, `src/lib/admin/`) still hold ~1,600 raw Tailwind palette classes, so in dark mode they stay light under the dark header (that session's F3). Jason parked them here (2026-12-07). Until this is done the pre-commit ratchet blocks any admin page that is touched, so editing one means migrating it.
+`2026-12-07-design-kit` adopted the fleet design kit: both apps sit under the shared header and footer, and the tenant pages are on the `--sx-*` tokens. The admin SPA's pages still hold raw Tailwind palette classes: 1,647 hits over all of `src/`, every one in admin (18 pages in `src/routes-admin/admin/**`, `ScrapingProgress` and `FullResultsTable` in `src/lib/admin/components`). So in dark mode they stay light under the dark header (that session's F3), and the pre-commit ratchet blocks any admin page that is touched.
 
-## Todo (draft)
+**Aim:** every admin page on the kit's tokens, so admin follows the theme; the raw-colours check over all of `src/`; the admin dev workflow written down.
 
-- ⬜ Build: migrate `src/routes-admin/` and `src/lib/admin/` to the tokens, by the `sertantai:frontend-design` class map (the tenant session's converter approach: indigo/blue → brand, 700 text → `-strong`, then a hand review of on-solid, overlays, gradients and the test selectors)
-- ⬜ Build: then run `raw-colours.sh` over **all** of `src/` (the hub's `npm run check:colours` form) in pre-commit and CI, instead of staged files only
-- ⬜ Docs: write down the admin dev workflow in `docs-dev/DEVELOPMENT_WORKFLOW.md`: the admin SPA (:5179) calls `PUBLIC_API_URL` (:4002), which must be the backend from source (`mix phx.server`, admin role, `AdminStandIn` = `dev-admin`, no login). The stack's dev `enforcement-tenant` container holds :4002 (no admin routes, 404) and `enforcement-admin` on :4012 is a prod build behind `AdminGate` (403 without oauth2-proxy), so stop the tenant container first; the source backend runs Oban's cron against the dev DB
-- ⬜ Verify: each admin page in light and dark at 390 px and desktop; Jason's look
-- ⬜ Close: changelog, `/sertantai:session-close`
+**Version:** none. There is no `.claude/versions/` yet (#43). This is fleet devkit follow-up work (#50).
+
+## Todo
+
+1. ⬜ Build: run the converter over `src/lib/admin/` and the admin pages in batches (overview and releases; scrape, scrape-sessions and the design page; config and config/scraping; data edits: cases, notices, offenders, agencies; reviews and duplicates). Hand-review each batch: on-solid, `bg-white`, gradients, overlays, focus rings.
+2. ⬜ Test: update the admin test selectors; all frontend checks pass
+3. ⬜ Build: `check:colours` script; pre-commit runs it over the whole tree; `.githooks/README.md`; dry-run block
+4. ⬜ Docs: the admin dev workflow in `docs-dev/DEVELOPMENT_WORKFLOW.md`
+5. ⬜ Verify: screenshots of each admin page in light/dark at 390/1280 (reusing the scratchpad `e2e/shots.mjs`), then Jason's look
+6. ⬜ Close: changelog (Operators: the admin pages follow the theme; the full-tree check), F-row for the CI gap, `/sertantai:session-close`
+
+## Pass rule (fixed)
+
+1. `npm run check:colours` reports **0** hits over all of `src/`.
+2. All frontend checks pass:
+   - `format:check`;
+   - `lint` (0 errors);
+   - `check` and `check:admin`;
+   - `test:run`;
+   - `build` and `build:admin`;
+   - `check:prerender`.
+3. Pre-commit runs the full-tree colour check, and a dry run with one raw class added to an admin page is blocked (then reverted).
+4. Each admin page is screenshotted in light and dark at 390 px and 1280 px, with no light-on-light or dark-on-dark text and no white slabs in dark mode. Then Jason looks.
+5. The diff has no backend, `/api` or auth changes, and no kit copy changes.
+6. `DEVELOPMENT_WORKFLOW.md` has the admin dev section.
+
+**The stop:** back to Jason if:
+- a kit copy would need editing;
+- a contrast test fails;
+- a page needs a structural change, not just colours, to read in dark mode;
+- two honest attempts on one error fail;
+- the time box (~3 h) runs out. Then stop at a clean commit, list the pages left, and keep the ratchet on staged files.
+
+## Scope
+
+- **In (frontend, the admin image's SPA only):**
+  - the 37 non-test files under `src/routes-admin/` and `src/lib/admin/`, by the kit class map (the scratchpad converter, then a hand review of on-solid, `bg-white`, gradients, overlays and focus rings);
+  - the raw-class selectors in 5 admin `page.test.ts` files;
+  - a `check:colours` script, with pre-commit running it over the whole tree;
+  - `.githooks/README.md`;
+  - `docs-dev/DEVELOPMENT_WORKFLOW.md`.
+- **Out:**
+  - CI. The hub repo is private, so Actions can't reach `raw-colours.sh` (a finding);
+  - the backend, `/api`, auth, nginx;
+  - kit copies;
+  - tenant pages;
+  - admin layout redesign.
+- **Image role:** admin. **Cross-service:** none.
+
+## Runs that write (each Jason's go)
+
+- **Verify:**
+  1. stop the `sertantai-enforcement-tenant` container;
+  2. run `mix phx.server` from source on :4002, whose Oban cron writes to the dev DB;
+  3. then restart the container.
+- Pushes to GitHub.
 
 ## Dependencies
 
 - ✅ `2026-12-07-design-kit` (the kit, the frames, the ratchet)
+
+## Findings
+
+| # | Finding | Triage | Fix |
+|---|---|---|---|
+
+## Agent use
+
+| Agent | Model | Task | Result |
+|---|---|---|---|
