@@ -23,7 +23,11 @@ export default defineConfig({
 				'**/.svelte-kit/**'
 			]
 		},
-		pool: 'forks'
+		pool: 'forks',
+		// Node 25+ has its own localStorage global (undefined without
+		// --localstorage-file), which hides jsdom's under Vitest 4. The design
+		// kit's theme tests need jsdom's (the hub, on Vitest 5, doesn't).
+		execArgv: ['--no-experimental-webstorage']
 	},
 	resolve: {
 		alias: {

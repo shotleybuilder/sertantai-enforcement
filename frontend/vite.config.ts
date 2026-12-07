@@ -52,11 +52,9 @@ export default defineConfig({
 				strict: true
 			}),
 			prerender: {
-				handleHttpError: ({ path, message }) => {
-					// Ignore missing favicon errors
-					if (path === '/favicon.png') {
-						return;
-					}
+				// Every prerender HTTP error fails the build (the favicon is now
+				// the design kit's /favicon.svg, which exists).
+				handleHttpError: ({ message }) => {
 					throw new Error(message);
 				}
 			}

@@ -6,3 +6,8 @@ node_modules
 package-lock.json
 build-admin
 .svelte-kit-admin
+src/lib/sertantai
+static/theme-init.js
+static/favicon.svg
+static-admin/theme-init.js
+static-admin/favicon.svg

@@ -1,0 +1,411 @@
+/*
+ * Sertantai design kit: tokens, dark mode and the shared component classes.
+ * Master: sertantai-hub devkit/design/sertantai.css. Every app copies it, byte
+ * for byte, to frontend/src/lib/sertantai/sertantai.css; drift.sh DESIGN checks
+ * the copy. Never edit a copy: change the master in the hub and re-copy.
+ *
+ * Brand: option A, Moss (Jason, 2026-12-06). The contrast of every pair is checked
+ * by contrast.test.ts (WCAG AA) in both themes and for every app's accent.
+ *
+ * Use it from app.css, after Tailwind:
+ *   @import 'tailwindcss';
+ *   @import './lib/sertantai/sertantai.css';
+ * and set the app on <html data-app="<app>"> in app.html, which also loads
+ * /theme-init.js. Theme: system by default; data-theme="light"|"dark" on <html>
+ * (set by theme-init.js and theme.ts from localStorage 'sertantai-theme').
+ */
+@import '@fontsource-variable/public-sans';
+
+@custom-variant dark {
+	&:where([data-theme='dark'], [data-theme='dark'] *) {
+		@slot;
+	}
+	@media (prefers-color-scheme: dark) {
+		&:not(:where([data-theme='light'], [data-theme='light'] *)) {
+			@slot;
+		}
+	}
+}
+
+/* Light values (the defaults). The accent defaults to the brand (the hub). */
+:root {
+	--sx-surface: #f6f7f3;
+	--sx-raised: #ffffff;
+	--sx-sunken: #eceee7;
+	--sx-ink: #18201a;
+	--sx-ink-soft: #3a463d;
+	--sx-muted: #5c685f;
+	--sx-faint: #8a948c;
+	--sx-line: #dfe3da;
+	--sx-line-strong: #7d877e;
+	--sx-focus: #2f6b3f;
+	--sx-brand: #2f6b3f;
+	--sx-brand-strong: #1f4d2c;
+	--sx-brand-soft: #e4efe3;
+	--sx-on-solid: #ffffff;
+	--sx-accent: #2f6b3f;
+	--sx-accent-strong: #1f4d2c;
+	--sx-accent-soft: #e4efe3;
+	--sx-ok: #1f7a45;
+	--sx-ok-strong: #14532d;
+	--sx-ok-soft: #e3f4e9;
+	--sx-warn: #a55a00;
+	--sx-warn-strong: #6b3a00;
+	--sx-warn-soft: #fdf0db;
+	--sx-danger: #c0261b;
+	--sx-danger-strong: #7f1a12;
+	--sx-danger-soft: #fde8e6;
+	--sx-info: #5b45c2;
+	--sx-info-strong: #3b2a8c;
+	--sx-info-soft: #eeeafd;
+	color-scheme: light;
+}
+
+/* Dark values: the OS setting, unless the user chose light ... */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--sx-surface: #111612;
+		--sx-raised: #19201a;
+		--sx-sunken: #0c100d;
+		--sx-ink: #e9eee8;
+		--sx-ink-soft: #c5cec6;
+		--sx-muted: #9aa69c;
+		--sx-faint: #6f7b71;
+		--sx-line: #2a332c;
+		--sx-line-strong: #6a776c;
+		--sx-focus: #86cf98;
+		--sx-brand: #86cf98;
+		--sx-brand-strong: #b9e8c4;
+		--sx-brand-soft: #1b3022;
+		--sx-on-solid: #0d140f;
+		--sx-accent: #86cf98;
+		--sx-accent-strong: #b9e8c4;
+		--sx-accent-soft: #1b3022;
+		--sx-ok: #5fcf8c;
+		--sx-ok-strong: #a6ecc0;
+		--sx-ok-soft: #12301f;
+		--sx-warn: #f0ad4e;
+		--sx-warn-strong: #ffd9a3;
+		--sx-warn-soft: #33240c;
+		--sx-danger: #ff8a7d;
+		--sx-danger-strong: #ffc4bc;
+		--sx-danger-soft: #3a1512;
+		--sx-info: #a996ff;
+		--sx-info-strong: #d6cdff;
+		--sx-info-soft: #221b45;
+		color-scheme: dark;
+	}
+}
+
+/* ... and the user's choice of dark. The same values as above. */
+:root[data-theme='dark'] {
+	--sx-surface: #111612;
+	--sx-raised: #19201a;
+	--sx-sunken: #0c100d;
+	--sx-ink: #e9eee8;
+	--sx-ink-soft: #c5cec6;
+	--sx-muted: #9aa69c;
+	--sx-faint: #6f7b71;
+	--sx-line: #2a332c;
+	--sx-line-strong: #6a776c;
+	--sx-focus: #86cf98;
+	--sx-brand: #86cf98;
+	--sx-brand-strong: #b9e8c4;
+	--sx-brand-soft: #1b3022;
+	--sx-on-solid: #0d140f;
+	--sx-accent: #86cf98;
+	--sx-accent-strong: #b9e8c4;
+	--sx-accent-soft: #1b3022;
+	--sx-ok: #5fcf8c;
+	--sx-ok-strong: #a6ecc0;
+	--sx-ok-soft: #12301f;
+	--sx-warn: #f0ad4e;
+	--sx-warn-strong: #ffd9a3;
+	--sx-warn-soft: #33240c;
+	--sx-danger: #ff8a7d;
+	--sx-danger-strong: #ffc4bc;
+	--sx-danger-soft: #3a1512;
+	--sx-info: #a996ff;
+	--sx-info-strong: #d6cdff;
+	--sx-info-soft: #221b45;
+	color-scheme: dark;
+}
+
+/* Each app's accent (hub: the brand, above). Light, then dark twice, as above. */
+
+:root[data-app='calibration'] {
+	--sx-accent: #9a5d00;
+	--sx-accent-strong: #693f00;
+	--sx-accent-soft: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-app='calibration']:not([data-theme='light']) {
+		--sx-accent: #f2b04a;
+		--sx-accent-strong: #f8d49b;
+		--sx-accent-soft: #403a23;
+	}
+}
+:root[data-app='calibration'][data-theme='dark'] {
+	--sx-accent: #f2b04a;
+	--sx-accent-strong: #f8d49b;
+	--sx-accent-soft: #403a23;
+}
+
+:root[data-app='sif'] {
+	--sx-accent: #b8321f;
+	--sx-accent-strong: #7d2215;
+	--sx-accent-soft: #f6e6e4;
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-app='sif']:not([data-theme='light']) {
+		--sx-accent: #ff8f7e;
+		--sx-accent-strong: #ffc1b8;
+		--sx-accent-soft: #42342c;
+	}
+}
+:root[data-app='sif'][data-theme='dark'] {
+	--sx-accent: #ff8f7e;
+	--sx-accent-strong: #ffc1b8;
+	--sx-accent-soft: #42342c;
+}
+
+:root[data-app='enforcement'] {
+	--sx-accent: #1f5fbf;
+	--sx-accent-strong: #154182;
+	--sx-accent-soft: #e4ecf7;
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-app='enforcement']:not([data-theme='light']) {
+		--sx-accent: #86b4ff;
+		--sx-accent-strong: #bcd6ff;
+		--sx-accent-soft: #2d3b43;
+	}
+}
+:root[data-app='enforcement'][data-theme='dark'] {
+	--sx-accent: #86b4ff;
+	--sx-accent-strong: #bcd6ff;
+	--sx-accent-soft: #2d3b43;
+}
+
+:root[data-app='compliance'] {
+	--sx-accent: #127464;
+	--sx-accent-strong: #0c4f44;
+	--sx-accent-soft: #e3eeec;
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-app='compliance']:not([data-theme='light']) {
+		--sx-accent: #5fd3be;
+		--sx-accent-strong: #a7e7db;
+		--sx-accent-soft: #264038;
+	}
+}
+:root[data-app='compliance'][data-theme='dark'] {
+	--sx-accent: #5fd3be;
+	--sx-accent-strong: #a7e7db;
+	--sx-accent-soft: #264038;
+}
+
+:root[data-app='assessment'] {
+	--sx-accent: #6a3dc0;
+	--sx-accent-strong: #482983;
+	--sx-accent-soft: #ede8f7;
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-app='assessment']:not([data-theme='light']) {
+		--sx-accent: #b89cff;
+		--sx-accent-strong: #d8c9ff;
+		--sx-accent-soft: #363643;
+	}
+}
+:root[data-app='assessment'][data-theme='dark'] {
+	--sx-accent: #b89cff;
+	--sx-accent-strong: #d8c9ff;
+	--sx-accent-soft: #363643;
+}
+
+@theme inline {
+	--color-surface: var(--sx-surface);
+	--color-raised: var(--sx-raised);
+	--color-sunken: var(--sx-sunken);
+	--color-ink: var(--sx-ink);
+	--color-ink-soft: var(--sx-ink-soft);
+	--color-muted: var(--sx-muted);
+	--color-faint: var(--sx-faint);
+	--color-line: var(--sx-line);
+	--color-line-strong: var(--sx-line-strong);
+	--color-focus: var(--sx-focus);
+	--color-brand: var(--sx-brand);
+	--color-brand-strong: var(--sx-brand-strong);
+	--color-brand-soft: var(--sx-brand-soft);
+	--color-accent: var(--sx-accent);
+	--color-accent-strong: var(--sx-accent-strong);
+	--color-accent-soft: var(--sx-accent-soft);
+	--color-on-solid: var(--sx-on-solid);
+	--color-ok: var(--sx-ok);
+	--color-ok-strong: var(--sx-ok-strong);
+	--color-ok-soft: var(--sx-ok-soft);
+	--color-warn: var(--sx-warn);
+	--color-warn-strong: var(--sx-warn-strong);
+	--color-warn-soft: var(--sx-warn-soft);
+	--color-danger: var(--sx-danger);
+	--color-danger-strong: var(--sx-danger-strong);
+	--color-danger-soft: var(--sx-danger-soft);
+	--color-info: var(--sx-info);
+	--color-info-strong: var(--sx-info-strong);
+	--color-info-soft: var(--sx-info-soft);
+	--font-sans: 'Public Sans Variable', 'Public Sans', system-ui, -apple-system, sans-serif;
+	--radius-sx: 0.5rem;
+}
+
+@layer base {
+	html {
+		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+
+	body {
+		background-color: var(--sx-surface);
+		color: var(--sx-ink);
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--sx-focus);
+		outline-offset: 2px;
+	}
+}
+
+/* Shared component classes: plain CSS, for runes and legacy components alike. */
+@layer components {
+	.sx-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		border-radius: var(--radius-sx);
+		border: 1px solid var(--sx-line-strong);
+		background-color: var(--sx-raised);
+		color: var(--sx-ink);
+		padding: 0.5rem 1rem;
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.25rem;
+		transition:
+			background-color 150ms,
+			border-color 150ms;
+	}
+	.sx-btn:hover {
+		background-color: var(--sx-sunken);
+	}
+	.sx-btn:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+	.sx-btn-primary {
+		border-color: transparent;
+		background-color: var(--sx-brand);
+		color: var(--sx-on-solid);
+	}
+	.sx-btn-primary:hover {
+		background-color: var(--sx-brand-strong);
+	}
+	.sx-btn-danger {
+		border-color: transparent;
+		background-color: var(--sx-danger);
+		color: var(--sx-on-solid);
+	}
+	.sx-btn-danger:hover {
+		background-color: var(--sx-danger-strong);
+	}
+	.sx-card {
+		border-radius: calc(var(--radius-sx) * 1.5);
+		border: 1px solid var(--sx-line);
+		background-color: var(--sx-raised);
+	}
+	.sx-badge {
+		display: inline-flex;
+		align-items: center;
+		border-radius: 0.3rem;
+		padding: 0.0625rem 0.5rem;
+		font-size: 0.75rem;
+		font-weight: 500;
+		background-color: var(--sx-sunken);
+		color: var(--sx-ink-soft);
+	}
+	.sx-input {
+		width: 100%;
+		border-radius: var(--radius-sx);
+		border: 1px solid var(--sx-line-strong);
+		background-color: var(--sx-raised);
+		color: var(--sx-ink);
+		padding: 0.5rem 0.75rem;
+		font-size: 0.875rem;
+	}
+	/* Bare form fields follow the theme too (@tailwindcss/forms paints them white in
+	   its base layer; this layer wins, and :where keeps utilities in charge). */
+	:where(
+		input:not(
+			[type='checkbox'],
+			[type='radio'],
+			[type='range'],
+			[type='file'],
+			[type='submit'],
+			[type='button'],
+			[type='reset'],
+			[type='color']
+		),
+		select,
+		textarea
+	) {
+		background-color: var(--sx-raised);
+		color: var(--sx-ink);
+		border-color: var(--sx-line-strong);
+	}
+	:where(input, textarea)::placeholder {
+		color: var(--sx-faint);
+	}
+	:where([type='checkbox'], [type='radio']) {
+		background-color: var(--sx-raised);
+		border-color: var(--sx-line-strong);
+	}
+	.sx-input::placeholder {
+		color: var(--sx-faint);
+	}
+	.sx-input:focus {
+		border-color: var(--sx-focus);
+		outline: 2px solid color-mix(in srgb, var(--sx-focus) 35%, transparent);
+		outline-offset: 0;
+	}
+	.sx-alert-ok {
+		border-radius: var(--radius-sx);
+		border: 1px solid color-mix(in srgb, var(--sx-ok) 30%, transparent);
+		background-color: var(--sx-ok-soft);
+		color: var(--sx-ok-strong);
+		padding: 0.75rem 1rem;
+		font-size: 0.875rem;
+	}
+	.sx-alert-warn {
+		border-radius: var(--radius-sx);
+		border: 1px solid color-mix(in srgb, var(--sx-warn) 30%, transparent);
+		background-color: var(--sx-warn-soft);
+		color: var(--sx-warn-strong);
+		padding: 0.75rem 1rem;
+		font-size: 0.875rem;
+	}
+	.sx-alert-danger {
+		border-radius: var(--radius-sx);
+		border: 1px solid color-mix(in srgb, var(--sx-danger) 30%, transparent);
+		background-color: var(--sx-danger-soft);
+		color: var(--sx-danger-strong);
+		padding: 0.75rem 1rem;
+		font-size: 0.875rem;
+	}
+	.sx-alert-info {
+		border-radius: var(--radius-sx);
+		border: 1px solid color-mix(in srgb, var(--sx-info) 30%, transparent);
+		background-color: var(--sx-info-soft);
+		color: var(--sx-info-strong);
+		padding: 0.75rem 1rem;
+		font-size: 0.875rem;
+	}
+}
