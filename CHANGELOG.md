@@ -11,7 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Added: a dark theme. It follows your device's setting by default, and the header's switch picks system, light or dark for this browser. The `/reports` charts follow it (#50).
 
 ### Operators
-- Changed: the admin site has the same header and footer, with its own links and sign-out through GitHub; its pages keep their old colours until they move to the design tokens (session `2026-12-07-admin-design-tokens`). A commit that touches a frontend page with a raw Tailwind colour class is now refused (#50).
+- Changed: the admin site has the same header and footer, with its own links and sign-out through GitHub. Its pages are on the design tokens too, so they follow the light or dark theme; the app name in the header now leads to the overview, in place of an "Overview" link (#50).
+- Changed: a frontend commit is refused while any page, component or stylesheet in `frontend/src` holds a raw Tailwind colour class (the hub's colour check, run locally by pre-commit; not in CI) (#50).
+- Added: `docs-dev/DEVELOPMENT_WORKFLOW.md` explains how to run the admin site in dev (#50).
 
 ## [0.2.2] - 2026-12-07
 
