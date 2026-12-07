@@ -62,7 +62,7 @@ Plan: `.claude/plans/2026-12-07-design-kit.md` (from `~/.claude/plans/wondrous-t
 - ✅ Build: the pre-commit raw-colours ratchet in `.githooks/pre-commit` (+ README line). `79292224`; checked: a staged admin page is BLOCKED (99 hits), then reverted
 - ✅ Test: all the frontend checks, both builds, `check:prerender`; layout tests for the header wiring (as the hub's `7732c79`). All pass (lint 0 errors, 79 warnings as before); tests 503 + layout 5, sign-out 2, chart theme 3, static copies 2
 - ✅ Verify: each tenant page and the admin shell in light/dark at 390 px and desktop on the dev servers; Jason's look; liaise any kit friction to the hub. Screenshots (F2 fixed, `6ae2a299`); Jason: tenant PASS, admin works (design parked); dev restored after (source backend and Vite stopped, the stack's tenant container restarted, healthy)
-- ✅ Close: changelog (End users: the new look, dark mode), the admin-migration stub, #50 comment/close, `/sertantai:session-close`. #50 comment and close on Jason's go
+- ✅ Close: changelog (End users: the new look, dark mode), the admin-migration stub, #50 comment/close, `/sertantai:session-close`. #50 commented and closed (CI green on `99c7479a`)
 
 ## Pass rule (fixed)
 
@@ -113,7 +113,7 @@ Pass rule:
 3. **PASS**: `raw-colours.sh` clean over the tenant `src/` (all but `src/routes-admin/`, `src/lib/admin/`, the tests and the kit copies); the ratchet blocked a staged admin page (99 hits) in a dry run.
 4. **PASS**: both apps under the header and footer; screenshots in light/dark at 390/1280; Jason passed the tenant pages, and the admin works under the new frame (its page colours parked, F3).
 5. **PASS**: no backend, `/api` or auth change (`git diff` over `lib`, `config`, `priv`, `test` is empty).
-6. **Pending Jason's go**: #50 comment and close.
+6. **PASS**: #50 commented and closed on Jason's go, after CI went green on `99c7479a` (run 47876594379).
 
 Findings: F1 fixed (Vitest config; the hub adds it to the kit README), F2 fixed (`6ae2a299`), F3 by design (the admin stub).
 Docs: `.githooks/README.md` (the ratchet). The admin dev workflow isn't written down anywhere; it's a todo in the stub. No `/api`, auth contract or public route change; the public pages' header/footer changed only (prerender check passes).
