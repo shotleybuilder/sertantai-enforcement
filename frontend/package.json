@@ -19,7 +19,8 @@
 		"test:ui": "vitest --ui",
 		"test:run": "vitest run",
 		"test:coverage": "vitest run --coverage",
-		"check:prerender": "node scripts/check-prerender.mjs"
+		"check:prerender": "node scripts/check-prerender.mjs",
+		"check:colours": "../../sertantai-hub/devkit/design/raw-colours.sh $(git ls-files 'src/*.svelte' 'src/*.ts' 'src/*.css' | grep -vE '\\.test\\.ts$|^src/lib/sertantai/')"
 	},
 	"devDependencies": {
 		"@eslint/js": "^9.39.1",
