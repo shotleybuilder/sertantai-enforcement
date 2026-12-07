@@ -346,7 +346,7 @@ This is a Phoenix LiveView application for collecting and managing UK environmen
 - **Database**: PostgreSQL (via Ecto and Ash)
 - **HTTP Client**: Req (0.7: decompression and non-JSON decoding are opt-in) for external API calls
 - **Phoenix 1.7+** - Web framework
-- **Ash 3.38** - Data modeling and business logic framework (Oban held at 2.20 until its v14 migration; #12)
+- **Ash 3.39** (at least 3.39.2, the advisory floor; #47) - Data modeling and business logic framework (Oban held at 2.20 until its v14 migration; #12)
 - **Ash Phoenix** - Phoenix integration for Ash
 - **LiveView 1.1** - only `Phoenix.Component` for the HEEx layouts and error pages (no LiveViews)
 - **Ecto/PostgreSQL** - Database layer
