@@ -20,16 +20,16 @@
 	);
 
 	const statusClass: Record<ReleaseStatus, string> = {
-		draft: 'bg-gray-100 text-gray-800',
-		checking: 'bg-blue-100 text-blue-800',
-		checks_failed: 'bg-red-100 text-red-800',
-		awaiting_approval: 'bg-yellow-100 text-yellow-800',
-		approved: 'bg-blue-100 text-blue-800',
-		rejected: 'bg-gray-100 text-gray-600',
-		publishing: 'bg-blue-100 text-blue-800',
-		published: 'bg-green-100 text-green-800',
-		failed: 'bg-red-100 text-red-800',
-		rolled_back: 'bg-purple-100 text-purple-800'
+		draft: 'bg-sunken text-ink',
+		checking: 'bg-brand-soft text-brand-strong',
+		checks_failed: 'bg-danger-soft text-danger-strong',
+		awaiting_approval: 'bg-warn-soft text-warn-strong',
+		approved: 'bg-brand-soft text-brand-strong',
+		rejected: 'bg-sunken text-ink-soft',
+		publishing: 'bg-brand-soft text-brand-strong',
+		published: 'bg-ok-soft text-ok-strong',
+		failed: 'bg-danger-soft text-danger-strong',
+		rolled_back: 'bg-info-soft text-info-strong'
 	};
 
 	const label = (s: string) => s.replace(/_/g, ' ');
@@ -52,19 +52,19 @@
 	<title>Releases | Admin</title>
 </svelte:head>
 
-<div class="min-h-screen bg-gray-50">
-	<div class="bg-white shadow">
+<div class="min-h-screen bg-surface">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-between">
 			<div>
-				<h1 class="text-3xl font-bold text-gray-900">Releases</h1>
-				<p class="mt-1 text-sm text-gray-500">
+				<h1 class="text-3xl font-bold text-ink">Releases</h1>
+				<p class="mt-1 text-sm text-muted">
 					Copy the working data into the published copy: draft, check, approve, publish.
 				</p>
 			</div>
 			<button
 				type="button"
 				data-testid="draft-release"
-				class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-4 py-2 rounded-md text-sm font-medium"
+				class="bg-brand hover:bg-brand-strong disabled:opacity-50 text-on-solid px-4 py-2 rounded-md text-sm font-medium"
 				disabled={!!open || $draftMutation?.isPending}
 				title={open ? 'A release is still open' : ''}
 				on:click={draft}
@@ -76,25 +76,29 @@
 
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 		{#if $draftMutation?.isError}
-			<div class="bg-red-50 border border-red-200 rounded-md p-4 text-sm text-red-800">
+			<div
+				class="bg-danger-soft border border-danger-soft rounded-md p-4 text-sm text-danger-strong"
+			>
 				{$draftMutation.error.message}
 			</div>
 		{/if}
 
 		<section>
-			<h2 class="text-lg font-semibold text-gray-900 mb-3">History</h2>
+			<h2 class="text-lg font-semibold text-ink mb-3">History</h2>
 			{#if $releasesQuery?.isLoading}
-				<p class="text-gray-500">Loading…</p>
+				<p class="text-muted">Loading…</p>
 			{:else if $releasesQuery?.isError}
-				<div class="bg-red-50 border border-red-200 rounded-md p-4 text-sm text-red-800">
+				<div
+					class="bg-danger-soft border border-danger-soft rounded-md p-4 text-sm text-danger-strong"
+				>
 					{$releasesQuery.error.message}
 				</div>
 			{:else if releases.length === 0}
-				<p class="text-gray-500">No releases yet.</p>
+				<p class="text-muted">No releases yet.</p>
 			{:else}
-				<div class="bg-white shadow rounded-md overflow-x-auto">
-					<table class="min-w-full divide-y divide-gray-200 text-sm">
-						<thead class="bg-gray-50 text-left text-gray-500">
+				<div class="bg-raised shadow rounded-md overflow-x-auto">
+					<table class="min-w-full divide-y divide-line text-sm">
+						<thead class="bg-surface text-left text-muted">
 							<tr>
 								<th class="px-4 py-2">Drafted</th>
 								<th class="px-4 py-2">Status</th>
@@ -104,11 +108,11 @@
 								<th class="px-4 py-2">Published</th>
 							</tr>
 						</thead>
-						<tbody class="divide-y divide-gray-100">
+						<tbody class="divide-y divide-line">
 							{#each releases as release (release.id)}
-								<tr class="hover:bg-gray-50">
+								<tr class="hover:bg-sunken">
 									<td class="px-4 py-2">
-										<a class="text-indigo-600 hover:underline" href="/admin/releases/{release.id}">
+										<a class="text-brand hover:underline" href="/admin/releases/{release.id}">
 											{when(release.inserted_at)}
 										</a>
 									</td>
@@ -132,21 +136,23 @@
 		</section>
 
 		<section>
-			<h2 class="text-lg font-semibold text-gray-900 mb-1">Holds</h2>
-			<p class="text-sm text-gray-500 mb-3">
+			<h2 class="text-lg font-semibold text-ink mb-1">Holds</h2>
+			<p class="text-sm text-muted mb-3">
 				Rows a rollback took out. They stay out of releases until cleared.
 			</p>
 			{#if $clearMutation?.isError}
-				<div class="bg-red-50 border border-red-200 rounded-md p-4 mb-3 text-sm text-red-800">
+				<div
+					class="bg-danger-soft border border-danger-soft rounded-md p-4 mb-3 text-sm text-danger-strong"
+				>
 					{$clearMutation.error.message}
 				</div>
 			{/if}
 			{#if holds.length === 0}
-				<p class="text-gray-500">No active holds.</p>
+				<p class="text-muted">No active holds.</p>
 			{:else}
-				<div class="bg-white shadow rounded-md overflow-x-auto">
-					<table class="min-w-full divide-y divide-gray-200 text-sm">
-						<thead class="bg-gray-50 text-left text-gray-500">
+				<div class="bg-raised shadow rounded-md overflow-x-auto">
+					<table class="min-w-full divide-y divide-line text-sm">
+						<thead class="bg-surface text-left text-muted">
 							<tr>
 								<th class="px-4 py-2">Table</th>
 								<th class="px-4 py-2">Row</th>
@@ -154,7 +160,7 @@
 								<th class="px-4 py-2"></th>
 							</tr>
 						</thead>
-						<tbody class="divide-y divide-gray-100">
+						<tbody class="divide-y divide-line">
 							{#each holds as hold (hold.id)}
 								<tr>
 									<td class="px-4 py-2">{hold.source_table}</td>
@@ -163,7 +169,7 @@
 									<td class="px-4 py-2 text-right">
 										<button
 											type="button"
-											class="text-indigo-600 hover:underline disabled:opacity-50"
+											class="text-brand hover:underline disabled:opacity-50"
 											disabled={$clearMutation?.isPending}
 											on:click={() => $clearMutation?.mutate(hold.id)}
 										>

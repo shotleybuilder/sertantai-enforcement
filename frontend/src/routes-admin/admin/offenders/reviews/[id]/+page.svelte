@@ -118,28 +118,28 @@
 
 	// Get confidence badge color
 	function getConfidenceBadgeClass(score: number): string {
-		if (score >= 0.8) return 'bg-green-100 text-green-800 border-green-200';
-		if (score >= 0.6) return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-		return 'bg-red-100 text-red-800 border-red-200';
+		if (score >= 0.8) return 'bg-ok-soft text-ok-strong border-ok-soft';
+		if (score >= 0.6) return 'bg-warn-soft text-warn-strong border-warn-soft';
+		return 'bg-danger-soft text-danger-strong border-danger-soft';
 	}
 </script>
 
-<div class="min-h-screen bg-gray-50">
+<div class="min-h-screen bg-surface">
 	<!-- Header -->
-	<div class="bg-white shadow">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 			<div class="py-6">
 				<div class="flex items-center justify-between">
 					<div>
-						<h1 class="text-3xl font-bold text-gray-900">Review Company Match</h1>
-						<p class="mt-2 text-sm text-gray-700">
+						<h1 class="text-3xl font-bold text-ink">Review Company Match</h1>
+						<p class="mt-2 text-sm text-ink-soft">
 							Review and approve suggested company registration for this offender
 						</p>
 					</div>
 
 					<a
 						href="/admin/offenders/reviews"
-						class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+						class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 					>
 						<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
@@ -161,17 +161,15 @@
 		<!-- Loading State -->
 		{#if !reviewQuery || $reviewQuery?.isLoading}
 			<div class="text-center py-12">
-				<div
-					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
-				></div>
-				<p class="mt-2 text-sm text-gray-500">Loading review...</p>
+				<div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
+				<p class="mt-2 text-sm text-muted">Loading review...</p>
 			</div>
 		{:else if $reviewQuery?.isError}
 			<!-- Error State -->
-			<div class="bg-red-50 border border-red-200 rounded-md p-4">
+			<div class="bg-danger-soft border border-danger-soft rounded-md p-4">
 				<div class="flex">
 					<div class="flex-shrink-0">
-						<svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<svg class="h-5 w-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -181,8 +179,8 @@
 						</svg>
 					</div>
 					<div class="ml-3">
-						<h3 class="text-sm font-medium text-red-800">Error</h3>
-						<p class="mt-2 text-sm text-red-700">
+						<h3 class="text-sm font-medium text-danger-strong">Error</h3>
+						<p class="mt-2 text-sm text-danger-strong">
 							{$reviewQuery?.error?.message || 'Failed to load review'}
 						</p>
 					</div>
@@ -191,34 +189,34 @@
 		{:else if review}
 			<div class="space-y-6">
 				<!-- Offender Information -->
-				<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-					<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-						<h3 class="text-lg leading-6 font-medium text-gray-900">Offender Information</h3>
-						<p class="mt-1 text-sm text-gray-500">Details of the offender to be matched</p>
+				<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+					<div class="px-4 py-5 sm:px-6 border-b border-line">
+						<h3 class="text-lg leading-6 font-medium text-ink">Offender Information</h3>
+						<p class="mt-1 text-sm text-muted">Details of the offender to be matched</p>
 					</div>
 					<div class="px-4 py-5 sm:p-6">
 						{#if review.offender}
 							<dl class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
 								<div>
-									<dt class="text-sm font-medium text-gray-500">Name</dt>
-									<dd class="mt-1 text-sm text-gray-900">{review.offender.name}</dd>
+									<dt class="text-sm font-medium text-muted">Name</dt>
+									<dd class="mt-1 text-sm text-ink">{review.offender.name}</dd>
 								</div>
 								<div>
-									<dt class="text-sm font-medium text-gray-500">Current Company Number</dt>
-									<dd class="mt-1 text-sm text-gray-900">
+									<dt class="text-sm font-medium text-muted">Current Company Number</dt>
+									<dd class="mt-1 text-sm text-ink">
 										{review.offender.company_registration_number || '—'}
 									</dd>
 								</div>
 								<div>
-									<dt class="text-sm font-medium text-gray-500">Location</dt>
-									<dd class="mt-1 text-sm text-gray-900">
+									<dt class="text-sm font-medium text-muted">Location</dt>
+									<dd class="mt-1 text-sm text-ink">
 										{[review.offender.town, review.offender.county, review.offender.postcode]
 											.filter((v) => v)
 											.join(', ') || '—'}
 									</dd>
 								</div>
 								<div>
-									<dt class="text-sm font-medium text-gray-500">Overall Confidence</dt>
+									<dt class="text-sm font-medium text-muted">Overall Confidence</dt>
 									<dd class="mt-1">
 										<span
 											class="px-3 py-1 inline-flex text-sm font-semibold rounded-full border {getConfidenceBadgeClass(
@@ -235,26 +233,26 @@
 				</div>
 
 				<!-- Candidate Companies -->
-				<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-					<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-						<h3 class="text-lg leading-6 font-medium text-gray-900">
+				<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+					<div class="px-4 py-5 sm:px-6 border-b border-line">
+						<h3 class="text-lg leading-6 font-medium text-ink">
 							Candidate Companies ({review.candidate_companies.length})
 						</h3>
-						<p class="mt-1 text-sm text-gray-500">
+						<p class="mt-1 text-sm text-muted">
 							Select the best match from Companies House search results
 						</p>
 					</div>
 					<div class="px-4 py-5 sm:p-6">
 						{#if review.candidate_companies.length === 0}
-							<p class="text-sm text-gray-500">No candidate companies found</p>
+							<p class="text-sm text-muted">No candidate companies found</p>
 						{:else}
 							<div class="space-y-4">
 								{#each review.candidate_companies as company}
 									<div
 										class="border rounded-lg p-4 cursor-pointer transition-colors {selectedCompanyNumber ===
 										company.company_number
-											? 'border-blue-500 bg-blue-50'
-											: 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}"
+											? 'border-brand bg-brand-soft'
+											: 'border-line hover:border-line-strong hover:bg-sunken'}"
 										on:click={() => selectCompany(company)}
 										on:keypress={(e) => e.key === 'Enter' && selectCompany(company)}
 										role="button"
@@ -269,9 +267,9 @@
 														value={company.company_number}
 														checked={selectedCompanyNumber === company.company_number}
 														on:change={() => selectCompany(company)}
-														class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+														class="h-4 w-4 text-brand focus:ring-focus border-line-strong"
 													/>
-													<h4 class="ml-3 text-base font-medium text-gray-900">
+													<h4 class="ml-3 text-base font-medium text-ink">
 														{company.company_name}
 													</h4>
 													<span
@@ -284,26 +282,26 @@
 												</div>
 												<dl class="mt-3 ml-7 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-3">
 													<div>
-														<dt class="text-xs font-medium text-gray-500">Company Number</dt>
-														<dd class="mt-1 text-sm text-gray-900 font-mono">
+														<dt class="text-xs font-medium text-muted">Company Number</dt>
+														<dd class="mt-1 text-sm text-ink font-mono">
 															{company.company_number}
 														</dd>
 													</div>
 													<div>
-														<dt class="text-xs font-medium text-gray-500">Status</dt>
-														<dd class="mt-1 text-sm text-gray-900 capitalize">
+														<dt class="text-xs font-medium text-muted">Status</dt>
+														<dd class="mt-1 text-sm text-ink capitalize">
 															{company.company_status}
 														</dd>
 													</div>
 													<div>
-														<dt class="text-xs font-medium text-gray-500">Type</dt>
-														<dd class="mt-1 text-sm text-gray-900 uppercase">
+														<dt class="text-xs font-medium text-muted">Type</dt>
+														<dd class="mt-1 text-sm text-ink uppercase">
 															{company.company_type}
 														</dd>
 													</div>
 													<div class="sm:col-span-3">
-														<dt class="text-xs font-medium text-gray-500">Address</dt>
-														<dd class="mt-1 text-sm text-gray-900">{company.address}</dd>
+														<dt class="text-xs font-medium text-muted">Address</dt>
+														<dd class="mt-1 text-sm text-ink">{company.address}</dd>
 													</div>
 												</dl>
 											</div>
@@ -316,7 +314,7 @@
 				</div>
 
 				<!-- Action Buttons -->
-				<div class="bg-white shadow overflow-hidden sm:rounded-lg">
+				<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
 					<div class="px-4 py-5 sm:p-6">
 						<div class="flex items-center justify-between">
 							<div class="flex-1 space-y-4">
@@ -327,7 +325,7 @@
 										disabled={!selectedCompanyNumber ||
 											$approveMutation?.isPending ||
 											review.status !== 'pending'}
-										class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+										class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-on-solid bg-ok hover:bg-ok-strong disabled:opacity-50 disabled:cursor-not-allowed"
 									>
 										<svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 											<path
@@ -340,7 +338,7 @@
 										{$approveMutation?.isPending ? 'Approving...' : 'Approve Match'}
 									</button>
 									{#if !selectedCompanyNumber}
-										<p class="text-sm text-gray-500">Select a company to approve</p>
+										<p class="text-sm text-muted">Select a company to approve</p>
 									{/if}
 								</div>
 
@@ -349,7 +347,7 @@
 									<button
 										on:click={handleSkip}
 										disabled={$skipMutation?.isPending || review.status !== 'pending'}
-										class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+										class="inline-flex items-center px-6 py-3 border border-line-strong text-base font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
 									>
 										<svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 											<path
@@ -361,12 +359,12 @@
 										</svg>
 										{$skipMutation?.isPending ? 'Skipping...' : 'Skip / Reject Match'}
 									</button>
-									<p class="text-sm text-gray-500">None of these companies are correct</p>
+									<p class="text-sm text-muted">None of these companies are correct</p>
 								</div>
 
 								<!-- Flag for Later Section -->
 								<div class="border-t pt-4">
-									<label for="flag-notes" class="block text-sm font-medium text-gray-700 mb-2">
+									<label for="flag-notes" class="block text-sm font-medium text-ink-soft mb-2">
 										Flag for Later Review (Optional)
 									</label>
 									<div class="flex items-start space-x-4">
@@ -374,13 +372,13 @@
 											id="flag-notes"
 											bind:value={flagNotes}
 											rows="2"
-											class="flex-1 shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border-gray-300 rounded-md"
+											class="flex-1 shadow-sm focus:ring-focus focus:border-focus block w-full sm:text-sm border-line-strong rounded-md"
 											placeholder="Add notes about why this needs later review..."
 											disabled={review.status !== 'pending'}></textarea>
 										<button
 											on:click={handleFlag}
 											disabled={$flagMutation?.isPending || review.status !== 'pending'}
-											class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+											class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
 										>
 											<svg
 												class="h-4 w-4 mr-2"
@@ -403,8 +401,8 @@
 						</div>
 
 						{#if review.status !== 'pending'}
-							<div class="mt-4 p-4 bg-gray-50 rounded-md">
-								<p class="text-sm text-gray-700">
+							<div class="mt-4 p-4 bg-surface rounded-md">
+								<p class="text-sm text-ink-soft">
 									This review has already been processed with status: <strong class="capitalize">
 										{review.status}
 									</strong>

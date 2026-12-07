@@ -83,9 +83,9 @@
 	}
 </script>
 
-<div class="min-h-screen bg-gray-50">
+<div class="min-h-screen bg-surface">
 	<!-- Header -->
-	<div class="bg-white shadow">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 			<div class="py-6">
 				<div class="flex items-center justify-between">
@@ -94,7 +94,7 @@
 							<ol class="flex items-center space-x-4">
 								<li>
 									<div>
-										<a href="/admin/config" class="text-gray-400 hover:text-gray-500">
+										<a href="/admin/config" class="text-muted hover:text-muted">
 											<svg
 												class="flex-shrink-0 h-5 w-5"
 												fill="none"
@@ -121,7 +121,7 @@
 								<li>
 									<div class="flex items-center">
 										<svg
-											class="flex-shrink-0 h-5 w-5 text-gray-400"
+											class="flex-shrink-0 h-5 w-5 text-muted"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -135,7 +135,7 @@
 										</svg>
 										<a
 											href="/admin/config/scraping"
-											class="ml-4 text-sm font-medium text-gray-500 hover:text-gray-700"
+											class="ml-4 text-sm font-medium text-muted hover:text-ink-soft"
 										>
 											Scraping
 										</a>
@@ -144,7 +144,7 @@
 								<li>
 									<div class="flex items-center">
 										<svg
-											class="flex-shrink-0 h-5 w-5 text-gray-400"
+											class="flex-shrink-0 h-5 w-5 text-muted"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -156,13 +156,13 @@
 												d="M9 5l7 7-7 7"
 											/>
 										</svg>
-										<span class="ml-4 text-sm font-medium text-gray-500"> New </span>
+										<span class="ml-4 text-sm font-medium text-muted"> New </span>
 									</div>
 								</li>
 							</ol>
 						</nav>
-						<h1 class="mt-2 text-3xl font-bold text-gray-900">New Scraping Configuration</h1>
-						<p class="mt-1 text-sm text-gray-500">
+						<h1 class="mt-2 text-3xl font-bold text-ink">New Scraping Configuration</h1>
+						<p class="mt-1 text-sm text-muted">
 							Create a new configuration profile for scraping operations
 						</p>
 					</div>
@@ -171,7 +171,7 @@
 						<button
 							type="button"
 							on:click={handleCancel}
-							class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 						>
 							Cancel
 						</button>
@@ -186,15 +186,10 @@
 		<form on:submit={handleSubmit} class="space-y-6">
 			<!-- Success Message -->
 			{#if createMutation && $createMutation?.isSuccess}
-				<div class="bg-green-50 border border-green-200 rounded-md p-4">
+				<div class="bg-ok-soft border border-ok-soft rounded-md p-4">
 					<div class="flex">
 						<div class="flex-shrink-0">
-							<svg
-								class="h-5 w-5 text-green-400"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-							>
+							<svg class="h-5 w-5 text-ok" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
 									stroke-linecap="round"
 									stroke-linejoin="round"
@@ -204,8 +199,8 @@
 							</svg>
 						</div>
 						<div class="ml-3">
-							<h3 class="text-sm font-medium text-green-800">Configuration Created!</h3>
-							<p class="mt-2 text-sm text-green-700">Redirecting...</p>
+							<h3 class="text-sm font-medium text-ok-strong">Configuration Created!</h3>
+							<p class="mt-2 text-sm text-ok-strong">Redirecting...</p>
 						</div>
 					</div>
 				</div>
@@ -213,11 +208,11 @@
 
 			<!-- Error Message -->
 			{#if createMutation && $createMutation?.isError}
-				<div class="bg-red-50 border border-red-200 rounded-md p-4">
+				<div class="bg-danger-soft border border-danger-soft rounded-md p-4">
 					<div class="flex">
 						<div class="flex-shrink-0">
 							<svg
-								class="h-5 w-5 text-red-400"
+								class="h-5 w-5 text-danger"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -231,8 +226,8 @@
 							</svg>
 						</div>
 						<div class="ml-3">
-							<h3 class="text-sm font-medium text-red-800">Error</h3>
-							<p class="mt-2 text-sm text-red-700">
+							<h3 class="text-sm font-medium text-danger-strong">Error</h3>
+							<p class="mt-2 text-sm text-danger-strong">
 								{$createMutation?.error?.message || 'Failed to create configuration'}
 							</p>
 						</div>
@@ -241,42 +236,42 @@
 			{/if}
 
 			<!-- Basic Information Section -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-				<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-					<h3 class="text-lg leading-6 font-medium text-gray-900">Basic Information</h3>
+			<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+				<div class="px-4 py-5 sm:px-6 border-b border-line">
+					<h3 class="text-lg leading-6 font-medium text-ink">Basic Information</h3>
 				</div>
 				<div class="px-4 py-5 sm:p-6">
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 						<div>
-							<label for="name" class="block text-sm font-medium text-gray-700">Name *</label>
+							<label for="name" class="block text-sm font-medium text-ink-soft">Name *</label>
 							<input
 								type="text"
 								id="name"
 								bind:value={name}
 								required
 								placeholder="e.g., hse_production"
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
-							<p class="mt-1 text-sm text-gray-500">Unique identifier for this configuration</p>
+							<p class="mt-1 text-sm text-muted">Unique identifier for this configuration</p>
 						</div>
 
 						<div>
-							<label for="is_active" class="block text-sm font-medium text-gray-700">Status</label>
+							<label for="is_active" class="block text-sm font-medium text-ink-soft">Status</label>
 							<div class="mt-2 flex items-center">
 								<input
 									type="checkbox"
 									id="is_active"
 									bind:checked={is_active}
-									class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+									class="h-4 w-4 text-brand focus:ring-focus border-line-strong rounded"
 								/>
-								<label for="is_active" class="ml-2 text-sm text-gray-700">
+								<label for="is_active" class="ml-2 text-sm text-ink-soft">
 									Set as active configuration
 								</label>
 							</div>
 						</div>
 
 						<div class="sm:col-span-2">
-							<label for="description" class="block text-sm font-medium text-gray-700">
+							<label for="description" class="block text-sm font-medium text-ink-soft">
 								Description
 							</label>
 							<textarea
@@ -284,7 +279,7 @@
 								bind:value={description}
 								rows="3"
 								placeholder="Optional description of this configuration profile"
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							></textarea>
 						</div>
 					</div>
@@ -292,14 +287,14 @@
 			</div>
 
 			<!-- HSE Configuration Section -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-				<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-					<h3 class="text-lg leading-6 font-medium text-gray-900">HSE Configuration</h3>
+			<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+				<div class="px-4 py-5 sm:px-6 border-b border-line">
+					<h3 class="text-lg leading-6 font-medium text-ink">HSE Configuration</h3>
 				</div>
 				<div class="px-4 py-5 sm:p-6">
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 						<div>
-							<label for="hse_base_url" class="block text-sm font-medium text-gray-700">
+							<label for="hse_base_url" class="block text-sm font-medium text-ink-soft">
 								HSE Base URL *
 							</label>
 							<input
@@ -307,19 +302,19 @@
 								id="hse_base_url"
 								bind:value={hse_base_url}
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
 						</div>
 
 						<div>
-							<label for="hse_database" class="block text-sm font-medium text-gray-700">
+							<label for="hse_database" class="block text-sm font-medium text-ink-soft">
 								HSE Database *
 							</label>
 							<select
 								id="hse_database"
 								bind:value={hse_database}
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							>
 								<option value="convictions">Convictions</option>
 								<option value="enforcement">Enforcement</option>
@@ -331,14 +326,14 @@
 			</div>
 
 			<!-- Rate Limiting Section -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-				<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-					<h3 class="text-lg leading-6 font-medium text-gray-900">Rate Limiting</h3>
+			<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+				<div class="px-4 py-5 sm:px-6 border-b border-line">
+					<h3 class="text-lg leading-6 font-medium text-ink">Rate Limiting</h3>
 				</div>
 				<div class="px-4 py-5 sm:p-6">
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
 						<div>
-							<label for="requests_per_minute" class="block text-sm font-medium text-gray-700">
+							<label for="requests_per_minute" class="block text-sm font-medium text-ink-soft">
 								Requests per Minute
 							</label>
 							<input
@@ -347,12 +342,12 @@
 								bind:value={requests_per_minute}
 								min="1"
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
 						</div>
 
 						<div>
-							<label for="network_timeout_ms" class="block text-sm font-medium text-gray-700">
+							<label for="network_timeout_ms" class="block text-sm font-medium text-ink-soft">
 								Network Timeout (ms)
 							</label>
 							<input
@@ -362,12 +357,12 @@
 								min="5000"
 								step="1000"
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
 						</div>
 
 						<div>
-							<label for="pause_between_pages_ms" class="block text-sm font-medium text-gray-700">
+							<label for="pause_between_pages_ms" class="block text-sm font-medium text-ink-soft">
 								Pause Between Pages (ms)
 							</label>
 							<input
@@ -377,7 +372,7 @@
 								min="0"
 								step="500"
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
 						</div>
 					</div>
@@ -385,16 +380,16 @@
 			</div>
 
 			<!-- Scraping Behavior Section -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-				<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-					<h3 class="text-lg leading-6 font-medium text-gray-900">Scraping Behavior</h3>
+			<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+				<div class="px-4 py-5 sm:px-6 border-b border-line">
+					<h3 class="text-lg leading-6 font-medium text-ink">Scraping Behavior</h3>
 				</div>
 				<div class="px-4 py-5 sm:p-6">
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
 						<div>
 							<label
 								for="consecutive_existing_threshold"
-								class="block text-sm font-medium text-gray-700"
+								class="block text-sm font-medium text-ink-soft"
 							>
 								Consecutive Existing Threshold
 							</label>
@@ -404,13 +399,13 @@
 								bind:value={consecutive_existing_threshold}
 								min="3"
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
-							<p class="mt-1 text-xs text-gray-500">Stop after N existing records</p>
+							<p class="mt-1 text-xs text-muted">Stop after N existing records</p>
 						</div>
 
 						<div>
-							<label for="max_pages_per_session" class="block text-sm font-medium text-gray-700">
+							<label for="max_pages_per_session" class="block text-sm font-medium text-ink-soft">
 								Max Pages per Session
 							</label>
 							<input
@@ -419,12 +414,12 @@
 								bind:value={max_pages_per_session}
 								min="5"
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
 						</div>
 
 						<div>
-							<label for="max_consecutive_errors" class="block text-sm font-medium text-gray-700">
+							<label for="max_consecutive_errors" class="block text-sm font-medium text-ink-soft">
 								Max Consecutive Errors
 							</label>
 							<input
@@ -433,12 +428,12 @@
 								bind:value={max_consecutive_errors}
 								min="1"
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
 						</div>
 
 						<div>
-							<label for="batch_size" class="block text-sm font-medium text-gray-700">
+							<label for="batch_size" class="block text-sm font-medium text-ink-soft">
 								Batch Size
 							</label>
 							<input
@@ -447,7 +442,7 @@
 								bind:value={batch_size}
 								min="10"
 								required
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 							/>
 						</div>
 					</div>
@@ -455,9 +450,9 @@
 			</div>
 
 			<!-- Feature Flags Section -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-				<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-					<h3 class="text-lg leading-6 font-medium text-gray-900">Feature Flags</h3>
+			<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+				<div class="px-4 py-5 sm:px-6 border-b border-line">
+					<h3 class="text-lg leading-6 font-medium text-ink">Feature Flags</h3>
 				</div>
 				<div class="px-4 py-5 sm:p-6">
 					<div class="space-y-4">
@@ -467,14 +462,14 @@
 									type="checkbox"
 									id="scheduled_scraping_enabled"
 									bind:checked={scheduled_scraping_enabled}
-									class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+									class="h-4 w-4 text-brand focus:ring-focus border-line-strong rounded"
 								/>
 							</div>
 							<div class="ml-3">
-								<label for="scheduled_scraping_enabled" class="font-medium text-gray-700">
+								<label for="scheduled_scraping_enabled" class="font-medium text-ink-soft">
 									Scheduled Scraping
 								</label>
-								<p class="text-sm text-gray-500">Enable automatic scheduled scraping runs</p>
+								<p class="text-sm text-muted">Enable automatic scheduled scraping runs</p>
 							</div>
 						</div>
 
@@ -484,14 +479,14 @@
 									type="checkbox"
 									id="manual_scraping_enabled"
 									bind:checked={manual_scraping_enabled}
-									class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+									class="h-4 w-4 text-brand focus:ring-focus border-line-strong rounded"
 								/>
 							</div>
 							<div class="ml-3">
-								<label for="manual_scraping_enabled" class="font-medium text-gray-700">
+								<label for="manual_scraping_enabled" class="font-medium text-ink-soft">
 									Manual Scraping
 								</label>
-								<p class="text-sm text-gray-500">Allow admin-triggered manual scraping</p>
+								<p class="text-sm text-muted">Allow admin-triggered manual scraping</p>
 							</div>
 						</div>
 
@@ -501,14 +496,14 @@
 									type="checkbox"
 									id="real_time_progress_enabled"
 									bind:checked={real_time_progress_enabled}
-									class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+									class="h-4 w-4 text-brand focus:ring-focus border-line-strong rounded"
 								/>
 							</div>
 							<div class="ml-3">
-								<label for="real_time_progress_enabled" class="font-medium text-gray-700">
+								<label for="real_time_progress_enabled" class="font-medium text-ink-soft">
 									Real-time Progress
 								</label>
-								<p class="text-sm text-gray-500">Enable real-time progress updates via PubSub</p>
+								<p class="text-sm text-muted">Enable real-time progress updates via PubSub</p>
 							</div>
 						</div>
 
@@ -518,14 +513,14 @@
 									type="checkbox"
 									id="admin_notifications_enabled"
 									bind:checked={admin_notifications_enabled}
-									class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+									class="h-4 w-4 text-brand focus:ring-focus border-line-strong rounded"
 								/>
 							</div>
 							<div class="ml-3">
-								<label for="admin_notifications_enabled" class="font-medium text-gray-700">
+								<label for="admin_notifications_enabled" class="font-medium text-ink-soft">
 									Admin Notifications
 								</label>
-								<p class="text-sm text-gray-500">Send notifications for critical errors</p>
+								<p class="text-sm text-muted">Send notifications for critical errors</p>
 							</div>
 						</div>
 					</div>
@@ -533,14 +528,14 @@
 			</div>
 
 			<!-- Schedules Section -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-				<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-					<h3 class="text-lg leading-6 font-medium text-gray-900">Cron Schedules</h3>
+			<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+				<div class="px-4 py-5 sm:px-6 border-b border-line">
+					<h3 class="text-lg leading-6 font-medium text-ink">Cron Schedules</h3>
 				</div>
 				<div class="px-4 py-5 sm:p-6">
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 						<div>
-							<label for="daily_scrape_cron" class="block text-sm font-medium text-gray-700">
+							<label for="daily_scrape_cron" class="block text-sm font-medium text-ink-soft">
 								Daily Scrape Schedule
 							</label>
 							<input
@@ -548,13 +543,13 @@
 								id="daily_scrape_cron"
 								bind:value={daily_scrape_cron}
 								placeholder="0 2 * * *"
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm font-mono"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm font-mono"
 							/>
-							<p class="mt-1 text-xs text-gray-500">Cron expression (default: 2 AM daily)</p>
+							<p class="mt-1 text-xs text-muted">Cron expression (default: 2 AM daily)</p>
 						</div>
 
 						<div>
-							<label for="weekly_scrape_cron" class="block text-sm font-medium text-gray-700">
+							<label for="weekly_scrape_cron" class="block text-sm font-medium text-ink-soft">
 								Weekly Scrape Schedule
 							</label>
 							<input
@@ -562,9 +557,9 @@
 								id="weekly_scrape_cron"
 								bind:value={weekly_scrape_cron}
 								placeholder="0 1 * * 0"
-								class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm font-mono"
+								class="mt-1 block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm font-mono"
 							/>
-							<p class="mt-1 text-xs text-gray-500">Cron expression (default: 1 AM Sunday)</p>
+							<p class="mt-1 text-xs text-muted">Cron expression (default: 1 AM Sunday)</p>
 						</div>
 					</div>
 				</div>
@@ -575,7 +570,7 @@
 				<button
 					type="button"
 					on:click={handleCancel}
-					class="px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+					class="px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 				>
 					Cancel
 				</button>
@@ -583,7 +578,7 @@
 					type="submit"
 					disabled={!isValid ||
 						(createMutation && ($createMutation?.isPending || $createMutation?.isSuccess))}
-					class="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+					class="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					{#if createMutation && $createMutation?.isPending}
 						Creating...

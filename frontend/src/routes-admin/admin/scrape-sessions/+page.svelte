@@ -73,21 +73,21 @@
 
 	function statusBadgeClass(status: string): string {
 		const classMap: Record<string, string> = {
-			pending: 'bg-yellow-100 text-yellow-800',
-			running: 'bg-blue-100 text-blue-800',
-			completed: 'bg-green-100 text-green-800',
-			failed: 'bg-red-100 text-red-800',
-			stopped: 'bg-gray-100 text-gray-800'
+			pending: 'bg-warn-soft text-warn-strong',
+			running: 'bg-brand-soft text-brand-strong',
+			completed: 'bg-ok-soft text-ok-strong',
+			failed: 'bg-danger-soft text-danger-strong',
+			stopped: 'bg-sunken text-ink'
 		};
-		return classMap[status] || 'bg-gray-100 text-gray-800';
+		return classMap[status] || 'bg-sunken text-ink';
 	}
 
 	function databaseTypeBadgeClass(database: string): string {
 		const classMap: Record<string, string> = {
-			convictions: 'bg-red-100 text-red-800',
-			notices: 'bg-yellow-100 text-yellow-800'
+			convictions: 'bg-danger-soft text-danger-strong',
+			notices: 'bg-warn-soft text-warn-strong'
 		};
-		return classMap[database] || 'bg-gray-100 text-gray-800';
+		return classMap[database] || 'bg-sunken text-ink';
 	}
 
 	function formatDatabaseType(database: string): string {
@@ -157,8 +157,8 @@
 	<div class="mb-8">
 		<div class="flex items-center justify-between">
 			<div>
-				<h1 class="text-3xl font-bold text-gray-900">Scraping Sessions</h1>
-				<p class="mt-2 text-gray-600">
+				<h1 class="text-3xl font-bold text-ink">Scraping Sessions</h1>
+				<p class="mt-2 text-ink-soft">
 					Monitor and review HSE scraping session history and progress
 				</p>
 			</div>
@@ -167,7 +167,7 @@
 			<div class="flex gap-3">
 				<a
 					href="/admin/scrape"
-					class="inline-flex items-center px-4 py-2 border border-blue-300 shadow-sm text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+					class="inline-flex items-center px-4 py-2 border border-brand-soft shadow-sm text-sm font-medium rounded-md text-brand-strong bg-brand-soft hover:bg-brand-soft focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -182,7 +182,7 @@
 
 				<a
 					href="/admin/scrape-sessions-design"
-					class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+					class="inline-flex items-center px-4 py-2 border border-line-strong shadow-sm text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -197,7 +197,7 @@
 
 				<a
 					href="/admin"
-					class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+					class="inline-flex items-center px-4 py-2 border border-line-strong shadow-sm text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -214,17 +214,17 @@
 	</div>
 
 	<!-- Filters -->
-	<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+	<div class="bg-raised rounded-lg shadow-sm border border-line p-4 mb-6">
 		<div class="flex flex-wrap items-center gap-4">
 			<!-- Status Filter -->
 			<div>
-				<label for="status-filter" class="block text-sm font-medium text-gray-700 mb-1">
+				<label for="status-filter" class="block text-sm font-medium text-ink-soft mb-1">
 					Status
 				</label>
 				<select
 					id="status-filter"
 					bind:value={filterStatus}
-					class="block w-40 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+					class="block w-40 px-3 py-2 border border-line-strong rounded-md shadow-sm focus:outline-none focus:ring-focus focus:border-focus sm:text-sm"
 				>
 					<option value="all">All Statuses</option>
 					<option value="active">Active</option>
@@ -235,13 +235,13 @@
 
 			<!-- Database Filter -->
 			<div>
-				<label for="database-filter" class="block text-sm font-medium text-gray-700 mb-1">
+				<label for="database-filter" class="block text-sm font-medium text-ink-soft mb-1">
 					Type
 				</label>
 				<select
 					id="database-filter"
 					bind:value={filterDatabase}
-					class="block w-40 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+					class="block w-40 px-3 py-2 border border-line-strong rounded-md shadow-sm focus:outline-none focus:ring-focus focus:border-focus sm:text-sm"
 				>
 					<option value="all">All Types</option>
 					<option value="convictions">Cases</option>
@@ -254,7 +254,7 @@
 				<button
 					type="button"
 					on:click={handleClearFilters}
-					class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+					class="inline-flex items-center px-3 py-2 border border-line-strong shadow-sm text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -271,15 +271,15 @@
 	</div>
 
 	<!-- Sessions Table -->
-	<div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-		<div class="px-6 py-4 border-b border-gray-200">
+	<div class="bg-raised rounded-lg shadow-sm border border-line overflow-hidden">
+		<div class="px-6 py-4 border-b border-line">
 			<div class="flex items-center justify-between">
-				<h2 class="text-lg font-semibold text-gray-900">Session History</h2>
-				<div class="text-sm text-gray-500">
+				<h2 class="text-lg font-semibold text-ink">Session History</h2>
+				<div class="text-sm text-muted">
 					{#if loading}
 						<div class="flex items-center">
 							<svg
-								class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500"
+								class="animate-spin -ml-1 mr-2 h-4 w-4 text-muted"
 								fill="none"
 								viewBox="0 0 24 24"
 							>
@@ -302,7 +302,7 @@
 					{:else if !sessionsQuery || $sessionsQuery?.isLoading}
 						<div class="flex items-center">
 							<svg
-								class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500"
+								class="animate-spin -ml-1 mr-2 h-4 w-4 text-muted"
 								fill="none"
 								viewBox="0 0 24 24"
 							>
@@ -332,67 +332,47 @@
 		</div>
 
 		<div class="overflow-x-auto">
-			<table class="min-w-full divide-y divide-gray-200">
-				<thead class="bg-gray-50">
+			<table class="min-w-full divide-y divide-line">
+				<thead class="bg-surface">
 					<tr>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Session ID
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Type
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Status
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Started
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Duration
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Pages
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Progress
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Created
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Errors
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Actions
 						</th>
 					</tr>
 				</thead>
-				<tbody class="bg-white divide-y divide-gray-200">
+				<tbody class="bg-raised divide-y divide-line">
 					{#if $sessionsQuery?.data && $sessionsQuery?.data.length > 0}
 						{#each $sessionsQuery?.data as session (session.id)}
-							<tr class="hover:bg-gray-50">
+							<tr class="hover:bg-sunken">
 								<!-- Session ID -->
-								<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
+								<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-ink">
 									{session.session_id.slice(0, 8)}
 								</td>
 
@@ -419,38 +399,38 @@
 								</td>
 
 								<!-- Started -->
-								<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+								<td class="px-6 py-4 whitespace-nowrap text-sm text-muted">
 									{formatDateTime(session.inserted_at)}
 								</td>
 
 								<!-- Duration -->
-								<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+								<td class="px-6 py-4 whitespace-nowrap text-sm text-muted">
 									{sessionDuration(session)}
 								</td>
 
 								<!-- Pages Info -->
-								<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+								<td class="px-6 py-4 whitespace-nowrap text-sm text-ink">
 									{session.pages_processed}/{session.max_pages}
 									{#if session.start_page && session.start_page > 1}
-										<span class="text-xs text-gray-500">(from {session.start_page})</span>
+										<span class="text-xs text-muted">(from {session.start_page})</span>
 									{/if}
 								</td>
 
 								<!-- Progress Bar -->
 								<td class="px-6 py-4 whitespace-nowrap">
 									<div class="flex items-center">
-										<div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+										<div class="w-16 bg-line rounded-full h-2 mr-2">
 											<div
 												class="h-2 rounded-full transition-all duration-300 {session.status ===
 												'completed'
-													? 'bg-green-500'
+													? 'bg-ok'
 													: session.status === 'running'
-														? 'bg-blue-500'
-														: 'bg-gray-400'}"
+														? 'bg-brand'
+														: 'bg-muted'}"
 												style="width: {progressPercentage(session)}%"
 											></div>
 										</div>
-										<span class="text-xs text-gray-600 w-8">
+										<span class="text-xs text-ink-soft w-8">
 											{Math.trunc(progressPercentage(session))}%
 										</span>
 									</div>
@@ -458,18 +438,18 @@
 
 								<!-- Created Count -->
 								<td class="px-6 py-4 whitespace-nowrap text-sm">
-									<span class="font-medium text-green-600">{session.cases_created || 0}</span>
+									<span class="font-medium text-ok">{session.cases_created || 0}</span>
 									{#if (session.cases_updated || 0) > 0}
-										<span class="text-xs text-blue-600">+{session.cases_updated} updated</span>
+										<span class="text-xs text-brand">+{session.cases_updated} updated</span>
 									{/if}
 								</td>
 
 								<!-- Errors -->
 								<td class="px-6 py-4 whitespace-nowrap text-sm">
 									{#if (session.errors_count || 0) > 0}
-										<span class="text-red-600 font-medium">{session.errors_count}</span>
+										<span class="text-danger font-medium">{session.errors_count}</span>
 									{:else}
-										<span class="text-gray-400">0</span>
+										<span class="text-muted">0</span>
 									{/if}
 								</td>
 
@@ -481,7 +461,7 @@
 											type="button"
 											on:click={() => handleStopSession(session.session_id)}
 											disabled={isStopping}
-											class="inline-flex items-center px-3 py-1.5 border border-red-300 shadow-sm text-xs font-medium rounded-md text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed"
+											class="inline-flex items-center px-3 py-1.5 border border-danger-soft shadow-sm text-xs font-medium rounded-md text-danger-strong bg-raised hover:bg-danger-soft focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus disabled:opacity-50 disabled:cursor-not-allowed"
 										>
 											{#if isStopping}
 												<svg
@@ -522,7 +502,7 @@
 											{/if}
 										</button>
 									{:else}
-										<span class="text-gray-400 text-xs">-</span>
+										<span class="text-muted text-xs">-</span>
 									{/if}
 								</td>
 							</tr>
@@ -530,9 +510,9 @@
 					{:else}
 						<tr>
 							<td colspan="10" class="px-6 py-12 text-center">
-								<div class="text-gray-500">
+								<div class="text-muted">
 									<svg
-										class="mx-auto h-12 w-12 text-gray-400"
+										class="mx-auto h-12 w-12 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -545,7 +525,7 @@
 										/>
 									</svg>
 									<p class="mt-4 text-sm">No scraping sessions found</p>
-									<p class="text-xs text-gray-400 mt-1">
+									<p class="text-xs text-muted mt-1">
 										{#if filterStatus !== 'all' || filterDatabase !== 'all'}
 											Try adjusting your filters to see more results.
 										{:else}

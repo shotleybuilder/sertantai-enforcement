@@ -192,7 +192,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 
 			const regulatorIdInput = screen.getByLabelText(/Regulator ID/i);
 			expect(regulatorIdInput).toHaveAttribute('required');
-			expect(screen.getByText('*', { selector: 'span.text-red-500' })).toBeInTheDocument();
+			expect(screen.getByText('*', { selector: 'span.text-danger' })).toBeInTheDocument();
 		});
 
 		it('populates regulator ID from case data', () => {
@@ -693,7 +693,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 			render(CaseEditPage);
 
 			// Required indicator should be present
-			const requiredIndicators = document.querySelectorAll('span.text-red-500');
+			const requiredIndicators = document.querySelectorAll('span.text-danger');
 			expect(requiredIndicators.length).toBeGreaterThan(0);
 		});
 	});

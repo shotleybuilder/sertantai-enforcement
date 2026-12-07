@@ -90,15 +90,15 @@
 	}
 </script>
 
-<div class="bg-white shadow rounded-lg overflow-hidden">
+<div class="bg-raised shadow rounded-lg overflow-hidden">
 	<!-- Header -->
-	<div class="px-6 py-4 border-b border-gray-200">
+	<div class="px-6 py-4 border-b border-line">
 		<div class="flex items-center justify-between">
 			<div>
-				<h3 class="text-lg font-semibold text-gray-900">
+				<h3 class="text-lg font-semibold text-ink">
 					All Processed Records ({filteredRecords.length})
 				</h3>
-				<p class="text-sm text-gray-500 mt-1">
+				<p class="text-sm text-muted mt-1">
 					Complete list of all records processed in this session
 				</p>
 			</div>
@@ -109,14 +109,14 @@
 					type="text"
 					placeholder="Search..."
 					bind:value={searchTerm}
-					class="px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500"
+					class="px-3 py-2 border border-line-strong rounded-md text-sm focus:ring-focus focus:border-focus"
 				/>
 
 				<!-- Export Button -->
 				<button
 					on:click={exportToCSV}
 					disabled={filteredRecords.length === 0}
-					class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+					class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -135,9 +135,9 @@
 	<!-- Table -->
 	<div class="overflow-x-auto">
 		{#if filteredRecords.length === 0}
-			<div class="text-center py-12 text-gray-500 text-sm">
+			<div class="text-center py-12 text-muted text-sm">
 				<svg
-					class="mx-auto h-12 w-12 text-gray-400 mb-2"
+					class="mx-auto h-12 w-12 text-muted mb-2"
 					fill="none"
 					stroke="currentColor"
 					viewBox="0 0 24 24"
@@ -152,12 +152,12 @@
 				{searchTerm ? 'No records match your search' : 'No records processed yet'}
 			</div>
 		{:else}
-			<table class="min-w-full divide-y divide-gray-200">
-				<thead class="bg-gray-50">
+			<table class="min-w-full divide-y divide-line">
+				<thead class="bg-surface">
 					<tr>
 						<th
 							scope="col"
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+							class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider cursor-pointer hover:bg-sunken"
 							on:click={() => toggleSort('index')}
 						>
 							<div class="flex items-center space-x-1">
@@ -186,7 +186,7 @@
 
 						<th
 							scope="col"
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+							class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider cursor-pointer hover:bg-sunken"
 							on:click={() => toggleSort('regulator_id')}
 						>
 							<div class="flex items-center space-x-1">
@@ -215,7 +215,7 @@
 
 						<th
 							scope="col"
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+							class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider cursor-pointer hover:bg-sunken"
 							on:click={() => toggleSort('offender_name')}
 						>
 							<div class="flex items-center space-x-1">
@@ -244,7 +244,7 @@
 
 						<th
 							scope="col"
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+							class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider cursor-pointer hover:bg-sunken"
 							on:click={() => toggleSort('notice_type')}
 						>
 							<div class="flex items-center space-x-1">
@@ -273,19 +273,19 @@
 					</tr>
 				</thead>
 
-				<tbody class="bg-white divide-y divide-gray-200">
+				<tbody class="bg-raised divide-y divide-line">
 					{#each filteredRecords as record, index (record.regulator_id + index)}
-						<tr class="hover:bg-gray-50">
-							<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+						<tr class="hover:bg-sunken">
+							<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink">
 								{index + 1}
 							</td>
-							<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">
+							<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-ink-soft">
 								{record.regulator_id}
 							</td>
-							<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+							<td class="px-6 py-4 whitespace-nowrap text-sm text-ink">
 								{record.offender_name || 'Unknown Offender'}
 							</td>
-							<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+							<td class="px-6 py-4 whitespace-nowrap text-sm text-ink-soft">
 								{record.notice_type || 'N/A'}
 							</td>
 						</tr>
@@ -297,8 +297,8 @@
 
 	<!-- Footer -->
 	{#if filteredRecords.length > 0}
-		<div class="px-6 py-3 bg-gray-50 border-t border-gray-200">
-			<p class="text-sm text-gray-700">
+		<div class="px-6 py-3 bg-surface border-t border-line">
+			<p class="text-sm text-ink-soft">
 				Showing <span class="font-medium">{filteredRecords.length}</span> of
 				<span class="font-medium">{records.length}</span> records
 			</p>

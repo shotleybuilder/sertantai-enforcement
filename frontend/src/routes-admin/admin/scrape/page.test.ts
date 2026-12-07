@@ -305,7 +305,7 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 
 			const startButton = screen.getByRole('button', { name: /Start Scraping/i });
 			expect(startButton).toBeInTheDocument();
-			expect(startButton).toHaveClass('bg-blue-600');
+			expect(startButton).toHaveClass('bg-brand');
 		});
 
 		it('does not display Stop Scraping button initially', () => {
@@ -427,7 +427,7 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 
 			const stopButton = screen.getByRole('button', { name: /Stop Scraping/i });
 			expect(stopButton).toBeInTheDocument();
-			expect(stopButton).toHaveClass('bg-red-600');
+			expect(stopButton).toHaveClass('bg-danger');
 		});
 
 		it('handles stop scraping action', async () => {

@@ -47,8 +47,8 @@
 
 	function agencyBadgeClass(agency: string): string {
 		return agency === 'environment_agency' || agency === 'ea'
-			? 'bg-green-100 text-green-800'
-			: 'bg-blue-100 text-blue-800';
+			? 'bg-ok-soft text-ok-strong'
+			: 'bg-brand-soft text-brand-strong';
 	}
 
 	function formatAgency(agency: string): string {
@@ -84,10 +84,10 @@
 	}
 
 	function actionTypeBadgeClass(actionType: string): string {
-		if (actionType.includes('Court')) return 'bg-red-100 text-red-800';
-		if (actionType.includes('Caution')) return 'bg-yellow-100 text-yellow-800';
-		if (actionType.includes('Notice')) return 'bg-blue-100 text-blue-800';
-		return 'bg-gray-100 text-gray-800';
+		if (actionType.includes('Court')) return 'bg-danger-soft text-danger-strong';
+		if (actionType.includes('Caution')) return 'bg-warn-soft text-warn-strong';
+		if (actionType.includes('Notice')) return 'bg-brand-soft text-brand-strong';
+		return 'bg-sunken text-ink';
 	}
 
 	function formatDateTime(isoString: string): string {
@@ -107,15 +107,15 @@
 	<div class="mb-8">
 		<div class="flex items-center justify-between">
 			<div>
-				<h1 class="text-3xl font-bold text-gray-900">Session Design Parameters</h1>
-				<p class="mt-2 text-gray-600">View what was configured for each scraping session</p>
+				<h1 class="text-3xl font-bold text-ink">Session Design Parameters</h1>
+				<p class="mt-2 text-ink-soft">View what was configured for each scraping session</p>
 			</div>
 
 			<!-- Navigation Buttons -->
 			<div class="flex gap-3">
 				<a
 					href="/admin/scrape"
-					class="inline-flex items-center px-4 py-2 border border-blue-300 shadow-sm text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+					class="inline-flex items-center px-4 py-2 border border-brand-soft shadow-sm text-sm font-medium rounded-md text-brand-strong bg-brand-soft hover:bg-brand-soft focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -130,7 +130,7 @@
 
 				<a
 					href="/admin/scrape-sessions"
-					class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+					class="inline-flex items-center px-4 py-2 border border-line-strong shadow-sm text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -145,7 +145,7 @@
 
 				<a
 					href="/admin"
-					class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+					class="inline-flex items-center px-4 py-2 border border-line-strong shadow-sm text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -162,17 +162,17 @@
 	</div>
 
 	<!-- Filters -->
-	<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+	<div class="bg-raised rounded-lg shadow-sm border border-line p-4 mb-6">
 		<div class="flex flex-wrap items-center gap-4">
 			<!-- Agency Filter -->
 			<div>
-				<label for="agency-filter" class="block text-sm font-medium text-gray-700 mb-1">
+				<label for="agency-filter" class="block text-sm font-medium text-ink-soft mb-1">
 					Agency
 				</label>
 				<select
 					id="agency-filter"
 					bind:value={filterAgency}
-					class="block w-40 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+					class="block w-40 px-3 py-2 border border-line-strong rounded-md shadow-sm focus:outline-none focus:ring-focus focus:border-focus sm:text-sm"
 				>
 					<option value="all">All Agencies</option>
 					<option value="hse">HSE</option>
@@ -182,13 +182,13 @@
 
 			<!-- Status Filter -->
 			<div>
-				<label for="status-filter" class="block text-sm font-medium text-gray-700 mb-1">
+				<label for="status-filter" class="block text-sm font-medium text-ink-soft mb-1">
 					Status
 				</label>
 				<select
 					id="status-filter"
 					bind:value={filterStatus}
-					class="block w-40 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+					class="block w-40 px-3 py-2 border border-line-strong rounded-md shadow-sm focus:outline-none focus:ring-focus focus:border-focus sm:text-sm"
 				>
 					<option value="all">All Statuses</option>
 					<option value="active">Active</option>
@@ -202,7 +202,7 @@
 				<button
 					type="button"
 					on:click={handleClearFilters}
-					class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+					class="inline-flex items-center px-3 py-2 border border-line-strong shadow-sm text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 				>
 					<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 						<path
@@ -219,15 +219,15 @@
 	</div>
 
 	<!-- Sessions Table -->
-	<div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-		<div class="px-6 py-4 border-b border-gray-200">
+	<div class="bg-raised rounded-lg shadow-sm border border-line overflow-hidden">
+		<div class="px-6 py-4 border-b border-line">
 			<div class="flex items-center justify-between">
-				<h2 class="text-lg font-semibold text-gray-900">Session Configurations</h2>
-				<div class="text-sm text-gray-500">
+				<h2 class="text-lg font-semibold text-ink">Session Configurations</h2>
+				<div class="text-sm text-muted">
 					{#if loading}
 						<div class="flex items-center">
 							<svg
-								class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500"
+								class="animate-spin -ml-1 mr-2 h-4 w-4 text-muted"
 								fill="none"
 								viewBox="0 0 24 24"
 							>
@@ -248,11 +248,11 @@
 							Initializing sync...
 						</div>
 					{:else if error}
-						<div class="text-red-600">Error: {error}</div>
+						<div class="text-danger">Error: {error}</div>
 					{:else if $sessions?.isLoading}
 						<div class="flex items-center">
 							<svg
-								class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500"
+								class="animate-spin -ml-1 mr-2 h-4 w-4 text-muted"
 								fill="none"
 								viewBox="0 0 24 24"
 							>
@@ -280,38 +280,30 @@
 		</div>
 
 		<div class="overflow-x-auto">
-			<table class="min-w-full divide-y divide-gray-200">
-				<thead class="bg-gray-50">
+			<table class="min-w-full divide-y divide-line">
+				<thead class="bg-surface">
 					<tr>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Session ID
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Agency
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Parameters
 						</th>
-						<th
-							class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-						>
+						<th class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
 							Started
 						</th>
 					</tr>
 				</thead>
-				<tbody class="bg-white divide-y divide-gray-200">
+				<tbody class="bg-raised divide-y divide-line">
 					{#if sessionsList.length > 0}
 						{#each sessionsList as session (session.id)}
 							{@const actualAgency = detectAgency(session)}
-							<tr class="hover:bg-gray-50">
+							<tr class="hover:bg-sunken">
 								<!-- Session ID -->
-								<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
+								<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-ink">
 									{session.session_id.slice(0, 8)}
 								</td>
 
@@ -331,23 +323,23 @@
 									{#if actualAgency === 'hse'}
 										<!-- HSE Parameters -->
 										<div class="text-sm space-y-1">
-											<div class="text-gray-900 font-medium">
+											<div class="text-ink font-medium">
 												{session.database.charAt(0).toUpperCase() + session.database.slice(1)}
 											</div>
-											<div class="text-gray-600">
+											<div class="text-ink-soft">
 												Pages {session.start_page}-{session.start_page + session.max_pages - 1}
-												<span class="text-xs text-gray-500">(max {session.max_pages})</span>
+												<span class="text-xs text-muted">(max {session.max_pages})</span>
 											</div>
 										</div>
 									{:else}
 										<!-- EA Parameters -->
 										<div class="text-sm space-y-1">
 											{#if session.date_from || session.date_to}
-												<div class="text-gray-900 font-medium">
+												<div class="text-ink font-medium">
 													{formatDateRange(session.date_from, session.date_to)}
 												</div>
 											{:else}
-												<div class="text-gray-500 text-xs italic">
+												<div class="text-muted text-xs italic">
 													Legacy EA session - dates not recorded
 												</div>
 											{/if}
@@ -369,7 +361,7 @@
 								</td>
 
 								<!-- Started -->
-								<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+								<td class="px-6 py-4 whitespace-nowrap text-sm text-muted">
 									{formatDateTime(session.inserted_at)}
 								</td>
 							</tr>
@@ -377,9 +369,9 @@
 					{:else}
 						<tr>
 							<td colspan="4" class="px-6 py-12 text-center">
-								<div class="text-gray-500">
+								<div class="text-muted">
 									<svg
-										class="mx-auto h-12 w-12 text-gray-400"
+										class="mx-auto h-12 w-12 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -392,7 +384,7 @@
 										/>
 									</svg>
 									<p class="mt-4 text-sm">No scraping sessions found</p>
-									<p class="text-xs text-gray-400 mt-1">
+									<p class="text-xs text-muted mt-1">
 										{#if filterStatus !== 'all' || filterAgency !== 'all'}
 											Try adjusting your filters to see more results.
 										{:else}

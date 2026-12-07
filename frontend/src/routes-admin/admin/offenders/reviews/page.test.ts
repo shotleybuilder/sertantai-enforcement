@@ -128,8 +128,8 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 			render(MatchReviewsPage);
 
 			const pendingTab = screen.getByRole('button', { name: /Pending/i });
-			expect(pendingTab).toHaveClass('border-blue-500');
-			expect(pendingTab).toHaveClass('text-blue-600');
+			expect(pendingTab).toHaveClass('border-brand');
+			expect(pendingTab).toHaveClass('text-brand');
 		});
 
 		it('switches to all reviews filter when clicked', async () => {
@@ -138,8 +138,8 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 			const allTab = screen.getByRole('button', { name: /All Reviews/i });
 			await fireEvent.click(allTab);
 
-			expect(allTab).toHaveClass('border-blue-500');
-			expect(allTab).toHaveClass('text-blue-600');
+			expect(allTab).toHaveClass('border-brand');
+			expect(allTab).toHaveClass('text-brand');
 		});
 
 		it('switches to needs review filter when clicked', async () => {
@@ -148,8 +148,8 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 			const needsReviewTab = screen.getByRole('button', { name: /Needs Review/i });
 			await fireEvent.click(needsReviewTab);
 
-			expect(needsReviewTab).toHaveClass('border-blue-500');
-			expect(needsReviewTab).toHaveClass('text-blue-600');
+			expect(needsReviewTab).toHaveClass('border-brand');
+			expect(needsReviewTab).toHaveClass('text-brand');
 		});
 
 		it('switches to approved filter when clicked', async () => {
@@ -158,8 +158,8 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 			const approvedTab = screen.getByRole('button', { name: /^Approved$/i });
 			await fireEvent.click(approvedTab);
 
-			expect(approvedTab).toHaveClass('border-blue-500');
-			expect(approvedTab).toHaveClass('text-blue-600');
+			expect(approvedTab).toHaveClass('border-brand');
+			expect(approvedTab).toHaveClass('text-brand');
 		});
 
 		it('switches to skipped filter when clicked', async () => {
@@ -168,8 +168,8 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 			const skippedTab = screen.getByRole('button', { name: /Skipped/i });
 			await fireEvent.click(skippedTab);
 
-			expect(skippedTab).toHaveClass('border-blue-500');
-			expect(skippedTab).toHaveClass('text-blue-600');
+			expect(skippedTab).toHaveClass('border-brand');
+			expect(skippedTab).toHaveClass('text-brand');
 		});
 
 		it('shows count badge on active filter', () => {
@@ -373,7 +373,7 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 			const { container } = render(MatchReviewsPage);
 
 			// Find the 92% confidence badge (Chemical Processing PLC)
-			const badges = container.querySelectorAll('.bg-green-100.text-green-800');
+			const badges = container.querySelectorAll('.bg-ok-soft.text-ok-strong');
 			// Should find at least one green badge (high confidence)
 			expect(badges.length).toBeGreaterThan(0);
 		});
@@ -382,7 +382,7 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 			const { container } = render(MatchReviewsPage);
 
 			// Find the 65% confidence badge (Industrial Operations Corp)
-			const badges = container.querySelectorAll('.bg-yellow-100.text-yellow-800');
+			const badges = container.querySelectorAll('.bg-warn-soft.text-warn-strong');
 			// Should find at least one yellow badge (medium confidence)
 			expect(badges.length).toBeGreaterThan(0);
 		});
@@ -449,21 +449,21 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 		it('applies blue badge to pending status', () => {
 			const { container } = render(MatchReviewsPage);
 
-			const pendingBadges = container.querySelectorAll('.bg-blue-100.text-blue-800');
+			const pendingBadges = container.querySelectorAll('.bg-brand-soft.text-brand-strong');
 			expect(pendingBadges.length).toBeGreaterThan(0);
 		});
 
 		it('applies yellow badge to needs_review status', () => {
 			const { container } = render(MatchReviewsPage);
 
-			const needsReviewBadges = container.querySelectorAll('.bg-yellow-100.text-yellow-800');
+			const needsReviewBadges = container.querySelectorAll('.bg-warn-soft.text-warn-strong');
 			expect(needsReviewBadges.length).toBeGreaterThan(0);
 		});
 
 		it('applies green badge to approved status', () => {
 			const { container } = render(MatchReviewsPage);
 
-			const approvedBadges = container.querySelectorAll('.bg-green-100.text-green-800');
+			const approvedBadges = container.querySelectorAll('.bg-ok-soft.text-ok-strong');
 			expect(approvedBadges.length).toBeGreaterThan(0);
 		});
 	});

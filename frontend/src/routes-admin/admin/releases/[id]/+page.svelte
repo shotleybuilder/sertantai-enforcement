@@ -41,9 +41,9 @@
 	};
 
 	const resultClass: Record<CheckResult, string> = {
-		pass: 'bg-green-100 text-green-800',
-		warn: 'bg-yellow-100 text-yellow-800',
-		fail: 'bg-red-100 text-red-800'
+		pass: 'bg-ok-soft text-ok-strong',
+		warn: 'bg-warn-soft text-warn-strong',
+		fail: 'bg-danger-soft text-danger-strong'
 	};
 
 	const label = (s: string) => s.replace(/_/g, ' ');
@@ -83,13 +83,13 @@
 	<title>Release | Admin</title>
 </svelte:head>
 
-<div class="min-h-screen bg-gray-50">
-	<div class="bg-white shadow">
+<div class="min-h-screen bg-surface">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-			<a href="/admin/releases" class="text-sm text-indigo-600 hover:underline">← Releases</a>
-			<h1 class="mt-2 text-3xl font-bold text-gray-900">
+			<a href="/admin/releases" class="text-sm text-brand hover:underline">← Releases</a>
+			<h1 class="mt-2 text-3xl font-bold text-ink">
 				Release
-				{#if release}<span class="text-lg font-normal text-gray-500">
+				{#if release}<span class="text-lg font-normal text-muted">
 						{label(release.status)}
 					</span>{/if}
 			</h1>
@@ -98,33 +98,37 @@
 
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 		{#if $releaseQuery?.isLoading}
-			<p class="text-gray-500">Loading…</p>
+			<p class="text-muted">Loading…</p>
 		{:else if $releaseQuery?.isError}
-			<div class="bg-red-50 border border-red-200 rounded-md p-4 text-sm text-red-800">
+			<div
+				class="bg-danger-soft border border-danger-soft rounded-md p-4 text-sm text-danger-strong"
+			>
 				{$releaseQuery.error.message}
 			</div>
 		{:else if release}
-			<section class="bg-white shadow rounded-md p-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+			<section
+				class="bg-raised shadow rounded-md p-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm"
+			>
 				<div>
-					<div class="text-gray-500">Drafted</div>
+					<div class="text-muted">Drafted</div>
 					{when(release.inserted_at)} by {release.drafted_by_login ?? '—'}
 				</div>
 				<div>
-					<div class="text-gray-500">Approved</div>
+					<div class="text-muted">Approved</div>
 					{when(release.approved_at)}
 					{release.approved_by_login ?? ''}
 				</div>
 				<div>
-					<div class="text-gray-500">Published</div>
+					<div class="text-muted">Published</div>
 					{when(release.published_at)}
 				</div>
 				<div>
-					<div class="text-gray-500">Rejected / rolled back</div>
+					<div class="text-muted">Rejected / rolled back</div>
 					{when(release.rejected_at ?? release.rolled_back_at)}
 					{release.rejected_by_login ?? release.rolled_back_by_login ?? ''}
 				</div>
 				{#if release.error}
-					<div class="col-span-full text-red-700">Publish failed: {release.error}</div>
+					<div class="col-span-full text-danger-strong">Publish failed: {release.error}</div>
 				{/if}
 			</section>
 
@@ -133,10 +137,10 @@
 					<button
 						type="button"
 						data-testid="action-{action}"
-						class="px-4 py-2 rounded-md text-sm font-medium text-white disabled:opacity-50
+						class="px-4 py-2 rounded-md text-sm font-medium text-on-solid disabled:opacity-50
 							{action === 'reject' || action === 'rollback'
-							? 'bg-red-600 hover:bg-red-700'
-							: 'bg-indigo-600 hover:bg-indigo-700'}"
+							? 'bg-danger hover:bg-danger-strong'
+							: 'bg-brand hover:bg-brand-strong'}"
 						disabled={$actionMutation?.isPending}
 						on:click={() => run(action)}
 					>
@@ -144,32 +148,32 @@
 					</button>
 				{/each}
 				{#if confirming}
-					<span class="text-sm text-gray-700">{confirmText[confirming]}</span>
+					<span class="text-sm text-ink-soft">{confirmText[confirming]}</span>
 					<button
 						type="button"
-						class="text-sm text-gray-500 hover:underline"
+						class="text-sm text-muted hover:underline"
 						on:click={() => (confirming = null)}
 					>
 						Cancel
 					</button>
 				{/if}
 				{#if $actionMutation?.isPending}
-					<span class="text-sm text-gray-500">Working… (the checks take about 30 s)</span>
+					<span class="text-sm text-muted">Working… (the checks take about 30 s)</span>
 				{/if}
-				{#if done}<span class="text-sm text-green-700">{done}</span>{/if}
+				{#if done}<span class="text-sm text-ok-strong">{done}</span>{/if}
 				{#if $actionMutation?.isError}
-					<span class="text-sm text-red-700">{$actionMutation.error.message}</span>
+					<span class="text-sm text-danger-strong">{$actionMutation.error.message}</span>
 				{/if}
 			</section>
 
 			{#if release.check_results}
 				<section>
-					<h2 class="text-lg font-semibold text-gray-900 mb-3">
-						Checks {#if release.check_set_version}<span class="text-sm font-normal text-gray-500">
+					<h2 class="text-lg font-semibold text-ink mb-3">
+						Checks {#if release.check_set_version}<span class="text-sm font-normal text-muted">
 								(set v{release.check_set_version})
 							</span>{/if}
 					</h2>
-					<div class="bg-white shadow rounded-md divide-y divide-gray-100">
+					<div class="bg-raised shadow rounded-md divide-y divide-line">
 						{#each Object.entries(release.check_results).sort() as [name, outcome] (name)}
 							<details class="px-4 py-2">
 								<summary class="cursor-pointer flex items-center gap-3">
@@ -180,7 +184,7 @@
 									</span>
 									<span class="font-medium">{label(name)}</span>
 								</summary>
-								<pre class="mt-2 text-xs bg-gray-50 p-2 rounded overflow-x-auto">{JSON.stringify(
+								<pre class="mt-2 text-xs bg-surface p-2 rounded overflow-x-auto">{JSON.stringify(
 										outcome.detail,
 										null,
 										2
@@ -193,10 +197,10 @@
 
 			{#if release.counts}
 				<section>
-					<h2 class="text-lg font-semibold text-gray-900 mb-3">Items</h2>
-					<div class="bg-white shadow rounded-md overflow-x-auto">
-						<table class="min-w-full text-sm divide-y divide-gray-200">
-							<thead class="bg-gray-50 text-left text-gray-500">
+					<h2 class="text-lg font-semibold text-ink mb-3">Items</h2>
+					<div class="bg-raised shadow rounded-md overflow-x-auto">
+						<table class="min-w-full text-sm divide-y divide-line">
+							<thead class="bg-surface text-left text-muted">
 								<tr>
 									<th class="px-4 py-2">Table</th><th class="px-4 py-2">Upserts</th><th
 										class="px-4 py-2"
@@ -205,7 +209,7 @@
 									</th>
 								</tr>
 							</thead>
-							<tbody class="divide-y divide-gray-100">
+							<tbody class="divide-y divide-line">
 								{#each Object.entries(release.counts) as [table, ops] (table)}
 									<tr>
 										<td class="px-4 py-2">{table}</td>
@@ -221,22 +225,22 @@
 
 			<section>
 				<div class="flex items-center justify-between mb-3">
-					<h2 class="text-lg font-semibold text-gray-900">Sample</h2>
-					<label class="text-sm text-gray-600 flex items-center gap-2">
+					<h2 class="text-lg font-semibold text-ink">Sample</h2>
+					<label class="text-sm text-ink-soft flex items-center gap-2">
 						<input type="checkbox" bind:checked={showUnchanged} /> Show rows with no field change
 					</label>
 				</div>
-				<p class="text-sm text-gray-500 mb-3">
+				<p class="text-sm text-muted mb-3">
 					Up to 50 items per table, the same ones each time, beside the published row each one
 					replaces.
 				</p>
-				<div class="border-b border-gray-200 mb-4 flex gap-4">
+				<div class="border-b border-line mb-4 flex gap-4">
 					{#each tables as table}
 						<button
 							type="button"
 							class="py-2 text-sm border-b-2 {activeTable === table
-								? 'border-indigo-600 text-indigo-700'
-								: 'border-transparent text-gray-500'}"
+								? 'border-brand text-brand-strong'
+								: 'border-transparent text-muted'}"
 							on:click={() => (activeTable = table)}
 						>
 							{table} ({release.sample[table].length})
@@ -245,27 +249,27 @@
 				</div>
 
 				{#each visible(release.sample[activeTable] ?? []) as entry (entry.row_id)}
-					<div class="bg-white shadow rounded-md mb-3 p-3 text-sm">
+					<div class="bg-raised shadow rounded-md mb-3 p-3 text-sm">
 						<div class="flex items-center gap-2 mb-2">
 							<span
 								class="px-2 py-0.5 rounded text-xs font-medium
 								{entry.op === 'delete'
-									? 'bg-red-100 text-red-800'
+									? 'bg-danger-soft text-danger-strong'
 									: entry.before
-										? 'bg-yellow-100 text-yellow-800'
-										: 'bg-green-100 text-green-800'}"
+										? 'bg-warn-soft text-warn-strong'
+										: 'bg-ok-soft text-ok-strong'}"
 							>
 								{entry.op === 'delete' ? 'delete' : entry.before ? 'change' : 'new'}
 							</span>
-							<span class="font-mono text-xs text-gray-500">{entry.row_id}</span>
+							<span class="font-mono text-xs text-muted">{entry.row_id}</span>
 						</div>
 						<table class="w-full text-xs">
 							<tbody>
 								{#each fieldsFor(entry) as field}
 									<tr class="align-top">
-										<td class="pr-3 py-0.5 text-gray-500 w-48">{field}</td>
+										<td class="pr-3 py-0.5 text-muted w-48">{field}</td>
 										{#if entry.before}
-											<td class="pr-3 py-0.5 text-red-700 line-through break-all">
+											<td class="pr-3 py-0.5 text-danger-strong line-through break-all">
 												{show(entry.before[field])}
 											</td>
 										{/if}
@@ -276,7 +280,7 @@
 						</table>
 					</div>
 				{:else}
-					<p class="text-gray-500 text-sm">No items to show for {activeTable}.</p>
+					<p class="text-muted text-sm">No items to show for {activeTable}.</p>
 				{/each}
 			</section>
 		{/if}

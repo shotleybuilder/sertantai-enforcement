@@ -37,34 +37,32 @@
 	}
 </script>
 
-<div class="min-h-screen bg-gray-50 py-8">
+<div class="min-h-screen bg-surface py-8">
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 		<!-- Page Header -->
 		<div class="md:flex md:items-center md:justify-between mb-8">
 			<div class="min-w-0 flex-1">
-				<h2
-					class="text-2xl font-bold leading-7 text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight"
-				>
+				<h2 class="text-2xl font-bold leading-7 text-ink sm:truncate sm:text-3xl sm:tracking-tight">
 					🔧 Admin Dashboard
 				</h2>
-				<p class="mt-1 text-sm text-gray-500">Administrative tools and system management</p>
+				<p class="mt-1 text-sm text-muted">Administrative tools and system management</p>
 			</div>
 			<div class="mt-4 flex items-center space-x-3 md:ml-4 md:mt-0">
 				<!-- Admin indicator -->
 				<div class="flex items-center space-x-2">
 					<span
-						class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800"
+						class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-danger-soft text-danger-strong"
 					>
 						ADMIN
 					</span>
-					<a href="/" class="text-sm text-gray-500 hover:text-gray-700">← Main Dashboard</a>
+					<a href="/" class="text-sm text-muted hover:text-ink-soft">← Main Dashboard</a>
 				</div>
 
 				<!-- Time Period Selector -->
 				<div class="mr-3">
 					<select
 						bind:value={selectedPeriod}
-						class="mt-1 block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-base focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm"
+						class="mt-1 block w-full rounded-md border-line-strong py-2 pl-3 pr-10 text-base focus:border-focus focus:outline-none focus:ring-focus sm:text-sm"
 					>
 						<option value="week">Last Week</option>
 						<option value="month">Last Month</option>
@@ -76,13 +74,13 @@
 
 		{#if $adminStats?.isPending}
 			<div class="flex items-center justify-center py-12">
-				<div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+				<div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
 			</div>
 		{:else if $adminStats?.isError}
-			<div class="rounded-md bg-red-50 p-4">
+			<div class="rounded-md bg-danger-soft p-4">
 				<div class="flex">
 					<div class="flex-shrink-0">
-						<svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<svg class="h-5 w-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -92,8 +90,8 @@
 						</svg>
 					</div>
 					<div class="ml-3">
-						<h3 class="text-sm font-medium text-red-800">Error loading admin statistics</h3>
-						<div class="mt-2 text-sm text-red-700">
+						<h3 class="text-sm font-medium text-danger-strong">Error loading admin statistics</h3>
+						<div class="mt-2 text-sm text-danger-strong">
 							<p>{$adminStats.error.message}</p>
 						</div>
 					</div>
@@ -106,13 +104,13 @@
 			<!-- Admin Statistics Overview -->
 			<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6 mb-8">
 				<!-- Data Quality -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-ok rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -128,8 +126,8 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Data Quality</dt>
-									<dd class="text-lg font-medium text-gray-900">{stats.data_quality_score}%</dd>
+									<dt class="text-sm font-medium text-muted truncate">Data Quality</dt>
+									<dd class="text-lg font-medium text-ink">{stats.data_quality_score}%</dd>
 								</dl>
 							</div>
 						</div>
@@ -137,13 +135,13 @@
 				</div>
 
 				<!-- Active Agencies -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-indigo-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -159,8 +157,8 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Active Agencies</dt>
-									<dd class="text-lg font-medium text-gray-900">
+									<dt class="text-sm font-medium text-muted truncate">Active Agencies</dt>
+									<dd class="text-lg font-medium text-ink">
 										{stats.active_agencies} Agencies
 									</dd>
 								</dl>
@@ -170,13 +168,13 @@
 				</div>
 
 				<!-- Recent Cases -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-ok rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -192,9 +190,9 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Recent Cases</dt>
-									<dd class="text-lg font-medium text-gray-900">{stats.recent_cases} Cases</dd>
-									<dd class="text-xs text-gray-400">{stats.timeframe}</dd>
+									<dt class="text-sm font-medium text-muted truncate">Recent Cases</dt>
+									<dd class="text-lg font-medium text-ink">{stats.recent_cases} Cases</dd>
+									<dd class="text-xs text-muted">{stats.timeframe}</dd>
 								</dl>
 							</div>
 						</div>
@@ -202,13 +200,13 @@
 				</div>
 
 				<!-- Recent Notices -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -224,9 +222,9 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Recent Notices</dt>
-									<dd class="text-lg font-medium text-gray-900">{stats.recent_notices} Notices</dd>
-									<dd class="text-xs text-gray-400">{stats.timeframe}</dd>
+									<dt class="text-sm font-medium text-muted truncate">Recent Notices</dt>
+									<dd class="text-lg font-medium text-ink">{stats.recent_notices} Notices</dd>
+									<dd class="text-xs text-muted">{stats.timeframe}</dd>
 								</dl>
 							</div>
 						</div>
@@ -234,13 +232,13 @@
 				</div>
 
 				<!-- Total Fines -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-yellow-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-warn rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -256,11 +254,11 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Recent Fines</dt>
-									<dd class="text-lg font-medium text-gray-900">
+									<dt class="text-sm font-medium text-muted truncate">Recent Fines</dt>
+									<dd class="text-lg font-medium text-ink">
 										{formatCurrency(stats.total_fines)}
 									</dd>
-									<dd class="text-xs text-gray-400">{stats.timeframe}</dd>
+									<dd class="text-xs text-muted">{stats.timeframe}</dd>
 								</dl>
 							</div>
 						</div>
@@ -268,19 +266,19 @@
 				</div>
 
 				<!-- Sync Status -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-5">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
 								<div
 									class="w-8 h-8 rounded-md flex items-center justify-center {stats.sync_errors ===
 									0
-										? 'bg-green-500'
-										: 'bg-red-500'}"
+										? 'bg-ok'
+										: 'bg-danger'}"
 								>
 									{#if stats.sync_errors === 0}
 										<svg
-											class="w-5 h-5 text-white"
+											class="w-5 h-5 text-on-solid"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -294,7 +292,7 @@
 										</svg>
 									{:else}
 										<svg
-											class="w-5 h-5 text-white"
+											class="w-5 h-5 text-on-solid"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -311,11 +309,11 @@
 							</div>
 							<div class="ml-5 w-0 flex-1">
 								<dl>
-									<dt class="text-sm font-medium text-gray-500 truncate">Sync Status</dt>
+									<dt class="text-sm font-medium text-muted truncate">Sync Status</dt>
 									<dd
 										class="text-lg font-medium {stats.sync_errors === 0
-											? 'text-green-600'
-											: 'text-red-600'}"
+											? 'text-ok'
+											: 'text-danger'}"
 									>
 										{stats.sync_errors === 0 ? 'Healthy' : `${stats.sync_errors} Errors`}
 									</dd>
@@ -329,13 +327,13 @@
 			<!-- Admin Action Cards -->
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 mb-8">
 				<!-- Data Management -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-6">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -350,19 +348,19 @@
 								</div>
 							</div>
 							<div class="ml-5">
-								<h3 class="text-lg font-medium text-gray-900">Data Management</h3>
-								<p class="text-sm text-gray-500">Scraping, imports, and data quality</p>
+								<h3 class="text-lg font-medium text-ink">Data Management</h3>
+								<p class="text-sm text-muted">Scraping, imports, and data quality</p>
 							</div>
 						</div>
 						<div class="mt-6 space-y-3">
 							<a
 								href="/admin/scrape"
-								class="w-full text-left bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 px-4 py-3 rounded-md transition-colors block border border-blue-200"
+								class="w-full text-left bg-brand-soft hover:bg-brand-soft/60 px-4 py-3 rounded-md transition-colors block border border-brand-soft"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-semibold text-gray-900">Scraping Interface</span>
+									<span class="text-sm font-semibold text-ink">Scraping Interface</span>
 									<svg
-										class="w-4 h-4 text-blue-600"
+										class="w-4 h-4 text-brand"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -375,18 +373,18 @@
 										/>
 									</svg>
 								</div>
-								<p class="mt-1 text-xs text-gray-600">
+								<p class="mt-1 text-xs text-ink-soft">
 									Unified interface for all agencies and types
 								</p>
 							</a>
 							<a
 								href="/admin/scrape-sessions"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors block"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors block"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">View Sessions</span>
+									<span class="text-sm font-medium text-ink">View Sessions</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -405,13 +403,13 @@
 				</div>
 
 				<!-- System Operations -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-6">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-ok rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -432,20 +430,20 @@
 								</div>
 							</div>
 							<div class="ml-5">
-								<h3 class="text-lg font-medium text-gray-900">System Operations</h3>
-								<p class="text-sm text-gray-500">Monitoring and maintenance</p>
+								<h3 class="text-lg font-medium text-ink">System Operations</h3>
+								<p class="text-sm text-muted">Monitoring and maintenance</p>
 							</div>
 						</div>
 						<div class="mt-6 space-y-3">
 							<button
 								on:click={handleRefreshMetrics}
 								type="button"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Refresh Metrics</span>
+									<span class="text-sm font-medium text-ink">Refresh Metrics</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -461,12 +459,12 @@
 							</button>
 							<a
 								href="/admin/releases"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors block"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors block"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Releases</span>
+									<span class="text-sm font-medium text-ink">Releases</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -482,12 +480,12 @@
 							</a>
 							<a
 								href="/admin/config"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors block"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors block"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">System Config</span>
+									<span class="text-sm font-medium text-ink">System Config</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -506,13 +504,13 @@
 				</div>
 
 				<!-- Agency Management -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-6">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-indigo-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -527,19 +525,19 @@
 								</div>
 							</div>
 							<div class="ml-5">
-								<h3 class="text-lg font-medium text-gray-900">Agency Management</h3>
-								<p class="text-sm text-gray-500">Configure enforcement agencies</p>
+								<h3 class="text-lg font-medium text-ink">Agency Management</h3>
+								<p class="text-sm text-muted">Configure enforcement agencies</p>
 							</div>
 						</div>
 						<div class="mt-6 space-y-3">
 							<a
 								href="/admin/agencies"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors block"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors block"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Manage Agencies</span>
+									<span class="text-sm font-medium text-ink">Manage Agencies</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -555,12 +553,12 @@
 							</a>
 							<a
 								href="/admin/agencies/new"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors block"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors block"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">New Agency</span>
+									<span class="text-sm font-medium text-ink">New Agency</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -579,13 +577,13 @@
 				</div>
 
 				<!-- Case Management -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-6">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-orange-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-warn rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -600,19 +598,19 @@
 								</div>
 							</div>
 							<div class="ml-5">
-								<h3 class="text-lg font-medium text-gray-900">Case Management</h3>
-								<p class="text-sm text-gray-500">Manage enforcement cases and records</p>
+								<h3 class="text-lg font-medium text-ink">Case Management</h3>
+								<p class="text-sm text-muted">Manage enforcement cases and records</p>
 							</div>
 						</div>
 						<div class="mt-6 space-y-3">
 							<a
 								href={`${PUBLIC_API_URL}/cases`}
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors block"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors block"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Manage Cases</span>
+									<span class="text-sm font-medium text-ink">Manage Cases</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -629,12 +627,12 @@
 							<button
 								on:click={() => handleCheckDuplicates('cases')}
 								type="button"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Check for Duplicates</span>
+									<span class="text-sm font-medium text-ink">Check for Duplicates</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -653,13 +651,13 @@
 				</div>
 
 				<!-- Notice Management -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-6">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -674,19 +672,19 @@
 								</div>
 							</div>
 							<div class="ml-5">
-								<h3 class="text-lg font-medium text-gray-900">Notice Management</h3>
-								<p class="text-sm text-gray-500">Manage enforcement notices and records</p>
+								<h3 class="text-lg font-medium text-ink">Notice Management</h3>
+								<p class="text-sm text-muted">Manage enforcement notices and records</p>
 							</div>
 						</div>
 						<div class="mt-6 space-y-3">
 							<a
 								href={`${PUBLIC_API_URL}/notices`}
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors block"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors block"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Manage Notices</span>
+									<span class="text-sm font-medium text-ink">Manage Notices</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -703,12 +701,12 @@
 							<button
 								on:click={() => handleCheckDuplicates('notices')}
 								type="button"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Check for Duplicates</span>
+									<span class="text-sm font-medium text-ink">Check for Duplicates</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -727,13 +725,13 @@
 				</div>
 
 				<!-- Offender Management -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-6">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-emerald-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-ok rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -748,19 +746,19 @@
 								</div>
 							</div>
 							<div class="ml-5">
-								<h3 class="text-lg font-medium text-gray-900">Offender Management</h3>
-								<p class="text-sm text-gray-500">Manage offender records and duplicates</p>
+								<h3 class="text-lg font-medium text-ink">Offender Management</h3>
+								<p class="text-sm text-muted">Manage offender records and duplicates</p>
 							</div>
 						</div>
 						<div class="mt-6 space-y-3">
 							<a
 								href={`${PUBLIC_API_URL}/offenders`}
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors block"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors block"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Manage Offenders</span>
+									<span class="text-sm font-medium text-ink">Manage Offenders</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -776,14 +774,14 @@
 							</a>
 							<a
 								href="/admin/offenders/reviews"
-								class="w-full text-left bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 px-4 py-3 rounded-md transition-colors block border border-emerald-200"
+								class="w-full text-left bg-ok-soft hover:bg-ok-soft/60 px-4 py-3 rounded-md transition-colors block border border-ok-soft"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-semibold text-gray-900">
+									<span class="text-sm font-semibold text-ink">
 										🏢 Review Companies House Matches
 									</span>
 									<svg
-										class="w-4 h-4 text-emerald-600"
+										class="w-4 h-4 text-ok"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -796,17 +794,17 @@
 										/>
 									</svg>
 								</div>
-								<p class="mt-1 text-xs text-gray-600">Approve medium-confidence company matches</p>
+								<p class="mt-1 text-xs text-ink-soft">Approve medium-confidence company matches</p>
 							</a>
 							<button
 								on:click={() => handleCheckDuplicates('offenders')}
 								type="button"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Check for Duplicates</span>
+									<span class="text-sm font-medium text-ink">Check for Duplicates</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -829,36 +827,36 @@
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-8">
 				<!-- Agency Status -->
 				{#if agencies.length > 0}
-					<div class="bg-white shadow overflow-hidden sm:rounded-md">
+					<div class="bg-raised shadow overflow-hidden sm:rounded-md">
 						<div class="px-4 py-5 sm:px-6">
-							<h3 class="text-lg leading-6 font-medium text-gray-900">Agency Status</h3>
-							<p class="mt-1 max-w-2xl text-sm text-gray-500">
+							<h3 class="text-lg leading-6 font-medium text-ink">Agency Status</h3>
+							<p class="mt-1 max-w-2xl text-sm text-muted">
 								Current sync and data collection status
 							</p>
 						</div>
-						<ul role="list" class="divide-y divide-gray-200">
+						<ul role="list" class="divide-y divide-line">
 							{#each agencies as agency}
 								<li class="px-4 py-4 sm:px-6">
 									<div class="flex items-center justify-between">
 										<div class="flex items-center">
 											<div
 												class="flex-shrink-0 w-2.5 h-2.5 rounded-full {agency.enabled
-													? 'bg-green-400'
-													: 'bg-gray-300'}"
+													? 'bg-ok'
+													: 'bg-line-strong'}"
 											></div>
 											<div class="ml-4">
 												<div class="flex items-center">
-													<p class="text-sm font-medium text-gray-900">{agency.name}</p>
-													<p class="ml-2 text-sm text-gray-500">({agency.code})</p>
+													<p class="text-sm font-medium text-ink">{agency.name}</p>
+													<p class="ml-2 text-sm text-muted">({agency.code})</p>
 												</div>
-												<p class="text-sm text-gray-500">
+												<p class="text-sm text-muted">
 													Status: {agency.enabled ? 'Active' : 'Inactive'}
 												</p>
 											</div>
 										</div>
 										<div class="flex items-center space-x-2">
 											<span
-												class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800"
+												class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-sunken text-ink"
 											>
 												Idle
 											</span>
@@ -871,13 +869,13 @@
 				{/if}
 
 				<!-- Reports & Export -->
-				<div class="bg-white overflow-hidden shadow rounded-lg">
+				<div class="bg-raised overflow-hidden shadow rounded-lg">
 					<div class="p-6">
 						<div class="flex items-center">
 							<div class="flex-shrink-0">
-								<div class="w-8 h-8 bg-purple-500 rounded-md flex items-center justify-center">
+								<div class="w-8 h-8 bg-info rounded-md flex items-center justify-center">
 									<svg
-										class="w-5 h-5 text-white"
+										class="w-5 h-5 text-on-solid"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -892,20 +890,20 @@
 								</div>
 							</div>
 							<div class="ml-5">
-								<h3 class="text-lg font-medium text-gray-900">Reports & Export</h3>
-								<p class="text-sm text-gray-500">Data export and analytics</p>
+								<h3 class="text-lg font-medium text-ink">Reports & Export</h3>
+								<p class="text-sm text-muted">Data export and analytics</p>
 							</div>
 						</div>
 						<div class="mt-6 space-y-3">
 							<button
 								on:click={() => handleExport('csv')}
 								type="button"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Export CSV</span>
+									<span class="text-sm font-medium text-ink">Export CSV</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -922,12 +920,12 @@
 							<button
 								on:click={() => handleExport('json')}
 								type="button"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Export JSON</span>
+									<span class="text-sm font-medium text-ink">Export JSON</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -944,12 +942,12 @@
 							<button
 								on:click={() => handleExport('xlsx')}
 								type="button"
-								class="w-full text-left bg-gray-50 hover:bg-gray-100 px-4 py-3 rounded-md transition-colors"
+								class="w-full text-left bg-surface hover:bg-sunken px-4 py-3 rounded-md transition-colors"
 							>
 								<div class="flex items-center justify-between">
-									<span class="text-sm font-medium text-gray-900">Export Excel</span>
+									<span class="text-sm font-medium text-ink">Export Excel</span>
 									<svg
-										class="w-4 h-4 text-gray-400"
+										class="w-4 h-4 text-muted"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"

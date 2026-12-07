@@ -15,15 +15,15 @@
 	}
 </script>
 
-<div class="min-h-screen bg-gray-50">
+<div class="min-h-screen bg-surface">
 	<!-- Header -->
-	<div class="bg-white shadow">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 			<div class="py-6">
 				<div class="flex items-center justify-between">
 					<div>
-						<h1 class="text-3xl font-bold text-gray-900">Agency Management</h1>
-						<p class="mt-2 text-sm text-gray-700">
+						<h1 class="text-3xl font-bold text-ink">Agency Management</h1>
+						<p class="mt-2 text-sm text-ink-soft">
 							Manage Enforcement Agencies
 							{#if $agenciesQuery?.data}
 								· {$agenciesQuery?.data.length}
@@ -38,7 +38,7 @@
 						<!-- Back to Dashboard Button -->
 						<a
 							href="/admin"
-							class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 						>
 							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -54,7 +54,7 @@
 						<!-- Create New Agency Button -->
 						<a
 							href="/admin/agencies/new"
-							class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+							class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 						>
 							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -77,59 +77,57 @@
 		<!-- Loading State -->
 		{#if !agenciesQuery || $agenciesQuery?.isLoading}
 			<div class="text-center py-12">
-				<div
-					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
-				></div>
-				<p class="mt-2 text-sm text-gray-500">Loading agencies...</p>
+				<div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
+				<p class="mt-2 text-sm text-muted">Loading agencies...</p>
 			</div>
 		{:else}
 			<!-- Agencies Table -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-md">
+			<div class="bg-raised shadow overflow-hidden sm:rounded-md">
 				<div class="px-4 py-5 sm:p-6">
 					{#if $agenciesQuery?.data && $agenciesQuery?.data.length > 0}
 						<div class="overflow-x-auto">
-							<table class="min-w-full divide-y divide-gray-200">
-								<thead class="bg-gray-50">
+							<table class="min-w-full divide-y divide-line">
+								<thead class="bg-surface">
 									<tr>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											ID
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Code
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Name
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Base URL
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Enabled
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Inserted At
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Updated At
 										</th>
@@ -139,57 +137,57 @@
 									</tr>
 								</thead>
 
-								<tbody class="bg-white divide-y divide-gray-200">
+								<tbody class="bg-raised divide-y divide-line">
 									{#each $agenciesQuery?.data as agency}
-										<tr class="hover:bg-gray-50">
-											<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-500">
+										<tr class="hover:bg-sunken">
+											<td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-muted">
 												{agency.id.slice(0, 8)}...
 											</td>
 
-											<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+											<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink">
 												<span
-													class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+													class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-soft text-brand-strong"
 												>
 													{agency.code.toUpperCase()}
 												</span>
 											</td>
 
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											<td class="px-6 py-4 whitespace-nowrap text-sm text-ink">
 												{agency.name}
 											</td>
 
-											<td class="px-6 py-4 text-sm text-gray-900">
+											<td class="px-6 py-4 text-sm text-ink">
 												{#if agency.base_url}
 													<a
 														href={agency.base_url}
 														target="_blank"
 														rel="noopener noreferrer"
-														class="text-blue-600 hover:text-blue-500 underline"
+														class="text-brand hover:text-brand underline"
 													>
 														{agency.base_url}
 													</a>
 												{:else}
-													<span class="text-gray-400">—</span>
+													<span class="text-muted">—</span>
 												{/if}
 											</td>
 
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											<td class="px-6 py-4 whitespace-nowrap text-sm text-ink">
 												{#if agency.enabled}
 													<span
-														class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800"
+														class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-ok-soft text-ok-strong"
 													>
 														Yes
 													</span>
 												{:else}
 													<span
-														class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800"
+														class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger-strong"
 													>
 														No
 													</span>
 												{/if}
 											</td>
 
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+											<td class="px-6 py-4 whitespace-nowrap text-sm text-muted">
 												{new Date(agency.inserted_at)
 													.toLocaleString('en-GB', {
 														year: 'numeric',
@@ -201,7 +199,7 @@
 													.replace(',', '')}
 											</td>
 
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+											<td class="px-6 py-4 whitespace-nowrap text-sm text-muted">
 												{new Date(agency.updated_at)
 													.toLocaleString('en-GB', {
 														year: 'numeric',
@@ -217,7 +215,7 @@
 												<div class="flex items-center space-x-2">
 													<a
 														href="/admin/agencies/{agency.id}/edit"
-														class="text-green-600 hover:text-green-900"
+														class="text-ok hover:text-ok-strong"
 														title="Edit agency"
 													>
 														<svg
@@ -237,7 +235,7 @@
 
 													<button
 														on:click={() => handleDelete(agency.id)}
-														class="text-red-600 hover:text-red-900"
+														class="text-danger hover:text-danger-strong"
 														title="Delete agency"
 													>
 														<svg
@@ -265,7 +263,7 @@
 						<!-- Empty State -->
 						<div class="text-center py-12">
 							<svg
-								class="mx-auto h-12 w-12 text-gray-400"
+								class="mx-auto h-12 w-12 text-muted"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -277,14 +275,14 @@
 									d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
 								/>
 							</svg>
-							<h3 class="mt-2 text-sm font-medium text-gray-900">No agencies found</h3>
-							<p class="mt-1 text-sm text-gray-500">
+							<h3 class="mt-2 text-sm font-medium text-ink">No agencies found</h3>
+							<p class="mt-1 text-sm text-muted">
 								Get started by creating a new enforcement agency.
 							</p>
 							<div class="mt-6">
 								<a
 									href="/admin/agencies/new"
-									class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+									class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 								>
 									<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 										<path

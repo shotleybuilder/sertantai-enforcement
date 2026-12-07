@@ -76,9 +76,9 @@
 	};
 </script>
 
-<div class="min-h-screen bg-gray-50">
+<div class="min-h-screen bg-surface">
 	<!-- Header -->
-	<div class="bg-white shadow">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 			<div class="py-6">
 				<div class="flex items-center justify-between">
@@ -87,7 +87,7 @@
 							<ol class="flex items-center space-x-4">
 								<li>
 									<div>
-										<a href="/admin/agencies" class="text-gray-400 hover:text-gray-500">
+										<a href="/admin/agencies" class="text-muted hover:text-muted">
 											<svg
 												class="flex-shrink-0 h-5 w-5"
 												fill="none"
@@ -108,7 +108,7 @@
 								<li>
 									<div class="flex items-center">
 										<svg
-											class="flex-shrink-0 h-5 w-5 text-gray-400"
+											class="flex-shrink-0 h-5 w-5 text-muted"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -122,7 +122,7 @@
 										</svg>
 										<a
 											href="/admin/agencies"
-											class="ml-4 text-sm font-medium text-gray-500 hover:text-gray-700"
+											class="ml-4 text-sm font-medium text-muted hover:text-ink-soft"
 										>
 											Agencies
 										</a>
@@ -131,7 +131,7 @@
 								<li>
 									<div class="flex items-center">
 										<svg
-											class="flex-shrink-0 h-5 w-5 text-gray-400"
+											class="flex-shrink-0 h-5 w-5 text-muted"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -143,20 +143,20 @@
 												d="M9 5l7 7-7 7"
 											/>
 										</svg>
-										<span class="ml-4 text-sm font-medium text-gray-500"> Edit </span>
+										<span class="ml-4 text-sm font-medium text-muted"> Edit </span>
 									</div>
 								</li>
 							</ol>
 						</nav>
-						<h1 class="mt-2 text-3xl font-bold text-gray-900">Edit Agency</h1>
-						<p class="mt-1 text-sm text-gray-500">Update agency details</p>
+						<h1 class="mt-2 text-3xl font-bold text-ink">Edit Agency</h1>
+						<p class="mt-1 text-sm text-muted">Update agency details</p>
 					</div>
 
 					<div class="flex space-x-3">
 						<button
 							type="button"
 							on:click={handleCancel}
-							class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 						>
 							Cancel
 						</button>
@@ -168,23 +168,21 @@
 
 	<!-- Main Content -->
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-		<div class="bg-white shadow overflow-hidden sm:rounded-lg">
+		<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
 			<!-- Loading State -->
 			{#if !agencyQuery || $agencyQuery?.isLoading}
 				<div class="text-center py-12">
-					<div
-						class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
-					></div>
-					<p class="mt-2 text-sm text-gray-500">Loading agency...</p>
+					<div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
+					<p class="mt-2 text-sm text-muted">Loading agency...</p>
 				</div>
 			{:else if $agencyQuery?.isError}
 				<!-- Error State -->
 				<div class="px-4 py-5 sm:p-6">
-					<div class="bg-red-50 border border-red-200 rounded-md p-4">
+					<div class="bg-danger-soft border border-danger-soft rounded-md p-4">
 						<div class="flex">
 							<div class="flex-shrink-0">
 								<svg
-									class="h-5 w-5 text-red-400"
+									class="h-5 w-5 text-danger"
 									fill="none"
 									stroke="currentColor"
 									viewBox="0 0 24 24"
@@ -198,8 +196,8 @@
 								</svg>
 							</div>
 							<div class="ml-3">
-								<h3 class="text-sm font-medium text-red-800">Error Loading Agency</h3>
-								<div class="mt-2 text-sm text-red-700">
+								<h3 class="text-sm font-medium text-danger-strong">Error Loading Agency</h3>
+								<div class="mt-2 text-sm text-danger-strong">
 									<p>{$agencyQuery?.error?.message || 'Failed to load agency'}</p>
 								</div>
 							</div>
@@ -211,7 +209,7 @@
 				<div class="px-4 py-5 sm:p-6">
 					<div class="text-center py-12">
 						<svg
-							class="mx-auto h-12 w-12 text-gray-400"
+							class="mx-auto h-12 w-12 text-muted"
 							fill="none"
 							stroke="currentColor"
 							viewBox="0 0 24 24"
@@ -223,14 +221,14 @@
 								d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
 							/>
 						</svg>
-						<h3 class="mt-2 text-sm font-medium text-gray-900">Agency Not Found</h3>
-						<p class="mt-1 text-sm text-gray-500">
+						<h3 class="mt-2 text-sm font-medium text-ink">Agency Not Found</h3>
+						<p class="mt-1 text-sm text-muted">
 							The agency you're looking for doesn't exist or has been deleted.
 						</p>
 						<div class="mt-6">
 							<a
 								href="/admin/agencies"
-								class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
+								class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong"
 							>
 								Back to Agencies
 							</a>
@@ -241,15 +239,15 @@
 				<!-- Edit Form -->
 				<form on:submit={handleSubmit} class="space-y-0">
 					<div class="px-4 py-5 sm:p-6">
-						<h3 class="text-lg leading-6 font-medium text-gray-900 mb-6">Agency Details</h3>
+						<h3 class="text-lg leading-6 font-medium text-ink mb-6">Agency Details</h3>
 
 						<!-- Success Message -->
 						{#if updateMutation && $updateMutation?.isSuccess}
-							<div class="mb-6 bg-green-50 border border-green-200 rounded-md p-4">
+							<div class="mb-6 bg-ok-soft border border-ok-soft rounded-md p-4">
 								<div class="flex">
 									<div class="flex-shrink-0">
 										<svg
-											class="h-5 w-5 text-green-400"
+											class="h-5 w-5 text-ok"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -263,8 +261,8 @@
 										</svg>
 									</div>
 									<div class="ml-3">
-										<h3 class="text-sm font-medium text-green-800">Agency Updated Successfully!</h3>
-										<div class="mt-2 text-sm text-green-700">
+										<h3 class="text-sm font-medium text-ok-strong">Agency Updated Successfully!</h3>
+										<div class="mt-2 text-sm text-ok-strong">
 											<p>Redirecting to agencies list...</p>
 										</div>
 									</div>
@@ -274,11 +272,11 @@
 
 						<!-- Error Message -->
 						{#if updateMutation && $updateMutation?.isError}
-							<div class="mb-6 bg-red-50 border border-red-200 rounded-md p-4">
+							<div class="mb-6 bg-danger-soft border border-danger-soft rounded-md p-4">
 								<div class="flex">
 									<div class="flex-shrink-0">
 										<svg
-											class="h-5 w-5 text-red-400"
+											class="h-5 w-5 text-danger"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -292,8 +290,8 @@
 										</svg>
 									</div>
 									<div class="ml-3">
-										<h3 class="text-sm font-medium text-red-800">Error</h3>
-										<div class="mt-2 text-sm text-red-700">
+										<h3 class="text-sm font-medium text-danger-strong">Error</h3>
+										<div class="mt-2 text-sm text-danger-strong">
 											<p>{$updateMutation?.error?.message || 'Failed to update agency'}</p>
 										</div>
 									</div>
@@ -304,52 +302,50 @@
 						<!-- Three-column layout table -->
 						<div class="overflow-hidden">
 							<table class="min-w-full">
-								<thead class="bg-gray-50">
+								<thead class="bg-surface">
 									<tr>
 										<th
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/4"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider w-1/4"
 										>
 											Field
 										</th>
 										<th
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-2/5"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider w-2/5"
 										>
 											Description
 										</th>
 										<th
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/3"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider w-1/3"
 										>
 											Value
 										</th>
 									</tr>
 								</thead>
-								<tbody class="bg-white divide-y divide-gray-200">
+								<tbody class="bg-raised divide-y divide-line">
 									<!-- Code Field (read-only) -->
 									<tr>
-										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-											Code
-										</td>
-										<td class="px-6 py-4 text-sm text-gray-500">
+										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink"> Code </td>
+										<td class="px-6 py-4 text-sm text-muted">
 											{fieldDescriptions.code}
 										</td>
 										<td class="px-6 py-4">
 											<div class="flex items-center">
 												<span
-													class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
+													class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sunken text-ink"
 												>
 													{code.toUpperCase()}
 												</span>
-												<span class="ml-2 text-xs text-gray-500">(read-only)</span>
+												<span class="ml-2 text-xs text-muted">(read-only)</span>
 											</div>
 										</td>
 									</tr>
 
 									<!-- Name Field -->
-									<tr class="bg-gray-50">
-										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+									<tr class="bg-surface">
+										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink">
 											Name *
 										</td>
-										<td class="px-6 py-4 text-sm text-gray-500">
+										<td class="px-6 py-4 text-sm text-muted">
 											{fieldDescriptions.name}
 										</td>
 										<td class="px-6 py-4">
@@ -358,17 +354,17 @@
 												bind:value={name}
 												required
 												placeholder="Enter agency name"
-												class="max-w-md block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+												class="max-w-md block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 											/>
 										</td>
 									</tr>
 
 									<!-- Base URL Field -->
 									<tr>
-										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink">
 											Base URL
 										</td>
-										<td class="px-6 py-4 text-sm text-gray-500">
+										<td class="px-6 py-4 text-sm text-muted">
 											{fieldDescriptions.base_url}
 										</td>
 										<td class="px-6 py-4">
@@ -376,17 +372,17 @@
 												type="url"
 												bind:value={baseUrl}
 												placeholder="https://example.com"
-												class="max-w-md block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+												class="max-w-md block w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus sm:text-sm"
 											/>
 										</td>
 									</tr>
 
 									<!-- Enabled Field -->
-									<tr class="bg-gray-50">
-										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+									<tr class="bg-surface">
+										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink">
 											Enabled
 										</td>
-										<td class="px-6 py-4 text-sm text-gray-500">
+										<td class="px-6 py-4 text-sm text-muted">
 											{fieldDescriptions.enabled}
 										</td>
 										<td class="px-6 py-4">
@@ -395,9 +391,9 @@
 													type="checkbox"
 													bind:checked={enabled}
 													id="agency-enabled"
-													class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+													class="h-4 w-4 text-brand focus:ring-focus border-line-strong rounded"
 												/>
-												<label for="agency-enabled" class="ml-2 text-sm text-gray-700">
+												<label for="agency-enabled" class="ml-2 text-sm text-ink-soft">
 													Agency is active
 												</label>
 											</div>
@@ -407,22 +403,22 @@
 							</table>
 						</div>
 
-						<div class="mt-6 text-sm text-gray-500">
-							<p><span class="text-red-500">*</span> Required fields</p>
+						<div class="mt-6 text-sm text-muted">
+							<p><span class="text-danger">*</span> Required fields</p>
 						</div>
 					</div>
 
 					<!-- Action Buttons -->
-					<div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+					<div class="bg-surface px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
 						<button
 							type="submit"
 							disabled={!isValid ||
 								(updateMutation && ($updateMutation?.isPending || $updateMutation?.isSuccess))}
-							class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+							class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-brand text-base font-medium text-on-solid hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
 						>
 							{#if updateMutation && $updateMutation?.isPending}
 								<svg
-									class="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
+									class="animate-spin -ml-1 mr-3 h-5 w-5 text-on-solid"
 									fill="none"
 									viewBox="0 0 24 24"
 								>
@@ -458,7 +454,7 @@
 						<button
 							type="button"
 							on:click={handleCancel}
-							class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+							class="mt-3 w-full inline-flex justify-center rounded-md border border-line-strong shadow-sm px-4 py-2 bg-raised text-base font-medium text-ink-soft hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
 						>
 							Cancel
 						</button>

@@ -11,21 +11,21 @@
 	$: activeConfigName = activeConfig?.name || 'None';
 </script>
 
-<div class="min-h-screen bg-gray-50">
+<div class="min-h-screen bg-surface">
 	<!-- Header -->
-	<div class="bg-white shadow">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 			<div class="py-6">
 				<div class="flex items-center justify-between">
 					<div>
-						<h1 class="text-3xl font-bold text-gray-900">Configuration Dashboard</h1>
-						<p class="mt-2 text-sm text-gray-700">Manage system-wide configuration and settings</p>
+						<h1 class="text-3xl font-bold text-ink">Configuration Dashboard</h1>
+						<p class="mt-2 text-sm text-ink-soft">Manage system-wide configuration and settings</p>
 					</div>
 
 					<div class="flex space-x-3">
 						<a
 							href="/admin"
-							class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 						>
 							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -50,12 +50,17 @@
 			<!-- Scraping Configuration Card -->
 			<a
 				href="/admin/config/scraping"
-				class="bg-white overflow-hidden shadow rounded-lg hover:shadow-md transition-shadow duration-200"
+				class="bg-raised overflow-hidden shadow rounded-lg hover:shadow-md transition-shadow duration-200"
 			>
 				<div class="p-6">
 					<div class="flex items-center">
-						<div class="flex-shrink-0 bg-blue-500 rounded-md p-3">
-							<svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<div class="flex-shrink-0 bg-brand rounded-md p-3">
+							<svg
+								class="h-6 w-6 text-on-solid"
+								fill="none"
+								stroke="currentColor"
+								viewBox="0 0 24 24"
+							>
 								<path
 									stroke-linecap="round"
 									stroke-linejoin="round"
@@ -65,12 +70,12 @@
 							</svg>
 						</div>
 						<div class="ml-5 w-0 flex-1">
-							<dt class="text-sm font-medium text-gray-500 truncate">Scraping Configuration</dt>
+							<dt class="text-sm font-medium text-muted truncate">Scraping Configuration</dt>
 							<dd class="flex items-baseline">
-								<div class="text-2xl font-semibold text-gray-900">
+								<div class="text-2xl font-semibold text-ink">
 									{totalConfigs}
 								</div>
-								<div class="ml-2 text-sm text-gray-500">
+								<div class="ml-2 text-sm text-muted">
 									{totalConfigs === 1 ? 'profile' : 'profiles'}
 								</div>
 							</dd>
@@ -79,12 +84,12 @@
 
 					<div class="mt-4">
 						<div class="text-sm">
-							<span class="text-gray-500">Active:</span>
-							<span class="ml-2 font-medium text-gray-900">{activeConfigName}</span>
+							<span class="text-muted">Active:</span>
+							<span class="ml-2 font-medium text-ink">{activeConfigName}</span>
 						</div>
 					</div>
 
-					<div class="mt-4 flex items-center text-sm text-blue-600 hover:text-blue-500">
+					<div class="mt-4 flex items-center text-sm text-brand hover:text-brand">
 						<span>Manage scraping configs</span>
 						<svg class="ml-1 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
@@ -99,11 +104,11 @@
 			</a>
 
 			<!-- Feature Flags Card (Placeholder) -->
-			<div class="bg-white overflow-hidden shadow rounded-lg opacity-60">
+			<div class="bg-raised overflow-hidden shadow rounded-lg opacity-60">
 				<div class="p-6">
 					<div class="flex items-center">
-						<div class="flex-shrink-0 bg-gray-400 rounded-md p-3">
-							<svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<div class="flex-shrink-0 bg-sunken rounded-md p-3">
+							<svg class="h-6 w-6 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
 									stroke-linecap="round"
 									stroke-linejoin="round"
@@ -113,23 +118,23 @@
 							</svg>
 						</div>
 						<div class="ml-5 w-0 flex-1">
-							<dt class="text-sm font-medium text-gray-500 truncate">Feature Flags</dt>
-							<dd class="text-2xl font-semibold text-gray-900">Coming Soon</dd>
+							<dt class="text-sm font-medium text-muted truncate">Feature Flags</dt>
+							<dd class="text-2xl font-semibold text-ink">Coming Soon</dd>
 						</div>
 					</div>
 
 					<div class="mt-4">
-						<p class="text-sm text-gray-500">Toggle application features on/off</p>
+						<p class="text-sm text-muted">Toggle application features on/off</p>
 					</div>
 				</div>
 			</div>
 
 			<!-- System Settings Card (Placeholder) -->
-			<div class="bg-white overflow-hidden shadow rounded-lg opacity-60">
+			<div class="bg-raised overflow-hidden shadow rounded-lg opacity-60">
 				<div class="p-6">
 					<div class="flex items-center">
-						<div class="flex-shrink-0 bg-gray-400 rounded-md p-3">
-							<svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<div class="flex-shrink-0 bg-sunken rounded-md p-3">
+							<svg class="h-6 w-6 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
 									stroke-linecap="round"
 									stroke-linejoin="round"
@@ -145,13 +150,13 @@
 							</svg>
 						</div>
 						<div class="ml-5 w-0 flex-1">
-							<dt class="text-sm font-medium text-gray-500 truncate">System Settings</dt>
-							<dd class="text-2xl font-semibold text-gray-900">Coming Soon</dd>
+							<dt class="text-sm font-medium text-muted truncate">System Settings</dt>
+							<dd class="text-2xl font-semibold text-ink">Coming Soon</dd>
 						</div>
 					</div>
 
 					<div class="mt-4">
-						<p class="text-sm text-gray-500">System-wide application settings</p>
+						<p class="text-sm text-muted">System-wide application settings</p>
 					</div>
 				</div>
 			</div>
@@ -159,11 +164,11 @@
 
 		<!-- Current Active Configuration Details -->
 		{#if activeConfig}
-			<div class="mt-8 bg-white shadow overflow-hidden sm:rounded-lg">
-				<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-					<h3 class="text-lg leading-6 font-medium text-gray-900">Active Scraping Configuration</h3>
-					<p class="mt-1 text-sm text-gray-500">
-						Currently active configuration profile: <span class="font-medium text-gray-900">
+			<div class="mt-8 bg-raised shadow overflow-hidden sm:rounded-lg">
+				<div class="px-4 py-5 sm:px-6 border-b border-line">
+					<h3 class="text-lg leading-6 font-medium text-ink">Active Scraping Configuration</h3>
+					<p class="mt-1 text-sm text-muted">
+						Currently active configuration profile: <span class="font-medium text-ink">
 							{activeConfig.name}
 						</span>
 					</p>
@@ -172,37 +177,37 @@
 				<div class="px-4 py-5 sm:p-6">
 					<dl class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
 						<div>
-							<dt class="text-sm font-medium text-gray-500">HSE Database</dt>
-							<dd class="mt-1 text-sm text-gray-900">{activeConfig.hse_database}</dd>
+							<dt class="text-sm font-medium text-muted">HSE Database</dt>
+							<dd class="mt-1 text-sm text-ink">{activeConfig.hse_database}</dd>
 						</div>
 
 						<div>
-							<dt class="text-sm font-medium text-gray-500">Requests per Minute</dt>
-							<dd class="mt-1 text-sm text-gray-900">{activeConfig.requests_per_minute}</dd>
+							<dt class="text-sm font-medium text-muted">Requests per Minute</dt>
+							<dd class="mt-1 text-sm text-ink">{activeConfig.requests_per_minute}</dd>
 						</div>
 
 						<div>
-							<dt class="text-sm font-medium text-gray-500">Max Pages per Session</dt>
-							<dd class="mt-1 text-sm text-gray-900">{activeConfig.max_pages_per_session}</dd>
+							<dt class="text-sm font-medium text-muted">Max Pages per Session</dt>
+							<dd class="mt-1 text-sm text-ink">{activeConfig.max_pages_per_session}</dd>
 						</div>
 
 						<div>
-							<dt class="text-sm font-medium text-gray-500">Batch Size</dt>
-							<dd class="mt-1 text-sm text-gray-900">{activeConfig.batch_size}</dd>
+							<dt class="text-sm font-medium text-muted">Batch Size</dt>
+							<dd class="mt-1 text-sm text-ink">{activeConfig.batch_size}</dd>
 						</div>
 
 						<div>
-							<dt class="text-sm font-medium text-gray-500">Scheduled Scraping</dt>
+							<dt class="text-sm font-medium text-muted">Scheduled Scraping</dt>
 							<dd class="mt-1">
 								{#if activeConfig.scheduled_scraping_enabled}
 									<span
-										class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800"
+										class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-ok-soft text-ok-strong"
 									>
 										Enabled
 									</span>
 								{:else}
 									<span
-										class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800"
+										class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger-strong"
 									>
 										Disabled
 									</span>
@@ -211,17 +216,17 @@
 						</div>
 
 						<div>
-							<dt class="text-sm font-medium text-gray-500">Manual Scraping</dt>
+							<dt class="text-sm font-medium text-muted">Manual Scraping</dt>
 							<dd class="mt-1">
 								{#if activeConfig.manual_scraping_enabled}
 									<span
-										class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800"
+										class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-ok-soft text-ok-strong"
 									>
 										Enabled
 									</span>
 								{:else}
 									<span
-										class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800"
+										class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger-soft text-danger-strong"
 									>
 										Disabled
 									</span>
@@ -233,7 +238,7 @@
 					<div class="mt-6">
 						<a
 							href="/admin/config/scraping"
-							class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+							class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 						>
 							View All Configurations
 							<svg class="ml-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -249,15 +254,10 @@
 				</div>
 			</div>
 		{:else}
-			<div class="mt-8 bg-yellow-50 border border-yellow-200 rounded-md p-4">
+			<div class="mt-8 bg-warn-soft border border-warn-soft rounded-md p-4">
 				<div class="flex">
 					<div class="flex-shrink-0">
-						<svg
-							class="h-5 w-5 text-yellow-400"
-							fill="none"
-							stroke="currentColor"
-							viewBox="0 0 24 24"
-						>
+						<svg class="h-5 w-5 text-warn" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -267,8 +267,8 @@
 						</svg>
 					</div>
 					<div class="ml-3">
-						<h3 class="text-sm font-medium text-yellow-800">No Active Configuration</h3>
-						<div class="mt-2 text-sm text-yellow-700">
+						<h3 class="text-sm font-medium text-warn-strong">No Active Configuration</h3>
+						<div class="mt-2 text-sm text-warn-strong">
 							<p>
 								No scraping configuration is currently active. Create or activate a configuration
 								profile.
@@ -277,7 +277,7 @@
 						<div class="mt-4">
 							<a
 								href="/admin/config/scraping/new"
-								class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-yellow-800 bg-yellow-100 hover:bg-yellow-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500"
+								class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-warn-strong bg-warn-soft hover:bg-warn-soft focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 							>
 								Create Configuration
 							</a>

@@ -21,9 +21,9 @@
 	}
 </script>
 
-<div class="min-h-screen bg-gray-50">
+<div class="min-h-screen bg-surface">
 	<!-- Header -->
-	<div class="bg-white shadow">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 			<div class="py-6">
 				<div class="flex items-center justify-between">
@@ -32,7 +32,7 @@
 							<ol class="flex items-center space-x-4">
 								<li>
 									<div>
-										<a href="/admin/config" class="text-gray-400 hover:text-gray-500">
+										<a href="/admin/config" class="text-muted hover:text-muted">
 											<svg
 												class="flex-shrink-0 h-5 w-5"
 												fill="none"
@@ -59,7 +59,7 @@
 								<li>
 									<div class="flex items-center">
 										<svg
-											class="flex-shrink-0 h-5 w-5 text-gray-400"
+											class="flex-shrink-0 h-5 w-5 text-muted"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -71,15 +71,15 @@
 												d="M9 5l7 7-7 7"
 											/>
 										</svg>
-										<span class="ml-4 text-sm font-medium text-gray-500">
+										<span class="ml-4 text-sm font-medium text-muted">
 											Scraping Configurations
 										</span>
 									</div>
 								</li>
 							</ol>
 						</nav>
-						<h1 class="mt-2 text-3xl font-bold text-gray-900">Scraping Configurations</h1>
-						<p class="mt-1 text-sm text-gray-500">
+						<h1 class="mt-2 text-3xl font-bold text-ink">Scraping Configurations</h1>
+						<p class="mt-1 text-sm text-muted">
 							Manage scraping behavior, rate limits, and schedules
 							{#if $scrapingConfigsQuery?.data}
 								· {$scrapingConfigsQuery?.data.length}
@@ -91,7 +91,7 @@
 					<div class="flex space-x-3">
 						<a
 							href="/admin/config"
-							class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 						>
 							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -106,7 +106,7 @@
 
 						<a
 							href="/admin/config/scraping/new"
-							class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+							class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 						>
 							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -129,17 +129,15 @@
 		<!-- Loading State -->
 		{#if !scrapingConfigsQuery || $scrapingConfigsQuery?.isLoading}
 			<div class="text-center py-12">
-				<div
-					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
-				></div>
-				<p class="mt-2 text-sm text-gray-500">Loading configurations...</p>
+				<div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
+				<p class="mt-2 text-sm text-muted">Loading configurations...</p>
 			</div>
 		{:else if $scrapingConfigsQuery?.isError}
 			<!-- Error State -->
-			<div class="bg-red-50 border border-red-200 rounded-md p-4">
+			<div class="bg-danger-soft border border-danger-soft rounded-md p-4">
 				<div class="flex">
 					<div class="flex-shrink-0">
-						<svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<svg class="h-5 w-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -149,8 +147,8 @@
 						</svg>
 					</div>
 					<div class="ml-3">
-						<h3 class="text-sm font-medium text-red-800">Error Loading Configurations</h3>
-						<div class="mt-2 text-sm text-red-700">
+						<h3 class="text-sm font-medium text-danger-strong">Error Loading Configurations</h3>
+						<div class="mt-2 text-sm text-danger-strong">
 							<p>
 								{$scrapingConfigsQuery?.error?.message || 'Failed to load scraping configurations'}
 							</p>
@@ -160,46 +158,46 @@
 			</div>
 		{:else}
 			<!-- Configurations Table -->
-			<div class="bg-white shadow overflow-hidden sm:rounded-md">
+			<div class="bg-raised shadow overflow-hidden sm:rounded-md">
 				<div class="px-4 py-5 sm:p-6">
 					{#if $scrapingConfigsQuery?.data && $scrapingConfigsQuery?.data.length > 0}
 						<div class="overflow-x-auto">
-							<table class="min-w-full divide-y divide-gray-200">
-								<thead class="bg-gray-50">
+							<table class="min-w-full divide-y divide-line">
+								<thead class="bg-surface">
 									<tr>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Name
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Status
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											HSE Database
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Rate Limit
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Max Pages
 										</th>
 										<th
 											scope="col"
-											class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+											class="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
 										>
 											Features
 										</th>
@@ -209,14 +207,14 @@
 									</tr>
 								</thead>
 
-								<tbody class="bg-white divide-y divide-gray-200">
+								<tbody class="bg-raised divide-y divide-line">
 									{#each $scrapingConfigsQuery?.data as config}
-										<tr class="hover:bg-gray-50">
-											<td class="px-6 py-4 text-sm text-gray-900">
+										<tr class="hover:bg-sunken">
+											<td class="px-6 py-4 text-sm text-ink">
 												<div>
 													<div class="font-medium">{config.name}</div>
 													{#if config.description}
-														<div class="text-gray-500 text-xs mt-1">{config.description}</div>
+														<div class="text-muted text-xs mt-1">{config.description}</div>
 													{/if}
 												</div>
 											</td>
@@ -224,39 +222,39 @@
 											<td class="px-6 py-4 whitespace-nowrap text-sm">
 												{#if config.is_active}
 													<span
-														class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800"
+														class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-ok-soft text-ok-strong"
 													>
 														Active
 													</span>
 												{:else}
 													<span
-														class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
+														class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sunken text-ink"
 													>
 														Inactive
 													</span>
 												{/if}
 											</td>
 
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											<td class="px-6 py-4 whitespace-nowrap text-sm text-ink">
 												<span
-													class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+													class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-soft text-brand-strong"
 												>
 													{config.hse_database}
 												</span>
 											</td>
 
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											<td class="px-6 py-4 whitespace-nowrap text-sm text-ink">
 												{config.requests_per_minute}/min
 											</td>
 
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+											<td class="px-6 py-4 whitespace-nowrap text-sm text-ink">
 												{config.max_pages_per_session}
 											</td>
 
-											<td class="px-6 py-4 text-sm text-gray-500">
+											<td class="px-6 py-4 text-sm text-muted">
 												<div class="flex flex-col space-y-1">
 													{#if config.scheduled_scraping_enabled}
-														<span class="inline-flex items-center text-xs text-green-700">
+														<span class="inline-flex items-center text-xs text-ok-strong">
 															<svg class="h-3 w-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
 																<path
 																	fill-rule="evenodd"
@@ -268,7 +266,7 @@
 														</span>
 													{/if}
 													{#if config.manual_scraping_enabled}
-														<span class="inline-flex items-center text-xs text-green-700">
+														<span class="inline-flex items-center text-xs text-ok-strong">
 															<svg class="h-3 w-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
 																<path
 																	fill-rule="evenodd"
@@ -286,7 +284,7 @@
 												<div class="flex items-center justify-end space-x-2">
 													<a
 														href="/admin/config/scraping/{config.id}/edit"
-														class="text-green-600 hover:text-green-900"
+														class="text-ok hover:text-ok-strong"
 														title="Edit configuration"
 													>
 														<svg
@@ -306,7 +304,7 @@
 
 													<button
 														on:click={() => handleDelete(config.id, config.name)}
-														class="text-red-600 hover:text-red-900"
+														class="text-danger hover:text-danger-strong"
 														title="Delete configuration"
 														disabled={config.is_active}
 													>
@@ -335,7 +333,7 @@
 						<!-- Empty State -->
 						<div class="text-center py-12">
 							<svg
-								class="mx-auto h-12 w-12 text-gray-400"
+								class="mx-auto h-12 w-12 text-muted"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -353,14 +351,14 @@
 									d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
 								/>
 							</svg>
-							<h3 class="mt-2 text-sm font-medium text-gray-900">No configurations found</h3>
-							<p class="mt-1 text-sm text-gray-500">
+							<h3 class="mt-2 text-sm font-medium text-ink">No configurations found</h3>
+							<p class="mt-1 text-sm text-muted">
 								Get started by creating a new scraping configuration profile.
 							</p>
 							<div class="mt-6">
 								<a
 									href="/admin/config/scraping/new"
-									class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+									class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
 								>
 									<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 										<path

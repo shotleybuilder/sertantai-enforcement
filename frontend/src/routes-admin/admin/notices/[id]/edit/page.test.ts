@@ -647,7 +647,7 @@ describe('Admin Notice Edit Page (+page.svelte)', () => {
 		it('marks required fields visually', () => {
 			const { container } = render(NoticeEditPage);
 
-			const requiredIndicators = container.querySelectorAll('.text-red-500');
+			const requiredIndicators = container.querySelectorAll('.text-danger');
 			expect(requiredIndicators.length).toBeGreaterThan(0);
 		});
 	});

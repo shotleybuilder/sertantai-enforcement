@@ -75,16 +75,16 @@
 	}
 </script>
 
-<div class="min-h-screen bg-gray-50">
+<div class="min-h-screen bg-surface">
 	<!-- Header -->
-	<div class="bg-white shadow">
+	<div class="bg-raised shadow">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 			<div class="py-6">
 				<div class="flex items-center justify-between">
 					<div>
-						<h1 class="text-3xl font-bold text-gray-900">Edit Notice</h1>
+						<h1 class="text-3xl font-bold text-ink">Edit Notice</h1>
 						{#if notice}
-							<p class="mt-2 text-sm text-gray-700">
+							<p class="mt-2 text-sm text-ink-soft">
 								{notice.regulator_id} - {notice.offender?.name || 'Unknown offender'}
 							</p>
 						{/if}
@@ -92,7 +92,7 @@
 
 					<a
 						href="/admin"
-						class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+						class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 					>
 						<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
@@ -114,17 +114,15 @@
 		<!-- Loading State -->
 		{#if !noticeQuery || $noticeQuery?.isLoading}
 			<div class="text-center py-12">
-				<div
-					class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
-				></div>
-				<p class="mt-2 text-sm text-gray-500">Loading notice...</p>
+				<div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
+				<p class="mt-2 text-sm text-muted">Loading notice...</p>
 			</div>
 		{:else if $noticeQuery?.isError}
 			<!-- Error State -->
-			<div class="bg-red-50 border border-red-200 rounded-md p-4">
+			<div class="bg-danger-soft border border-danger-soft rounded-md p-4">
 				<div class="flex">
 					<div class="flex-shrink-0">
-						<svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<svg class="h-5 w-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -134,8 +132,8 @@
 						</svg>
 					</div>
 					<div class="ml-3">
-						<h3 class="text-sm font-medium text-red-800">Error</h3>
-						<p class="mt-2 text-sm text-red-700">
+						<h3 class="text-sm font-medium text-danger-strong">Error</h3>
+						<p class="mt-2 text-sm text-danger-strong">
 							{$noticeQuery?.error?.message || 'Failed to load notice'}
 						</p>
 					</div>
@@ -144,45 +142,45 @@
 		{:else if notice}
 			<form on:submit|preventDefault={handleSave} class="space-y-6">
 				<!-- Basic Information -->
-				<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-					<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-						<h3 class="text-lg leading-6 font-medium text-gray-900">Basic Information</h3>
-						<p class="mt-1 text-sm text-gray-500">Core notice identification details</p>
+				<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+					<div class="px-4 py-5 sm:px-6 border-b border-line">
+						<h3 class="text-lg leading-6 font-medium text-ink">Basic Information</h3>
+						<p class="mt-1 text-sm text-muted">Core notice identification details</p>
 					</div>
 					<div class="px-4 py-5 sm:p-6">
 						<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 							<div>
-								<label for="regulator_id" class="block text-sm font-medium text-gray-700">
-									Regulator ID <span class="text-red-500">*</span>
+								<label for="regulator_id" class="block text-sm font-medium text-ink-soft">
+									Regulator ID <span class="text-danger">*</span>
 								</label>
 								<input
 									type="text"
 									id="regulator_id"
 									bind:value={formData.regulator_id}
 									required
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								/>
 							</div>
 
 							<div>
-								<label for="regulator_ref_number" class="block text-sm font-medium text-gray-700">
+								<label for="regulator_ref_number" class="block text-sm font-medium text-ink-soft">
 									Reference Number
 								</label>
 								<input
 									type="text"
 									id="regulator_ref_number"
 									bind:value={formData.regulator_ref_number}
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								/>
 							</div>
 
 							<div class="col-span-2">
-								<label for="url" class="block text-sm font-medium text-gray-700"> URL </label>
+								<label for="url" class="block text-sm font-medium text-ink-soft"> URL </label>
 								<input
 									type="url"
 									id="url"
 									bind:value={formData.url}
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								/>
 							</div>
 						</div>
@@ -190,47 +188,47 @@
 				</div>
 
 				<!-- Notice Details -->
-				<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-					<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-						<h3 class="text-lg leading-6 font-medium text-gray-900">Notice Details</h3>
-						<p class="mt-1 text-sm text-gray-500">Notice body and action type</p>
+				<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+					<div class="px-4 py-5 sm:px-6 border-b border-line">
+						<h3 class="text-lg leading-6 font-medium text-ink">Notice Details</h3>
+						<p class="mt-1 text-sm text-muted">Notice body and action type</p>
 					</div>
 					<div class="px-4 py-5 sm:p-6">
 						<div class="grid grid-cols-1 gap-6">
 							<div>
-								<label for="notice_body" class="block text-sm font-medium text-gray-700">
+								<label for="notice_body" class="block text-sm font-medium text-ink-soft">
 									Notice Body
 								</label>
 								<textarea
 									id="notice_body"
 									bind:value={formData.notice_body}
 									rows="4"
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								></textarea>
 							</div>
 
 							<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 								<div>
-									<label for="offence_action_type" class="block text-sm font-medium text-gray-700">
+									<label for="offence_action_type" class="block text-sm font-medium text-ink-soft">
 										Action Type
 									</label>
 									<input
 										type="text"
 										id="offence_action_type"
 										bind:value={formData.offence_action_type}
-										class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+										class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 									/>
 								</div>
 
 								<div>
-									<label for="offence_action_date" class="block text-sm font-medium text-gray-700">
+									<label for="offence_action_date" class="block text-sm font-medium text-ink-soft">
 										Action Date
 									</label>
 									<input
 										type="date"
 										id="offence_action_date"
 										bind:value={formData.offence_action_date}
-										class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+										class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 									/>
 								</div>
 							</div>
@@ -239,46 +237,46 @@
 				</div>
 
 				<!-- Date Information -->
-				<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-					<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-						<h3 class="text-lg leading-6 font-medium text-gray-900">Important Dates</h3>
-						<p class="mt-1 text-sm text-gray-500">Notice, operative, and compliance dates</p>
+				<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+					<div class="px-4 py-5 sm:px-6 border-b border-line">
+						<h3 class="text-lg leading-6 font-medium text-ink">Important Dates</h3>
+						<p class="mt-1 text-sm text-muted">Notice, operative, and compliance dates</p>
 					</div>
 					<div class="px-4 py-5 sm:p-6">
 						<div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
 							<div>
-								<label for="notice_date" class="block text-sm font-medium text-gray-700">
+								<label for="notice_date" class="block text-sm font-medium text-ink-soft">
 									Notice Date
 								</label>
 								<input
 									type="date"
 									id="notice_date"
 									bind:value={formData.notice_date}
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								/>
 							</div>
 
 							<div>
-								<label for="operative_date" class="block text-sm font-medium text-gray-700">
+								<label for="operative_date" class="block text-sm font-medium text-ink-soft">
 									Operative Date
 								</label>
 								<input
 									type="date"
 									id="operative_date"
 									bind:value={formData.operative_date}
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								/>
 							</div>
 
 							<div>
-								<label for="compliance_date" class="block text-sm font-medium text-gray-700">
+								<label for="compliance_date" class="block text-sm font-medium text-ink-soft">
 									Compliance Date
 								</label>
 								<input
 									type="date"
 									id="compliance_date"
 									bind:value={formData.compliance_date}
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								/>
 							</div>
 						</div>
@@ -286,34 +284,34 @@
 				</div>
 
 				<!-- Environmental Information -->
-				<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-					<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-						<h3 class="text-lg leading-6 font-medium text-gray-900">Environmental Details</h3>
-						<p class="mt-1 text-sm text-gray-500">Impact and receptor information (EA notices)</p>
+				<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+					<div class="px-4 py-5 sm:px-6 border-b border-line">
+						<h3 class="text-lg leading-6 font-medium text-ink">Environmental Details</h3>
+						<p class="mt-1 text-sm text-muted">Impact and receptor information (EA notices)</p>
 					</div>
 					<div class="px-4 py-5 sm:p-6">
 						<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 							<div>
-								<label for="environmental_impact" class="block text-sm font-medium text-gray-700">
+								<label for="environmental_impact" class="block text-sm font-medium text-ink-soft">
 									Environmental Impact
 								</label>
 								<input
 									type="text"
 									id="environmental_impact"
 									bind:value={formData.environmental_impact}
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								/>
 							</div>
 
 							<div>
-								<label for="environmental_receptor" class="block text-sm font-medium text-gray-700">
+								<label for="environmental_receptor" class="block text-sm font-medium text-ink-soft">
 									Environmental Receptor
 								</label>
 								<input
 									type="text"
 									id="environmental_receptor"
 									bind:value={formData.environmental_receptor}
-									class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+									class="mt-1 block w-full border-line-strong rounded-md shadow-sm focus:ring-focus focus:border-focus sm:text-sm"
 								/>
 							</div>
 						</div>
@@ -321,20 +319,20 @@
 				</div>
 
 				<!-- Read-Only Related Information -->
-				<div class="bg-white shadow overflow-hidden sm:rounded-lg">
-					<div class="px-4 py-5 sm:px-6 border-b border-gray-200">
-						<h3 class="text-lg leading-6 font-medium text-gray-900">Related Information</h3>
-						<p class="mt-1 text-sm text-gray-500">Read-only associated data</p>
+				<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+					<div class="px-4 py-5 sm:px-6 border-b border-line">
+						<h3 class="text-lg leading-6 font-medium text-ink">Related Information</h3>
+						<p class="mt-1 text-sm text-muted">Read-only associated data</p>
 					</div>
 					<div class="px-4 py-5 sm:p-6">
 						<dl class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 							<div>
-								<dt class="text-sm font-medium text-gray-500">Agency</dt>
-								<dd class="mt-1 text-sm text-gray-900">{notice.agency?.name || 'Not assigned'}</dd>
+								<dt class="text-sm font-medium text-muted">Agency</dt>
+								<dd class="mt-1 text-sm text-ink">{notice.agency?.name || 'Not assigned'}</dd>
 							</div>
 							<div>
-								<dt class="text-sm font-medium text-gray-500">Offender</dt>
-								<dd class="mt-1 text-sm text-gray-900">
+								<dt class="text-sm font-medium text-muted">Offender</dt>
+								<dd class="mt-1 text-sm text-ink">
 									{notice.offender?.name || 'Not assigned'}
 								</dd>
 							</div>
@@ -347,14 +345,14 @@
 					<button
 						type="button"
 						on:click={handleCancel}
-						class="px-6 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+						class="px-6 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={$updateMutation?.isPending}
-						class="px-6 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
+						class="px-6 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong disabled:opacity-50"
 					>
 						{$updateMutation?.isPending ? 'Saving...' : 'Save Changes'}
 					</button>

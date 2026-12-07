@@ -374,15 +374,15 @@
 	});
 </script>
 
-<div class="min-h-screen bg-gray-50">
+<div class="min-h-screen bg-surface">
 	<!-- Header -->
-	<div class="bg-white border-b border-gray-200">
+	<div class="bg-raised border-b border-line">
 		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 			<div class="py-4">
 				<div class="flex items-center justify-between">
 					<div>
-						<h1 class="text-2xl font-semibold text-gray-900">UK Enforcement Data Scraping</h1>
-						<p class="mt-1 text-sm text-gray-600">
+						<h1 class="text-2xl font-semibold text-ink">UK Enforcement Data Scraping</h1>
+						<p class="mt-1 text-sm text-ink-soft">
 							Manually trigger enforcement data scraping from UK regulatory agencies with real-time
 							progress monitoring
 						</p>
@@ -391,7 +391,7 @@
 					<div class="flex items-center space-x-3">
 						<a
 							href="/admin"
-							class="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+							class="inline-flex items-center px-3 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
 						>
 							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -405,7 +405,7 @@
 						</a>
 						<a
 							href="/admin/scrape-sessions"
-							class="inline-flex items-center px-3 py-2 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100"
+							class="inline-flex items-center px-3 py-2 border border-brand-soft text-sm font-medium rounded-md text-brand-strong bg-brand-soft hover:bg-brand-soft"
 						>
 							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -419,7 +419,7 @@
 						</a>
 						<a
 							href="/admin/scrape-sessions-design"
-							class="inline-flex items-center px-3 py-2 border border-purple-300 text-sm font-medium rounded-md text-purple-700 bg-purple-50 hover:bg-purple-100"
+							class="inline-flex items-center px-3 py-2 border border-info-soft text-sm font-medium rounded-md text-info-strong bg-info-soft hover:bg-info-soft"
 						>
 							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path
@@ -440,21 +440,21 @@
 	<!-- Main Content -->
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 		<!-- Configuration Form -->
-		<div class="bg-white shadow-sm rounded-lg border border-gray-200">
-			<div class="px-5 py-4 border-b border-gray-200">
-				<h2 class="text-lg font-semibold text-gray-900">Scraping Configuration</h2>
+		<div class="bg-raised shadow-sm rounded-lg border border-line">
+			<div class="px-5 py-4 border-b border-line">
+				<h2 class="text-lg font-semibold text-ink">Scraping Configuration</h2>
 			</div>
 
 			<form on:submit|preventDefault={handleStart} class="p-5">
 				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 					<!-- Agency Dropdown -->
 					<div>
-						<label for="agency" class="block text-sm font-medium text-gray-700 mb-2">Agency</label>
+						<label for="agency" class="block text-sm font-medium text-ink-soft mb-2">Agency</label>
 						<select
 							id="agency"
 							bind:value={formData.agency}
 							disabled={isScraping}
-							class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+							class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface disabled:text-muted"
 						>
 							<option value="hse">HSE (Health & Safety Executive)</option>
 							<option value="ea">Environment Agency (EA)</option>
@@ -471,14 +471,14 @@
 					<!-- Select Enforcement Type (HSE/EA only) -->
 					{#if formData.agency === 'hse' || formData.agency === 'ea'}
 						<div>
-							<label for="database" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="database" class="block text-sm font-medium text-ink-soft mb-2">
 								Enforcement Type
 							</label>
 							<select
 								id="database"
 								bind:value={formData.database}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface disabled:text-muted"
 							>
 								<option value="notices">Enforcement Notices</option>
 								<option value="convictions">Convictions</option>
@@ -490,14 +490,14 @@
 					<!-- SEPA Section Filter -->
 					{#if formData.agency === 'sepa'}
 						<div>
-							<label for="section" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="section" class="block text-sm font-medium text-ink-soft mb-2">
 								Section Filter
 							</label>
 							<select
 								id="section"
 								bind:value={formData.section}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface disabled:text-muted"
 							>
 								<option value="all">All Sections</option>
 								<option value="penalties">Monetary Penalties (FMP/VMP)</option>
@@ -506,7 +506,7 @@
 							</select>
 						</div>
 						<div class="lg:col-span-2">
-							<p class="text-sm text-gray-500 mt-6">
+							<p class="text-sm text-muted mt-6">
 								SEPA publishes all enforcement data on a single page. No pagination or date range
 								needed.
 							</p>
@@ -516,7 +516,7 @@
 					<!-- NRW Article Limit -->
 					{#if formData.agency === 'nrw'}
 						<div>
-							<label for="limit" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="limit" class="block text-sm font-medium text-ink-soft mb-2">
 								Max Articles
 							</label>
 							<input
@@ -526,11 +526,11 @@
 								max="100"
 								bind:value={formData.limit}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface"
 							/>
 						</div>
 						<div class="lg:col-span-2">
-							<p class="text-sm text-gray-500 mt-6">
+							<p class="text-sm text-muted mt-6">
 								NRW publishes enforcement data via news articles. AI parsing extracts case details
 								from each article. Articles may contain multiple defendants.
 							</p>
@@ -540,7 +540,7 @@
 					<!-- HSE: Start Page / Max Pages -->
 					{#if formData.agency === 'hse'}
 						<div>
-							<label for="startPage" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="startPage" class="block text-sm font-medium text-ink-soft mb-2">
 								Start Page
 							</label>
 							<input
@@ -550,11 +550,11 @@
 								placeholder="1"
 								bind:value={formData.startPage}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface"
 							/>
 						</div>
 						<div>
-							<label for="maxPages" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="maxPages" class="block text-sm font-medium text-ink-soft mb-2">
 								Max Pages
 							</label>
 							<input
@@ -564,7 +564,7 @@
 								max="100"
 								bind:value={formData.maxPages}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface"
 							/>
 						</div>
 					{/if}
@@ -572,7 +572,7 @@
 					<!-- EA: Date Range -->
 					{#if formData.agency === 'ea'}
 						<div>
-							<label for="startPage" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="startPage" class="block text-sm font-medium text-ink-soft mb-2">
 								From Date
 							</label>
 							<input
@@ -583,11 +583,11 @@
 								required
 								bind:value={formData.startPage}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface"
 							/>
 						</div>
 						<div>
-							<label for="maxPages" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="maxPages" class="block text-sm font-medium text-ink-soft mb-2">
 								To Date
 							</label>
 							<input
@@ -598,7 +598,7 @@
 								required
 								bind:value={formData.maxPages}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface"
 							/>
 						</div>
 					{/if}
@@ -606,14 +606,14 @@
 					<!-- CAA Options -->
 					{#if formData.agency === 'caa'}
 						<div>
-							<label for="caaDataType" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="caaDataType" class="block text-sm font-medium text-ink-soft mb-2">
 								Data Type
 							</label>
 							<select
 								id="caaDataType"
 								bind:value={formData.caaDataType}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface disabled:text-muted"
 							>
 								<option value="all">All (Prosecutions & Undertakings)</option>
 								<option value="prosecutions">Prosecutions Only</option>
@@ -621,16 +621,16 @@
 							</select>
 						</div>
 						<div class="flex items-center space-x-4 lg:col-span-2">
-							<label class="flex items-center space-x-2 text-sm text-gray-700">
+							<label class="flex items-center space-x-2 text-sm text-ink-soft">
 								<input
 									type="checkbox"
 									bind:checked={formData.useAiParsing}
 									disabled={isScraping}
-									class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+									class="rounded border-line-strong text-brand focus:ring-focus"
 								/>
 								<span>Use AI parsing for PDF extraction</span>
 							</label>
-							<p class="text-sm text-gray-500">
+							<p class="text-sm text-muted">
 								CAA publishes prosecution data in annual PDF reports.
 							</p>
 						</div>
@@ -639,14 +639,14 @@
 					<!-- OPSS Options -->
 					{#if formData.agency === 'opss'}
 						<div>
-							<label for="opssDataType" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="opssDataType" class="block text-sm font-medium text-ink-soft mb-2">
 								Data Type
 							</label>
 							<select
 								id="opssDataType"
 								bind:value={formData.opssDataType}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface disabled:text-muted"
 							>
 								<option value="all">All (Notices & Prosecutions)</option>
 								<option value="notices">Notices Only</option>
@@ -654,7 +654,7 @@
 							</select>
 						</div>
 						<div class="lg:col-span-2">
-							<p class="text-sm text-gray-500 mt-6">
+							<p class="text-sm text-muted mt-6">
 								OPSS publishes product safety enforcement data in bi-annual reports.
 							</p>
 						</div>
@@ -663,14 +663,14 @@
 					<!-- ORR Options -->
 					{#if formData.agency === 'orr'}
 						<div>
-							<label for="orrDataType" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="orrDataType" class="block text-sm font-medium text-ink-soft mb-2">
 								Data Type
 							</label>
 							<select
 								id="orrDataType"
 								bind:value={formData.orrDataType}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface disabled:text-muted"
 							>
 								<option value="all">All (Prosecutions & Notices)</option>
 								<option value="prosecutions">Prosecutions Only</option>
@@ -678,14 +678,14 @@
 							</select>
 						</div>
 						<div>
-							<label for="orrNoticeType" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="orrNoticeType" class="block text-sm font-medium text-ink-soft mb-2">
 								Notice Type
 							</label>
 							<select
 								id="orrNoticeType"
 								bind:value={formData.orrNoticeType}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface disabled:text-muted"
 							>
 								<option value="">All Notice Types</option>
 								<option value="improvement">Improvement Notices</option>
@@ -693,7 +693,7 @@
 							</select>
 						</div>
 						<div class="lg:col-span-2">
-							<p class="text-sm text-gray-500">
+							<p class="text-sm text-muted">
 								ORR regulates rail safety. Prosecution data is extracted from PDF reports.
 							</p>
 						</div>
@@ -702,7 +702,7 @@
 					<!-- FRA Options -->
 					{#if formData.agency === 'fra'}
 						<div>
-							<label for="fraMaxPages" class="block text-sm font-medium text-gray-700 mb-2">
+							<label for="fraMaxPages" class="block text-sm font-medium text-ink-soft mb-2">
 								Max Pages
 							</label>
 							<input
@@ -712,11 +712,11 @@
 								max="100"
 								bind:value={formData.fraMaxPages}
 								disabled={isScraping}
-								class="w-full px-3 py-2 text-sm rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50"
+								class="w-full px-3 py-2 text-sm rounded-md border-line-strong focus:border-focus focus:ring-focus disabled:bg-surface"
 							/>
 						</div>
 						<div class="lg:col-span-2">
-							<p class="text-sm text-gray-500 mt-6">
+							<p class="text-sm text-muted mt-6">
 								FRA data comes from the NFCC National Fire Safety Register. Each page contains ~100
 								notices.
 							</p>
@@ -726,18 +726,18 @@
 					<!-- MCA Options -->
 					{#if formData.agency === 'mca'}
 						<div class="flex items-center space-x-4">
-							<label class="flex items-center space-x-2 text-sm text-gray-700">
+							<label class="flex items-center space-x-2 text-sm text-ink-soft">
 								<input
 									type="checkbox"
 									bind:checked={formData.includePdfYears}
 									disabled={isScraping}
-									class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+									class="rounded border-line-strong text-brand focus:ring-focus"
 								/>
 								<span>Include PDF years (requires AI parsing)</span>
 							</label>
 						</div>
 						<div class="lg:col-span-2">
-							<p class="text-sm text-gray-500">
+							<p class="text-sm text-muted">
 								MCA publishes maritime prosecution data. Recent years are HTML, older years are
 								PDFs.
 							</p>
@@ -747,17 +747,17 @@
 
 				<!-- Action Row -->
 				<div class="mt-4 flex items-center justify-between">
-					<label class="flex items-center space-x-2 text-sm text-gray-700">
+					<label class="flex items-center space-x-2 text-sm text-ink-soft">
 						<input
 							type="checkbox"
 							disabled={isScraping}
-							class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+							class="rounded border-line-strong text-brand focus:ring-focus"
 						/>
 						<span>Process ALL records (including existing)</span>
 					</label>
 
 					<div class="flex items-center space-x-3">
-						<span class="text-sm text-gray-600">
+						<span class="text-sm text-ink-soft">
 							{#if isScraping}
 								Scraping in progress...
 							{:else}
@@ -769,7 +769,7 @@
 							<button
 								type="submit"
 								disabled={$startScraping?.isPending}
-								class="inline-flex justify-center items-center px-6 py-2.5 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400 disabled:cursor-not-allowed shadow-sm"
+								class="inline-flex justify-center items-center px-6 py-2.5 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus disabled:bg-sunken disabled:text-muted disabled:cursor-not-allowed shadow-sm"
 							>
 								{#if $startScraping?.isPending}
 									<svg class="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -804,7 +804,7 @@
 								type="button"
 								on:click={handleStop}
 								disabled={$stopScraping?.isPending}
-								class="inline-flex justify-center items-center px-6 py-2.5 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 shadow-sm"
+								class="inline-flex justify-center items-center px-6 py-2.5 border border-transparent text-sm font-medium rounded-md text-on-solid bg-danger hover:bg-danger-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus shadow-sm"
 							>
 								<svg class="h-4 w-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
 									<path
@@ -826,11 +826,11 @@
 
 		<!-- Errors Panel (shown when errors exist) -->
 		{#if $progress.recentErrors.length > 0}
-			<div class="bg-white shadow rounded-lg overflow-hidden">
-				<div class="px-6 py-4 bg-red-50 border-b border-red-200">
+			<div class="bg-raised shadow rounded-lg overflow-hidden">
+				<div class="px-6 py-4 bg-danger-soft border-b border-danger-soft">
 					<div class="flex items-center">
 						<svg
-							class="h-5 w-5 text-red-500 mr-2"
+							class="h-5 w-5 text-danger mr-2"
 							fill="none"
 							stroke="currentColor"
 							viewBox="0 0 24 24"
@@ -842,7 +842,7 @@
 								d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
 							/>
 						</svg>
-						<h3 class="text-lg font-semibold text-red-900">
+						<h3 class="text-lg font-semibold text-danger-strong">
 							Errors ({$progress.recentErrors.length})
 						</h3>
 					</div>
@@ -851,12 +851,12 @@
 					<div class="space-y-2">
 						{#each $progress.recentErrors as error, index (error.timestamp || index)}
 							<div
-								class="flex items-start space-x-3 p-3 bg-red-50 rounded-lg border border-red-100"
+								class="flex items-start space-x-3 p-3 bg-danger-soft rounded-lg border border-danger-soft"
 							>
 								<!-- Error Icon -->
 								<div class="flex-shrink-0 mt-1">
 									<svg
-										class="h-5 w-5 text-red-500"
+										class="h-5 w-5 text-danger"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
@@ -873,17 +873,17 @@
 								<!-- Error Content -->
 								<div class="flex-1 min-w-0">
 									<div class="flex items-start justify-between mb-2">
-										<p class="text-sm font-medium text-red-900">
+										<p class="text-sm font-medium text-danger-strong">
 											{error.message}
 										</p>
 									</div>
 
 									<!-- Error Details -->
-									<div class="flex flex-wrap gap-3 text-xs text-gray-600">
+									<div class="flex flex-wrap gap-3 text-xs text-ink-soft">
 										{#if error.regulator_id}
 											<span class="flex items-center">
 												<svg
-													class="h-3 w-3 mr-1 text-gray-400"
+													class="h-3 w-3 mr-1 text-muted"
 													fill="none"
 													stroke="currentColor"
 													viewBox="0 0 24 24"
@@ -902,7 +902,7 @@
 										{#if error.page}
 											<span class="flex items-center">
 												<svg
-													class="h-3 w-3 mr-1 text-gray-400"
+													class="h-3 w-3 mr-1 text-muted"
 													fill="none"
 													stroke="currentColor"
 													viewBox="0 0 24 24"
@@ -921,7 +921,7 @@
 										{#if error.timestamp}
 											<span class="flex items-center">
 												<svg
-													class="h-3 w-3 mr-1 text-gray-400"
+													class="h-3 w-3 mr-1 text-muted"
 													fill="none"
 													stroke="currentColor"
 													viewBox="0 0 24 24"
