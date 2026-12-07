@@ -15,7 +15,26 @@
 
 /* Custom component styles */
 @layer components {
-	/* Add reusable component classes here */
+	/* Tailwind Typography (the markdown pages) on the design kit's tokens, so
+	   prose follows the light and dark themes like everything else. */
+	.prose {
+		--tw-prose-body: var(--sx-ink-soft);
+		--tw-prose-headings: var(--sx-ink);
+		--tw-prose-lead: var(--sx-ink-soft);
+		--tw-prose-links: var(--sx-brand);
+		--tw-prose-bold: var(--sx-ink);
+		--tw-prose-counters: var(--sx-muted);
+		--tw-prose-bullets: var(--sx-line-strong);
+		--tw-prose-hr: var(--sx-line);
+		--tw-prose-quotes: var(--sx-ink);
+		--tw-prose-quote-borders: var(--sx-line);
+		--tw-prose-captions: var(--sx-muted);
+		--tw-prose-code: var(--sx-ink);
+		--tw-prose-pre-code: var(--sx-ink);
+		--tw-prose-pre-bg: var(--sx-sunken);
+		--tw-prose-th-borders: var(--sx-line-strong);
+		--tw-prose-td-borders: var(--sx-line);
+	}
 }
 
 /* Custom utility styles */
