@@ -187,7 +187,7 @@ Prod before (`--check-only`, 2026-12-24): `2026-12-07-c253f24` (0.3.0), tenant a
 | 3. The Checks | PASS (the Verification table) |
 | 4. CI green | PASS: `b7eb377f` and `93d6700d`, Postgres from ECR |
 | 5. 0.3.1 in dev, then prod | PASS: dev healthy and Jason's dev test; prod on `2026-12-24-93d6700`, smoke, check-only, tenant 401 signed out, admin 302 to sign-in, Jason's 200 and 304 through the hub, no new GlitchTip error in 30 min |
-| 6. Roadmap and issues | PASS: v0.4 Must row 2 ✅; #54, #55 and #58 closed; #62 commented (its three asks are done; it stays open for the docs-only check after the next push) |
+| 6. Roadmap and issues | PASS: v0.4 Must row 2 ✅; #54, #55 and #58 closed; #62 commented; its docs-only check passed after the close push (`701deed5`: no CI run; `require_ci_green` "CI green on 93d6700; docs only since"), so it can close on Jason's go |
 
 - **Findings:** 5, all taken; Finding 5 (the CI deprecations) parked as a v0.4 Should row.
 - **Docs:** CLAUDE.md's Ash line (now 3.42, at least 3.42.1). The hub was told: the pin, and the LiveView formatter note.
