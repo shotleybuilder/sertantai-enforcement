@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-24
+
 ### Operators
 - Security: the backend clears every advisory open against it on 2026-12-24, 33 in its own libraries (#54, #55, #58; `72c222af`):
   - ash 3.42.1: 12 authorisation fixes, 4 of them high. Among them, bulk and atomic updates and destroys that skipped read policies, `authorize?: nil` turning authorisation off, and calculations reading through unauthorised relationships;
