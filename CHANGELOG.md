@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Operators
+- Changed: the images build on Erlang 29.2.1 and Node 26.15.1, on Debian `bookworm-20261218-slim` (was Erlang 29.1.3, Node 26.14.0, `bookworm-20261123-slim`); CI reads the same `.tool-versions` (`d22ffe94`).
+
 ## [0.3.0] - 2026-12-07
 
 ### End users

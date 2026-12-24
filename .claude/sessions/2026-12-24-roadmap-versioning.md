@@ -1,14 +1,42 @@
 ---
 session: Roadmap and versioning
 type: ops
-status: active
+status: closed
 opened: 2026-12-24
+closed: 2026-12-24
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-24; copied to .claude/plans/ at close
+plan: .claude/plans/roadmap-versioning.md   # approved 2026-12-24
 issue: "#43"
+outcome: success
+summary: >
+  Enforcement has a roadmap per version line: v0.2 closed, v0.3 released and v0.4 active ("safe and
+  correct"), with every open issue placed and drift at ROADMAP PASS. Five superseded session docs and
+  issues #1, #7, #10 and #43 are closed; the toolchain pin moved to Erlang 29.2.1 and Node 26.15.1.
+decisions:
+  - what: v0.4 is "safe and correct"
+    why: prod 0.3.0 is 11 packages below the security floors, and scrapes lose updates
+    result: "Must: the security floors, GlitchTip, #41, #31, offender totals, #65 (Jason, 2026-12-24)"
+  - what: prune hard
+    why: 12 open session docs and 2025 ideas built on Electric and local-first
+    result: 5 docs and 4 issues closed; 7 pending docs tagged v0.4
+  - what: move enforcement's toolchain pin ahead of the fleet master
+    why: this PC's Homebrew is on Erlang 29.2.1 and Node 26.15.1, so the guard refused every non-docs commit
+    result: d22ffe94; the hub told
+lessons:
+  - A brew upgrade blocks every non-docs commit through the toolchain guard; the old dialyzer PLT also fails ("Old PLT file") until it is rebuilt.
+  - Check an old issue against the session record before planning work for it; #10 had been done since the cutover.
+artifacts:
+  - .claude/versions/v0.2.md
+  - .claude/versions/v0.3.md
+  - .claude/versions/v0.4.md
+  - .gitignore
+  - .tool-versions, Dockerfile, Dockerfile.debug, CLAUDE.md
+  - CHANGELOG.md
+topics: [deploy]
 ---
 
-# Session: Roadmap and versioning (ACTIVE)
+
+# Session: Roadmap and versioning (CLOSED)
 
 ## Problem
 
@@ -23,8 +51,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Design: read the 8 pending/suspended docs and #10's state; draft the rows
 - ✅ Build: un-ignore `.claude/versions/`; write v0.2, v0.3 (from CHANGELOG) and v0.4
 - ✅ Build: close the superseded session docs; tag the rest with `version:` where they fit a row
-- ⬜ Verify: Jason reorders v0.4 (the stop); pass rules 1–5
-- ⬜ Close: the GitHub closes (#43, #1, #7, #10 if done) on Jason's go; session close
+- ✅ Verify: Jason reorders v0.4 (the stop); pass rules 1–5
+- ✅ Close: the GitHub closes (#43, #1, #7, #10 if done) on Jason's go; session close
 
 ## Pass rule (fixed)
 
@@ -54,8 +82,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Parking list
 
-- The hub: its fleet pin is behind this PC (Finding 6), and enforcement is crawlable in prod for its web-filter row (Finding 2). A message at close.
-- Pre-push will rebuild the Dialyzer PLT on the new OTP (the guard's hint); expect a slow first push.
+- ✅ The hub: its fleet pin is behind this PC (Finding 6), and enforcement is crawlable in prod for its web-filter row (Finding 2). Sent to the hub session at close.
+- ✅ The Dialyzer PLT on the new OTP: rebuilt at close (the old one failed with "Old PLT file"; moved to the scratchpad).
 
 ## Findings
 
@@ -73,3 +101,24 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
 | 2026-12-24 | — | — | None planned | — | — |
+
+## Outcome
+
+**Success.**
+
+| Rule | Result |
+|---|---|
+| 1. `.claude/versions/` not ignored; 3 roadmaps committed | PASS (`882fae11`) |
+| 2. `session_index.py --check`; `--versions` lists v0.4 active with this session | PASS (v0.4: 1 active, 7 pending) |
+| 3. `drift.sh --repo enforcement`: ROADMAP and INDEX | PASS, PASS |
+| 4. Every open issue in `v0.4.md` | PASS (0 missing of 37; 33 open after the closes) |
+| 5. Every pending or suspended doc on a row or closed | PASS (5 closed, 7 tagged `version: "0.4"` and on rows) |
+| 6. Jason approved v0.4's Must order | PASS (as drafted, 2026-12-24) |
+
+- **The profile's Checks** (after the toolchain move): admin 1,448 passed (243 skipped), tenant 96 passed, dialyzer 0 (17 skips; PLT rebuilt), sobelow, deps-audit; the frontend's format:check, lint, check, check:admin, test:run (503 passed), build and build:admin. All pass.
+- **GitHub:** #43, #10, #1 and #7 closed with comments (Jason's go). The commits are local: no push yet (Jason, 2026-12-24).
+- **Docs:** CLAUDE.md (the toolchain line). Cross-repo: the hub told (the pin, the crawlable host, #43).
+- **Changelog:** one Operators entry (the toolchain and base image).
+- **Roadmap:** v0.4's #43 row ✅.
+- **Knowledge:** none changed.
+- **Next:** v0.4 Must 2, the security floors and a 0.3.x patch release.
