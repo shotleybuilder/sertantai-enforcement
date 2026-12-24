@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-24
+
 ### Fixed
 - The scheduled scrapes no longer fail on prod's setup (GlitchTip enforcement-backend 86–88, 94, 95, 97, 98):
   - NRW: with no AI provider configured (`AI_ENRICHMENT_PROVIDER` unset or blank, as in prod), the news articles are parsed with the regex parser, where every run raised "Unknown AI provider";
