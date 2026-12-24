@@ -26,8 +26,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Prepare: the dev tools (usage_rules 1.2.8, tidewave 0.9.2)
 - ✅ Prepare: the profile's Checks, the audit and drift
 - ✅ Run: push, CI green, `release.sh` patch (0.3.1) with the Security entries — pushed `b7eb377f` (CI green, ECR Postgres); CHANGELOG `d36c9ad2`; `93d6700d` `chore(release): v0.3.1` + tag pushed; CI green
-- 🔄 Run: build, the local check, push the images, `deploy-dev.sh` — built `2026-12-24-93d6700`; local check 20 ✓ 0 FAIL; dev healthy on the tag; `push.sh` waits for the prod gate
-- ⬜ Run: prod (`deploy-prod.sh` stages)
+- ✅ Run: build, the local check, push the images, `deploy-dev.sh` — built `2026-12-24-93d6700`; local check 20 ✓ 0 FAIL; dev healthy on the tag, Jason's dev test passed; both images pushed
+- ✅ Run: prod (`deploy-prod.sh` stages) — every stage passed; prod on `2026-12-24-93d6700` (0.3.1)
 - ⬜ Smoke-test: the prod checks and GlitchTip; close the issues; session close
 
 ## Pass rule (fixed)
@@ -125,3 +125,17 @@ Prod before (`--check-only`, 2026-12-24): `2026-12-07-c253f24` (0.3.0), tenant a
 | prod go | Jason, 2026-12-24 ("Dev passed: prod go") | — |
 | `push.sh 2026-12-24-93d6700` | prod | both images pushed |
 | `--check-only` | prod | prod on `2026-12-07-c253f24`, all healthy → the rollback line |
+| `--pull 2026-12-24-93d6700` | prod | pulled, nothing restarted |
+| `--backup-db` | prod | `~/backups/sertantai_enforcement_prod-2026-12-24.dump` (59,766,566 bytes, mode 600, 391 entries) |
+| `--pin 2026-12-24-93d6700` | prod | dev runs the tag (both healthy); only `SERTANTAI_ENFORCEMENT_VERSION` changed (`.env.bak-2026-12-24-8`) |
+| `--migrate` | prod | 0 migrations in `workbench` and `public` |
+| `--up` | prod | auth healthy; tenant healthy after ~15 s |
+| `--up admin` | prod | admin healthy after ~10 s |
+| `deploy-frontend.sh` | prod | 77 files deployed, `index.html` present |
+| `--smoke` | prod | both healthy; tenant `/health` 0.3.1 matches its label; admin 403 without the gate; `/` 200 |
+| `--check-only` | prod | both on `2026-12-24-93d6700`, healthy; auth untouched (`2026-12-24-bf077bf`, up 2 h); oauth2-proxy untouched |
+
+## Verify (prod, 2026-12-24)
+
+- Signed out: tenant `/api/tables/cases` 401; admin `/` 302 to `/oauth2/start`; admin API with forged gate headers 401; `check-crawlable.sh` OK.
+- GlitchTip right after the deploy: no new issue (7 open, newest 2026-12-16; frontend 0).
