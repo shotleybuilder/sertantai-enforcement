@@ -3,6 +3,7 @@ session: Svelte Version and the Reports Page
 type: bugfix
 status: pending
 opened: 2026-11-28
+version: "0.4"
 ---
 
 # Session: Svelte Version and the Reports Page (PENDING)

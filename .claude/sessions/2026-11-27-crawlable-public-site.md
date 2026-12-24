@@ -1,11 +1,15 @@
 ---
 session: Crawlable Public Site
 type: feature
-status: suspended   # prod deploy (step 3) waits on Jason; prod is intentionally down
+status: closed
 opened: 2026-11-27
+closed: 2026-12-24
+outcome: success
 ---
 
-# Session: Crawlable Public Site (SUSPENDED)
+> **Closed 2026-12-24** (`2026-12-24-roadmap-versioning`, #43): delivered at the cutover: `check-crawlable.sh` passed in prod on 2026-12-06 (`2026-12-01-admin-split-cutover`). The open todos below were overtaken by it; the hub's web-filter row can now include enforcement.
+
+# Session: Crawlable Public Site (CLOSED)
 
 Opened in the old session format. Converted to `.claude/sessions/README.md` on 2026-11-27 (#14). No plan file: it was started before plan mode was adopted.
 
@@ -21,10 +25,10 @@ A corporate web filter blocks sertantai.com hosts as "Miscellaneous or Unknown".
 - ✅ Build: prerendering, seo.ts/PageMeta, the crawler files, the tests and the post-build check
 - ✅ Verify in dev: local nginx with no JS, then JS hydration in headless Firefox
 - ✅ Run: deploy steps 1–2 done by the stack session (746411e, live 11:18)
-- ⬜ Verify in dev: sign-in through the hub (waits for the hub to be free; it owns the test accounts)
-- ⬜ Close: commit on a branch (Jason's go)
-- ⬜ Run: step 3, the prod frontend deploy (Jason's go; needs `frontend/.env.production`)
-- ⬜ Smoke-test: `frontend/scripts/check-crawlable.sh` against prod, then report to the hub
+- ⏸️ (overtaken by the cutover) Verify in dev: sign-in through the hub (waits for the hub to be free; it owns the test accounts)
+- ⏸️ (overtaken by the cutover) Close: commit on a branch (Jason's go)
+- ⏸️ (overtaken by the cutover) Run: step 3, the prod frontend deploy (Jason's go; needs `frontend/.env.production`)
+- ⏸️ (overtaken by the cutover) Smoke-test: `frontend/scripts/check-crawlable.sh` against prod, then report to the hub
 
 ## Pass rule (fixed)
 
@@ -44,7 +48,7 @@ A corporate web filter blocks sertantai.com hosts as "Miscellaneous or Unknown".
 ## Dependencies
 
 - ✅ The stack nginx change and the 200.html copy on the server
-- ⬜ The hub free to run the sign-in check
+- ⏸️ (overtaken by the cutover) The hub free to run the sign-in check
 
 ## Parking list
 

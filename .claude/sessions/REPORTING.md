@@ -1,10 +1,14 @@
 ---
 session: Reporting and analytics system (Phase 6 plan)
-status: pending
+status: closed
 opened: 2025-11-19
 summary: 'Legacy session doc (before the 2026-11-27 session format). Frontmatter added on 2026-11-28:
   status and outcome come from the doc''s own status line.'
+closed: 2026-12-24
+outcome: deferred
 ---
+
+> **Closed 2026-12-24** (`2026-12-24-roadmap-versioning`, #43): Superseded: the reporting ideas live on as #6 and #49 (v0.4).
 
 # Reporting & Analytics System: Phase 6 Implementation Plan
 

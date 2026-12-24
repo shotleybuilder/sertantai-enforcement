@@ -3,6 +3,7 @@ session: HSE Temporary Register
 type: feature
 status: pending
 opened: 2026-12-01
+version: "0.4"
 ---
 
 # Session: HSE Temporary Register (PENDING)

@@ -1,11 +1,15 @@
 ---
 session: AI context generation
-status: suspended
+status: closed
 opened: 2025-11-20
 issue: '#2'
 summary: 'Legacy session doc (before the 2026-11-27 session format). Frontmatter added on 2026-11-28:
   status and outcome come from the doc''s own status line.'
+closed: 2026-12-24
+outcome: deferred
 ---
+
+> **Closed 2026-12-24** (`2026-12-24-roadmap-versioning`, #43): Superseded: the idea lives on as #2 (v0.4 Later).
 
 # Development Session: GitHub Issue #2 - AI Context Generation
 

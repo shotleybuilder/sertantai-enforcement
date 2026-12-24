@@ -3,6 +3,7 @@ session: Offender Totals
 type: bugfix
 status: pending
 opened: 2026-11-28
+version: "0.4"
 ---
 
 # Session: Offender Totals (PENDING)

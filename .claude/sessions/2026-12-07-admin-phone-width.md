@@ -3,6 +3,7 @@ session: Admin pages at phone width
 type: bugfix
 status: pending
 opened: 2026-12-07
+version: "0.4"
 plan: none yet
 ---
 

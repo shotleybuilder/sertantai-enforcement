@@ -3,6 +3,7 @@ session: Tenant auth e2e
 type: feature
 status: pending
 opened: 2026-11-30
+version: "0.4"
 issue: "#15"
 ---
 
