@@ -146,6 +146,7 @@ hse_enforcement_data.ex
 !.claude/review-standards/
 !.claude/reviews/
 !.claude/sessions/
+!.claude/versions/
 !.claude/skills/
 !.claude/settings.json
 !.claude/session-profile.md
