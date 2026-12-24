@@ -106,7 +106,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Rollback line
 
-Prod before: `2026-12-07-c253f24` (0.3.0). To be confirmed by `--check-only` after `push.sh`, before the first prod write.
+Prod before (`--check-only`, 2026-12-24): `2026-12-07-c253f24` (0.3.0), tenant and admin healthy, up 2 weeks; `sertantai_auth_app` on `2026-12-24-bf077bf`, up 2 h (healthy); `.env` mode 600; disk 56%.
 - **Images:** `scripts/deployment/deploy-prod.sh --rollback 2026-12-07-c253f24`
 - **Tenant site:** re-run `scripts/deployment/deploy-frontend.sh` from a `v0.3.0` checkout
 - **`.env`:** the backup `--pin` writes (named in the Deploy table)
@@ -122,3 +122,6 @@ Prod before: `2026-12-07-c253f24` (0.3.0). To be confirmed by `--check-only` aft
 | `build.sh` | start | tag and labels as above |
 | `test-container.sh` | start | 20 ✓, 0 FAIL |
 | `deploy-dev.sh 2026-12-24-93d6700` | start | dev DB dumped (`sertantai_enforcement_dev-2026-12-24-204516.dump`, 391 entries); 0 migrations in either schema; both healthy; `/health` 0.3.1; tenant 401 without a token, admin 403 without the gate; `--check` both healthy on the tag |
+| prod go | Jason, 2026-12-24 ("Dev passed: prod go") | — |
+| `push.sh 2026-12-24-93d6700` | prod | both images pushed |
+| `--check-only` | prod | prod on `2026-12-07-c253f24`, all healthy → the rollback line |
