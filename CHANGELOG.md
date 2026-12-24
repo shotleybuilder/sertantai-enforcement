@@ -7,7 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Operators
+- Security: the backend clears every advisory open against it on 2026-12-24, 33 in its own libraries (#54, #55, #58; `72c222af`):
+  - ash 3.42.1: 12 authorisation fixes, 4 of them high. Among them, bulk and atomic updates and destroys that skipped read policies, `authorize?: nil` turning authorisation off, and calculations reading through unauthorised relationships;
+  - ash_phoenix 2.3.27: filter forms no longer bypass field policies;
+  - phoenix 1.8.19: excessive memory use decoding socket messages (high);
+  - phoenix_live_view 1.2.18 (from the 1.1 line): 4 advisories, including `dynamic_tag` cross-site scripting and skipped `on_mount` hooks;
+  - plug 1.21.0: memory exhaustion from nested query keys and multipart headers; uploaded files were readable by every local user;
+  - mint 1.12.1 and hpax 1.1.1: 9 HTTP/1, HTTP/2 and HPACK resource-exhaustion and leak fixes, and a certificate hostname check;
+  - postgrex 0.23.1: numeric-encoding CPU exhaustion, and SCRAM channel binding that accepted a missing server signature;
+  - decimal 3.2.1: CPU exhaustion in `Decimal.parse/1`.
+- Security (dev only): usage_rules 1.3.0 fixes terminal escape injection in `mix usage_rules.search_docs`; tidewave moves to 0.9.2 (`bd27a4c1`).
 - Changed: the images build on Erlang 29.2.1 and Node 26.15.1, on Debian `bookworm-20261218-slim` (was Erlang 29.1.3, Node 26.14.0, `bookworm-20261123-slim`); CI reads the same `.tool-versions` (`d22ffe94`).
+- Changed: CI pulls Postgres from AWS's public mirror of the official image (Docker Hub refuses GitHub's runners), and skips pushes that change only docs (#62; `9dedb494`).
 
 ## [0.3.0] - 2026-12-07
 
