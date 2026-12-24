@@ -62,7 +62,7 @@ The application uses AI for two primary purposes:
 OLLAMA_URL=https://your-runpod-endpoint.proxy.runpod.net
 
 # Enrichment Service
-AI_ENRICHMENT_PROVIDER=runpod    # or: openai, mock
+AI_ENRICHMENT_PROVIDER=runpod    # or: openai, ollama, mock, none; unset or blank is none
 RUNPOD_API_KEY=your-api-key
 RUNPOD_ENDPOINT=https://api.runpod.ai/v2/your-endpoint/openai/v1
 OPENAI_API_KEY=sk-...            # if using OpenAI provider
@@ -70,6 +70,14 @@ OPENAI_MODEL=gpt-4-turbo         # default model for OpenAI
 AI_ENRICHMENT_TIMEOUT_MS=60000   # request timeout
 AI_ENRICHMENT_MAX_RETRIES=3      # retry attempts
 ```
+
+### AI off (prod's default since 0.3.2)
+
+An unset, blank or `none` `AI_ENRICHMENT_PROVIDER` means AI is off (stack's compose passes it blank when no provider is set). `AI.Client.get_client/0` then returns `AI.Client.Disabled`, whose `complete/2` returns `{:error, :ai_disabled}`, so each caller takes its own error path instead of raising; `AI.Client.enabled?/0` says which. With AI off:
+- NRW parses its news articles with the regex parser (`NrwArticleParser`), not the AI one;
+- the CAA, MCA and ORR AI PDF parsers and enrichment return their errors.
+
+Any other unknown value raises at the first AI call, naming the setting. The provider is read as a string (`AI.Client.provider_module/1`), never with `String.to_atom/1`.
 
 ### Development Defaults
 

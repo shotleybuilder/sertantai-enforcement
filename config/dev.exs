@@ -19,7 +19,7 @@ config :ehs_enforcement, :ollama_url, System.get_env("RUNPOD_ENDPOINT")
 # Provider can be overridden with AI_ENRICHMENT_PROVIDER env var
 # Supports: :runpod, :ollama, :openai, :mock
 config :ehs_enforcement, :ai_enrichment,
-  provider: String.to_atom(System.get_env("AI_ENRICHMENT_PROVIDER") || "ollama"),
+  provider: System.get_env("AI_ENRICHMENT_PROVIDER") || "ollama",
   # RunPod configuration (OpenAI-compatible API)
   runpod_api_key: System.get_env("RUNPOD_API_KEY"),
   runpod_endpoint: System.get_env("RUNPOD_ENDPOINT"),

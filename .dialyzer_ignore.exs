@@ -18,7 +18,6 @@ base = [
   {"lib/ehs_enforcement/scraping/ea/notice_processor.ex", :call},
 
   # AI client module type - Dialyzer prefers specific union over general module() type
-  {"lib/ehs_enforcement/ai/client.ex", :contract_supertype},
 
   # AgencyBehavior module attribute - false positive on @behaviour directive
   {"lib/ehs_enforcement/scraping/agencies/hse.ex", :pattern_match},

@@ -18,8 +18,16 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
   require Logger
   require Ash.Query
 
+  alias EhsEnforcement.AI.Client, as: AIClient
   alias EhsEnforcement.Enforcement.Case
-  alias EhsEnforcement.Scraping.Nrw.{NrwAiArticleParser, NrwCaseProcessor, NrwNewsScraper}
+
+  alias EhsEnforcement.Scraping.Nrw.{
+    NrwAiArticleParser,
+    NrwArticleParser,
+    NrwCaseProcessor,
+    NrwNewsScraper
+  }
+
   alias Phoenix.PubSub
 
   @doc """
@@ -151,10 +159,12 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
   end
 
   # ============================================================================
-  # PHASE 2: Fetch and Parse Articles with AI
+  # PHASE 2: Fetch and Parse Articles (AI, or regex when AI is off)
   # ============================================================================
 
   defp fetch_and_parse_articles(session_id, urls) do
+    Logger.info("NRW: parsing with the #{if AIClient.enabled?(), do: "AI", else: "regex"} parser")
+
     urls
     |> Enum.with_index()
     |> Enum.flat_map(fn {url, index} ->
@@ -168,14 +178,14 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
 
       case NrwNewsScraper.fetch_and_parse_article(url) do
         {:ok, article} ->
-          case NrwAiArticleParser.parse_article(article) do
+          case parse_article(article) do
             {:ok, parsed_cases} ->
               Logger.debug("NRW: Extracted #{length(parsed_cases)} cases from #{url}")
               parsed_cases
 
             {:error, reason} ->
-              Logger.warning("NRW: AI parsing failed for #{url}: #{inspect(reason)}")
-              _ = broadcast_error(session_id, %{url: url, message: "AI parsing failed"})
+              Logger.warning("NRW: parsing failed for #{url}: #{inspect(reason)}")
+              _ = broadcast_error(session_id, %{url: url, message: "Parsing failed"})
               []
           end
 
@@ -185,6 +195,23 @@ defmodule EhsEnforcement.Scraping.Api.NrwCoordinator do
           []
       end
     end)
+  end
+
+  @doc """
+  Parse one article into cases: with the AI parser when an AI provider is
+  configured, otherwise (prod has none) with the regex parser. An AI call that
+  reports AI off also falls back to the regex parser.
+  """
+  @spec parse_article(%NrwNewsScraper.ScrapedArticle{}) :: {:ok, list()} | {:error, term()}
+  def parse_article(article) do
+    if AIClient.enabled?() do
+      case NrwAiArticleParser.parse_article(article) do
+        {:error, :ai_disabled} -> NrwArticleParser.parse_article(article)
+        result -> result
+      end
+    else
+      NrwArticleParser.parse_article(article)
+    end
   end
 
   # ============================================================================

@@ -214,6 +214,8 @@ for role in "${ROLES[@]}"; do
         page=$(docker exec "$ctr" curl -s http://localhost:4002/admin/releases || true)
         [[ "$page" == *"<html"* && "$page" == *"/_app/"* ]] && pass "admin: /admin/releases serves the admin SPA" ||
             fail "admin: /admin/releases didn't serve the admin SPA"
+        docker exec "$ctr" pdftotext -v > /dev/null 2>&1 && pass "admin: pdftotext runs (the CAA scraper)" ||
+            fail "admin: pdftotext is missing (poppler-utils; the CAA scraper needs it)"
         loc=$(docker exec "$ctr" curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:4002/ || true)
         [[ "$loc" == "302 "*"/admin/releases" ]] && pass "admin: / redirects to /admin/releases" ||
             fail "admin: / gave '${loc}', want a 302 to /admin/releases (#45)"

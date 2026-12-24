@@ -246,6 +246,23 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessorTest do
       assert {:error, _reason} =
                McaProsecutionProcessor.process_and_create_prosecution(scraped, test_actor())
     end
+
+    test "a duplicate is not logged as an error (the caller counts it as existing)",
+         %{agency: _agency} do
+      defendant = "Duplicate Log Ltd #{System.unique_integer([:positive])}"
+      scraped = build_scraped_prosecution(%{defendant: defendant})
+
+      assert {:ok, _} =
+               McaProsecutionProcessor.process_and_create_prosecution(scraped, test_actor())
+
+      log =
+        ExUnit.CaptureLog.capture_log([level: :error], fn ->
+          assert {:error, %Ash.Error.Invalid{}} =
+                   McaProsecutionProcessor.process_and_create_prosecution(scraped, test_actor())
+        end)
+
+      refute log =~ "Failed to create case"
+    end
   end
 
   # Helper functions

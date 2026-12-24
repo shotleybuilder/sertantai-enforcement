@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- The scheduled scrapes no longer fail on prod's setup (GlitchTip enforcement-backend 86–88, 94, 95, 97, 98):
+  - NRW: with no AI provider configured (`AI_ENRICHMENT_PROVIDER` unset or blank, as in prod), the news articles are parsed with the regex parser, where every run raised "Unknown AI provider";
+  - CAA: the images now carry `pdftotext` (poppler-utils), which the CAA scraper needs to read its PDFs;
+  - MCA: a prosecution already in the database is counted as existing, not logged as an error;
+  - HSE raw load: a case or notice HSE has withdrawn (its current body is `null`) is counted as withdrawn and logged as a warning, not an error.
+
+### Operators
+- Changed: an unset, blank or `none` `AI_ENRICHMENT_PROVIDER` means AI is off (it was the provider `:""`, which raised); an unknown value raises, naming the setting. The raw load's summary has a new `withdrawn` count.
+- Changed: the images are about 28 MB bigger (poppler-utils, without its recommends).
+
 ## [0.3.1] - 2026-12-24
 
 ### Operators

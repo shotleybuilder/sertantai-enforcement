@@ -58,7 +58,8 @@ if config_env() == :dev do
   # AI Enrichment Service configuration
   # Supports multiple providers: :runpod, :openai, :mock
   config :ehs_enforcement, :ai_enrichment,
-    provider: String.to_atom(System.get_env("AI_ENRICHMENT_PROVIDER") || "mock"),
+    # A string: AI.Client.provider_module/1 maps it (blank or unset is off)
+    provider: System.get_env("AI_ENRICHMENT_PROVIDER") || "mock",
     # RunPod configuration (OpenAI-compatible API)
     runpod_api_key: System.get_env("RUNPOD_API_KEY"),
     runpod_endpoint: System.get_env("RUNPOD_ENDPOINT"),
@@ -204,10 +205,11 @@ if config_env() == :prod do
   # Companies House API configuration for production
   config :ehs_enforcement, :companies_house, api_key: System.get_env("COMPANIES_HOUSE_API_KEY")
 
-  # AI Enrichment Service configuration for production
-  # Requires either RunPod or OpenAI API key to be set
+  # AI Enrichment Service configuration for production.
+  # Unset or blank (stack's compose passes it empty) means AI is off:
+  # AI.Client.provider_module/1 maps the string; a provider needs its key too.
   config :ehs_enforcement, :ai_enrichment,
-    provider: String.to_atom(System.get_env("AI_ENRICHMENT_PROVIDER") || "runpod"),
+    provider: System.get_env("AI_ENRICHMENT_PROVIDER"),
     # RunPod configuration (OpenAI-compatible API)
     runpod_api_key: System.get_env("RUNPOD_API_KEY"),
     runpod_endpoint: System.get_env("RUNPOD_ENDPOINT"),

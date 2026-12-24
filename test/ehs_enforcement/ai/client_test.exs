@@ -16,6 +16,41 @@ defmodule EhsEnforcement.AI.ClientTest do
     end
   end
 
+  describe "Client.provider_module/1 (AI off is a state)" do
+    test "unset, blank or none means AI is off" do
+      for value <- [nil, "", "  ", "none", :none] do
+        assert Client.provider_module(value) == EhsEnforcement.AI.Client.Disabled
+      end
+    end
+
+    test "each provider, as a string or an atom" do
+      assert Client.provider_module("runpod") == EhsEnforcement.AI.Client.RunPod
+      assert Client.provider_module(:runpod) == EhsEnforcement.AI.Client.RunPod
+      assert Client.provider_module("OpenAI") == EhsEnforcement.AI.Client.OpenAI
+      assert Client.provider_module("ollama") == EhsEnforcement.AI.Client.Ollama
+      assert Client.provider_module(:mock) == Mock
+    end
+
+    test "an unknown provider raises, naming the setting" do
+      assert_raise ArgumentError, ~r/AI_ENRICHMENT_PROVIDER/, fn ->
+        Client.provider_module("bogus")
+      end
+    end
+  end
+
+  describe "Disabled client" do
+    test "complete/2 and health_check/0 say AI is off, without raising" do
+      assert {:error, :ai_disabled} = EhsEnforcement.AI.Client.Disabled.complete([], [])
+      assert {:error, :ai_disabled} = EhsEnforcement.AI.Client.Disabled.health_check()
+    end
+  end
+
+  describe "Client.enabled?/0" do
+    test "true for the test env's mock provider" do
+      assert Client.enabled?()
+    end
+  end
+
   describe "Mock client" do
     test "complete/2 returns successful response with default mock" do
       messages = [

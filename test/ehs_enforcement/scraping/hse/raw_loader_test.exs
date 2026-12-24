@@ -186,6 +186,27 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoaderTest do
     end
   end
 
+  describe "a withdrawn record" do
+    test "a null case or notice body is counted as withdrawn, not logged as an error",
+         %{tmp_dir: store} do
+      HseRawStore.put(store, "case", "4837287", nil)
+      HseRawStore.put(store, "case_breaches", "4837287", [])
+      HseRawStore.put(store, "case_linked", "4837287", [])
+      HseRawStore.put(store, "notice", "316000001", nil)
+      HseRawStore.put(store, "notice_breaches", "316000001", [])
+
+      log =
+        ExUnit.CaptureLog.capture_log([level: :error], fn ->
+          assert {:ok, %{cases: 1, notices: 1, withdrawn: 2, errors: 0}} =
+                   RawLoader.run(store, test_actor())
+        end)
+
+      refute log =~ "failed"
+      assert hse_cases() == []
+      assert hse_notices() == []
+    end
+  end
+
   describe "untrusted input" do
     test "a path outside the store and a gzip bomb fail alone; the batch loads",
          %{tmp_dir: store} do

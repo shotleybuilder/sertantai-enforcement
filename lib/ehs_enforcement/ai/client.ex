@@ -7,6 +7,7 @@ defmodule EhsEnforcement.AI.Client do
   - `:runpod` - RunPod serverless endpoints (OpenAI-compatible)
   - `:openai` - OpenAI API directly
   - `:mock` - Mock client for testing
+  - unset, blank or `none` - AI is off (`Client.Disabled`)
 
   ## Configuration
 
@@ -76,15 +77,50 @@ defmodule EhsEnforcement.AI.Client do
   """
   @spec get_client() :: module()
   def get_client do
-    config = Application.get_env(:ehs_enforcement, :ai_enrichment, [])
-    provider = Keyword.get(config, :provider, :mock)
+    :ehs_enforcement
+    |> Application.get_env(:ai_enrichment, [])
+    |> Keyword.get(:provider, :mock)
+    |> provider_module()
+  end
 
-    case provider do
-      :runpod -> EhsEnforcement.AI.Client.RunPod
-      :openai -> EhsEnforcement.AI.Client.OpenAI
-      :ollama -> EhsEnforcement.AI.Client.Ollama
-      :mock -> EhsEnforcement.AI.Client.Mock
-      other -> raise "Unknown AI provider: #{inspect(other)}"
+  @doc """
+  True unless AI is off (the provider is unset, blank or `none`).
+  """
+  @spec enabled?() :: boolean()
+  def enabled?, do: get_client() != EhsEnforcement.AI.Client.Disabled
+
+  @providers %{
+    "runpod" => EhsEnforcement.AI.Client.RunPod,
+    "openai" => EhsEnforcement.AI.Client.OpenAI,
+    "ollama" => EhsEnforcement.AI.Client.Ollama,
+    "mock" => EhsEnforcement.AI.Client.Mock,
+    "none" => EhsEnforcement.AI.Client.Disabled
+  }
+
+  @doc """
+  The client module for a provider setting, given as a string (the env
+  var, as config reads it) or an atom.
+
+  Unset or blank means AI is off (`Client.Disabled`): stack's compose passes
+  `AI_ENRICHMENT_PROVIDER=` empty when no provider is set. Any other unknown
+  value raises, naming the setting.
+  """
+  @spec provider_module(String.t() | atom() | nil) :: module()
+  def provider_module(nil), do: EhsEnforcement.AI.Client.Disabled
+
+  def provider_module(provider) when is_atom(provider),
+    do: provider_module(Atom.to_string(provider))
+
+  def provider_module(provider) when is_binary(provider) do
+    case provider |> String.trim() |> String.downcase() do
+      "" ->
+        EhsEnforcement.AI.Client.Disabled
+
+      name ->
+        Map.get(@providers, name) ||
+          raise ArgumentError,
+                "unknown AI provider #{inspect(provider)} in AI_ENRICHMENT_PROVIDER " <>
+                  "(expected runpod, openai, ollama, mock, none or blank)"
     end
   end
 

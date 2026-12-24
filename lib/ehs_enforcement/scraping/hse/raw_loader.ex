@@ -99,7 +99,7 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
     end
   end
 
-  defp empty_counts, do: %{cases: 0, notices: 0, created: 0, updated: 0, errors: 0}
+  defp empty_counts, do: %{cases: 0, notices: 0, created: 0, updated: 0, withdrawn: 0, errors: 0}
 
   defp tally(acc, {kind, _dir}, result) do
     key = if kind == :case, do: :cases, else: :notices
@@ -108,6 +108,7 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
     case result do
       :created -> Map.update!(acc, :created, &(&1 + 1))
       :updated -> Map.update!(acc, :updated, &(&1 + 1))
+      :withdrawn -> Map.update!(acc, :withdrawn, &(&1 + 1))
       :error -> Map.update!(acc, :errors, &(&1 + 1))
     end
   end
@@ -115,7 +116,7 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
   # ── One record ───────────────────────────────────────────────────────────
 
   defp load(store, {:case, dir}, actor) do
-    with {:ok, %{} = detail} <- RawStore.read_json(store, Path.join(dir, "case.json.gz")),
+    with {:ok, %{} = detail} <- read_detail(store, dir, "case.json.gz"),
          {:ok, breaches} <- RawStore.read_json(store, Path.join(dir, "breaches.json.gz")),
          {:ok, linked} <- RawStore.read_json(store, Path.join(dir, "linked.json.gz")) do
       basic = CaseScraper.basic_from_detail(detail)
@@ -132,7 +133,7 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
   end
 
   defp load(store, {:notice, dir}, actor) do
-    with {:ok, %{} = detail} <- RawStore.read_json(store, Path.join(dir, "notice.json.gz")),
+    with {:ok, %{} = detail} <- read_detail(store, dir, "notice.json.gz"),
          {:ok, breaches} <- RawStore.read_json(store, Path.join(dir, "breaches.json.gz")),
          notice =
            detail
@@ -151,6 +152,21 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
 
   defp case_result({:error, reason} = error, dir) do
     if CaseProcessor.duplicate_error?(reason), do: :updated, else: failed(dir, error)
+  end
+
+  # HSE answers `null` for a case or notice it has taken off its register;
+  # hse-pull stores that as the current body (an earlier timestamped copy
+  # keeps the record). That's a withdrawal, not a failure.
+  defp read_detail(store, dir, file) do
+    case RawStore.read_json(store, Path.join(dir, file)) do
+      {:ok, nil} -> {:withdrawn, dir}
+      other -> other
+    end
+  end
+
+  defp failed(_dir, {:withdrawn, dir}) do
+    Logger.warning("HSE raw load: #{dir} withdrawn by HSE (its current body is null); skipped")
+    :withdrawn
   end
 
   defp failed(dir, other) do

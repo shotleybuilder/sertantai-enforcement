@@ -30,6 +30,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
   require Logger
 
   alias EhsEnforcement.Enforcement.LegislationMatcher
+  alias EhsEnforcement.Scraping.Hse.CaseProcessor
   alias EhsEnforcement.Scraping.Mca.McaProsecutionScraper.ScrapedProsecution
   alias EhsEnforcement.Utility
 
@@ -197,7 +198,7 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
                 {:ok, created_case}
 
               {:error, %Ash.Error.Invalid{} = ash_error} ->
-                Logger.error("MCA: Failed to create case: #{inspect(ash_error)}")
+                log_create_failure(processed, ash_error)
                 {:error, ash_error}
 
               {:error, reason} ->
@@ -375,6 +376,16 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionProcessor do
   defp format_money(amount), do: "£#{amount}"
 
   # Offence and Legislation creation
+
+  # A known case: the caller (Agencies.Mca) counts it as existing, as CAA,
+  # ORR and OPSS do; only a real failure is an error
+  defp log_create_failure(processed, ash_error) do
+    if CaseProcessor.duplicate_error?(ash_error) do
+      Logger.debug("MCA: Case already exists: #{processed.regulator_id}")
+    else
+      Logger.error("MCA: Failed to create case: #{inspect(ash_error)}")
+    end
+  end
 
   defp create_offence_records(case_record, offences, actor) when is_list(offences) do
     Logger.debug("MCA: Creating #{length(offences)} offence records for case #{case_record.id}")
