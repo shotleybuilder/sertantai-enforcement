@@ -21,10 +21,10 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Prepare: CI's Postgres mirror and the docs-only paths-ignore (#62's lines)
-- ⬜ Prepare: unlock and upgrade the 9 prod libraries; fix what the ash 3.42 changes break
-- ⬜ Prepare: the dev tools (usage_rules 1.2.8, tidewave 0.9.2)
-- ⬜ Prepare: the profile's Checks, the audit and drift
+- ✅ Prepare: CI's Postgres mirror and the docs-only paths-ignore (#62's lines)
+- ✅ Prepare: unlock and upgrade the 9 prod libraries; fix what the ash 3.42 changes break
+- ✅ Prepare: the dev tools (usage_rules 1.2.8, tidewave 0.9.2)
+- ✅ Prepare: the profile's Checks, the audit and drift
 - ⬜ Run: push, CI green, `release.sh` patch (0.3.1) with the Security entries
 - ⬜ Run: build, the local check, push the images, `deploy-dev.sh`
 - ⬜ Run: prod (`deploy-prod.sh` stages)
@@ -80,8 +80,20 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Note | `scripts/deployment/lib.sh` | The local copy was older than the master: its `require_ci_green` refuses a docs-only HEAD, which the new `paths-ignore` would leave with no run | Take | Re-copied with the CI change (`9dedb494`); drift DEPLOY now PASS |
+| 2 | Note | the libraries | 9 moved, nothing else: ash 3.42.1, ash_phoenix 2.3.27, decimal 3.2.1, hpax 1.1.1, mint 1.12.1, phoenix 1.8.19, phoenix_live_view 1.2.18, plug 1.21.0, postgrex 0.23.1. Both suites unchanged (admin 1,448, tenant 96); no `authorize?: nil` in `lib/` | Take | `72c222af` |
+| 3 | Nit | layouts | LiveView 1.2's HEEx formatter re-indents `app.html.heex` and `root.html.heex` (whitespace only; `git diff -w` empty) | Take | In `72c222af` |
+| 4 | Note | the dev tools | tidewave 0.9 needs `phoenix_live_reload >= 1.6.1`, so it moved too (1.7.0); usage_rules resolved to 1.3.0; `usage_rules.docs` and `usage_rules.search_docs` still exist | Take | `bd27a4c1` |
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Verification (2026-12-24, before the push)
+
+| Rule | Result |
+|---|---|
+| 1. The audit | PASS: mix clean, npm clean; `deps.get` printed no `VULNERABLE!` |
+| 2. drift VERSIONS | PASS: no `BEHIND` (DRIFT only on the toolchain, ahead of the hub's pin, as expected) |
+| 3. The Checks | PASS: admin 1,448 passed (243 skipped), tenant 96; compile, format, credo, codegen; dialyzer 0 (17 skips); sobelow; deps-audit; frontend format:check, lint, check, check:admin, test:run 503, build, build:admin |
