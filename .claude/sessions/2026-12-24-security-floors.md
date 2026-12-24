@@ -1,15 +1,46 @@
 ---
 session: Security floors and 0.3.1
 type: ops
-status: active
+status: closed
 opened: 2026-12-24
+closed: 2026-12-24
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-24; copied to .claude/plans/ at close
+plan: .claude/plans/security-floors.md   # approved 2026-12-24
 issue: "#54, #55, #58, #62"
+outcome: success
+summary: >
+  Enforcement's lock is past every fleet floor: 9 prod libraries (ash 3.42.1, phoenix 1.8.19, LiveView
+  1.2.18 and others) and 2 dev tools, clearing all 34 advisories. CI pulls Postgres from AWS's mirror and
+  skips docs-only pushes. 0.3.1 is in prod on 2026-12-24-93d6700; every stage, the smoke and Jason's check passed.
+decisions:
+  - what: move LiveView to the 1.2 line, not 1.1.36
+    why: the fleet floor is 1.2.17, and enforcement uses only Phoenix.Component
+    result: 1.2.18; no code change beyond the formatter's whitespace
+  - what: take #62's paths-ignore and lib.sh re-copy with the mirror
+    why: CI couldn't go green without the mirror, and the old lib.sh would refuse a docs-only HEAD once paths-ignore is in
+    result: 9dedb494; drift DEPLOY PASS
+  - what: deploy in this session, not a separate one
+    why: Jason approved the plan with the release and deploy in scope
+    result: start and prod gates each given by Jason
 depends_on: [2026-12-24-roadmap-versioning]
+lessons:
+  - A LiveView minor bump changes the HEEx formatter, so the pre-commit format check fails until `mix format`.
+  - tidewave 0.9 needs phoenix_live_reload >= 1.6.1; unlock it with tidewave.
+  - GitHub's paths-ignore looks at the whole pushed range, so a push whose HEAD is docs-only still runs CI when code commits ride along.
+artifacts:
+  - mix.exs
+  - mix.lock
+  - .github/workflows/ci.yml
+  - scripts/deployment/lib.sh
+  - lib/ehs_enforcement_web/components/layouts/app.html.heex
+  - lib/ehs_enforcement_web/components/layouts/root.html.heex
+  - CHANGELOG.md
+  - .claude/versions/v0.4.md
+topics: [deploy]
 ---
 
-# Session: Security floors and 0.3.1 (ACTIVE)
+
+# Session: Security floors and 0.3.1 (CLOSED)
 
 ## Problem
 
@@ -28,7 +59,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Run: push, CI green, `release.sh` patch (0.3.1) with the Security entries — pushed `b7eb377f` (CI green, ECR Postgres); CHANGELOG `d36c9ad2`; `93d6700d` `chore(release): v0.3.1` + tag pushed; CI green
 - ✅ Run: build, the local check, push the images, `deploy-dev.sh` — built `2026-12-24-93d6700`; local check 20 ✓ 0 FAIL; dev healthy on the tag, Jason's dev test passed; both images pushed
 - ✅ Run: prod (`deploy-prod.sh` stages) — every stage passed; prod on `2026-12-24-93d6700` (0.3.1)
-- ⬜ Smoke-test: the prod checks and GlitchTip; close the issues; session close
+- ✅ Smoke-test: the prod checks and GlitchTip; close the issues; session close
 
 ## Pass rule (fixed)
 
@@ -76,6 +107,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Parking list
 
+- The CI deprecation annotations (Finding 5): a v0.4 Should row.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
@@ -90,6 +123,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| 2026-12-24 | — | — | None: every output was short enough to read directly | — | — |
 
 ## Verification (2026-12-24, before the push)
 
@@ -139,3 +173,24 @@ Prod before (`--check-only`, 2026-12-24): `2026-12-07-c253f24` (0.3.0), tenant a
 
 - Signed out: tenant `/api/tables/cases` 401; admin `/` 302 to `/oauth2/start`; admin API with forged gate headers 401; `check-crawlable.sh` OK.
 - GlitchTip right after the deploy: no new issue (7 open, newest 2026-12-16; frontend 0).
+- Jason's own check in prod: PASS (2026-12-24): through the hub, the tenant pages, a filtered notices search, a 304 on cases, and the admin site through GitHub sign-in.
+- GlitchTip at 21:21 UTC (32 min after the deploy): no new issue (backend 7 open, newest 2026-12-16; frontend 0).
+
+## Outcome
+
+**Success.**
+
+| Rule | Result |
+|---|---|
+| 1. The audit | PASS: mix clean, npm clean; `deps.get` printed no `VULNERABLE!` |
+| 2. drift VERSIONS | PASS: no `BEHIND` (PASS outright once the hub moved its pin, hub `7c9fa59`) |
+| 3. The Checks | PASS (the Verification table) |
+| 4. CI green | PASS: `b7eb377f` and `93d6700d`, Postgres from ECR |
+| 5. 0.3.1 in dev, then prod | PASS: dev healthy and Jason's dev test; prod on `2026-12-24-93d6700`, smoke, check-only, tenant 401 signed out, admin 302 to sign-in, Jason's 200 and 304 through the hub, no new GlitchTip error in 30 min |
+| 6. Roadmap and issues | PASS: v0.4 Must row 2 ✅; #54, #55 and #58 closed; #62 commented (its three asks are done; it stays open for the docs-only check after the next push) |
+
+- **Findings:** 5, all taken; Finding 5 (the CI deprecations) parked as a v0.4 Should row.
+- **Docs:** CLAUDE.md's Ash line (now 3.42, at least 3.42.1). The hub was told: the pin, and the LiveView formatter note.
+- **Changelog:** written in the release (0.3.1: the Security entries, the toolchain, CI). Nothing since.
+- **Knowledge:** none changed.
+- **Next:** v0.4 Must 3, the GlitchTip triage (NRW's "Unknown AI provider" looks like a prod setting).
