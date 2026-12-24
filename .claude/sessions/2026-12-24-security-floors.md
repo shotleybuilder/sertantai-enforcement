@@ -25,8 +25,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Prepare: unlock and upgrade the 9 prod libraries; fix what the ash 3.42 changes break
 - ✅ Prepare: the dev tools (usage_rules 1.2.8, tidewave 0.9.2)
 - ✅ Prepare: the profile's Checks, the audit and drift
-- ⬜ Run: push, CI green, `release.sh` patch (0.3.1) with the Security entries
-- ⬜ Run: build, the local check, push the images, `deploy-dev.sh`
+- ✅ Run: push, CI green, `release.sh` patch (0.3.1) with the Security entries — pushed `b7eb377f` (CI green, ECR Postgres); CHANGELOG `d36c9ad2`; `93d6700d` `chore(release): v0.3.1` + tag pushed; CI green
+- 🔄 Run: build, the local check, push the images, `deploy-dev.sh` — built `2026-12-24-93d6700`; local check 20 ✓ 0 FAIL; dev healthy on the tag; `push.sh` waits for the prod gate
 - ⬜ Run: prod (`deploy-prod.sh` stages)
 - ⬜ Smoke-test: the prod checks and GlitchTip; close the issues; session close
 
@@ -83,6 +83,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 | 1 | Note | `scripts/deployment/lib.sh` | The local copy was older than the master: its `require_ci_green` refuses a docs-only HEAD, which the new `paths-ignore` would leave with no run | Take | Re-copied with the CI change (`9dedb494`); drift DEPLOY now PASS |
 | 2 | Note | the libraries | 9 moved, nothing else: ash 3.42.1, ash_phoenix 2.3.27, decimal 3.2.1, hpax 1.1.1, mint 1.12.1, phoenix 1.8.19, phoenix_live_view 1.2.18, plug 1.21.0, postgrex 0.23.1. Both suites unchanged (admin 1,448, tenant 96); no `authorize?: nil` in `lib/` | Take | `72c222af` |
 | 3 | Nit | layouts | LiveView 1.2's HEEx formatter re-indents `app.html.heex` and `root.html.heex` (whitespace only; `git diff -w` empty) | Take | In `72c222af` |
+| 5 | Nit | CI | CI annotations after the toolchain move: OTP 29.2 deprecates `catch …` (in `deps/yamerl`), and `mix.exs`'s `xref: [exclude: …]` is deprecated (use `elixirc_options: [no_warn_undefined: …]`). Warnings only | Parked | A v0.4 Should row (the `xref` line is ours; yamerl's is upstream) |
 | 4 | Note | the dev tools | tidewave 0.9 needs `phoenix_live_reload >= 1.6.1`, so it moved too (1.7.0); usage_rules resolved to 1.3.0; `usage_rules.docs` and `usage_rules.search_docs` still exist | Take | `bd27a4c1` |
 
 ## Agent use
@@ -97,3 +98,27 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 | 1. The audit | PASS: mix clean, npm clean; `deps.get` printed no `VULNERABLE!` |
 | 2. drift VERSIONS | PASS: no `BEHIND` (DRIFT only on the toolchain, ahead of the hub's pin, as expected) |
 | 3. The Checks | PASS: admin 1,448 passed (243 skipped), tenant 96; compile, format, credo, codegen; dialyzer 0 (17 skips); sobelow; deps-audit; frontend format:check, lint, check, check:admin, test:run 503, build, build:admin |
+
+## Build and local check
+
+- `build.sh`: `2026-12-24-93d6700`. Tenant `d5986c90af24` (295 MB), admin `4172e5018950` (296 MB), both labelled `0.3.1` / `93d6700d`. Tenant frontend built, prerender check 7 pages, 49 source maps.
+- `test-container.sh`: 20 ✓, 0 FAIL, ending "Smoke test passed".
+
+## Rollback line
+
+Prod before: `2026-12-07-c253f24` (0.3.0). To be confirmed by `--check-only` after `push.sh`, before the first prod write.
+- **Images:** `scripts/deployment/deploy-prod.sh --rollback 2026-12-07-c253f24`
+- **Tenant site:** re-run `scripts/deployment/deploy-frontend.sh` from a `v0.3.0` checkout
+- **`.env`:** the backup `--pin` writes (named in the Deploy table)
+- **DB:** the `--backup-db` dump (named in the Deploy table); no migrations in this release
+
+## Deploy
+
+| Stage | Gate | Check |
+|---|---|---|
+| push `main` (11 commits) | Jason, 2026-12-24 | pre-push passed; CI green on `b7eb377f` (Postgres from ECR) |
+| `release.sh 0.3.1` | start (Jason, 2026-12-24) | `git show --stat v0.3.1`: `CHANGELOG.md`, `mix.exs`, `frontend/package.json`, `frontend/package-lock.json` |
+| push `main` + `v0.3.1` | start | pre-push passed; CI green on `93d6700d` |
+| `build.sh` | start | tag and labels as above |
+| `test-container.sh` | start | 20 ✓, 0 FAIL |
+| `deploy-dev.sh 2026-12-24-93d6700` | start | dev DB dumped (`sertantai_enforcement_dev-2026-12-24-204516.dump`, 391 entries); 0 migrations in either schema; both healthy; `/health` 0.3.1; tenant 401 without a token, admin 403 without the gate; `--check` both healthy on the tag |
