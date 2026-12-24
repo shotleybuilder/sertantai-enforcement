@@ -152,13 +152,46 @@ require_releasable() {
     ok "Releasable: $b @ $(head_short), clean, pushed, CI green"
 }
 
-# Refuse unless the latest $CI_WORKFLOW run for this commit completed successfully.
+# The docs-only set: CI workflows skip pushes that touch only these paths (paths-ignore,
+# each glob quoted, on push and pull_request), and require_ci_green accepts such a HEAD over
+# its nearest green run. Git's :(glob) magic reads them as GitHub's filters do: `*` stops at
+# `/`, `**` crosses it, so `*.md` is the root files only and a nested .md is code.
+# drift.sh VERSIONS checks every workflow against this list.
+CI_DOCS_ONLY_GLOBS=".claude/sessions/** .claude/plans/** .claude/versions/** .claude/reviews/** .claude/session-profile.md docs/** *.md"
+
+# The latest $CI_WORKFLOW run for one commit as "<status>/<conclusion>" ("null/null": none).
+# Dies when gh itself fails, so an auth or network error never reads as "no run".
+ci_run_state() {
+    local c="$1" r
+    r=$(cd "$PROJECT_ROOT" && gh run list --commit "$c" --workflow "$CI_WORKFLOW" --limit 1 \
+        --json status,conclusion -q '.[0] | "\(.status)/\(.conclusion)"') \
+        || die "gh failed reading CI for ${c:0:7} (auth or network?); refusing."
+    echo "${r:-null/null}"
+}
+
+# Refuse unless CI is green for this commit: its own latest $CI_WORKFLOW run, or, when it has
+# none (a docs-only push), the nearest first-parent ancestor's run (within 50 commits) with
+# only docs-only paths changed since.
 require_ci_green() {
-    local sha="$1" conclusion
+    local sha="$1" r c changed g
+    local -a excl=() globs=()
     command -v gh > /dev/null || die "gh CLI not found; it is needed to check CI"
-    conclusion=$(cd "$PROJECT_ROOT" && gh run list --commit "$sha" --workflow "$CI_WORKFLOW" --limit 1 \
-        --json status,conclusion -q '.[0] | "\(.status)/\(.conclusion)"' 2> /dev/null || true)
-    [ "$conclusion" = "completed/success" ] || die "CI not green for ${sha:0:7} (${CI_WORKFLOW}: ${conclusion:-no run found})."
+    r=$(ci_run_state "$sha") || exit 1
+    [ "$r" = "completed/success" ] && return 0
+    [ "$r" = "null/null" ] || die "CI not green for ${sha:0:7} (${CI_WORKFLOW}: $r)."
+    # read -a, not an unquoted loop: the globs must reach git as text, never expanded here.
+    read -r -a globs <<< "$CI_DOCS_ONLY_GLOBS"
+    for g in "${globs[@]}"; do excl+=(":(exclude,glob)$g"); done
+    for c in $(git -C "$PROJECT_ROOT" rev-list --first-parent --max-count=50 "$sha" | tail -n +2); do
+        r=$(ci_run_state "$c") || exit 1
+        [ "$r" = "null/null" ] && continue
+        [ "$r" = "completed/success" ] || die "No CI run for ${sha:0:7}, and the nearest run (${c:0:7}) is $r."
+        changed=$(git -C "$PROJECT_ROOT" diff --name-only "$c" "$sha" -- . "${excl[@]}")
+        [ -z "$changed" ] || die "No CI run for ${sha:0:7}, and code changed since ${c:0:7}'s green run: $(echo "$changed" | paste -sd' ')"
+        ok "CI green on ${c:0:7}; docs only since"
+        return 0
+    done
+    die "No CI run for ${sha:0:7} or any of the 49 commits before it."
 }
 
 # Refuse tags that must never leave this machine.
