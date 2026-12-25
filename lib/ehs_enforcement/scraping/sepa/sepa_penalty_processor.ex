@@ -10,6 +10,7 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor do
   """
 
   require Logger
+  require Ash.Query
 
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper.ScrapedPenalty
   alias EhsEnforcement.Scraping.Shared.DateParser
@@ -22,6 +23,7 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor do
     @derive Jason.Encoder
     defstruct [
       :regulator_id,
+      :legacy_regulator_id,
       :agency_code,
       :offender_attrs,
       :notice_date,
@@ -51,6 +53,7 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor do
 
       processed = %ProcessedPenalty{
         regulator_id: regulator_id,
+        legacy_regulator_id: legacy_regulator_id(penalty, name),
         agency_code: @sepa_agency_code,
         offender_attrs: build_offender_attrs(name, address, postcode),
         notice_date: parse_date(penalty.date),
@@ -116,6 +119,73 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor do
       {:error, reason} ->
         {:error, reason}
     end
+  end
+
+  @doc """
+  Create the notice, or update the SEPA notice that `existing_notice/2` finds
+  for it (#31). An update keeps the notice's offender and its `regulator_id`.
+
+  Returns {:ok, :created | :updated, %Notice{}} or {:error, reason}.
+  """
+  def upsert_penalty(%ScrapedPenalty{} = penalty, actor) do
+    with {:ok, processed} <- process_penalty(penalty),
+         {:ok, existing} <- existing_notice(processed, actor) do
+      upsert_processed(processed, existing, actor)
+    end
+  end
+
+  defp upsert_processed(processed, nil, actor) do
+    with {:ok, notice} <- create_notice_from_processed(processed, actor),
+         do: {:ok, :created, notice}
+  end
+
+  defp upsert_processed(processed, notice, actor) do
+    attrs = %{
+      notice_date: processed.notice_date,
+      notice_body: processed.notice_body,
+      offence_action_type: processed.offence_action_type,
+      offence_breaches: processed.offence_breaches,
+      penalty_amount: processed.penalty_amount,
+      url: processed.url,
+      last_synced_at: DateTime.utc_now()
+    }
+
+    with {:ok, notice} <- Ash.update(notice, attrs, action: :update, actor: actor),
+         do: {:ok, :updated, notice}
+  end
+
+  @doc """
+  The stored SEPA notice for a processed penalty: the one with its
+  `regulator_id`, or else one stored before #31 under its old-form ID with the
+  same action type (costs recoveries and undertakings were stored that way, and
+  keep their IDs). Returns {:ok, %Notice{} | nil} or {:error, reason}.
+  """
+  def existing_notice(%ProcessedPenalty{} = processed, actor) do
+    case sepa_notice(processed.regulator_id, actor) do
+      {:ok, nil} when processed.legacy_regulator_id != processed.regulator_id ->
+        legacy_notice(processed, actor)
+
+      result ->
+        result
+    end
+  end
+
+  defp sepa_notice(regulator_id, actor) do
+    EhsEnforcement.Enforcement.Notice
+    |> Ash.Query.filter(regulator_id == ^regulator_id and agency.code == ^@sepa_agency_code)
+    |> Ash.read_one(actor: actor)
+  end
+
+  defp legacy_notice(processed, actor) do
+    legacy_id = processed.legacy_regulator_id
+    action_type = processed.offence_action_type
+
+    EhsEnforcement.Enforcement.Notice
+    |> Ash.Query.filter(
+      regulator_id == ^legacy_id and agency.code == ^@sepa_agency_code and
+        offence_action_type == ^action_type
+    )
+    |> Ash.read_one(actor: actor)
   end
 
   @doc """
@@ -222,10 +292,22 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor do
     }
   end
 
-  defp generate_regulator_id(penalty, name) do
-    # Generate deterministic ID: sepa_{YYYYMMDD}_{name_hash_8chars}
-    # This allows deduplication on re-scrape
+  # Deterministic, so a re-scrape finds the record again. Penalties are
+  # sepa_{YYYYMMDD}_{name_hash_8chars}; costs recoveries and undertakings carry
+  # their type (sepa_cr_…, sepa_und_…), since an FMP and a costs recovery for one
+  # person on one date otherwise share an ID (#31).
+  defp generate_regulator_id(%ScrapedPenalty{section_type: :costs_recovery} = penalty, name),
+    do: "sepa_cr_" <> id_suffix(penalty, name)
 
+  defp generate_regulator_id(%ScrapedPenalty{section_type: :undertakings} = penalty, name),
+    do: "sepa_und_" <> id_suffix(penalty, name)
+
+  defp generate_regulator_id(penalty, name), do: legacy_regulator_id(penalty, name)
+
+  # The ID form used for every record before #31.
+  defp legacy_regulator_id(penalty, name), do: "sepa_" <> id_suffix(penalty, name)
+
+  defp id_suffix(penalty, name) do
     date_part =
       case parse_date(penalty.date) do
         %Date{} = date -> Calendar.strftime(date, "%Y%m%d")
@@ -240,7 +322,7 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor do
       |> Base.encode16(case: :lower)
       |> String.slice(0, 8)
 
-    "sepa_#{date_part}_#{name_hash}"
+    "#{date_part}_#{name_hash}"
   end
 
   defp map_penalty_type(%ScrapedPenalty{

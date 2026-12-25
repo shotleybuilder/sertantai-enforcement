@@ -53,36 +53,8 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
 
       Logger.info("Phase 1 complete: Scraped #{length(scraped_records)} records")
 
-      # PHASE 2: Filter against existing DB records
-      _ =
-        broadcast_progress(session_id, %{
-          phase: "filtering",
-          records_found: length(scraped_records)
-        })
-
-      {new_records, updated_records, existing_records} = filter_against_db(scraped_records, actor)
-
-      to_process = new_records ++ updated_records
-
-      _ =
-        broadcast_progress(session_id, %{
-          phase: "filtering",
-          records_to_process: length(to_process),
-          records_existing: length(existing_records)
-        })
-
-      Logger.info(
-        "Phase 2 complete: #{length(new_records)} new, #{length(updated_records)} updated, #{length(existing_records)} existing"
-      )
-
-      # PHASE 3: Process and save records one-by-one (real-time progress)
-      _ =
-        broadcast_progress(session_id, %{
-          phase: "processing_records",
-          records_to_process: length(to_process)
-        })
-
-      {created_count, updated_count} = process_and_save_penalties(session_id, to_process, actor)
+      {created_count, updated_count, existing_count} =
+        save_records(session_id, scraped_records, actor)
 
       Logger.info("Phase 3 complete: Created #{created_count}, Updated #{updated_count}")
 
@@ -90,7 +62,7 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
       _ =
         broadcast_completed(session_id, %{
           records_found: length(scraped_records),
-          records_existing: length(existing_records),
+          records_existing: existing_count,
           records_created: created_count,
           records_updated: updated_count
         })
@@ -130,37 +102,73 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
   # PHASE 2: Filter Against DB (Single Batch Query)
   # ============================================================================
 
+  @doc false
+  # Phases 2 and 3 for a list of scraped records, without the page fetch, so
+  # tests can drive them. Returns {created, updated, existing}.
+  def save_records(session_id, scraped_records, actor) do
+    _ =
+      broadcast_progress(session_id, %{
+        phase: "filtering",
+        records_found: length(scraped_records)
+      })
+
+    {new_records, updated_records, existing_records} = filter_against_db(scraped_records, actor)
+
+    to_process = new_records ++ updated_records
+
+    _ =
+      broadcast_progress(session_id, %{
+        phase: "filtering",
+        records_to_process: length(to_process),
+        records_existing: length(existing_records)
+      })
+
+    Logger.info(
+      "Phase 2 complete: #{length(new_records)} new, #{length(updated_records)} updated, #{length(existing_records)} existing"
+    )
+
+    # PHASE 3: Process and save records one-by-one (real-time progress)
+    _ =
+      broadcast_progress(session_id, %{
+        phase: "processing_records",
+        records_to_process: length(to_process)
+      })
+
+    {created, updated} = process_and_save_penalties(session_id, to_process, actor)
+    {created, updated, length(existing_records)}
+  end
+
   defp filter_against_db(scraped_records, actor) do
-    # Process all scraped records to get regulator_ids
-    processed_with_ids =
+    processed =
       scraped_records
-      |> Enum.map(fn record ->
+      |> Enum.flat_map(fn record ->
         case SepaPenaltyProcessor.process_penalty(record) do
-          {:ok, processed} -> {record, processed.regulator_id}
-          _ -> nil
+          {:ok, processed} -> [{record, processed}]
+          _ -> []
         end
       end)
-      |> Enum.reject(&is_nil/1)
 
-    regulator_ids = Enum.map(processed_with_ids, fn {_record, id} -> id end)
+    warn_shared_ids(processed)
 
-    # Single batch query for all existing notices
+    ids =
+      processed
+      |> Enum.flat_map(fn {_record, p} -> [p.regulator_id, p.legacy_regulator_id] end)
+      |> Enum.uniq()
+
+    # Single batch query for the SEPA notices these records may already be
     existing_map =
       Notice
-      |> Ash.Query.filter(regulator_id in ^regulator_ids)
+      |> Ash.Query.filter(regulator_id in ^ids and agency.code == :sepa)
       |> Ash.read!(actor: actor)
       |> Map.new(&{&1.regulator_id, &1})
 
     # Categorize: new, updated, or existing (no change)
-    Enum.reduce(processed_with_ids, {[], [], []}, fn {record, regulator_id},
-                                                     {new, updated, existing} ->
-      case Map.get(existing_map, regulator_id) do
+    Enum.reduce(processed, {[], [], []}, fn {record, p}, {new, updated, existing} ->
+      case stored_notice(existing_map, p) do
         nil ->
-          # New record
           {[record | new], updated, existing}
 
         existing_notice ->
-          # Check if needs update (basic comparison)
           if needs_update?(record, existing_notice) do
             {new, [record | updated], existing}
           else
@@ -170,15 +178,43 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
     end)
   end
 
-  defp needs_update?(scraped_record, existing_notice) do
-    # Simple heuristic: update if penalty amount differs (for penalties)
-    # or if offence details differ
-    scraped_amount = scraped_record.penalty_amount
-    existing_amount = existing_notice.penalty_amount
+  # The same match as SepaPenaltyProcessor.existing_notice/2, from the batch:
+  # the notice's own ID, or else its pre-#31 ID with the same action type.
+  defp stored_notice(existing_map, p) do
+    case Map.get(existing_map, p.regulator_id) do
+      nil when p.legacy_regulator_id != p.regulator_id ->
+        case Map.get(existing_map, p.legacy_regulator_id) do
+          %{offence_action_type: type} = notice when type == p.offence_action_type -> notice
+          _ -> nil
+        end
 
-    # Only consider as needing update if there's a meaningful difference
-    scraped_amount != existing_amount
+      notice ->
+        notice
+    end
   end
+
+  defp warn_shared_ids(processed) do
+    processed
+    |> Enum.frequencies_by(fn {_record, p} -> p.regulator_id end)
+    |> Enum.each(fn
+      {id, count} when count > 1 ->
+        Logger.warning(
+          "SEPA: #{count} scraped records share regulator_id #{id}; only one is kept"
+        )
+
+      _ ->
+        :ok
+    end)
+  end
+
+  # Update if the amount differs (nil-safe, and blind to the decimal's scale)
+  defp needs_update?(scraped_record, existing_notice) do
+    not same_amount?(scraped_record.penalty_amount, existing_notice.penalty_amount)
+  end
+
+  defp same_amount?(nil, nil), do: true
+  defp same_amount?(%Decimal{} = a, %Decimal{} = b), do: Decimal.equal?(a, b)
+  defp same_amount?(_, _), do: false
 
   # ============================================================================
   # PHASE 3: Process and Save Records One-by-One (Real-time Progress)
@@ -187,30 +223,8 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
   defp process_and_save_penalties(session_id, records_to_process, actor) do
     records_to_process
     |> Enum.with_index()
-    |> Enum.reduce({0, 0}, fn {record, index}, {created, updated} ->
-      # Process and save using processor
-      {new_created, new_updated} =
-        case SepaPenaltyProcessor.process_and_create_penalty(record, actor) do
-          {:ok, _notice} ->
-            # Successfully saved
-            {created + 1, updated}
-
-          {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Changes.InvalidAttribute{} | _]}} ->
-            # Likely a duplicate - count as existing/updated
-            {created, updated}
-
-          {:error, reason} ->
-            Logger.warning("Failed to save SEPA penalty: #{inspect(reason)}")
-
-            _ =
-              broadcast_error(session_id, %{
-                name: record.name_and_address,
-                message: inspect(reason)
-              })
-
-            # No change to counters on error
-            {created, updated}
-        end
+    |> Enum.reduce({0, 0}, fn {record, index}, counts ->
+      {new_created, new_updated} = count_saved(counts, save_penalty(session_id, record, actor))
 
       # Broadcast real-time progress after each save
       _ =
@@ -227,6 +241,28 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
       {new_created, new_updated}
     end)
   end
+
+  defp save_penalty(session_id, record, actor) do
+    case SepaPenaltyProcessor.upsert_penalty(record, actor) do
+      {:ok, result, _notice} ->
+        result
+
+      {:error, reason} ->
+        Logger.warning("Failed to save SEPA penalty: #{inspect(reason)}")
+
+        _ =
+          broadcast_error(session_id, %{
+            name: record.name_and_address,
+            message: inspect(reason)
+          })
+
+        :error
+    end
+  end
+
+  defp count_saved({created, updated}, :created), do: {created + 1, updated}
+  defp count_saved({created, updated}, :updated), do: {created, updated + 1}
+  defp count_saved(counts, :error), do: counts
 
   # ============================================================================
   # Helper Functions
