@@ -33,9 +33,9 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Reproduce: cold-open `/reports` page test; `topByFine` / `countByAgency` helper tests (fail first)
-- ⬜ Fix: `fetchAllCases` loads when the store is empty; `/reports` names its charts and agency filter from agencies and offenders
-- ⬜ Stub: pending session for `/reports/sectors` and `/reports/agencies`, with its v0.4 row
+- ✅ Reproduce: cold-open `/reports` page test; `topByFine` / `countByAgency` helper tests (fail first)
+- ✅ Fix: `fetchAllCases` loads when the store is empty; `/reports` names its charts and agency filter from agencies and offenders
+- ✅ Stub: pending session for `/reports/sectors` and `/reports/agencies`, with its v0.4 row
 - ⬜ Verify: the profile's Checks; `/cases` still one request; push (your go), CI green
 - ⬜ Close: CHANGELOG, v0.4 row, #49 comment and close (your go), session close
 
@@ -66,6 +66,7 @@ None.
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | `$lib/reports/aggregations.ts` | The API sends fines as decimal strings (`"2000.00"`). `calculateStats` and `groupByAndSum` added them with `+`, so they concatenated: `/reports` would have shown garbled totals once it had data. (`bucketByRange` compared them with `>=`, which coerces, so it was right.) | Take (in scope: the totals are #49's figures) | `bd6dde5b`: `toNumber`; tests in `aggregations.test.ts` |
 
 ## Agent use
 
@@ -80,3 +81,18 @@ None.
 - ⏸️ (superseded: the stub session) The `/reports/sectors` and `/reports/agencies` cards: build the pages or remove the cards
 - ✅ Install the missing eslint and prettier Svelte plugins so `lint` and `format:check` run (CI "Check formatting"). Done in `2026-11-30-frontend-split` (d796fdd3, 47b99761, the lockfile in 5a248f5e). `prettier-plugin-svelte` is pinned to 3.x for Svelte 4, so a Svelte 5 upgrade must move it to 4.x. The lint errors that remain are #36
 - ✅ Correct CLAUDE.md's Svelte version (it says Svelte 5, which is now true; the session profile was corrected 2026-12-01)
+
+## Reproduce and fix (`bd6dde5b`)
+
+- **Tests first:**
+  - `src/lib/reports/aggregations.test.ts` (new): 5 of 6 failed before the fix. `topByFine`/`countByAgency` didn't exist, and the decimal-string sums were wrong (Finding 1).
+  - `src/routes/reports/page.test.ts` (new): both failed before the fix. On a cold open it shows 2 cases and £2,500 from one `/api/tables/cases` request, and the agency filter lists "Health and Safety Executive" (value `a1`).
+  - The page test stubs the three echarts components (`tests/mocks/ChartStub.svelte`), because jsdom has no canvas.
+- **The fix:**
+  - `fetchAllCases` (`$lib/query/cases.ts`, now exported) loads the cases when `cases.state` isn't `complete`, and throws if the load fails.
+  - `aggregations.ts` gains `toNumber`, used by the sums, stats and buckets, and the `topByFine` and `countByAgency` helpers.
+  - `/reports` loads agencies and offenders on mount and names its charts from them; the agency `<select>` lists the agencies.
+- **`src/lib/query/cases.test.ts`** (new; written after the fix, so not seen failing), 4 tests: a load when never filled; one request shared with `cases.load()` (pass rule 3); no request once loaded; the error when the load fails.
+- **Checks:** format, check, check:admin: 0 errors. Lint: 0 errors, 79 warnings, the same as before the change. test:run: 546 passed. The pre-commit hook passed.
+- **The stub:** `2026-12-25-reports-sectors-agencies` (pending), with its v0.4 Should row.
+
