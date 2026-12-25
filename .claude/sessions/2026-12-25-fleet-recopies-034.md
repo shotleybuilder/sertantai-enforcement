@@ -1,15 +1,42 @@
 ---
 session: Fleet re-copies and 0.3.4
 type: ops
-status: active
+status: closed
 opened: 2026-12-25
+closed: 2026-12-25
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-25; copied to .claude/plans/ at close
+plan: .claude/plans/fleet-recopies-034.md   # approved 2026-12-25
 issue: "#66, #57, #61, #63, #51"
 depends_on: [2026-12-25-sepa-updates]
+outcome: success
+summary: >
+  The hub's kit is byte-identical again (21 files; drift LIGHT, ERRORS, DESIGN and DEPLOY PASS), with
+  the stale-chunk reload wired into hooks.client.ts and pre-push running every check when git can't
+  list a push. 0.3.4 (this plus #31's SEPA fix) is in prod on 2026-12-25-0976a3c; five issues closed.
+decisions:
+  - what: re-copy the whole kit with sync.sh, including the unused PageShell and PageHeader
+    why: drift wants byte-identical copies, and the header and footer width is unchanged (80rem)
+    result: no visible change; NoAccess is unused outside the kit
+  - what: an unlisted push runs both suites, through stand-in paths
+    why: "#63 point 2: a failed git diff left the list empty and skipped every check"
+    result: unlisted() in .githooks/pre-push
+  - what: wait 30 minutes and re-run CI on the release commit, rather than go on with 76d8fb16's green run
+    why: Jason, 2026-12-25; the pass rule names the release commit
+    result: the 11:05 re-run passed all 5 jobs
+lessons:
+  - public.ecr.aws's "Data limit exceeded" hit CI twice in two days. It clears within about 30 minutes; a re-run after a wait is enough.
+  - build.sh needs HEAD on origin/main, so a session-doc commit written at a stop has to be pushed before the build (process rule 10).
+  - deploy-prod.sh --pull takes the tag as an argument.
+artifacts:
+  - the 21 kit copies (.githooks/sertantai-light.sh, lib/sertantai/error_tracking.ex, frontend/src/lib/errorTracking/*, frontend/src/lib/sertantai/*, frontend/scripts/raw-colours.sh)
+  - frontend/src/hooks.client.ts, frontend/src/hooks.client.test.ts, .githooks/pre-push
+  - CHANGELOG.md (0.3.4), .claude/versions/v0.4.md
+enables:
+  - "#31's live check: the 2027-01-01 05:00 UTC :monthly_scrape_sepa, now on 0.3.4"
+  - "v0.4 Must: offender totals"
 ---
 
-# Session: Fleet re-copies and 0.3.4 (ACTIVE)
+# Session: Fleet re-copies and 0.3.4 (CLOSED)
 
 ## Problem
 
@@ -31,7 +58,7 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 - ✅ Verify: Checks; drift LIGHT/ERRORS/DESIGN PASS; commit; CHANGELOG
 - ✅ Start gate (your go): push, `release.sh 0.3.4`, CI green, `build.sh`, `test-container.sh`, `deploy-dev.sh`, `--check`
 - ✅ Prod gate (your go): `push.sh`, `--check-only` (rollback line), `--pull`, `--backup-db`, `--pin`, `--migrate`, `--up`, `--up admin`, `build-frontend.sh`, `deploy-frontend.sh`, `--smoke`, `--check-only`
-- ⬜ Close: issue comments and closes (your go), v0.4 row, #31's live check noted (the 2027-01-01 05:00 SEPA run on 0.3.4), session close
+- ✅ Close: issue comments and closes (your go), v0.4 row, #31's live check noted (the 2027-01-01 05:00 SEPA run on 0.3.4), session close
 
 ## Pass rule (fixed)
 
@@ -70,6 +97,8 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 - ✅ `2026-12-25-sepa-updates` (#31's fix on main, CI green)
 
 ## Parking list
+
+None.
 
 ## Findings
 
@@ -127,4 +156,21 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 - `build-frontend.sh`: built, with source maps uploaded ✓. `deploy-frontend.sh`: 77 files, `index.html` present ✓.
 - `--smoke`: exit 0, 5 ✓.
 - Final `--check-only`: both on `2026-12-25-0976a3c`, healthy, `/health` 0.3.4 matching the label. Auth is untouched (same tag, up 2 hours) ✓.
+
+## Outcome
+
+0.3.4 is in prod (`2026-12-25-0976a3c`). #66, #57, #61, #63 and #51 are commented on and closed. #31 stays open for the 2027-01-01 SEPA run, now on 0.3.4.
+
+**The pass rule:**
+1. PASS: the hooks test's reload case failed before the wiring and passes after; the kit's tests pass (86 frontend), and so does `error_tracking_test.exs`.
+2. PASS: the profile's Checks (admin 1,468, tenant 96, the frontend checks with `check:colours`, compile, format, credo, codegen, dialyzer, sobelow, deps-audit, both builds). Drift is LIGHT, ERRORS, DESIGN and DEPLOY PASS.
+3. PASS: CI on `da1e8972` was green after the wait and re-run (Finding 2); `test-container.sh` 21 ✓; dev healthy on the tag, with `--check` ✓.
+4. PASS: in prod, both images are on `2026-12-25-0976a3c`, healthy, at 0.3.4; smoke ✓; the final `--check-only` ✓; auth untouched (the same tag, up 2 hours). Jason's own prod check was not done (remote on mobile).
+5. PASS: all five issues are closed with comments; the v0.4 row is ✅.
+
+**Findings:** 1 fixed; 2 (the CI registry limit) cleared by a re-run.
+
+**Docs:** none in the profile's list. `.githooks/README.md` still describes the hooks as they are; the fail-safe is commented in `pre-push`.
+
+**Changelog:** 0.3.4's Security entry (#57) and Fixed entry (#66), released with #31's two entries.
 
