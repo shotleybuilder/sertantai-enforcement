@@ -30,7 +30,7 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 - ✅ Wire: `hooks.client.ts` stale-chunk reload with its test (fail first); `pre-push` full checks when git can't list
 - ✅ Verify: Checks; drift LIGHT/ERRORS/DESIGN PASS; commit; CHANGELOG
 - ✅ Start gate (your go): push, `release.sh 0.3.4`, CI green, `build.sh`, `test-container.sh`, `deploy-dev.sh`, `--check`
-- ⬜ Prod gate (your go): `push.sh`, `--check-only` (rollback line), `--pull`, `--backup-db`, `--pin`, `--migrate`, `--up`, `--up admin`, `build-frontend.sh`, `deploy-frontend.sh`, `--smoke`, `--check-only`
+- ✅ Prod gate (your go): `push.sh`, `--check-only` (rollback line), `--pull`, `--backup-db`, `--pin`, `--migrate`, `--up`, `--up admin`, `build-frontend.sh`, `deploy-frontend.sh`, `--smoke`, `--check-only`
 - ⬜ Close: issue comments and closes (your go), v0.4 row, #31's live check noted (the 2027-01-01 05:00 SEPA run on 0.3.4), session close
 
 ## Pass rule (fixed)
@@ -113,4 +113,18 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
   - health: both healthy, and `/health` reports 0.3.4;
   - auth: 401 without a token, and the admin API refuses (403) without the gate's headers ✓.
 - `deploy-dev.sh --check`: both on `2026-12-25-0976a3c`, healthy, pinned ✓.
+
+## Prod gate (Jason, "Go prod")
+
+- `push.sh 2026-12-25-0976a3c`: both images pushed to GHCR ✓.
+- `--check-only`: prod was on `2026-12-25-fe545e1`, healthy. Auth was healthy, up 2 hours on `2026-12-25-a2fb43a`.
+  - **Rollback:** `./scripts/deployment/deploy-prod.sh --rollback 2026-12-25-fe545e1`
+- `--pull 2026-12-25-0976a3c` ✓. The first call, without the tag, refused ("needs a tag") and wrote nothing.
+- `--backup-db`: `~/backups/sertantai_enforcement_prod-2026-12-25-1.dump`, 59,766,716 bytes, mode 600, 391 entries ✓.
+- `--pin`: dev on the tag, both healthy; only `SERTANTAI_ENFORCEMENT_VERSION` changed (`.env.bak-2026-12-25-6`) ✓.
+- `--migrate`: 0 in workbench and 0 in public ✓.
+- `--up`: the tenant was healthy after about 10 s, with 200s ✓. `--up admin`: healthy after about 15 s, with 200s ✓.
+- `build-frontend.sh`: built, with source maps uploaded ✓. `deploy-frontend.sh`: 77 files, `index.html` present ✓.
+- `--smoke`: exit 0, 5 ✓.
+- Final `--check-only`: both on `2026-12-25-0976a3c`, healthy, `/health` 0.3.4 matching the label. Auth is untouched (same tag, up 2 hours) ✓.
 
