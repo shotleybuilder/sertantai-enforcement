@@ -1,14 +1,44 @@
 ---
 session: Svelte Version and the Reports Page
 type: bugfix
-status: active
+status: closed
 opened: 2026-11-28
+closed: 2026-12-25
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-25 (resumed); copied to .claude/plans/ at close
+plan: .claude/plans/reports-cold-open.md   # approved 2026-12-25 (resumed)
 issue: "#49"
+outcome: success
+summary: >
+  /reports opened directly now loads its own cases (the cases query loads them when the store is empty,
+  sharing the request), adds fines as numbers (they arrive as decimal strings), and names its offender
+  and agency charts and agency filter. bd6dde5b, CI green on 092a2495; #49 closed. The two dead cards
+  went to the stub session 2026-12-25-reports-sectors-agencies.
+decisions:
+  - what: join the names from the offenders and agencies tables
+    why: Jason, 2026-12-25; no /api change needed
+    result: topByFine and countByAgency group by id and label from the tables
+  - what: a stub session for /reports/sectors and /reports/agencies
+    why: Jason, 2026-12-25; building them is a feature
+    result: 2026-12-25-reports-sectors-agencies (pending), with a v0.4 row
+  - what: code only
+    why: Jason, 2026-12-25
+    result: ships with the next release
+lessons:
+  - Ash sends decimals as strings; any frontend sum over money must convert first (Finding 1).
+  - jsdom has no canvas, so page tests stub the echarts components (tests/mocks/ChartStub.svelte).
+artifacts:
+  - frontend/src/lib/query/cases.ts
+  - frontend/src/lib/reports/aggregations.ts
+  - frontend/src/routes/reports/+page.svelte
+  - frontend/src/routes/reports/page.test.ts
+  - frontend/src/lib/query/cases.test.ts
+  - frontend/src/lib/reports/aggregations.test.ts
+  - frontend/tests/mocks/ChartStub.svelte
+enables:
+  - 2026-12-25-reports-sectors-agencies
 ---
 
-# Session: Svelte Version and the Reports Page (ACTIVE)
+# Session: Svelte Version and the Reports Page (CLOSED)
 
 ## Problem
 
@@ -36,8 +66,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Reproduce: cold-open `/reports` page test; `topByFine` / `countByAgency` helper tests (fail first)
 - ✅ Fix: `fetchAllCases` loads when the store is empty; `/reports` names its charts and agency filter from agencies and offenders
 - ✅ Stub: pending session for `/reports/sectors` and `/reports/agencies`, with its v0.4 row
-- ⬜ Verify: the profile's Checks; `/cases` still one request; push (your go), CI green
-- ⬜ Close: CHANGELOG, v0.4 row, #49 comment and close (your go), session close
+- ✅ Verify: the profile's Checks; `/cases` still one request; push (your go), CI green
+- ✅ Close: CHANGELOG, v0.4 row, #49 comment and close (your go), session close
 
 ## Pass rule (fixed)
 
@@ -95,4 +125,22 @@ None.
 - **`src/lib/query/cases.test.ts`** (new; written after the fix, so not seen failing), 4 tests: a load when never filled; one request shared with `cases.load()` (pass rule 3); no request once loaded; the error when the load fails.
 - **Checks:** format, check, check:admin: 0 errors. Lint: 0 errors, 79 warnings, the same as before the change. test:run: 546 passed. The pre-commit hook passed.
 - **The stub:** `2026-12-25-reports-sectors-agencies` (pending), with its v0.4 Should row.
+- **Pushed** `efe9c41d..092a2495`; the pre-push hook passed. CI run 51846250691 is green. `changed-parts`: "since 551c056's green run: backend=false frontend=true", so Backend Checks was skipped and the frontend ran in 47s. That's 2 billed minutes: the first real push to show #64's skip working.
+
+## Outcome
+
+**Success** (code only). `bd6dde5b`; CI green on `092a2495`; #49 commented on and closed.
+
+Pass rule:
+1. **PASS:** the cold-open page test (2) and the helper tests (5 of 6) failed before the fix and pass after.
+2. **PASS:** the frontend Checks pass (format, lint with 0 errors and the same 79 warnings, check, check:admin, test:run 546, both builds in the pre-push hook). The backend is unchanged.
+3. **PASS:** one `/api/tables/cases` request when the page and the query both ask (`cases.test.ts`, written after the fix).
+4. **PASS:** pushed; CI run 51846250691 green (the backend skipped); #49 closed; the stub session and its row committed.
+
+- **Findings:** 1, the money sums, fixed in `bd6dde5b`. None are parked.
+- **Not checked:** `/reports` in a browser (dev wasn't running, and Jason is remote). The page test stands in.
+- **Docs:** none (frontend behaviour only).
+- **Changelog:** Unreleased, Fixed (#49).
+- **Knowledge:** none.
+- **Roadmap:** the v0.4 Should row #49 is ✅. The stub has its own row.
 
