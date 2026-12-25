@@ -1,0 +1,83 @@
+---
+session: Fleet re-copies and 0.3.4
+type: ops
+status: active
+opened: 2026-12-25
+version: "0.4"
+plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-25; copied to .claude/plans/ at close
+issue: "#66, #57, #61, #63, #51"
+depends_on: [2026-12-25-sepa-updates]
+---
+
+# Session: Fleet re-copies and 0.3.4 (ACTIVE)
+
+## Problem
+
+The hub's kit files have moved on, and five briefs are open:
+- #66, the stale-chunk reload (today);
+- #57, API-key scrubbing;
+- #61, `apps.ts`;
+- #63, the light hook's docs-only rule;
+- #51, `sertantai.css`.
+
+A dry run of `devkit/sync.sh` lists 14 files that differ and 7 that are new. Then 0.3.4 ships them with #31's SEPA fix. That puts 0.3.4 in place before the 2027-01-01 monthly SEPA run, which is #31's live check.
+
+v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md`, approved 2026-12-25.
+
+## Todo
+
+- ⬜ Copy: `sync.sh --apply`; read the diff
+- ⬜ Wire: `hooks.client.ts` stale-chunk reload with its test (fail first); `pre-push` full checks when git can't list
+- ⬜ Verify: Checks; drift LIGHT/ERRORS/DESIGN PASS; commit; CHANGELOG
+- ⬜ Start gate (your go): push, `release.sh 0.3.4`, CI green, `build.sh`, `test-container.sh`, `deploy-dev.sh`, `--check`
+- ⬜ Prod gate (your go): `push.sh`, `--check-only` (rollback line), `--pull`, `--backup-db`, `--pin`, `--migrate`, `--up`, `--up admin`, `build-frontend.sh`, `deploy-frontend.sh`, `--smoke`, `--check-only`
+- ⬜ Close: issue comments and closes (your go), v0.4 row, #31's live check noted (the 2027-01-01 05:00 SEPA run on 0.3.4), session close
+
+## Pass rule (fixed)
+
+1. The new hooks test fails before the wiring and passes after; the kit's tests (staleChunk, index, apps, header, footer, error_tracking) pass.
+2. The profile's Checks all pass; `drift.sh` shows LIGHT, ERRORS and DESIGN PASS.
+3. CI is green on the release commit; `test-container.sh` passes; dev is healthy on the new tag (`deploy-dev.sh --check`).
+4. Prod: both images are on the new tag, healthy, version 0.3.4; smoke ✓; the final `--check-only` ✓; auth and the hub untouched.
+5. The issues are commented on and closed (your go); the v0.4 row is ✅ if every item in it is done, otherwise it gets the remaining ones.
+
+**The stop:**
+- a copied file breaks a check that isn't a one-line fix in our own code;
+- a visible layout change in the header or footer;
+- any deploy check fails, or an auto-rollback happens;
+- a migration appears;
+- 3 hours pass.
+
+## Scope
+
+- **In:**
+  - the 21 kit copies;
+  - `frontend/src/hooks.client.ts` and its test;
+  - `.githooks/pre-push`;
+  - CHANGELOG, the v0.4 row, and the issue comments;
+  - the 0.3.4 release and deploy.
+- **Out:**
+  - E2E, JOBS and DOCS drift;
+  - adopting PageShell or PageHeader in routes;
+  - the `check:colours` wiring;
+  - GlitchTip setup;
+  - other backend logic.
+- **Image role:** both.
+- **Cross-service:** none (auth and the hub: health read only).
+
+## Dependencies
+
+- ✅ `2026-12-25-sepa-updates` (#31's fix on main, CI green)
+
+## Parking list
+
+## Findings
+
+| # | Sev | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+| 1 | Minor | `.githooks/pre-push` `pushed_files` | If `git diff`/`git log` fails (a remote sha not local), the list is empty, and the hook prints "No changed files" and skips every check (#63 point 2). | Take | |
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
