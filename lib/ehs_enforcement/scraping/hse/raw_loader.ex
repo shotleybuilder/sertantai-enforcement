@@ -148,7 +148,8 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
     end
   end
 
-  defp case_result({:ok, _case}, _dir), do: :created
+  defp case_result({:ok, case_record}, _dir),
+    do: if(case_record.__metadata__[:scrape_result] == :updated, do: :updated, else: :created)
 
   defp case_result({:error, reason} = error, dir) do
     if CaseProcessor.duplicate_error?(reason), do: :updated, else: failed(dir, error)

@@ -72,7 +72,7 @@ hse-pull update --push                  # a run, then the push (only if it exite
 ```
 
 - **`catch-up`** walks the cases' current register (a year of convictions) to its end, and the notices newest first until a whole page is older than the cut-off. It goes from each register's saved cursor, storing every page. Cases have no date cut-off: HSE sorts them by offence date, and an offence can come years before its conviction. Each register is then re-read from page 1 until a page holds only known ids, which catches records HSE added during the walk. After that, every new id gets its detail calls. It's resumable: run it again until `status` shows every register `done=true` and nothing pending.
-- **`update`** re-reads each register's first pages (at least 2) until a page holds only known ids, then fetches the new ids' details. Then it re-fetches the details of ids first seen in the last 30 days (records get corrected), and retries skipped calls that are due.
+- **`update`** re-reads each register's first pages (at least 2) until a page holds only known ids, then fetches the new ids' details. Then it re-fetches the details of cases first seen in the last 90 days and notices in the last 30 (records get corrected: #41), and retries skipped calls that are due.
 - **`--notices-search-only`** (either command) lists the notices but leaves their detail calls pending in `state.json`; a later run without it fetches them. The first catch-up used it (Jason, 2026-12-02): the notice details since 2024-11-01 are about 21,800 calls, a decision of their own. **While notice ids are pending, a plain `update` (and so the timer) starts fetching them**, at up to 1,500 requests a night.
 - **The cap** is spent in that order: search pages, then new details, then re-fetches.
 

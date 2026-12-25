@@ -21,6 +21,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
   @behaviour EhsEnforcement.Scraping.AgencyBehavior
 
   require Logger
+  require Ash.Query
   alias EhsEnforcement.Configuration.ScrapingConfig
   alias EhsEnforcement.Scraping.Hse.CaseProcessor
   alias EhsEnforcement.Scraping.Hse.CaseScraper
@@ -400,6 +401,20 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
 
     # Process and create the case
     case CaseProcessor.process_and_create_case(enriched_case, actor) do
+      # A known case, updated (#41): counted as existing, as a duplicate was
+      {:ok, %{__metadata__: %{scrape_result: :updated}} = case_record} ->
+        Logger.info("HSE: Updated existing case: #{case_record.regulator_id}")
+
+        updated_session = update_session_incremental(current_session, :existing)
+
+        updated_acc = %{
+          acc
+          | cases_existing: acc.cases_existing + 1,
+            processed_cases: [enriched_case | acc.processed_cases]
+        }
+
+        {updated_session, updated_acc}
+
       {:ok, case_record} ->
         Logger.info("HSE: Created case: #{case_record.regulator_id}")
 
@@ -725,11 +740,13 @@ defmodule EhsEnforcement.Scraping.Agencies.Hse do
   defp duplicate_error?(_), do: false
 
   defp find_and_update_existing_case(scraped_case, actor) do
-    case Ash.read(
-           EhsEnforcement.Enforcement.Case,
-           query: [filter: [regulator_id: scraped_case.regulator_id], limit: 1],
-           actor: actor
-         ) do
+    regulator_id = scraped_case.regulator_id
+
+    # HSE's own: an EA case can share the regulator_id (#41)
+    case EhsEnforcement.Enforcement.Case
+         |> Ash.Query.filter(regulator_id == ^regulator_id and agency.code == :hse)
+         |> Ash.Query.limit(1)
+         |> Ash.read(actor: actor) do
       {:ok, [existing_case]} ->
         Ash.update(
           existing_case,

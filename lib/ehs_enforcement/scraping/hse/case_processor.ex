@@ -149,7 +149,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
          {:ok, _offences} <-
            (
              Logger.debug("🔗 About to create offences for case: #{case_record.id}")
-             result = create_case_offences(case_record, scraped_case.offence_breaches, actor)
+             result = create_offences_if_new(case_record, scraped_case.offence_breaches, actor)
              Logger.debug("🔗 Create offences result: #{inspect(result)}")
              result
            ) do
@@ -158,7 +158,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     else
       {:error, reason} = error ->
         # Only log as error if it's not a duplicate case
-        unless duplicate_error?(reason) do
+        unless duplicate_error?(reason) or match?({:update_failed, _}, reason) do
           Logger.error(
             "❌ Failed to process and create case #{scraped_case.regulator_id}: #{inspect(reason)}"
           )
@@ -291,7 +291,7 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     case Enforcement.create_case(case_attrs, create_opts) do
       {:ok, case_record} ->
         Logger.info("Successfully created case: #{case_record.regulator_id}")
-        {:ok, case_record}
+        {:ok, Ash.Resource.put_metadata(case_record, :scrape_result, :created)}
 
       {:error, ash_error} ->
         # Handle duplicate by updating existing case with new scraping data
@@ -365,75 +365,65 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
 
   # Private functions
 
-  # Handle duplicate case by updating existing case with new scraping data
-  defp handle_duplicate_case_update(processed_case, case_attrs, ash_error, actor) do
+  # A known case: update our HSE copy with the new scraping data (#41). The
+  # lookup is HSE's own (an EA case can share the regulator_id), and the
+  # result says what happened: {:ok, case} marked :updated, or
+  # {:error, {:update_failed, reason}}.
+  defp handle_duplicate_case_update(processed_case, case_attrs, _ash_error, actor) do
     Logger.debug(
       "Case already exists, updating with :update_from_scraping: #{processed_case.regulator_id}"
     )
 
-    # Find the existing case and update it
-    query_opts = [actor: actor]
-
     case EhsEnforcement.Enforcement.Case
-         |> Ash.Query.filter(regulator_id == ^processed_case.regulator_id)
-         |> Ash.read_one(query_opts) do
-      {:ok, existing_case} when not is_nil(existing_case) ->
-        update_existing_case_with_scraping_data(
-          existing_case,
-          case_attrs,
-          processed_case,
-          ash_error,
-          actor
-        )
+         |> Ash.Query.filter(regulator_id == ^processed_case.regulator_id and agency.code == :hse)
+         |> Ash.read_one(actor: actor) do
+      {:ok, %EhsEnforcement.Enforcement.Case{} = existing_case} ->
+        update_existing_case_with_scraping_data(existing_case, case_attrs, actor)
 
       {:ok, nil} ->
-        Logger.warning("Case marked as duplicate but not found: #{processed_case.regulator_id}")
-
-        {:error, ash_error}
+        update_failed(processed_case, :not_found)
 
       {:error, query_error} ->
-        Logger.error(
-          "Failed to query existing case #{processed_case.regulator_id}: #{inspect(query_error)}"
-        )
-
-        {:error, ash_error}
+        update_failed(processed_case, query_error)
     end
   end
 
-  # Update existing case with new scraping data
-  defp update_existing_case_with_scraping_data(
-         existing_case,
-         case_attrs,
-         processed_case,
-         ash_error,
-         actor
-       ) do
+  # The fields HSE changes after first sight; the offences are left as they are
+  # (Jason, 2026-12-25: #41)
+  defp update_existing_case_with_scraping_data(existing_case, case_attrs, actor) do
     update_attrs = %{
       offence_result: case_attrs.offence_result,
       offence_fine: case_attrs.offence_fine,
       offence_costs: case_attrs.offence_costs,
       offence_hearing_date: case_attrs.offence_hearing_date,
+      offence_breaches: case_attrs.offence_breaches,
       url: case_attrs.regulator_url,
       related_cases: case_attrs.related_cases
     }
 
-    update_opts = [actor: actor]
-
-    case Enforcement.update_case_from_scraping(existing_case, update_attrs, update_opts) do
+    case Enforcement.update_case_from_scraping(existing_case, update_attrs, actor: actor) do
       {:ok, updated_case} ->
         Logger.info(
-          "Successfully updated existing case via :update_from_scraping: #{updated_case.regulator_id}"
+          "Updated existing case via :update_from_scraping: #{updated_case.regulator_id}"
         )
 
-        # Still return the original duplicate error to preserve existing counting logic
-        {:error, ash_error}
+        {:ok, Ash.Resource.put_metadata(updated_case, :scrape_result, :updated)}
 
       {:error, update_error} ->
-        Logger.error(
-          "Failed to update existing case #{processed_case.regulator_id}: #{inspect(update_error)}"
-        )
+        update_failed(existing_case, update_error)
+    end
+  end
 
-        {:error, ash_error}
+  defp update_failed(record, reason) do
+    Logger.error("Failed to update existing case #{record.regulator_id}: #{inspect(reason)}")
+    {:error, {:update_failed, reason}}
+  end
+
+  # A new case gets its offences; an updated one keeps the ones it has
+  defp create_offences_if_new(case_record, breaches, actor) do
+    case case_record.__metadata__[:scrape_result] do
+      :updated -> {:ok, []}
+      _ -> create_case_offences(case_record, breaches, actor)
     end
   end
 

@@ -657,3 +657,42 @@ fn push_waits_for_a_running_pull() {
     let a = push_args(&m, dir.path(), &vps.path().display().to_string(), &["push"]);
     assert_eq!(hse_pull::main_with_args(a), 3);
 }
+
+#[test]
+fn update_refetches_cases_for_90_days_and_notices_for_30() {
+    // #41: HSE corrects cases after first sight; hse-pull re-checks a case for
+    // 90 days, a notice still for 30.
+    let m = mock(hse(rows("c", 2, "15/11/2025"), rows("n", 2, "10/12/2024")));
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(run(&m, dir.path(), CATCH_UP), 0);
+
+    let sixty_days_ago = (time::OffsetDateTime::now_utc() - time::Duration::days(60))
+        .format(&time::format_description::well_known::Rfc3339)
+        .unwrap();
+    let mut st = state(dir.path());
+    for ts in st.first_seen.values_mut() {
+        *ts = sixty_days_ago.clone();
+    }
+    fs::write(
+        dir.path().join("state.json"),
+        serde_json::to_vec_pretty(&st).unwrap(),
+    )
+    .unwrap();
+
+    let before = hits(&m).len();
+    assert_eq!(run(&m, dir.path(), &["update"]), 0);
+    let after: Vec<String> = hits(&m)[before..].to_vec();
+
+    for id in ["c0", "c1"] {
+        assert!(
+            after
+                .iter()
+                .any(|h| h.contains(&format!("GetCaseById/{id}"))),
+            "case {id} first seen 60 days ago is re-fetched"
+        );
+    }
+    assert!(
+        !after.iter().any(|h| h.contains("GetNoticeById")),
+        "a notice first seen 60 days ago is not re-fetched"
+    );
+}

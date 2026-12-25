@@ -27,7 +27,10 @@ use crate::store::{Change, Meta, Skip, State, Store, now_rfc3339};
 /// HSE's rows per search page.
 const PAGE_SIZE: u64 = 10;
 pub const MAX_FAILURES_IN_A_ROW: u32 = 5;
-const REFETCH_DAYS: i64 = 30;
+/// How long after first sight a record's details are re-fetched: HSE corrects
+/// cases (#41, 2026-12-25: 3 months), notices less so.
+const REFETCH_CASE_DAYS: i64 = 90;
+const REFETCH_NOTICE_DAYS: i64 = 30;
 const RETRY_SKIPPED_DAYS: i64 = 7;
 const MAX_SKIPPED_TRIES: u32 = 3;
 
@@ -274,12 +277,21 @@ impl<'a> Runner<'a> {
     }
 
     fn refetch_recent(&mut self) -> Result<(), Stop> {
-        let since = OffsetDateTime::now_utc() - TimeDuration::days(REFETCH_DAYS);
+        let now = OffsetDateTime::now_utc();
+        let case_since = now - TimeDuration::days(REFETCH_CASE_DAYS);
+        let notice_since = now - TimeDuration::days(REFETCH_NOTICE_DAYS);
         let mut recent: Vec<(String, String)> = self
             .state
             .first_seen
             .iter()
-            .filter(|(_, ts)| OffsetDateTime::parse(ts, &Rfc3339).is_ok_and(|t| t >= since))
+            .filter(|(k, ts)| {
+                let since = if k.starts_with("case:") {
+                    case_since
+                } else {
+                    notice_since
+                };
+                OffsetDateTime::parse(ts, &Rfc3339).is_ok_and(|t| t >= since)
+            })
             .map(|(k, ts)| (ts.clone(), k.clone()))
             .collect();
         recent.sort();

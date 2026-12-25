@@ -172,6 +172,34 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
     end)
   end
 
+  defp report_save_error(session_id, enriched, {:error, reason}) do
+    Logger.warning("Failed to save case #{enriched.regulator_id}: #{inspect(reason)}")
+
+    _ =
+      broadcast_error(session_id, %{
+        regulator_id: enriched.regulator_id,
+        message: inspect(reason)
+      })
+
+    :ok
+  end
+
+  defp report_save_error(_session_id, _enriched, _saved), do: :ok
+
+  @doc false
+  # Counts one saved case: process_and_create_case/2 marks it :created or
+  # :updated (#41); an error counts nothing.
+  @spec count_saved(term(), {non_neg_integer(), non_neg_integer()}) ::
+          {non_neg_integer(), non_neg_integer()}
+  def count_saved({:ok, case_record}, {created, updated}) do
+    case case_record.__metadata__[:scrape_result] do
+      :updated -> {created, updated + 1}
+      _ -> {created + 1, updated}
+    end
+  end
+
+  def count_saved(_error, counts), do: counts
+
   defp needs_update?(scraped_case, existing_case) do
     # Simple heuristic: update if scraped action date is different
     # Can be expanded with more sophisticated comparison
@@ -204,25 +232,11 @@ defmodule EhsEnforcement.Scraping.Api.HseCaseCoordinator do
       enriched = enrich_case(case_record, database)
 
       # Step 2: Immediately save to database
-      {new_created, new_updated} =
-        case CaseProcessor.process_and_create_case(enriched, actor) do
-          {:ok, _case} ->
-            # Successfully saved - determine if created or updated
-            # (Could be improved with explicit action tracking from processor)
-            {created + 1, updated}
+      result = CaseProcessor.process_and_create_case(enriched, actor)
 
-          {:error, reason} ->
-            Logger.warning("Failed to save case #{enriched.regulator_id}: #{inspect(reason)}")
+      report_save_error(session_id, enriched, result)
 
-            _ =
-              broadcast_error(session_id, %{
-                regulator_id: enriched.regulator_id,
-                message: inspect(reason)
-              })
-
-            # No change to counters on error
-            {created, updated}
-        end
+      {new_created, new_updated} = count_saved(result, {created, updated})
 
       # Step 3: Broadcast real-time progress after each save
       _ =

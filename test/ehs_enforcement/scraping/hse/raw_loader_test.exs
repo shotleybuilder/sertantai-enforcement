@@ -37,6 +37,20 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoaderTest do
     |> Ash.read_one!(actor: test_actor())
   end
 
+  defp hse_case_by_id(agency, id) do
+    Case
+    |> Ash.Query.filter(regulator_id == ^id and agency_id == ^agency.id)
+    |> Ash.read_one!(actor: test_actor())
+  end
+
+  defp offence_ids(case_record) do
+    Offence
+    |> Ash.Query.filter(case_id == ^case_record.id)
+    |> Ash.read!(actor: test_actor())
+    |> Enum.map(& &1.id)
+    |> Enum.sort()
+  end
+
   defp notice_by_id(id) do
     Notice
     |> Ash.Query.filter(regulator_id == ^id)
@@ -78,6 +92,54 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoaderTest do
 
       assert [c] = hse_cases()
       assert Decimal.equal?(c.offence_fine, Decimal.new("30000.00"))
+    end
+  end
+
+  describe "a changed case whose ID an EA case shares (#41)" do
+    setup do
+      ea = EhsEnforcement.ArchivalFixtures.agency(:ea)
+      offender = EhsEnforcement.ArchivalFixtures.offender("EA Shared Id Ltd")
+      ea_case = EhsEnforcement.ArchivalFixtures.case_for(ea, offender, "4900001")
+      %{ea_case: ea_case}
+    end
+
+    test "updates the HSE case only, leaves its offences, and counts one update",
+         %{tmp_dir: store, agency: hse, ea_case: ea_case} do
+      HseRawStore.put_case(store)
+      assert {:ok, %{created: 1, errors: 0}} = RawLoader.run(store, test_actor())
+
+      hse_case = hse_case_by_id(hse, "4900001")
+      offences_before = offence_ids(hse_case)
+      assert offences_before != []
+
+      detail = Map.put(HseRawStore.fixture("case_detail.json"), "totalFine", "30000.00")
+      HseRawStore.put(store, "case", "4900001", detail, "changed")
+
+      assert {:ok, %{cases: 1, created: 0, updated: 1, errors: 0}} =
+               RawLoader.run(store, test_actor())
+
+      updated = hse_case_by_id(hse, "4900001")
+      assert updated.id == hse_case.id
+      assert Decimal.equal?(updated.offence_fine, Decimal.new("30000.00"))
+      assert offence_ids(updated) == offences_before
+
+      ea_after = Ash.get!(Case, ea_case.id, actor: test_actor())
+      assert Decimal.equal?(ea_after.offence_fine, ea_case.offence_fine)
+      assert ea_after.updated_at == ea_case.updated_at
+    end
+  end
+
+  describe "an update that can't find its case (#41)" do
+    test "is counted as an error, not an update", %{tmp_dir: store, agency: hse} do
+      # An archived HSE case still holds the unique key, but reads hide it
+      offender = EhsEnforcement.ArchivalFixtures.offender("Archived Case Ltd")
+      archived = EhsEnforcement.ArchivalFixtures.case_for(hse, offender, "4900001")
+      EhsEnforcement.ArchivalFixtures.archive!(archived)
+
+      HseRawStore.put_case(store)
+
+      assert {:ok, %{cases: 1, created: 0, updated: 0, errors: 1}} =
+               RawLoader.run(store, test_actor())
     end
   end
 
