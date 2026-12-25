@@ -25,9 +25,9 @@ This is v0.4 Must row 5. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 
 ## Todo
 
-- ⬜ Reproduce: the collision, legacy, update and unchanged tests
-- ⬜ Fix: type-qualified IDs; `existing_notice/2` with the legacy match; `upsert_penalty/2`
-- ⬜ Fix: the coordinator's `save_records/3`, nil-safe compare, counts and logging
+- ✅ Reproduce: the collision, legacy, update and unchanged tests
+- ✅ Fix: type-qualified IDs; `existing_notice/2` with the legacy match; `upsert_penalty/2`
+- ✅ Fix: the coordinator's `save_records/3`, nil-safe compare, counts and logging
 - ⬜ Verify: the profile's Checks; push (your go); CI green
 - ⬜ Close: #31 comment (your go), the live run named, session close
 
@@ -71,11 +71,24 @@ This is v0.4 Must row 5. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
-| 1 | Major | `sepa_coordinator.ex` `process_and_save_penalties/3` | Updated records go through a create; the identity error is swallowed and counted nowhere (#31). | Take | |
-| 2 | Major | `sepa_penalty_processor.ex` `generate_regulator_id/2` | The ID has no type: an FMP and a costs recovery for the same name and date both get `sepa_20250312_41decaad` (checked with `process_penalty/1`). The second is never stored and is flagged "updated" on every run. | Take (Jason: new IDs plus a legacy match) | |
-| 3 | Minor | `sepa_coordinator.ex` `filter_against_db/2`, `needs_update?/2` | The existing-notice read isn't scoped to SEPA; the amount compare is `!=` on Decimals (scale-sensitive). | Take | |
+| 1 | Major | `sepa_coordinator.ex` `process_and_save_penalties/3` | Updated records go through a create; the identity error is swallowed and counted nowhere (#31). | Take | `c1111743`; `SepaCoordinatorSaveTest` "an FMP with a new amount is updated and counted" |
+| 2 | Major | `sepa_penalty_processor.ex` `generate_regulator_id/2` | The ID has no type: an FMP and a costs recovery for the same name and date both get `sepa_20250312_41decaad` (checked with `process_penalty/1`). The second is never stored and is flagged "updated" on every run. | Take (Jason: new IDs plus a legacy match) | `c1111743`; "both are stored", "a costs recovery stored under its old-form ID is updated in place", "an FMP's old ID never matches a costs recovery" |
+| 3 | Minor | `sepa_coordinator.ex` `filter_against_db/2`, `needs_update?/2` | The existing-notice read isn't scoped to SEPA; the amount compare is `!=` on Decimals (scale-sensitive). | Take | `c1111743`; "is existing, not updated, whatever the amount's scale" |
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Reproduce and fix
+
+- **The new tests:** `test/ehs_enforcement/scraping/api/sepa_coordinator_save_test.exs`, 6 tests.
+- **Before the fix,** all 6 failed:
+  - the ID test on its assertion (the two IDs were equal);
+  - 4 on the missing entry point `save_records/3`;
+  - 1 on the missing `legacy_regulator_id`.
+- **After `c1111743`,** all pass, as do the 41 existing SEPA tests (none tagged, so none were excluded).
+- **Checks, 2026-12-25:**
+  - format, compile, credo, codegen, sobelow, deps-audit and dialyzer pass;
+  - admin 1,467 passed (243 skipped); tenant 96 passed;
+  - frontend: format, lint, check, check:admin, test:run and both builds pass.
