@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-25
+
 ### Fixed
 - HSE: a case that HSE changes now updates our copy when the raw store reloads it (#41). For the 431 HSE cases that share their ID with an EA case, the update never happened, but the load still counted it as updated. Every lookup of a known HSE case is now HSE's own, a successful update is counted as an update, and an update that fails is counted as an error. An update leaves the case's offences as they are.
 
