@@ -1,14 +1,36 @@
 ---
 session: Auth contract v3
 type: bugfix
-status: active
+status: closed
 opened: 2026-12-25
+closed: 2026-12-25
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-25; copied to .claude/plans/ at close
+plan: .claude/plans/auth-contract-v3.md   # approved 2026-12-25
 issue: "#65"
+outcome: success
+summary: >
+  The tenant image now refuses a tenant role of viewer (auth contract v3, C9, K17); the roles are
+  owner, admin and member. org_kind is not used (K46 n.a.), and nothing is keyed by org_id (C3c none).
+  e3c60b2a, CI green on 6366d2ba; #65 commented on and closed. Code only; it ships with the next release.
+decisions:
+  - what: K46 n.a. (enforcement doesn't read org_kind)
+    why: published data is the same for every account; there are no org features to limit
+    result: recorded in Tenant.Actor's moduledoc and in #65
+  - what: code only
+    why: Jason, 2026-12-25; auth no longer issues viewer tokens, so this isn't a live hole
+    result: ships with the next release
+lessons:
+  - Auth reached v0.16.0 (contracts v3 to v6) before this landed. A heads-up issue marked "nothing to do until" is worth re-checking against auth's prod version at each session start.
+artifacts:
+  - lib/ehs_enforcement/tenant/actor.ex
+  - frontend/src/lib/stores/session.ts
+  - test/ehs_enforcement_web/plugs/jwt_auth_test.exs
+  - test/support/tenant_session.ex
+enables:
+  - the next release (0.3.6) carries it
 ---
 
-# Session: Auth contract v3 (ACTIVE)
+# Session: Auth contract v3 (CLOSED)
 
 ## Problem
 
@@ -24,9 +46,9 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 - ✅ Reproduce: `viewer` refused and `org_kind` tests (fail first); `viewer` fixtures moved to `member`
 - ✅ Fix: `Tenant.Actor` roles and type; `session.ts` role type
-- ⬜ Verify: C3c (no `org_id`-keyed rows); the profile's Checks; grep for tenant `viewer`
-- ⬜ Push (your go), CI green
-- ⬜ Close: CHANGELOG, v0.4 row, #65 comment and close (your go), session close
+- ✅ Verify: C3c (no `org_id`-keyed rows); the profile's Checks; grep for tenant `viewer`
+- ✅ Push (your go), CI green
+- ✅ Close: CHANGELOG, v0.4 row, #65 comment and close (your go), session close
 
 ## Pass rule (fixed)
 
@@ -73,4 +95,21 @@ None.
 - **Grep:** no tenant-role `viewer` is left. The remaining hits are the refusal test, a comment, and `apps.test.ts`'s app role `control: 'viewer'`.
 - **C3c:** nothing in `lib/` keys data by `org_id` (it's only on `Tenant.Actor`), so there's nothing to re-key.
 - **The pre-commit hook passed:** format, compile, credo, codegen, and the frontend's format, lint, check and check:admin. The pre-push hook runs the rest.
+- **Pushed** `7bc4c1a1..6366d2ba`. The pre-push hook passed: dialyzer, sobelow, deps.audit, admin and tenant tests, the frontend test:run and both builds. CI run 51841864074 passed all 5 jobs.
+
+## Outcome
+
+**Success** (code only). `e3c60b2a` refuses a tenant role of `viewer`; CI green on `6366d2ba`; #65 commented on and closed.
+
+Pass rule:
+1. **PASS:** the viewer-refused test failed before the fix (36/37) and passes after; the edited tests pass.
+2. **PASS:** every Check passes (the pre-commit and pre-push hooks: admin and tenant ExUnit, dialyzer, sobelow, deps.audit, and the frontend).
+3. **PASS:** no tenant-role `viewer` is left (only the refusal test, a comment and an app role).
+4. **PASS:** pushed; CI run 51841864074 passed all 5 jobs; #65 commented on and closed.
+
+- **Findings:** none. **Parked:** none.
+- **Docs:** none changed. The auth contract is auth's doc, and the K17/K46 answers are in #65 and `Tenant.Actor`.
+- **Changelog:** Unreleased, Security (the viewer refusal).
+- **Knowledge:** none.
+- **Roadmap:** the v0.4 Must row #65 is ✅.
 
