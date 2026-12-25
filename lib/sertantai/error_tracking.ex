@@ -14,7 +14,7 @@ defmodule Sertantai.ErrorTracking do
     auth header, cookies and the client-IP headers, and no remote address is read.
   - `before_send/1`, for `config :sentry, before_send: {Sertantai.ErrorTracking,
     :before_send}`: the event's text (the message, exception values, `extra` and
-    breadcrumbs) has email- and JWT-shaped strings redacted (`redact_text/1`),
+    breadcrumbs) has email-, JWT- and API-key-shaped strings redacted (`redact_text/1`),
     because `Logger.error` text and `inspect/1` of an error can hold them.
   """
 
@@ -31,6 +31,8 @@ defmodule Sertantai.ErrorTracking do
 
   @email ~r/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
   @jwt ~r/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?/
+  # A fleet API key (hub docs/api-keys.md §2): sk_sert_<id>_<secret>.
+  @api_key ~r/sk_sert_[A-Za-z0-9_]+/
 
   @doc "Options for `Sentry.PlugContext` in the endpoint."
   @spec plug_context_opts() :: keyword()
@@ -72,10 +74,13 @@ defmodule Sertantai.ErrorTracking do
   @spec no_remote_address(Conn.t()) :: nil
   def no_remote_address(_conn), do: nil
 
-  @doc "Replace email- and JWT-shaped substrings with `[email]` and `[jwt]`."
+  @doc "Replace API-key-, JWT- and email-shaped substrings with `[api_key]`, `[jwt]` and `[email]`."
   @spec redact_text(term()) :: term()
   def redact_text(text) when is_binary(text) do
-    text |> String.replace(@jwt, "[jwt]") |> String.replace(@email, "[email]")
+    text
+    |> String.replace(@api_key, "[api_key]")
+    |> String.replace(@jwt, "[jwt]")
+    |> String.replace(@email, "[email]")
   end
 
   def redact_text(other), do: other

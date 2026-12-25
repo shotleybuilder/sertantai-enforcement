@@ -22,7 +22,8 @@
 		user = null,
 		apps = [],
 		onSignOut,
-		signedOut
+		signedOut,
+		wide = false
 	}: {
 		appName: string;
 		homeHref: string;
@@ -32,6 +33,8 @@
 		apps?: AppLink[];
 		onSignOut: () => void;
 		signedOut?: Snippet;
+		/** Full width (the same side padding) for an app whose pages are PageShell `full`. */
+		wide?: boolean;
 	} = $props();
 
 	// The open disclosure: a group's label, 'apps', or null. The mobile menu is separate.
@@ -41,9 +44,24 @@
 
 	const isGroup = (item: NavItem): item is NavGroup => 'items' in item;
 
+	// One current link at most: an exact match, else the longest link whose href
+	// is a parent of the path. '/' and homeHref only ever match exactly, so an
+	// app's home link stays unlit on its child pages.
+	const hrefs = $derived(
+		links.flatMap((item) => (isGroup(item) ? item.items : [item])).map((l) => l.href)
+	);
+	const currentHref = $derived.by(() => {
+		if (hrefs.includes(path)) return path;
+		let best: string | null = null;
+		for (const href of hrefs) {
+			if (href === '/' || href === homeHref || !path.startsWith(href + '/')) continue;
+			if (best === null || href.length > best.length) best = href;
+		}
+		return best;
+	});
+
 	function isCurrent(href: string): boolean {
-		if (href === path) return true;
-		return href !== '/' && path.startsWith(href + '/');
+		return href === currentHref;
 	}
 
 	function toggle(key: string) {
@@ -65,14 +83,17 @@
 
 	const linkClass = (href: string) =>
 		isCurrent(href)
-			? 'text-brand border-b-2 border-brand pb-0.5'
-			: 'text-ink-soft hover:text-ink border-b-2 border-transparent pb-0.5';
+			? 'whitespace-nowrap text-brand border-b-2 border-brand pb-0.5'
+			: 'whitespace-nowrap text-ink-soft hover:text-ink border-b-2 border-transparent pb-0.5';
 </script>
 
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header bind:this={header} class="border-b border-line bg-raised">
-	<div class="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+	<div
+		class="mx-auto flex h-14 items-center gap-4 px-4 sm:px-6 lg:px-8 {wide ? '' : 'max-w-page'}"
+		data-wide={wide}
+	>
 		<a href={homeHref} class="flex shrink-0 items-center gap-2 font-semibold text-ink">
 			<SertantaiMark size={24} title="" />
 			<span>{appName}</span>
@@ -84,7 +105,11 @@
 					<div class="relative">
 						<button
 							type="button"
-							class="flex items-center gap-1 text-ink-soft hover:text-ink"
+							class="flex items-center gap-1 whitespace-nowrap {item.items.some((sub) =>
+								isCurrent(sub.href)
+							)
+								? 'text-brand'
+								: 'text-ink-soft hover:text-ink'}"
 							aria-expanded={open === item.label}
 							onclick={() => toggle(item.label)}
 						>
@@ -134,7 +159,7 @@
 				<div class="relative">
 					<button
 						type="button"
-						class="flex items-center gap-1 text-ink-soft hover:text-ink"
+						class="flex items-center gap-1 whitespace-nowrap text-ink-soft hover:text-ink"
 						aria-expanded={open === 'apps'}
 						onclick={() => toggle('apps')}
 					>
@@ -176,11 +201,15 @@
 		<div class="hidden items-center gap-3 text-sm md:flex">
 			<ThemeToggle />
 			{#if user}
-				<span class="text-muted">{user.email}</span>
+				<span class="max-w-48 truncate text-muted" title={user.email}>{user.email}</span>
 				{#if user.role}
 					<span class="sx-badge">{user.role}</span>
 				{/if}
-				<button type="button" class="text-muted hover:text-ink" onclick={onSignOut}>
+				<button
+					type="button"
+					class="whitespace-nowrap text-muted hover:text-ink"
+					onclick={onSignOut}
+				>
 					Sign Out
 				</button>
 			{:else if signedOut}

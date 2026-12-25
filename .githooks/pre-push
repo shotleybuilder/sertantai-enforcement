@@ -14,11 +14,18 @@ pushed_files() {
     while read -r local_ref local_sha remote_ref remote_sha; do
         { [ -z "$local_sha" ] || [ "$local_sha" = "$zero" ]; } && continue
         if [ "$remote_sha" = "$zero" ]; then
-            git log --name-only --format= "$local_sha" --not --remotes
+            git log --name-only --format= "$local_sha" --not --remotes || unlisted
         else
-            git diff --name-only "$remote_sha" "$local_sha"
+            git diff --name-only "$remote_sha" "$local_sha" 2>/dev/null || unlisted
         fi
     done | sort -u | sed '/^$/d'
+}
+
+# When git can't list a push (say the remote sha isn't here), name one backend and
+# one frontend stand-in, so it counts as code and every check runs (hub's #63 rule).
+unlisted() {
+    echo ":unlisted:"
+    echo "frontend/:unlisted:"
 }
 
 # git's ref lines arrive on stdin once: keep them for the light check

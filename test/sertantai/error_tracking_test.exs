@@ -113,25 +113,35 @@ defmodule Sertantai.ErrorTrackingTest do
     assert ErrorTracking.redact_text(nil) == nil
   end
 
+  @api_key "sk_sert_abcdefgh2345_" <> String.duplicate("0f", 32)
+
+  test "redact_text replaces a fleet API key, whole" do
+    assert ErrorTracking.redact_text("exchange failed for #{@api_key}.") ==
+             "exchange failed for [api_key]."
+
+    assert ErrorTracking.redact_text("Bearer #{@api_key}") == "Bearer [api_key]"
+    assert ErrorTracking.redact_text("sk_sert is a prefix") == "sk_sert is a prefix"
+  end
+
   test "before_send redacts the message, exception values, extra and breadcrumbs" do
     event = %Sentry.Event{
       event_id: "x",
       timestamp: "t",
       message: %Message{
         message: "sign-in failed for %s",
-        formatted: "sign-in failed for someone@example.com",
+        formatted: "sign-in failed for someone@example.com with #{@api_key}",
         params: ["someone@example.com"]
       },
       exception: [
         %SentryException{
           type: "Ash.Error.Invalid",
-          value: "email: someone@example.com, token #{@jwt3}"
+          value: "email: someone@example.com, token #{@jwt3}, key #{@api_key}"
         }
       ],
       extra: %{"reason" => "for someone@example.com", "session_token" => "abc", "count" => 3},
       breadcrumbs: [
         %Breadcrumb{
-          message: "GET /x?t=#{@jwt3}",
+          message: "GET /x?t=#{@jwt3} #{@api_key}",
           data: %{"to" => "someone@example.com"}
         },
         %{message: "plain someone@example.com", data: %{code: "123"}}
@@ -143,9 +153,10 @@ defmodule Sertantai.ErrorTrackingTest do
 
     refute text =~ "someone@example.com"
     refute text =~ "eyJ"
+    refute text =~ "sk_sert_"
     refute text =~ "abc"
     refute text =~ "\"123\""
-    assert out.message.formatted == "sign-in failed for [email]"
+    assert out.message.formatted == "sign-in failed for [email] with [api_key]"
     assert hd(out.exception).type == "Ash.Error.Invalid"
     assert out.extra["count"] == 3
     assert out.event_id == "x"

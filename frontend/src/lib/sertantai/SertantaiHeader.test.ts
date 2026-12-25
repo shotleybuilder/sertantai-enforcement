@@ -85,6 +85,47 @@ describe('SertantaiHeader', () => {
 		);
 	});
 
+	it('marks only the longest matching parent current', () => {
+		setup({
+			homeHref: '/app',
+			path: '/app/practice/3',
+			links: [
+				{ href: '/app', label: 'Overview' },
+				{ href: '/app/practice', label: 'Practice' }
+			]
+		});
+		const current = within(main())
+			.getAllByRole('link')
+			.filter((a) => a.getAttribute('aria-current') === 'page');
+		expect(current.map((a) => a.textContent?.trim())).toEqual(['Practice']);
+	});
+
+	it('marks homeHref only on an exact match', () => {
+		setup({
+			homeHref: '/admin',
+			path: '/admin/users',
+			links: [
+				{ href: '/admin', label: 'Overview' },
+				{ href: '/admin/users', label: 'Users' }
+			]
+		});
+		const current = within(main())
+			.getAllByRole('link')
+			.filter((a) => a.getAttribute('aria-current') === 'page');
+		expect(current.map((a) => a.textContent?.trim())).toEqual(['Users']);
+	});
+
+	it('lights no link when only homeHref is a parent', () => {
+		setup({
+			homeHref: '/admin',
+			path: '/admin/other',
+			links: [{ href: '/admin', label: 'Overview' }]
+		});
+		expect(
+			within(main()).getByRole('link', { name: 'Overview' }).hasAttribute('aria-current')
+		).toBe(false);
+	});
+
 	it('opens a group by its button and closes it with Escape', async () => {
 		setup();
 		const button = within(main()).getByRole('button', { name: 'Plans' });
@@ -145,6 +186,35 @@ describe('SertantaiHeader', () => {
 		await fireEvent.click(within(main()).getByRole('button', { name: 'Apps' }));
 		expect(screen.getByRole('link', { name: 'SIF' }).getAttribute('href')).toBe(
 			'https://sif.sertantai.com'
+		);
+	});
+
+	it('keeps the page width by default, and drops it when wide', () => {
+		const { container, unmount } = setup();
+		const row = () => container.querySelector('header > div');
+		expect(row()?.className).toContain('max-w-page');
+		unmount();
+		const wide = setup({ wide: true });
+		expect(wide.container.querySelector('header > div')?.className).not.toContain('max-w-');
+	});
+
+	it('truncates a long email and keeps it whole in its title', () => {
+		setup({ user: { email: 'a.very.long.address@example.org', role: 'member' } });
+		const email = screen.getByText('a.very.long.address@example.org');
+		expect(email.className).toContain('truncate');
+		expect(email.getAttribute('title')).toBe('a.very.long.address@example.org');
+	});
+
+	it('keeps links and Sign Out on one line', () => {
+		setup();
+		expect(within(main()).getByRole('link', { name: 'Dashboard' }).className).toContain(
+			'whitespace-nowrap'
+		);
+		expect(within(main()).getByRole('button', { name: /Plans/ }).className).toContain(
+			'whitespace-nowrap'
+		);
+		expect(screen.getByRole('button', { name: 'Sign Out' }).className).toContain(
+			'whitespace-nowrap'
 		);
 	});
 });

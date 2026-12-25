@@ -18,7 +18,11 @@
 #     sourced:  sertantai_is_doc <path>   (0 = a doc)
 #     executed: "$ROOT/.githooks/sertantai-light.sh" docs-only "${FILES[@]}"
 #               exits 0 when every file is a doc (skip the long checks), 1 otherwise.
-#   Docs are *.md, docs/**, .claude/sessions/**, .claude/plans/**, .claude/reviews/**.
+#   Docs are root *.md files, docs/**, .claude/{sessions,plans,versions,reviews}/** and
+#   .claude/session-profile.md (read by the session commands and agents, never by CI):
+#   exactly CI's paths-ignore, CI_DOCS_ONLY_GLOBS in devkit/deploy/lib.sh (the two must
+#   agree; devkit/test/run.sh checks it). A nested .md (a help page, a skill) is code.
+#   Classify with deletions included (no --diff-filter), or a deleted code file is missed.
 #
 # Tenant names never go in a repo: they are read from
 # ~/.config/sertantai/tenant-names (override: SERTANTAI_TENANT_NAMES), one per
@@ -138,10 +142,13 @@ light_pre_push() {
   rm -f "$diff" "$msgs"
 }
 
-# The docs-only rule, shared by every repo: a change of only these runs only the light checks
+# The docs-only rule, shared by every repo: a change of only these runs only the light checks.
+# It matches CI_DOCS_ONLY_GLOBS (devkit/deploy/lib.sh), CI's paths-ignore, path for path.
 sertantai_is_doc() { # <path>
   case "$1" in
-    .claude/sessions/*|.claude/plans/*|.claude/reviews/*|docs/*|*.md) return 0 ;;
+    .claude/sessions/*|.claude/plans/*|.claude/versions/*|.claude/reviews/*|.claude/session-profile.md|docs/*) return 0 ;;
+    */*) return 1 ;;   # a nested .md (help page, skill, README) is code, as in CI
+    *.md) return 0 ;;
     *) return 1 ;;
   esac
 }

@@ -24,4 +24,12 @@ describe('SertantaiFooter', () => {
 		render(SertantaiFooter);
 		expect(screen.queryByRole('navigation')).toBeNull();
 	});
+
+	it('keeps the page width by default, and drops it when wide', () => {
+		const { container, unmount } = render(SertantaiFooter);
+		expect(container.querySelector('footer > div')?.className).toContain('max-w-page');
+		unmount();
+		const wide = render(SertantaiFooter, { wide: true });
+		expect(wide.container.querySelector('footer > div')?.className).not.toContain('max-w-');
+	});
 });

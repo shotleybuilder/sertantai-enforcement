@@ -92,15 +92,30 @@ describe('text redaction', () => {
 		expect(redactText(undefined)).toBeUndefined();
 	});
 
+	it('replaces a fleet API key, whole', () => {
+		const key = `sk_sert_abcdefgh2345_${'0f'.repeat(32)}`;
+		expect(redactText(`exchange failed for ${key}.`)).toBe('exchange failed for [api_key].');
+		expect(redactText(`Bearer ${key}`)).toBe('Bearer [api_key]');
+		expect(redactText('sk_sert is a prefix')).toBe('sk_sert is a prefix');
+	});
+
 	it('redacts the message, exception values and breadcrumbs of an event', () => {
 		const event = {
 			type: undefined,
-			message: 'failed for someone@example.com',
+			message: `failed for someone@example.com with sk_sert_abcdefgh2345_${'0f'.repeat(32)}`,
 			exception: {
-				values: [{ type: 'Error', value: `bad token ${JWT3} for someone@example.com` }]
+				values: [
+					{
+						type: 'Error',
+						value: `bad token ${JWT3} for someone@example.com, key sk_sert_abcdefgh2345_${'0f'.repeat(32)}`
+					}
+				]
 			},
 			breadcrumbs: [
-				{ category: 'console', message: 'saving someone@example.com' },
+				{
+					category: 'console',
+					message: `saving someone@example.com sk_sert_abcdefgh2345_${'0f'.repeat(32)}`
+				},
 				{ category: 'navigation', data: { from: '/users/someone@example.com', to: '/' } }
 			]
 		} as ErrorEvent;
@@ -109,6 +124,7 @@ describe('text redaction', () => {
 		const text = JSON.stringify(out);
 		expect(text).not.toContain('someone@example.com');
 		expect(text).not.toContain('eyJ');
+		expect(text).not.toContain('sk_sert_');
 		expect(out.exception?.values?.[0].type).toBe('Error');
 	});
 });

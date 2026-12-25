@@ -6,8 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Security
+
+- Error reports now redact fleet API keys (`sk_sert_…`) before they leave the app, in the backend and both frontends (#57).
+
 ### Fixed
 
+- A page left open over a deploy now reloads once when it next navigates, instead of showing an error page (#66).
 - SEPA: a penalty that SEPA changes now updates our notice, and the scrape counts it as updated. Before, the update was dropped silently (#31).
 - SEPA: a costs recovery or undertaking for the same person on the same date as a penalty is now stored as its own notice. New ones get type-qualified IDs (`sepa_cr_…`, `sepa_und_…`). Those already stored keep their IDs and are still matched (#31).
 

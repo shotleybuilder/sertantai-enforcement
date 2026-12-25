@@ -40,6 +40,8 @@ const DENY_PARAMS = [
 const MASK = '*********';
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const JWT = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?/g;
+// A fleet API key (hub docs/api-keys.md §2): sk_sert_<id>_<secret>.
+const API_KEY = /sk_sert_[A-Za-z0-9_]+/g;
 
 /** Whether a param name holds a credential or an email. */
 export function isSensitiveKey(key: string): boolean {
@@ -47,10 +49,10 @@ export function isSensitiveKey(key: string): boolean {
 	return SENSITIVE_KEYS.includes(k) || SENSITIVE_SUFFIXES.some((s) => k.endsWith(s));
 }
 
-/** Replace email- and JWT-shaped substrings with [email] and [jwt]. */
+/** Replace API-key-, JWT- and email-shaped substrings with [api_key], [jwt] and [email]. */
 export function redactText<T>(text: T): T {
 	if (typeof text !== 'string') return text;
-	return text.replace(JWT, '[jwt]').replace(EMAIL, '[email]') as T;
+	return text.replace(API_KEY, '[api_key]').replace(JWT, '[jwt]').replace(EMAIL, '[email]') as T;
 }
 
 /** Mask sensitive query params in a URL (absolute or relative). */

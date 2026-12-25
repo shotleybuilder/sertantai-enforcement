@@ -27,6 +27,11 @@
 	}
 }
 
+/* The page width: the header and PageShell's default (max-w-page) share it. */
+:root {
+	--sx-page-max: 80rem;
+}
+
 /* Light values (the defaults). The accent defaults to the brand (the hub). */
 :root {
 	--sx-surface: #f6f7f3;
@@ -205,19 +210,19 @@
 	--sx-accent-soft: #264038;
 }
 
-:root[data-app='assessment'] {
+:root[data-app='control'] {
 	--sx-accent: #6a3dc0;
 	--sx-accent-strong: #482983;
 	--sx-accent-soft: #ede8f7;
 }
 @media (prefers-color-scheme: dark) {
-	:root[data-app='assessment']:not([data-theme='light']) {
+	:root[data-app='control']:not([data-theme='light']) {
 		--sx-accent: #b89cff;
 		--sx-accent-strong: #d8c9ff;
 		--sx-accent-soft: #363643;
 	}
 }
-:root[data-app='assessment'][data-theme='dark'] {
+:root[data-app='control'][data-theme='dark'] {
 	--sx-accent: #b89cff;
 	--sx-accent-strong: #d8c9ff;
 	--sx-accent-soft: #363643;
@@ -255,6 +260,7 @@
 	--color-info-soft: var(--sx-info-soft);
 	--font-sans: 'Public Sans Variable', 'Public Sans', system-ui, -apple-system, sans-serif;
 	--radius-sx: 0.5rem;
+	--container-page: var(--sx-page-max);
 }
 
 @layer base {
@@ -367,6 +373,13 @@
 	:where([type='checkbox'], [type='radio']) {
 		background-color: var(--sx-raised);
 		border-color: var(--sx-line-strong);
+	}
+	/* Checked: the brand fill under the forms plugin's white tick or dot. Without this
+	   the rule above (a later layer than the plugin's base) keeps a checked control
+	   raised, and its tick vanishes (hub#56). */
+	:where([type='checkbox']:checked, [type='radio']:checked, [type='checkbox']:indeterminate) {
+		background-color: var(--sx-brand);
+		border-color: transparent;
 	}
 	.sx-input::placeholder {
 		color: var(--sx-faint);

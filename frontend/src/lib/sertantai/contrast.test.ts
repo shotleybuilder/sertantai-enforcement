@@ -96,7 +96,7 @@ describe('sertantai.css', () => {
 	});
 
 	it('has an accent block for each app, light and dark', () => {
-		expect(apps.sort()).toEqual(['assessment', 'calibration', 'compliance', 'enforcement', 'sif']);
+		expect(apps.sort()).toEqual(['calibration', 'compliance', 'control', 'enforcement', 'sif']);
 		for (const app of apps) {
 			expect(get(`:root[data-app='${app}'][data-theme='dark']`)).toEqual(
 				get(`:root[data-app='${app}']:not([data-theme='light'])`)
@@ -112,7 +112,7 @@ describe('sertantai.css', () => {
 		expect(failures({ ...light, ...darkChoice })).toEqual([]);
 	});
 
-	it.each(['assessment', 'calibration', 'compliance', 'enforcement', 'sif'])(
+	it.each(['calibration', 'compliance', 'control', 'enforcement', 'sif'])(
 		'passes AA for the %s accent in light and dark',
 		(app) => {
 			expect(failures({ ...light, ...get(`:root[data-app='${app}']`) })).toEqual([]);
