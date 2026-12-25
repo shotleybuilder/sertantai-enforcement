@@ -40,6 +40,8 @@ defmodule EhsEnforcement.Enforcement.Notice do
       # Performance indexes for dashboard metrics calculations
       index([:offence_action_date], name: "notices_offence_action_date_index")
       index([:agency_id], name: "notices_agency_id_index")
+      # The offender totals aggregates (Offender)
+      index([:offender_id], name: "notices_offender_id_index")
 
       # Composite index for common query patterns (agency + date filtering)
       index([:agency_id, :offence_action_date], name: "notices_agency_date_index")

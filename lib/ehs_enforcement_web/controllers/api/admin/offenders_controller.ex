@@ -6,7 +6,7 @@ defmodule EhsEnforcementWeb.Api.Admin.OffendersController do
   """
   use EhsEnforcementWeb, :controller
 
-  import EhsEnforcementWeb.Api.OffendersController, only: [serialize_offender: 1]
+  import EhsEnforcementWeb.Api.OffendersController, only: [serialize_offender: 1, totals: 0]
   alias EhsEnforcement.Enforcement.Offender
 
   @doc """
@@ -20,7 +20,8 @@ defmodule EhsEnforcementWeb.Api.Admin.OffendersController do
 
     with {:ok, offender_record} <- Ash.get(Offender, id, actor: actor),
          {:ok, updated_offender} <-
-           Ash.update(offender_record, Map.drop(params, ["id"]), actor: actor) do
+           Ash.update(offender_record, Map.drop(params, ["id"]), actor: actor),
+         {:ok, updated_offender} <- Ash.load(updated_offender, totals(), actor: actor) do
       conn
       |> json(%{
         success: true,

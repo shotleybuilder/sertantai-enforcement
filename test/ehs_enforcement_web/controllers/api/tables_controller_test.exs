@@ -46,6 +46,20 @@ defmodule EhsEnforcementWeb.Api.TablesControllerTest do
 
   defp ids(rows), do: rows |> Enum.map(& &1["id"]) |> Enum.sort()
 
+  # Two live cases (£1,000 each), one archived, and one notice for the offender.
+  defp totals!(agency, offender) do
+    cases!(agency, offender, 2)
+    agency |> case_for(offender, "TAB-C-ARCHIVED") |> archive!()
+    notice!(agency, offender, "TAB-N-1", %{notice_date: Date.utc_today()})
+  end
+
+  defp assert_totals(rows, offender) do
+    row = Enum.find(rows, &(&1["id"] == offender.id))
+    assert row["total_cases"] == 2
+    assert row["total_notices"] == 1
+    assert Decimal.equal?(Decimal.new(row["total_fines"]), Decimal.new("2000.00"))
+  end
+
   describe "tenant image" do
     @describetag :tenant_only
 
@@ -70,6 +84,11 @@ defmodule EhsEnforcementWeb.Api.TablesControllerTest do
       for table <- ~w(offenders offences legislation) do
         assert is_list(json_response(get(ctx.conn, "/api/tables/#{table}"), 200)), table
       end
+    end
+
+    test "offenders carry their real totals", ctx do
+      totals!(ctx.agency, ctx.offender)
+      assert_totals(json_response(get(ctx.conn, "/api/tables/offenders"), 200), ctx.offender)
     end
 
     test "notices, agencies and unknown tables aren't served whole", %{conn: conn} do
@@ -191,6 +210,11 @@ defmodule EhsEnforcementWeb.Api.TablesControllerTest do
       assert ids(json_response(conn, 200)) == cases |> Enum.map(& &1.id) |> Enum.sort()
       assert get_resp_header(conn, "cache-control") == ["no-store"]
       assert get_resp_header(conn, "etag") == []
+    end
+
+    test "offenders carry their real totals in the admin image too", ctx do
+      totals!(ctx.agency, ctx.offender)
+      assert_totals(json_response(get(ctx.conn, "/api/tables/offenders"), 200), ctx.offender)
     end
 
     test "notices search works in the admin image too", ctx do

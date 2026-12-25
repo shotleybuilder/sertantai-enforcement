@@ -27,9 +27,6 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
       assert offender.local_authority == "Manchester"
       assert offender.postcode == "M1 1AA"
       assert offender.business_type == :limited_company
-      assert offender.total_cases == 0
-      assert offender.total_notices == 0
-      assert offender.total_fines == Decimal.new("0")
     end
 
     test "normalizes company names" do
@@ -96,44 +93,7 @@ defmodule EhsEnforcement.Enforcement.OffenderTest do
       assert length(results) == 2
     end
 
-    test "updates offender statistics" do
-      attrs = %{name: "Test Company Ltd"}
-      assert {:ok, offender} = Enforcement.create_offender(attrs)
-
-      fine_amount = Decimal.new("5000.00")
-
-      assert {:ok, updated_offender} =
-               Enforcement.update_offender_statistics(
-                 offender,
-                 %{fine_amount: fine_amount}
-               )
-
-      assert updated_offender.total_cases == 1
-      assert updated_offender.total_notices == 1
-      assert Decimal.equal?(updated_offender.total_fines, fine_amount)
-    end
-
-    test "calculates enforcement count" do
-      attrs = %{
-        name: "Test Company Ltd"
-      }
-
-      assert {:ok, offender} = Enforcement.create_offender(attrs)
-
-      # Update statistics separately using the update_statistics action
-      assert {:ok, updated_offender} =
-               Enforcement.update_offender_statistics(
-                 offender,
-                 %{fine_amount: Decimal.new("1000")}
-               )
-
-      # Load with calculation - should be total_cases + total_notices
-      offender_with_calc =
-        Enforcement.get_offender!(updated_offender.id, load: [:enforcement_count])
-
-      # After one update_statistics call, total_cases = 1, total_notices = 1
-      assert offender_with_calc.enforcement_count == 2
-    end
+    # The totals are aggregates now: offender_totals_test.exs.
   end
 
   describe "find_or_create_offender/1" do

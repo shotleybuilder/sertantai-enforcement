@@ -42,6 +42,7 @@ defmodule EhsEnforcementWeb.Api.TablesController do
         chunks =
           resource
           |> Ash.Query.for_read(:read, %{}, actor: actor)
+          |> Ash.Query.load(aggregate_names(resource))
           |> Chunks.stream(:id, chunk_size())
           |> Stream.map(&rows(&1, resource))
 
@@ -49,12 +50,20 @@ defmodule EhsEnforcementWeb.Api.TablesController do
     end
   end
 
-  @doc "Records as maps of every attribute, as the SPA reads them."
+  @doc """
+  Records as maps of every attribute and aggregate, as the SPA reads them. Of
+  the served tables only offenders has aggregates: its totals.
+  """
   @spec rows([struct()], module()) :: [map()]
   def rows(records, resource) do
-    names = resource |> Ash.Resource.Info.attributes() |> Enum.map(& &1.name)
+    names =
+      Enum.map(Ash.Resource.Info.attributes(resource), & &1.name) ++ aggregate_names(resource)
+
     Enum.map(records, &Map.take(&1, names))
   end
+
+  defp aggregate_names(resource),
+    do: resource |> Ash.Resource.Info.aggregates() |> Enum.map(& &1.name)
 
   @doc false
   def chunk_size, do: Application.get_env(:ehs_enforcement, :table_chunk_size, Chunks.size())

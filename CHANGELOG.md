@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Offenders' total cases, notices and fines are now real on `/offenders`, `/reports/offenders` and the admin offender page. They are counted from each offender's live cases and notices, never stored, so they can't go stale. Before, all but a handful showed 0 and £0.
+
+### Operators
+
+- This release's migration drops the stored `total_cases`, `total_notices` and `total_fines` columns from `offenders`, and adds indexes on `cases.offender_id` and `notices.offender_id`, in both schemas. `--migrate` runs it; there is no backfill.
+
 ## [0.3.4] - 2026-12-25
 
 ### Security

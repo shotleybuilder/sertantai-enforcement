@@ -11,7 +11,7 @@ defmodule EhsEnforcementWeb.Api.OffendersController do
   def show(conn, %{"id" => id}) do
     actor = Ash.PlugHelpers.get_actor(conn)
 
-    case Ash.get(Offender, id, actor: actor) do
+    case Ash.get(Offender, id, load: totals(), actor: actor) do
       {:ok, offender_record} ->
         conn
         |> json(%{
@@ -37,6 +37,10 @@ defmodule EhsEnforcementWeb.Api.OffendersController do
         })
     end
   end
+
+  @doc false
+  # The aggregates serialize_offender/1 reads (Offender's totals are not stored).
+  def totals, do: [:total_cases, :total_notices, :total_fines]
 
   # Private serialization function
 

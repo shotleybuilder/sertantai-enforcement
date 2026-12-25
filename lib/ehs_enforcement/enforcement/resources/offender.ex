@@ -53,7 +53,6 @@ defmodule EhsEnforcement.Enforcement.Offender do
 
     publish(:create, ["created", :id])
     publish(:update, ["updated", :id])
-    publish(:update_statistics, ["stats_updated", :id])
   end
 
   attributes do
@@ -97,9 +96,6 @@ defmodule EhsEnforcement.Enforcement.Offender do
     # Aggregated statistics
     attribute(:first_seen_date, :date)
     attribute(:last_seen_date, :date)
-    attribute(:total_cases, :integer, default: 0)
-    attribute(:total_notices, :integer, default: 0)
-    attribute(:total_fines, :decimal, default: 0)
 
     create_timestamp(:inserted_at)
     update_timestamp(:updated_at)
@@ -191,9 +187,6 @@ defmodule EhsEnforcement.Enforcement.Offender do
         :industry,
         :first_seen_date,
         :last_seen_date,
-        :total_cases,
-        :total_notices,
-        :total_fines,
         :agencies,
         # EA-specific fields
         :company_registration_number,
@@ -257,29 +250,6 @@ defmodule EhsEnforcement.Enforcement.Offender do
           cast_atomic?: false
         )
       )
-    end
-
-    update :update_statistics do
-      require_atomic?(false)
-      accept([])
-      argument(:fine_amount, :decimal)
-
-      change(fn changeset, _context ->
-        fine_amount = Ash.Changeset.get_argument(changeset, :fine_amount) || Decimal.new("0")
-
-        # Get current values from the database record, defaulting to 0 if nil
-        current_cases = changeset.data.total_cases || 0
-        current_notices = changeset.data.total_notices || 0
-        current_fines = changeset.data.total_fines || Decimal.new("0")
-
-        new_fines = Decimal.add(current_fines, fine_amount)
-
-        # Set new values by incrementing
-        changeset
-        |> Ash.Changeset.force_change_attribute(:total_cases, current_cases + 1)
-        |> Ash.Changeset.force_change_attribute(:total_notices, current_notices + 1)
-        |> Ash.Changeset.force_change_attribute(:total_fines, new_fines)
-      end)
     end
 
     read :search do
@@ -416,34 +386,7 @@ defmodule EhsEnforcement.Enforcement.Offender do
           )
         end)
 
-        # 6. Recalculate statistics from actual data (don't trust existing totals)
-        require Ash.Query
-
-        # Count cases
-        total_cases =
-          EhsEnforcement.Enforcement.Case
-          |> Ash.Query.filter(offender_id == ^master_id)
-          |> Ash.count!(actor: context.actor)
-
-        # Count notices
-        total_notices =
-          EhsEnforcement.Enforcement.Notice
-          |> Ash.Query.filter(offender_id == ^master_id)
-          |> Ash.count!(actor: context.actor)
-
-        # Sum fines from cases
-        total_fines =
-          EhsEnforcement.Enforcement.Case
-          |> Ash.Query.filter(offender_id == ^master_id)
-          |> Ash.Query.select([:offence_fine])
-          |> Ash.read!(actor: context.actor)
-          |> Enum.reduce(Decimal.new(0), fn case_record, acc ->
-            Decimal.add(acc, case_record.offence_fine || Decimal.new(0))
-          end)
-
-        Logger.info(
-          "Recalculated stats: cases=#{total_cases}, notices=#{total_notices}, fines=#{total_fines}"
-        )
+        # 6. The totals are aggregates over the moved cases and notices: nothing to recalculate
 
         # 7. Merge array fields (agencies, industry_sectors) from duplicates
         all_agencies =
@@ -458,9 +401,6 @@ defmodule EhsEnforcement.Enforcement.Offender do
 
         # Apply all updates to master record
         changeset
-        |> Ash.Changeset.force_change_attribute(:total_cases, total_cases)
-        |> Ash.Changeset.force_change_attribute(:total_notices, total_notices)
-        |> Ash.Changeset.force_change_attribute(:total_fines, total_fines)
         |> Ash.Changeset.force_change_attribute(:agencies, all_agencies)
         |> Ash.Changeset.force_change_attribute(:industry_sectors, all_industry_sectors)
         |> Ash.Changeset.after_action(fn _changeset, result ->
@@ -491,6 +431,14 @@ defmodule EhsEnforcement.Enforcement.Offender do
     end
   end
 
+  # The totals come from the offender's live cases and notices, never stored
+  # (session 2026-11-28-offender-totals). Archived rows are left out (ash_archival).
+  aggregates do
+    count(:total_cases, :cases)
+    count(:total_notices, :notices)
+    sum(:total_fines, :cases, :offence_fine, default: 0)
+  end
+
   calculations do
     calculate :enforcement_count, :integer do
       calculation(expr(total_cases + total_notices))
@@ -499,7 +447,6 @@ defmodule EhsEnforcement.Enforcement.Offender do
 
   code_interface do
     define(:create, args: [:name])
-    define(:update_statistics)
     define(:search, args: [:query])
   end
 

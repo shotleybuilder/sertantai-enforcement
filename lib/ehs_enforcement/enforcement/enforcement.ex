@@ -43,7 +43,6 @@ defmodule EhsEnforcement.Enforcement do
       define(:create_offender, action: :create)
       define(:update_offender, action: :update)
       define(:search_offenders, action: :search, args: [:query])
-      define(:update_offender_statistics, action: :update_statistics)
     end
 
     resource EhsEnforcement.Enforcement.Case do
@@ -190,7 +189,6 @@ defmodule EhsEnforcement.Enforcement do
   - `update_offender/3` - Update existing offender
   - `search_offenders/2` - Search offenders with query
   - `fuzzy_search_offenders/2` - Fuzzy search using pg_trgm trigram similarity
-  - `update_offender_statistics/3` - Update offender statistics
   - `count_offenders!/1` - Count offenders with filtering
   - `count_offenders_cached!/1` - Cached count for performance
   - `count_offenders_monitored!/1` - Monitored count with logging

@@ -7,10 +7,10 @@ defmodule EhsEnforcement.Maintenance.RenormaliseOffendersTest do
   alias EhsEnforcement.Maintenance.RenormaliseOffenders
 
   # A row written under the old rule: the create action normalises, so the
-  # stale value is forced afterwards (update_statistics accepts no input).
+  # stale value is forced afterwards (on an empty :update).
   defp stale!(offender, value) do
     offender
-    |> Ash.Changeset.for_update(:update_statistics, %{}, actor: test_actor())
+    |> Ash.Changeset.for_update(:update, %{}, actor: test_actor())
     |> Ash.Changeset.force_change_attribute(:normalized_name, value)
     |> Ash.update!()
   end
