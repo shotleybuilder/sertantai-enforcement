@@ -1,14 +1,52 @@
 ---
 session: Scrape errors and 0.3.2
 type: bugfix
-status: active
+status: closed
 opened: 2026-12-24
+closed: 2026-12-25
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-24; copied to .claude/plans/ at close
+plan: .claude/plans/scrape-errors.md   # approved 2026-12-24
 depends_on: [2026-12-24-security-floors]
+outcome: success
+summary: >
+  The 7 open prod scrape errors (GlitchTip enforcement-backend 86-88, 94, 95, 97, 98) are fixed at
+  their causes and shipped as 0.3.2 (prod on 2026-12-24-f17a407): a blank AI provider is now "AI off"
+  and NRW falls back to its regex parser; the images carry pdftotext; MCA duplicates and HSE
+  withdrawals are no longer logged as errors.
+decisions:
+  - what: NRW parses with the regex parser when AI is off
+    why: prod has no AI provider or key; Jason, 2026-12-24
+    result: NrwCoordinator.parse_article/1; the regex parser finds the fixtures' cases
+  - what: MCA keeps its {:error, _} return and only stops logging a duplicate as an error
+    why: Agencies.Mca already counts a duplicate as existing, and a test expects the error
+    result: a smaller change than planned (Finding 2)
+  - what: poppler-utils without its recommends
+    why: 28.1 MB against 41.5 MB, and pdftotext runs without them
+    result: the images grew 36 MB, under the 50 MB stop
+  - what: the withdrawn HSE case question is parked
+    why: Jason, 2026-12-24 — only 2 cases are affected
+    result: Finding 5, Parked
+  - what: the prod deploy stays in this session, not a separate ops session
+    why: Jason, 2026-12-24, at /sertantai:deploy (the plan included the deploy)
+    result: start and prod gates recorded here
+lessons:
+  - The dev containers run the prod config, so dev reproduces prod's blank AI provider (AI.Client is Disabled in dev too) — a good place to check env-driven behaviour.
+  - glitchtip.sh has a read token only; resolving issues is a manual step in GlitchTip's UI.
+  - The dev admin serves on port 4012 inside its container, not 4002.
+artifacts:
+  - lib/ehs_enforcement/ai/client.ex, lib/ehs_enforcement/ai/client/disabled.ex
+  - lib/ehs_enforcement/scraping/api/nrw_coordinator.ex
+  - lib/ehs_enforcement/scraping/mca/mca_prosecution_processor.ex
+  - lib/ehs_enforcement/scraping/hse/raw_loader.ex
+  - config/runtime.exs, config/dev.exs, .dialyzer_ignore.exs
+  - Dockerfile, Dockerfile.debug, scripts/deployment/test-container.sh
+  - tests for the AI client, the NRW coordinator, the MCA processor and the raw loader
+  - docs-dev/ai/README.md, CHANGELOG.md (0.3.2), .claude/versions/v0.4.md
+enables:
+  - "v0.4 Must row 4: #41"
 ---
 
-# Session: Scrape errors and 0.3.2 (ACTIVE)
+# Session: Scrape errors and 0.3.2 (CLOSED)
 
 ## Problem
 
@@ -31,7 +69,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Verify: the profile's Checks; push (your go); CI green
 - ✅ Verify: release 0.3.2, build, local check, dev (start gate)
 - ✅ Verify: prod (prod gate); `pdftotext` in prod; GlitchTip resolved (your go) — resolving is Jason's, in GlitchTip's UI (the script reads only)
-- ⬜ Close: Findings (withdrawn cases), stack told, session close
+- ✅ Close: Findings (withdrawn cases), stack told, session close
 
 ## Pass rule (fixed)
 
@@ -108,6 +146,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Parking list
 
+None.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
@@ -125,3 +165,24 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| — | — | — | — | — | — |
+
+No agents were called.
+
+## Outcome
+
+0.3.2 is in prod (`2026-12-24-f17a407`) with the fixes for all 7 errors.
+
+**The pass rule:**
+1. PASS: the 9 new tests (5 groups) failed first, with the prod messages, and pass after the fixes.
+2. PASS: the profile's Checks all pass (admin 1,457, tenant 96, frontend 503; compile, format, credo, codegen, dialyzer, sobelow, deps-audit, both builds).
+3. PASS: healthy in dev (21 container checks, `deploy-dev.sh`) and in prod (smoke, final `--check-only`); `pdftotext` runs in the prod admin. Jason's hand checks in dev and prod were not done (remote on mobile: "the tests should carry it").
+4. PARTIAL: no error recurred. The HSE raw load ran clean on 0.3.2 at 23:20 UTC. Not yet checked: NRW (2026-12-29 05:00), and CAA and MCA (2027-01-15), for the next session. Marking the 7 resolved in GlitchTip is Jason's, in its UI: the script reads only.
+5. PASS: v0.4 Must row 3 ✅; the withdrawn-case question is Parked (Finding 5).
+
+**Findings:** 1, 4, 6 and 7 fixed; 2 and 3 accepted deviations; 5 (withdrawn HSE cases) and 8 (the libsctp line) parked.
+
+**Docs:** `docs-dev/ai/README.md` (AI off). No CLAUDE.md or routing change. Stack is told that blank AI means off and that the images carry poppler-utils; its compose needs no change.
+
+**Changelog:** 0.3.2's Fixed and Operators entries.
+
