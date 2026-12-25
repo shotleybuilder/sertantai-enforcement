@@ -29,7 +29,7 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 
 - ✅ Reproduce: the shared-ID, failed-update and coordinator-count tests; hse-pull's 90-day test
 - ✅ Fix: HSE-scoped lookups; `:scrape_result` metadata; offences only on create; the callers count it
-- ⬜ Fix: hse-pull re-checks cases for 90 days; cargo checks; `./install.sh` (your go)
+- ✅ Fix: hse-pull re-checks cases for 90 days; cargo checks; `./install.sh` (your go)
 - ⬜ Verify: the profile's Checks; push (your go); CI green
 - ⬜ Verify: release 0.3.3, build, local check, dev (start gate)
 - ⬜ Verify: prod (prod gate); the next hourly raw load clean
@@ -90,6 +90,7 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 | 3 | Low | tests | Deviations from the plan's tests: (a) the failed update is forced with an archived HSE case (it still holds the unique key, and reads hide it), not "an EA case alone": the identity is per agency, so an EA-only ID just lets the HSE case be created. (b) The coordinator's count is tested through a new `HseCaseCoordinator.count_saved/2` and `CaseProcessor.process_and_create_case/2`, not `scrape_batch/5`, whose stubbed run would spend 3 s per HSE request. The tests are in a new file: `hse/case_processor_test.exs` is skipped as a whole (`@moduletag :skip`). | Accepted | this session |
 | 4 | Low | `agencies/hse.ex` | `find_and_update_existing_case/2` uses the expression filter (`regulator_id == ^id and agency.code == :hse`) the coordinator already uses, in place of a keyword filter, because the `Agencies.Hse` path has no test. | Accepted | this session |
 | 5 | Info | checks | All the profile's Checks pass on `b7b0948c`: admin 1,461 passed (243 skipped), tenant 96, frontend 503; compile, format, credo, codegen, dialyzer, sobelow, deps-audit and both builds. Dialyzer first flagged an unmatched `with` in the coordinator, now `report_save_error/3`. | Fixed | `b7b0948c` |
+| 6 | Info | hse-pull | Jason's go, 2026-12-25: `./install.sh` rebuilt and installed `~/.local/bin/hse-pull` (dated 2026-12-25 08:33, was 2026-12-02), built from `b7b0948c` with the 90-day case window. The timer is still enabled; next run 2026-12-26 02:44. (The script's "timer NOT enabled" line is its fixed message; `is-enabled` says enabled.) | Fixed | `b7b0948c` |
 | 1 | Info | plan review | `sertantai:plan-reviewer` gave a Blocker, 5 Majors and a Nit; all were triaged into the approved plan (report: `.claude/reviews/2026-12-25-hse-case-updates-plan.md`). It chose C for point 1. | Fixed | the plan |
 
 ## Agent use
