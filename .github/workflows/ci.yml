@@ -30,104 +30,78 @@ env:
   # local git hooks check against; session 2026-11-30-blocking-hooks).
 
 jobs:
-  test:
-    name: Test ${{matrix.role}}
+  # Each part runs only when it changed since the last green run (scripts/ci/changed-parts.sh,
+  # a byte-identical copy of the hub's devkit/ci/changed-parts.sh; session 2026-12-25-ci-jobs,
+  # #64). Any doubt runs every part, and so does a changed path in no part (scripts/**,
+  # .githooks/**, .credo.exs...). A skipped job leaves the run `success`, so build.sh's
+  # require_ci_green is unchanged.
+  changes:
+    name: Changed parts
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      backend: ${{ steps.parts.outputs.backend }}
+      frontend: ${{ steps.parts.outputs.frontend }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
 
-    # Both image roles (docs-dev/architecture/admin-production-split.md §4.1): the
-    # role is fixed at compile time, so each is a separate build. The tenant leg runs
-    # only the :tenant / :tenant_only tests (test/test_helper.exs), including the
-    # tenant-router 404 checks.
-    env:
-      ENFORCEMENT_ROLE: ${{ matrix.role }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        role: ['admin', 'tenant']
-
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16   # AWS's mirror: Docker Hub refuses GitHub's runners (2026-12-16)
+      - name: Which parts changed
+        id: parts
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: ehs_enforcement_test
-        ports:
-          - 5434:5432   # config/test.exs uses the local Docker port
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          scripts/ci/changed-parts.sh --workflow ci.yml
+          backend='lib/** test/** config/** priv/** mix.exs mix.lock .tool-versions'
+          frontend='frontend/** .tool-versions'
+          all='.github/**'
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Elixir
-        uses: erlef/setup-beam@v1
-        with:
-          version-file: .tool-versions
-          version-type: strict
-
-      - name: Cache dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            deps
-            _build
-          key: ${{ runner.os }}-mix-${{ matrix.role }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-mix-${{ matrix.role }}-${{ hashFiles('.tool-versions') }}-
-
-      - name: Install dependencies
-        run: mix deps.get
-
-      - name: Compile dependencies
-        run: mix deps.compile
-
-      - name: Compile application
-        run: mix compile --warnings-as-errors
-
-      - name: Check formatting
-        run: mix format --check-formatted
-
-      - name: Create database
-        run: mix ecto.create
-
-      - name: Run migrations (two passes, workbench then public)
-        run: mix ehs.migrate
-
-      - name: Run tests
-        run: mix test --warnings-as-errors
-
-  quality:
-    name: Code Quality
+  # One job for every backend check, so the minute rounding is paid once (#64): quality,
+  # security, then both image roles' tests, one after the other. The role is fixed at
+  # compile time (admin-production-split.md §4.1), so the tenant has its own build path;
+  # its run takes only the :tenant / :tenant_only tests (test/test_helper.exs).
+  backend:
+    name: Backend Checks
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # The runner's own PostgreSQL, so no image is pulled: the public.ecr.aws mirror
+      # refused with "Data limit exceeded" on 2026-12-24 and twice on 2026-12-25, and Docker
+      # Hub refuses GitHub's runners. config/test.exs expects localhost:5434, postgres/postgres.
+      - name: Start PostgreSQL (the runner's, on 5434)
+        run: |
+          v=$(ls /etc/postgresql | sort -V | tail -1)
+          sudo sed -i -E "s/^#?port = [0-9]+/port = 5434/" "/etc/postgresql/$v/main/postgresql.conf"
+          sudo systemctl start postgresql
+          for _ in $(seq 30); do pg_isready -h localhost -p 5434 && break; sleep 1; done
+          pg_isready -h localhost -p 5434
+          sudo -u postgres psql -p 5434 -c "ALTER USER postgres PASSWORD 'postgres'"
+          echo "PostgreSQL $v on 5434"
+
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
           version-file: .tool-versions
           version-type: strict
 
-      - name: Cache dependencies
+      - name: Cache dependencies and both builds
         uses: actions/cache@v4
         with:
           path: |
             deps
             _build
-          key: ${{ runner.os }}-mix-quality-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
+          key: ${{ runner.os }}-mix-backend-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-mix-quality-${{ hashFiles('.tool-versions') }}-
-
-      - name: Install dependencies
-        run: mix deps.get
+            ${{ runner.os }}-mix-backend-${{ hashFiles('.tool-versions') }}-
 
       - name: Cache PLT files
         uses: actions/cache@v4
@@ -137,60 +111,28 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-plt-${{ hashFiles('.tool-versions') }}-
 
-      - name: Create PLT directory
-        run: mkdir -p priv/plts
+      - name: Install dependencies
+        run: mix deps.get
 
-      - name: Run Dialyzer
-        run: mix dialyzer --format github
+      - name: Compile (admin, warnings as errors)
+        run: mix compile --warnings-as-errors
+
+      - name: Check formatting
+        run: mix format --check-formatted
 
       - name: Run Credo
         run: mix credo --strict
 
       - name: Check Ash codegen
         run: mix ash.codegen --check
-        continue-on-error: false
 
-      # One semver per app (the fleet's versioning, 2026-11-29): mix.exs and
-      # frontend/package.json carry the same version; release.sh bumps both.
-      - name: Release versions match
+      - name: Run Dialyzer
         run: |
-          source scripts/deployment/lib.sh
-          version="$(release_version)"  # an assignment fails the step on mismatch
-          echo "Release version: $version"
-
-      - name: Deploy scripts parse
-        run: for f in scripts/deployment/*.sh; do bash -n "$f"; done
-
-  security:
-    name: Security Checks
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Elixir
-        uses: erlef/setup-beam@v1
-        with:
-          version-file: .tool-versions
-          version-type: strict
-
-      - name: Cache dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            deps
-            _build
-          key: ${{ runner.os }}-mix-security-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-mix-security-${{ hashFiles('.tool-versions') }}-
-
-      - name: Install dependencies
-        run: mix deps.get
+          mkdir -p priv/plts
+          mix dialyzer --format github
 
       - name: Run Sobelow security analysis
         run: mix sobelow --exit
-        continue-on-error: false
 
       # Ignores only the IDs in .deps-audit-ignore (each with its reason); the
       # pre-push hook runs the same script.
@@ -201,8 +143,41 @@ jobs:
         run: mix deps.unlock --check-unused
         continue-on-error: true
 
+      # One semver per app (the fleet's versioning, 2026-11-29): mix.exs and
+      # frontend/package.json carry the same version; release.sh bumps both.
+      - name: Release versions match
+        run: |
+          source scripts/deployment/lib.sh
+          version="$(release_version)"  # an assignment fails the step on mismatch
+          echo "Release version: $version"
+
+      - name: Deploy and CI scripts parse
+        run: for f in scripts/deployment/*.sh scripts/ci/*.sh; do bash -n "$f"; done
+
+      - name: Create database and migrate (two passes, workbench then public)
+        run: |
+          mix ecto.create
+          mix ehs.migrate
+
+      - name: Run tests (admin)
+        run: mix test --warnings-as-errors
+
+      - name: Compile (tenant, warnings as errors)
+        env:
+          ENFORCEMENT_ROLE: tenant
+          MIX_BUILD_PATH: _build/test_tenant
+        run: mix compile --warnings-as-errors
+
+      - name: Run tests (tenant)
+        env:
+          ENFORCEMENT_ROLE: tenant
+          MIX_BUILD_PATH: _build/test_tenant
+        run: mix test --warnings-as-errors
+
   frontend:
     name: Frontend Quality Checks
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
