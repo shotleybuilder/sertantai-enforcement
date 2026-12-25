@@ -28,7 +28,7 @@ This is v0.4 Must row 5. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 - ✅ Reproduce: the collision, legacy, update and unchanged tests
 - ✅ Fix: type-qualified IDs; `existing_notice/2` with the legacy match; `upsert_penalty/2`
 - ✅ Fix: the coordinator's `save_records/3`, nil-safe compare, counts and logging
-- ⬜ Verify: the profile's Checks; push (your go); CI green
+- ✅ Verify: the profile's Checks; push (your go); CI green
 - ⬜ Close: #31 comment (your go), the live run named, session close
 
 ## Pass rule (fixed)
@@ -67,6 +67,8 @@ This is v0.4 Must row 5. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 
 ## Parking list
 
+- **#31's live check:** the first `:monthly_scrape_sepa` (05:00 UTC on the 1st, admin image, `SepaCoordinator.scrape_batch`) after 0.3.4 reaches dev or prod. Its log should show Phase 3's Updated equal to Phase 2's updated, and new `sepa_cr_`/`sepa_und_` notices for the records that had collided. Jason is remote on 2026-12-25, and the session is code only. This goes to the next deploy session, and #31 stays open until then.
+
 ## Findings
 
 | # | Sev | Where | Finding | Triage | Fix |
@@ -92,3 +94,4 @@ This is v0.4 Must row 5. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
   - format, compile, credo, codegen, sobelow, deps-audit and dialyzer pass;
   - admin 1,467 passed (243 skipped); tenant 96 passed;
   - frontend: format, lint, check, check:admin, test:run and both builds pass.
+- **Push, 2026-12-25:** `6fbe0074..471dc085`, with the pre-push hook passing. CI on `471dc085` passed all 5 jobs.
