@@ -27,8 +27,8 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 
 ## Todo
 
-- ⬜ Reproduce: the shared-ID, failed-update and coordinator-count tests; hse-pull's 90-day test
-- ⬜ Fix: HSE-scoped lookups; `:scrape_result` metadata; offences only on create; the callers count it
+- ✅ Reproduce: the shared-ID, failed-update and coordinator-count tests; hse-pull's 90-day test
+- ✅ Fix: HSE-scoped lookups; `:scrape_result` metadata; offences only on create; the callers count it
 - ⬜ Fix: hse-pull re-checks cases for 90 days; cargo checks; `./install.sh` (your go)
 - ⬜ Verify: the profile's Checks; push (your go); CI green
 - ⬜ Verify: release 0.3.3, build, local check, dev (start gate)
@@ -86,6 +86,10 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 2 | Info | tests | Each new test failed first. Shared ID: `MultipleResults` (count 2), the fine stayed 27,300, and the run still counted `updated: 1` (prod's bug). Failed update: `updated: 1` for an update that never ran. Processor and coordinator: no `:scrape_result`, no `count_saved/2`. hse-pull: a case first seen 60 days ago wasn't re-fetched. All pass after the fixes; the scraping suite 736 passed, 73 skipped; hse-pull 27 + 13 passed, clippy `-D warnings` and fmt clean. | Fixed | this session |
+| 3 | Low | tests | Deviations from the plan's tests: (a) the failed update is forced with an archived HSE case (it still holds the unique key, and reads hide it), not "an EA case alone": the identity is per agency, so an EA-only ID just lets the HSE case be created. (b) The coordinator's count is tested through a new `HseCaseCoordinator.count_saved/2` and `CaseProcessor.process_and_create_case/2`, not `scrape_batch/5`, whose stubbed run would spend 3 s per HSE request. The tests are in a new file: `hse/case_processor_test.exs` is skipped as a whole (`@moduletag :skip`). | Accepted | this session |
+| 4 | Low | `agencies/hse.ex` | `find_and_update_existing_case/2` uses the expression filter (`regulator_id == ^id and agency.code == :hse`) the coordinator already uses, in place of a keyword filter, because the `Agencies.Hse` path has no test. | Accepted | this session |
+| 5 | Info | checks | All the profile's Checks pass on `b7b0948c`: admin 1,461 passed (243 skipped), tenant 96, frontend 503; compile, format, credo, codegen, dialyzer, sobelow, deps-audit and both builds. Dialyzer first flagged an unmatched `with` in the coordinator, now `report_save_error/3`. | Fixed | `b7b0948c` |
 | 1 | Info | plan review | `sertantai:plan-reviewer` gave a Blocker, 5 Majors and a Nit; all were triaged into the approved plan (report: `.claude/reviews/2026-12-25-hse-case-updates-plan.md`). It chose C for point 1. | Fixed | the plan |
 
 ## Agent use
