@@ -32,7 +32,7 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 - ✅ Fix: hse-pull re-checks cases for 90 days; cargo checks; `./install.sh` (your go)
 - ✅ Verify: the profile's Checks; push (your go); CI green
 - ✅ Verify: release 0.3.3, build, local check, dev (start gate)
-- ⬜ Verify: prod (prod gate); the next hourly raw load clean
+- ⬜ Verify: prod (prod gate) — deployed; waiting on; the next hourly raw load clean
 - ⬜ Close: Findings (stale offences, `caseSummary`), #41 comment and close (your go), session close
 
 ## Pass rule (fixed)
@@ -87,6 +87,30 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 - `build.sh`: `2026-12-25-fe545e1`, tenant 331 MB, admin 332 MB ✓
 - `test-container.sh`: 21 ✓, 0 FAIL ✓
 - `deploy-dev.sh`: dev DB dumped (`sertantai_enforcement_dev-2026-12-25-085035.dump`, 391 entries), 0 migrations in both schemas, both healthy, `/health` 0.3.3, 401 and 403 ✓; `deploy-dev.sh --check` ✓
+
+## Rollback line
+
+- Previous tag: `2026-12-24-f17a407` (0.3.2), tenant and admin, healthy at `--check-only` on 2026-12-25 (pinned and running, up 10 h).
+- Command: `./scripts/deployment/deploy-prod.sh --rollback 2026-12-24-f17a407`
+- `.env` backup: `.env.bak-2026-12-25-3`. DB dump: `~/backups/sertantai_enforcement_prod-2026-12-25.dump` (59,766,679 bytes, mode 600, 391 entries). 0.3.3 has no migrations, so a rollback needs no restore.
+- Dependencies at the start: auth `2026-12-25-a2fb43a`, started ~1 min before (another session's deploy), healthy, and still healthy 90 s later (up 3 min); oauth2-proxy up 2 weeks.
+
+## Deploy (prod gate: Jason's go, 2026-12-25)
+
+- `push.sh 2026-12-25-fe545e1`: both images pushed ✓
+- `--check-only`: prod on `2026-12-24-f17a407`, all healthy, `.env` mode 600, disk 58% ✓
+- `--pull 2026-12-25-fe545e1`: nothing restarted ✓
+- `--backup-db`: `sertantai_enforcement_prod-2026-12-25.dump`, 59,766,679 bytes, mode 600, 391 entries ✓
+- `--pin`: dev runs the tag (both healthy); only `SERTANTAI_ENFORCEMENT_VERSION` changed (backup `.env.bak-2026-12-25-3`) ✓
+- `--migrate`: 0 in `workbench`, 0 in `public` ✓
+- `--up` and `--up admin`: both up, `/health` 200 ✓
+- `build-frontend.sh` and `deploy-frontend.sh`; `--check-only` OK; the site 200 ✓
+
+## Verify
+
+- `--smoke`: exit 0, every line ✓ (both healthy, tenant `/health` 0.3.3 matches the label, admin 403 without the gate's headers, the site 200).
+- Final `--check-only`: tenant and admin on `2026-12-25-fe545e1`, healthy, 0.3.3; auth untouched by this deploy (`2026-12-25-a2fb43a`, up 5 min against 3 at the recheck); oauth2-proxy up 2 weeks.
+- Jason's own prod check: not checked (remote on mobile).
 
 ## Parking list
 
