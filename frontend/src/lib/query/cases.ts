@@ -8,6 +8,7 @@ import { createQuery } from '@tanstack/svelte-query';
 import { casesStore } from '$lib/stores/cases';
 import { get } from 'svelte/store';
 import type { Case } from '$lib/db/schema';
+import { cases as casesLoader } from '$lib/data/loaders';
 
 /**
  * Query key factory for cases
@@ -21,14 +22,17 @@ export const casesKeys = {
 };
 
 /**
- * Fetch all cases from the store
- *
- * This reads `casesStore`, which `$lib/data/loaders` fills from the API
+ * All cases, from `casesStore`. A page opened directly (#49) finds the store
+ * empty, so this loads it first (`$lib/data/loaders`). `getJson` shares an
+ * in-flight request, so a page that also calls `cases.load()` makes one request.
  */
-async function fetchAllCases(): Promise<Case[]> {
-	// Get current value from store
-	const cases = get(casesStore);
-	return cases;
+export async function fetchAllCases(): Promise<Case[]> {
+	if (get(casesLoader.state).phase !== 'complete') {
+		await casesLoader.load();
+		const { phase, error } = get(casesLoader.state);
+		if (phase === 'error') throw new Error(error ?? "Couldn't load cases");
+	}
+	return get(casesStore);
 }
 
 /**

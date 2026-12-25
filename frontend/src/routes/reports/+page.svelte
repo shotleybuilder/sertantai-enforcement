@@ -6,25 +6,35 @@
 	import PieChart from '$lib/components/reports/charts/PieChart.svelte';
 	import {
 		groupCasesByTime,
-		groupByAndSum,
-		groupByAndCount,
 		bucketByRange,
 		calculateStats,
+		topByFine,
+		countByAgency,
 		formatCurrency,
 		formatNumber
 	} from '$lib/reports/aggregations';
+	import { onMount } from 'svelte';
 	import { useCasesQuery } from '$lib/query/cases';
+	import { offenders as offendersLoader } from '$lib/data/loaders';
+	import { loadAgencies } from '$lib/data/agencies';
+	import { agenciesStore } from '$lib/stores/agencies';
 	import type { TimePeriod } from '$lib/reports/aggregations';
 	import type { Case } from '$lib/db/schema';
 
 	// Query cases data (only in browser, not SSR)
 	const casesQuery = browser ? useCasesQuery() : null;
 
-	// Reactive data access using $derived
-	// Cases rows carry offender_id and agency_id, not these names, so the two charts
-	// that group by them show one bucket (pending stub 2026-11-28-svelte-version-reports).
-	type ReportCase = Case & { offender_name?: string; agency_name?: string };
-	let cases: ReportCase[] = $derived(casesQuery ? $casesQuery?.data || [] : []);
+	// Case rows carry offender_id and agency_id; the charts and the agency filter
+	// name them from the offenders and agencies tables (#49).
+	const offenderRows = offendersLoader.rows;
+	onMount(() => {
+		loadAgencies().catch(() => {}); // its state carries the error; the names fall back
+		offendersLoader.load();
+	});
+	let agencyNames = $derived(new Map($agenciesStore.map((a) => [a.id, a.name])));
+	let offenderNames = $derived(new Map($offenderRows.map((o) => [o.id, o.name])));
+
+	let cases: Case[] = $derived(casesQuery ? $casesQuery?.data || [] : []);
 	let isLoading = $derived(casesQuery ? $casesQuery?.isLoading : true);
 	let error = $derived(casesQuery ? $casesQuery?.error : null);
 
@@ -60,19 +70,10 @@
 	);
 
 	// Chart 1.2: Top 10 Offenders by Fine Amount using $derived
-	let topOffenders = $derived.by(() => {
-		const byOffender = groupByAndSum(filteredCases, 'offender_name', 'offence_fine');
-		return byOffender
-			.sort((a, b) => b.value - a.value)
-			.slice(0, 10)
-			.map((d) => ({
-				name: d.name.slice(0, 40) + (d.name.length > 40 ? '...' : ''),
-				value: d.value
-			}));
-	});
+	let topOffenders = $derived(topByFine(filteredCases, offenderNames));
 
 	// Chart 1.3: Enforcement by Agency using $derived
-	let byAgency = $derived(groupByAndCount(filteredCases, 'agency_name'));
+	let byAgency = $derived(countByAgency(filteredCases, agencyNames));
 
 	// Chart 1.4: Fine Distribution using $derived
 	let fineDistribution = $derived(
@@ -104,8 +105,9 @@
 	}
 
 	function handleAgencyClick(params: any) {
-		// Would filter by agency
-		selectedAgency = params.name;
+		// The chart shows names; the filter compares ids
+		const agency = $agenciesStore.find((a) => a.name === params.name);
+		if (agency) selectedAgency = agency.id;
 	}
 
 	// Export functionality
@@ -183,7 +185,9 @@
 							class="w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus"
 						>
 							<option value="all">All Agencies</option>
-							<!-- TODO: Add dynamic agency options -->
+							{#each $agenciesStore as agency (agency.id)}
+								<option value={agency.id}>{agency.name}</option>
+							{/each}
 						</select>
 					</div>
 

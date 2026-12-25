@@ -112,8 +112,52 @@ export function groupByAndSum<T>(
 
 	return Array.from(grouped.entries()).map(([name, items]) => ({
 		name,
-		value: items.reduce((sum, item) => sum + ((item[sumField] as number) || 0), 0),
+		value: items.reduce((sum, item) => sum + toNumber(item[sumField]), 0),
 		items
+	}));
+}
+
+/**
+ * A money or count value as a number. The API sends money as Ash's decimal
+ * strings ("2000.00"), which `+` would concatenate (#49).
+ */
+export function toNumber(value: unknown): number {
+	if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+	if (typeof value === 'string') {
+		const n = Number.parseFloat(value);
+		return Number.isFinite(n) ? n : 0;
+	}
+	return 0;
+}
+
+/** A chart label, cut to `max` characters. */
+function shorten(name: string, max = 40): string {
+	return name.length > max ? name.slice(0, max) + '...' : name;
+}
+
+/**
+ * The offenders with the highest total fines, top `limit`: grouped by
+ * `offender_id` and named from `names` (case rows carry the id, not the name).
+ */
+export function topByFine<T extends { offender_id: string; offence_fine: unknown }>(
+	items: T[],
+	names: Map<string, string>,
+	limit = 10
+): { name: string; value: number }[] {
+	return groupByAndSum(items, 'offender_id', 'offence_fine')
+		.sort((a, b) => b.value - a.value)
+		.slice(0, limit)
+		.map((g) => ({ name: shorten(names.get(g.name) ?? 'Unknown'), value: g.value }));
+}
+
+/** Cases per agency: grouped by `agency_id` and named from `names`. */
+export function countByAgency<T extends { agency_id: string }>(
+	items: T[],
+	names: Map<string, string>
+): { name: string; value: number }[] {
+	return groupByAndCount(items, 'agency_id').map((g) => ({
+		name: names.get(g.name) ?? 'Unknown',
+		value: g.value
 	}));
 }
 
@@ -156,7 +200,7 @@ export function bucketByRange<T>(
 	}));
 
 	for (const item of items) {
-		const value = (item[field] as number) || 0;
+		const value = toNumber(item[field]);
 		const bucketIndex = buckets.findIndex(
 			(b) => value >= b.min && (b.max === Infinity || value < b.max)
 		);
@@ -173,7 +217,7 @@ export function bucketByRange<T>(
  * Calculate summary statistics
  */
 export function calculateStats<T>(items: T[], field: keyof T) {
-	const values = items.map((item) => (item[field] as number) || 0).filter((v) => v > 0);
+	const values = items.map((item) => toNumber(item[field])).filter((v) => v > 0);
 
 	if (values.length === 0) {
 		return {

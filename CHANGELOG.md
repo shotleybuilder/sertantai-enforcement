@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `/reports` shows the real case count, fines and charts when opened directly, not only after visiting `/cases` first. Its fine totals now add up correctly, the Top 10 Offenders and Enforcement by Agency charts show names, and the agency filter lists the agencies (#49).
+
 ### Security
 
 - A session token whose tenant `role` is `viewer` is now refused (401), as auth's contract v3 requires: `viewer` is an app role only, and the tenant roles are `owner`, `admin` and `member` (#65, K17). Auth no longer issues such tokens. Enforcement doesn't read the new `org_kind` claim, since its data is the same for every account (K46 n.a.).
