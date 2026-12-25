@@ -26,9 +26,9 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 
 ## Todo
 
-- ⬜ Copy: `sync.sh --apply`; read the diff
-- ⬜ Wire: `hooks.client.ts` stale-chunk reload with its test (fail first); `pre-push` full checks when git can't list
-- ⬜ Verify: Checks; drift LIGHT/ERRORS/DESIGN PASS; commit; CHANGELOG
+- ✅ Copy: `sync.sh --apply`; read the diff
+- ✅ Wire: `hooks.client.ts` stale-chunk reload with its test (fail first); `pre-push` full checks when git can't list
+- ✅ Verify: Checks; drift LIGHT/ERRORS/DESIGN PASS; commit; CHANGELOG
 - ⬜ Start gate (your go): push, `release.sh 0.3.4`, CI green, `build.sh`, `test-container.sh`, `deploy-dev.sh`, `--check`
 - ⬜ Prod gate (your go): `push.sh`, `--check-only` (rollback line), `--pull`, `--backup-db`, `--pin`, `--migrate`, `--up`, `--up admin`, `build-frontend.sh`, `deploy-frontend.sh`, `--smoke`, `--check-only`
 - ⬜ Close: issue comments and closes (your go), v0.4 row, #31's live check noted (the 2027-01-01 05:00 SEPA run on 0.3.4), session close
@@ -75,9 +75,25 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
-| 1 | Minor | `.githooks/pre-push` `pushed_files` | If `git diff`/`git log` fails (a remote sha not local), the list is empty, and the hook prints "No changed files" and skips every check (#63 point 2). | Take | |
+| 1 | Minor | `.githooks/pre-push` `pushed_files` | If `git diff`/`git log` fails (a remote sha not local), the list is empty, and the hook prints "No changed files" and skips every check (#63 point 2). | Take | `4f0c1383`; `unlisted()` names a backend and a frontend stand-in; checked with an unknown remote sha |
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Copy, wire, verify
+
+- **The sync:** `sync.sh enforcement --apply` wrote 21 files (14 changed, 7 new).
+- **The diff, read:**
+  - The scrubbers add `sk_sert_` before the JWT and email patterns.
+  - `NoAccess` drops its `<main>` (it now goes inside a PageShell), but we use it nowhere outside the kit.
+  - The header and footer move `max-w-7xl` to `max-w-page` (80rem, the same).
+  - `data-app` `assessment` became `control`; we are `enforcement`.
+- **The reload:** `hooks.client.test.ts` comes from the hub's, with enforcement URLs. Before the wiring, 1 of its 3 tests failed (the reload); after it, all pass.
+- **Checks, 2026-12-25:**
+  - backend: format, compile, credo, codegen, sobelow, deps-audit and dialyzer pass; admin 1,468 passed (243 skipped); tenant 96;
+  - frontend: format, lint, check, check:admin, check:colours, test:run and both builds pass.
+- **Drift:** LIGHT, ERRORS and DESIGN are PASS; E2E, JOBS and DOCS are unchanged (out of scope).
+- **Commit:** `4f0c1383`.
+
