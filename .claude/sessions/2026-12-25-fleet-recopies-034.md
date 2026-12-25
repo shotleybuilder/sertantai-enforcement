@@ -76,6 +76,7 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
 | 1 | Minor | `.githooks/pre-push` `pushed_files` | If `git diff`/`git log` fails (a remote sha not local), the list is empty, and the hook prints "No changed files" and skips every check (#63 point 2). | Take | `4f0c1383`; `unlisted()` names a backend and a frontend stand-in; checked with an unknown remote sha |
+| 2 | Info | CI, `da1e8972` (v0.3.4) | Test admin failed twice in "Initialize containers": `public.ecr.aws` Postgres pull "Data limit exceeded" (as on 2026-12-24, `a86a5d5a`). The tests never ran. The other 4 jobs passed, and `76d8fb16` passed all 5 three minutes earlier. | Stop (start gate): Jason's call | |
 
 ## Agent use
 
@@ -96,4 +97,11 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
   - frontend: format, lint, check, check:admin, check:colours, test:run and both builds pass.
 - **Drift:** LIGHT, ERRORS and DESIGN are PASS; E2E, JOBS and DOCS are unchanged (out of scope).
 - **Commit:** `4f0c1383`.
+
+
+## Start gate
+
+- `git push`: `57f5034c..76d8fb16` ✓ (CI on `76d8fb16`: all 5 passed).
+- `release.sh 0.3.4`: `da1e8972`, with tag `v0.3.4`; pushed ✓.
+- CI on `da1e8972`: ✗. Test admin hit the registry limit, then hit it again on one re-run of the failed job. **Stopped here** (Finding 2); nothing is built.
 
