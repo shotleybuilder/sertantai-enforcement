@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-25
+
 ### Security
 
 - Error reports now redact fleet API keys (`sk_sert_…`) before they leave the app, in the backend and both frontends (#57).
