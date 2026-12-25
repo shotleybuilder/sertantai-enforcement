@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-25
+
 ### Fixed
 
 - Offenders' total cases, notices and fines are now real on `/offenders`, `/reports/offenders` and the admin offender page. They are counted from each offender's live cases and notices, never stored, so they can't go stale. Before, all but a handful showed 0 and £0.
