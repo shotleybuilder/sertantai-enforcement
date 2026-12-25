@@ -1,12 +1,14 @@
 ---
 session: Svelte Version and the Reports Page
 type: bugfix
-status: pending
+status: active
 opened: 2026-11-28
 version: "0.4"
+plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-25 (resumed); copied to .claude/plans/ at close
+issue: "#49"
 ---
 
-# Session: Svelte Version and the Reports Page (PENDING)
+# Session: Svelte Version and the Reports Page (ACTIVE)
 
 ## Problem
 
@@ -20,11 +22,61 @@ The frontend runs **Svelte 4.2.20**: `frontend/package.json` has `svelte: ^4.2.0
 
 Related tooling, from the same session's Finding 3: `eslint-plugin-svelte` and `prettier-plugin-svelte` aren't installed, so `npm run lint` and `format:check` can't run.
 
-## Draft todo
+Resumed 2026-12-25 with #49. `/reports` opened directly shows 0 cases, £0 and empty charts: `useCasesQuery()` reads `casesStore`, which only the `/cases` page fills, with `refetchOnMount: false`. It has been like this since Electric was removed (2026-12-04). The Svelte version part of this Problem was done in `2026-11-30-blocking-hooks`.
 
-- ⬜ Confirm `/reports` in the browser: does it render, and what's in the console?
+Jason, 2026-12-25:
+- join the names;
+- a stub session for `/reports/sectors` and `/reports/agencies`;
+- code only.
+
+Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md`, approved 2026-12-25. It replaces the draft todo's open items.
+
+## Todo
+
+- ⬜ Reproduce: cold-open `/reports` page test; `topByFine` / `countByAgency` helper tests (fail first)
+- ⬜ Fix: `fetchAllCases` loads when the store is empty; `/reports` names its charts and agency filter from agencies and offenders
+- ⬜ Stub: pending session for `/reports/sectors` and `/reports/agencies`, with its v0.4 row
+- ⬜ Verify: the profile's Checks; `/cases` still one request; push (your go), CI green
+- ⬜ Close: CHANGELOG, v0.4 row, #49 comment and close (your go), session close
+
+## Pass rule (fixed)
+
+1. The cold-open page test and the helper tests fail before the fix and pass after.
+2. The profile's Checks all pass (frontend format, lint, check, check:admin, test:run, both builds; the backend unchanged).
+3. The `/cases` page still loads once: one `/api/tables/cases` request when `/cases` and its query both ask (a test, or the existing cases tests).
+4. Pushed, with CI green (your go). #49 is commented on and closed (your go). The stub session and its row are committed.
+
+**The stop:**
+- the fix needs an `/api` change;
+- loading 33k offenders on `/reports` turns out too slow to test;
+- 2 hours pass.
+
+## Scope
+
+- **In:** `frontend/src/lib/query/cases.ts`, `frontend/src/routes/reports/+page.svelte`, `frontend/src/lib/reports/aggregations.ts`, their tests; CHANGELOG, roadmap, the session docs.
+- **Out:** the backend and `/api`; `/reports/offenders`; the `/cases` page's behaviour; the two missing pages (the stub); migrating legacy components to runes; any release or deploy.
+- **Image role:** tenant (frontend only).
+- **Cross-service:** none.
+
+## Parking list
+
+None.
+
+## Findings
+
+| # | Sev | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
+
+## The 2026-11-28 draft todo (superseded)
+
+- ⏸️ (superseded by the 2026-12-25 plan: a page test stands in) Confirm `/reports` in the browser: does it render, and what's in the console?
 - ✅ Decide with Jason: convert `/reports` and its 3 charts to Svelte 4, or upgrade the app to Svelte 5 — **Svelte 5** (Jason, 2026-12-01). Done in `2026-11-30-blocking-hooks` (38bdb017): svelte 5.59, the other components in legacy mode, so `/reports`' runes now compile. Left: migrating the legacy components is optional, per file
-- ⬜ `/reports`' offender and agency charts group by `offender_name` / `agency_name`, which the cases rows don't carry (one bucket each): join the names in, or drop the charts
-- ⬜ The `/reports/sectors` and `/reports/agencies` cards: build the pages or remove the cards
+- ⏸️ (superseded by the 2026-12-25 plan) `/reports`' offender and agency charts group by `offender_name` / `agency_name`, which the cases rows don't carry (one bucket each): join the names in, or drop the charts
+- ⏸️ (superseded: the stub session) The `/reports/sectors` and `/reports/agencies` cards: build the pages or remove the cards
 - ✅ Install the missing eslint and prettier Svelte plugins so `lint` and `format:check` run (CI "Check formatting"). Done in `2026-11-30-frontend-split` (d796fdd3, 47b99761, the lockfile in 5a248f5e). `prettier-plugin-svelte` is pinned to 3.x for Svelte 4, so a Svelte 5 upgrade must move it to 4.x. The lint errors that remain are #36
 - ✅ Correct CLAUDE.md's Svelte version (it says Svelte 5, which is now true; the session profile was corrected 2026-12-01)
