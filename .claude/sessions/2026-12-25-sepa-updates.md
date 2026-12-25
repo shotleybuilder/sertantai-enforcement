@@ -1,0 +1,81 @@
+---
+session: SEPA updates and IDs
+type: bugfix
+status: active
+opened: 2026-12-25
+version: "0.4"
+plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-25; copied to .claude/plans/ at close
+issue: "#31"
+depends_on: [2026-12-25-hse-case-updates]
+---
+
+# Session: SEPA updates and IDs (ACTIVE)
+
+## Problem
+
+#31: SEPA penalties that `filter_against_db/2` flags as updated are never saved. Phase 3 sends them through a create, which fails on the identity; that branch is silent and counts nothing.
+
+There is also a second cause. SEPA IDs (`sepa_<date>_<name hash>`) carry no type, so an FMP and a costs recovery or undertaking for the same person on the same date collide. The second one is never stored, and every run flags it "updated".
+
+Jason, 2026-12-25:
+- new type-qualified IDs plus a legacy match (no rename, no migration);
+- code only (no release or deploy).
+
+This is v0.4 Must row 5. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md`, approved 2026-12-25.
+
+## Todo
+
+- ⬜ Reproduce: the collision, legacy, update and unchanged tests
+- ⬜ Fix: type-qualified IDs; `existing_notice/2` with the legacy match; `upsert_penalty/2`
+- ⬜ Fix: the coordinator's `save_records/3`, nil-safe compare, counts and logging
+- ⬜ Verify: the profile's Checks; push (your go); CI green
+- ⬜ Close: #31 comment (your go), the live run named, session close
+
+## Pass rule (fixed)
+
+1. The collision, legacy and update tests fail before the fix and pass after; the unchanged test passes.
+2. The profile's Checks all pass.
+3. Pushed, with CI green (Jason's go).
+4. v0.4 Must row 5 ✅ when Jason closes #31 (comment on his go). #31's second "done when", a dev SEPA run where Phase 3's Updated equals Phase 2's, is named as Jason's next live run, or recorded if he runs it in-session.
+
+**The stop:**
+- a migration or identity change is needed;
+- an `/api` shape would change;
+- the legacy match finds two stored notices for one record;
+- 3 hours pass.
+
+## Scope
+
+- **In:**
+  - `scraping/sepa/sepa_penalty_processor.ex` (IDs, `existing_notice/2`, `upsert_penalty/2`);
+  - `scraping/api/sepa_coordinator.ex` (`filter_against_db/2`, `needs_update?/2`, `save_records/3`);
+  - their tests in `test/ehs_enforcement/scraping/sepa/`;
+  - CHANGELOG, v0.4 row 5, and a #31 comment.
+- **Out:**
+  - renaming the stored IDs;
+  - migrations and identity changes;
+  - the release and deploy;
+  - a live SEPA run (Jason's);
+  - the other agencies;
+  - `/api`.
+- **Image role:** admin.
+- **Cross-service:** none.
+
+## Dependencies
+
+- ✅ `2026-12-25-hse-case-updates` (HSE's notice upsert pattern; 0.3.3 in prod)
+
+## Parking list
+
+## Findings
+
+| # | Sev | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+| 1 | Major | `sepa_coordinator.ex` `process_and_save_penalties/3` | Updated records go through a create; the identity error is swallowed and counted nowhere (#31). | Take | |
+| 2 | Major | `sepa_penalty_processor.ex` `generate_regulator_id/2` | The ID has no type: an FMP and a costs recovery for the same name and date both get `sepa_20250312_41decaad` (checked with `process_penalty/1`). The second is never stored and is flagged "updated" on every run. | Take (Jason: new IDs plus a legacy match) | |
+| 3 | Minor | `sepa_coordinator.ex` `filter_against_db/2`, `needs_update?/2` | The existing-notice read isn't scoped to SEPA; the amount compare is `!=` on Decimals (scale-sensitive). | Take | |
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
