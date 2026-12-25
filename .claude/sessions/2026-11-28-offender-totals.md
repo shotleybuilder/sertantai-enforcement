@@ -34,10 +34,10 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Reproduce: aggregate and `/api/tables/offenders` totals tests (fail first)
-- ⬜ Fix: `Offender` aggregates, attributes and `update_statistics` out, merge recalc out; `Case`/`Notice` `offender_id` indexes
-- ⬜ Fix: `TablesController.rows` and `OffendersController` load the aggregates; `Enforcement` define out; tests updated
-- ⬜ Fix: `mix ash.codegen` migration, prefix stripped, SQL read
+- ✅ Reproduce: aggregate and `/api/tables/offenders` totals tests (fail first)
+- ✅ Fix: `Offender` aggregates, attributes and `update_statistics` out, merge recalc out; `Case`/`Notice` `offender_id` indexes
+- ✅ Fix: `TablesController.rows` and `OffendersController` load the aggregates; `Enforcement` define out; tests updated
+- ✅ Fix: `mix ash.codegen` migration, prefix stripped, SQL read
 - ⬜ Verify: the profile's Checks; push (your go); CI green
 - ⬜ Close: v0.4 row, the deploy note (the migration runs at 0.3.5's deploy), session close
 
@@ -77,8 +77,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
-| 1 | Major | `offender.ex` | Nothing maintains the stored totals (`update_statistics` adds 1 to both counts and is called only by tests); 44 of 35,690 offenders have any. | Take (aggregates) | |
-| 2 | Major | `cases`, `notices` | No index on `offender_id`. A per-offender subquery over all offenders ran over 2 minutes (I cancelled it); grouped, it takes 77 ms. | Take (the migration adds both) | |
+| 1 | Major | `offender.ex` | Nothing maintains the stored totals (`update_statistics` adds 1 to both counts and is called only by tests); 44 of 35,690 offenders have any. | Take (aggregates) | `b0a4f667`; `OffenderTotalsTest`, `TablesControllerTest` "offenders carry their real totals" |
+| 2 | Major | `cases`, `notices` | No index on `offender_id`. A per-offender subquery over all offenders ran over 2 minutes (I cancelled it); grouped, it takes 77 ms. | Take (the migration adds both) | `b0a4f667`; `cases_offender_id_index`, `notices_offender_id_index` |
 
 ## Agent use
 
@@ -87,7 +87,29 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## The 2026-11-28 draft todo (superseded)
 
-- ⬜ Find when the totals stopped being maintained (`git log -S update_offender_statistics`; check the scraper processors) and everything that reads them
-- ⬜ Decide with Jason: keep stored totals (restore the update in the case and notice create paths, plus a backfill) or replace them with Ash aggregates from cases and notices (no stored copy to go stale; check the Electric sync and the `/offenders` frontend can carry them)
-- ⬜ If the totals are stored: a backfill. **This writes to the dev DB (`sertantai_enforcement_dev`, :5434): Jason's go**
-- ⬜ Verify: `/reports/offenders` and `/offenders` show real fines and counts; tests for the totals path
+- ⏸️ (superseded by the 2026-12-25 plan) Find when the totals stopped being maintained (`git log -S update_offender_statistics`; check the scraper processors) and everything that reads them
+- ⏸️ (superseded by the 2026-12-25 plan) Decide with Jason: keep stored totals (restore the update in the case and notice create paths, plus a backfill) or replace them with Ash aggregates from cases and notices (no stored copy to go stale; check the Electric sync and the `/offenders` frontend can carry them)
+- ⏸️ (superseded by the 2026-12-25 plan) If the totals are stored: a backfill. **This writes to the dev DB (`sertantai_enforcement_dev`, :5434): Jason's go**
+- ⏸️ (superseded by the 2026-12-25 plan) Verify: `/reports/offenders` and `/offenders` show real fines and counts; tests for the totals path
+
+## Reproduce and fix
+
+- **Tests first** (`b0a4f667`):
+  - `test/ehs_enforcement/enforcement/offender_totals_test.exs`: live versus archived counts and fines, zeros not nils, a later case, the merge, and sort by fines;
+  - two cases in `tables_controller_test.exs`: admin, and tenant (`:tenant_only`).
+- **Before the change:** 4 of the totals tests and the admin tables case failed (stored zeros, and the old action). The tenant case and the merge test were added afterwards, and pass.
+- **The change:**
+  - `Offender`: the three attributes and `update_statistics` (with its `publish` and `define`) go, as does the merge's recalc; `aggregates` count `:cases` and `:notices` and sum `:cases.offence_fine` (default 0).
+  - `Case` and `Notice`: an `offender_id` index each.
+  - `TablesController.rows/2` adds aggregates, loaded per chunk (only offenders has any).
+  - The offender show and the admin update load the totals.
+  - `offender_test.exs`: the `update_statistics` tests go (that module is `@moduletag :skip`). `renormalise_offenders_test.exs`: the hook is now `:update`.
+- **The migration** `20261225141723_offender_totals_aggregates.exs`, read:
+  - it creates `cases_offender_id_index` and `notices_offender_id_index` and removes the three columns;
+  - `down` restores them;
+  - there is no `prefix: "public"`;
+  - it has not run in dev (an agent limit); it runs at the next deploy.
+- **Checks, 2026-12-25:**
+  - backend: format, compile, credo, codegen `--check`, sobelow, deps-audit and dialyzer pass; admin 1,474 passed (241 skipped), with `ReleaseTest` passing; tenant 97;
+  - frontend: format, lint, check, check:admin, test:run and both builds pass.
+
