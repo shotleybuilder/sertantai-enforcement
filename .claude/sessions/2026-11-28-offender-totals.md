@@ -1,13 +1,42 @@
 ---
 session: Offender Totals
 type: bugfix
-status: active
+status: closed
 opened: 2026-11-28
+closed: 2026-12-25
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-25 (resumed); copied to .claude/plans/ at close
+plan: .claude/plans/offender-totals.md   # approved 2026-12-25 (resumed)
+outcome: success
+summary: >
+  Offenders' total cases, notices and fines are now Ash aggregates over their live cases
+  and notices, instead of stored columns nothing maintained (44 of 35,690 had any).
+  The migration drops the three columns and adds offender_id indexes on cases and notices;
+  it runs at the next deploy. CI green on e392dd61.
+decisions:
+  - what: Ash aggregates, not stored totals with a backfill
+    why: nothing kept the stored columns up to date; aggregates can't go stale, and Agency already uses them
+    result: b0a4f667; /api shapes unchanged
+  - what: code only, no release or deploy
+    why: Jason, 2026-12-25
+    result: the migration runs at 0.3.5's deploy (deploy-dev.sh, then --migrate)
+lessons:
+  - cases.offender_id and notices.offender_id had no index; a per-offender subquery over dev ran past 2 minutes. Check indexes before adding an aggregate.
+  - TablesController and Releases work from Ash.Resource.Info.attributes, so aggregates need loading explicitly in rows/2.
+artifacts:
+  - lib/ehs_enforcement/enforcement/resources/offender.ex
+  - lib/ehs_enforcement/enforcement/resources/case.ex
+  - lib/ehs_enforcement/enforcement/resources/notice.ex
+  - lib/ehs_enforcement/enforcement/enforcement.ex
+  - lib/ehs_enforcement_web/controllers/api/tables_controller.ex
+  - lib/ehs_enforcement_web/controllers/api/offenders_controller.ex
+  - lib/ehs_enforcement_web/controllers/api/admin/offenders_controller.ex
+  - priv/repo/migrations/20261225141723_offender_totals_aggregates.exs
+  - test/ehs_enforcement/enforcement/offender_totals_test.exs
+enables:
+  - the 0.3.5 release and deploy (the migration's first run)
 ---
 
-# Session: Offender Totals (ACTIVE)
+# Session: Offender Totals (CLOSED)
 
 ## Problem
 
@@ -38,8 +67,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Fix: `Offender` aggregates, attributes and `update_statistics` out, merge recalc out; `Case`/`Notice` `offender_id` indexes
 - ✅ Fix: `TablesController.rows` and `OffendersController` load the aggregates; `Enforcement` define out; tests updated
 - ✅ Fix: `mix ash.codegen` migration, prefix stripped, SQL read
-- ⬜ Verify: the profile's Checks; push (your go); CI green
-- ⬜ Close: v0.4 row, the deploy note (the migration runs at 0.3.5's deploy), session close
+- ✅ Verify: the profile's Checks; push (your go); CI green
+- ✅ Close: v0.4 row, the deploy note (the migration runs at 0.3.5's deploy), session close
 
 ## Pass rule (fixed)
 
@@ -112,4 +141,22 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - **Checks, 2026-12-25:**
   - backend: format, compile, credo, codegen `--check`, sobelow, deps-audit and dialyzer pass; admin 1,474 passed (241 skipped), with `ReleaseTest` passing; tenant 97;
   - frontend: format, lint, check, check:admin, test:run and both builds pass.
+- **Pushed** `44fcf246..e392dd61` (pre-push hook passed); CI run 51813988306 on `e392dd61`: all 5 jobs passed.
+
+## Outcome
+
+**Success** (code only, by Jason's choice). Offenders' totals are Ash aggregates over live cases and notices (`b0a4f667`); pushed `44fcf246..e392dd61`, CI green.
+
+Pass rule:
+1. **PASS:** the totals tests and the admin tables test failed before the change and pass after. The merge test passes. The tenant tables test was added afterwards, so it was never run against the old code.
+2. **PASS:** every Check passes (admin 1,474, tenant 97, frontend all), including `ash.codegen --check` and `ReleaseTest`.
+3. **PASS:** the migration drops the three columns, adds `cases_offender_id_index` and `notices_offender_id_index`, and has no `prefix: "public"`.
+4. **PASS:** pushed on Jason's go; CI run 51813988306 passed all 5 jobs.
+
+- **Deploy note:** the migration hasn't run anywhere yet. At 0.3.5's deploy, `deploy-dev.sh` then prod's `--migrate` drop the columns and add the indexes. Dropping columns can't be undone by a plain rollback, so the prod `--backup-db` is the safety net. After that, about 34,800 offenders show totals, instead of 44.
+- **Findings:** 1 and 2 are fixed (`b0a4f667`); none are parked.
+- **Docs:** none changed. CLAUDE.md, `docs-dev/` and the `/api` contract are unchanged, and no other repo is affected.
+- **Changelog:** Unreleased has Fixed (the real totals) and Operators (the migration).
+- **Knowledge:** none.
+- **Roadmap:** the v0.4 Must row "Offender totals" is ✅ (code; live at 0.3.5's deploy).
 
