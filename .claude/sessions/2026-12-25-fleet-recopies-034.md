@@ -29,7 +29,7 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 - ✅ Copy: `sync.sh --apply`; read the diff
 - ✅ Wire: `hooks.client.ts` stale-chunk reload with its test (fail first); `pre-push` full checks when git can't list
 - ✅ Verify: Checks; drift LIGHT/ERRORS/DESIGN PASS; commit; CHANGELOG
-- ⬜ Start gate (your go): push, `release.sh 0.3.4`, CI green, `build.sh`, `test-container.sh`, `deploy-dev.sh`, `--check`
+- ✅ Start gate (your go): push, `release.sh 0.3.4`, CI green, `build.sh`, `test-container.sh`, `deploy-dev.sh`, `--check`
 - ⬜ Prod gate (your go): `push.sh`, `--check-only` (rollback line), `--pull`, `--backup-db`, `--pin`, `--migrate`, `--up`, `--up admin`, `build-frontend.sh`, `deploy-frontend.sh`, `--smoke`, `--check-only`
 - ⬜ Close: issue comments and closes (your go), v0.4 row, #31's live check noted (the 2027-01-01 05:00 SEPA run on 0.3.4), session close
 
@@ -76,7 +76,7 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
 | 1 | Minor | `.githooks/pre-push` `pushed_files` | If `git diff`/`git log` fails (a remote sha not local), the list is empty, and the hook prints "No changed files" and skips every check (#63 point 2). | Take | `4f0c1383`; `unlisted()` names a backend and a frontend stand-in; checked with an unknown remote sha |
-| 2 | Info | CI, `da1e8972` (v0.3.4) | Test admin failed twice in "Initialize containers": `public.ecr.aws` Postgres pull "Data limit exceeded" (as on 2026-12-24, `a86a5d5a`). The tests never ran. The other 4 jobs passed, and `76d8fb16` passed all 5 three minutes earlier. | Stop (start gate): Jason's call | |
+| 2 | Info | CI, `da1e8972` (v0.3.4) | Test admin failed twice in "Initialize containers": `public.ecr.aws` Postgres pull "Data limit exceeded" (as on 2026-12-24, `a86a5d5a`). The tests never ran. The other 4 jobs passed, and `76d8fb16` passed all 5 three minutes earlier. | Stop (start gate): Jason chose to wait and re-run | A re-run at 11:05 passed all 5 jobs |
 
 ## Agent use
 
@@ -104,4 +104,13 @@ v0.4 Should row "Fleet re-copies" (#66 added to it). Plan: `~/.claude/plans/sync
 - `git push`: `57f5034c..76d8fb16` ✓ (CI on `76d8fb16`: all 5 passed).
 - `release.sh 0.3.4`: `da1e8972`, with tag `v0.3.4`; pushed ✓.
 - CI on `da1e8972`: ✗. Test admin hit the registry limit, then hit it again on one re-run of the failed job. **Stopped here** (Finding 2); nothing is built.
+- **Jason, "Wait and re-run":** a re-run at about 11:05 UTC passed all 5 jobs on `da1e8972` ✓.
+- `build.sh`: HEAD was the stop's doc commit, so it was pushed first (`da1e8972..0976a3c6`, docs only). Built `2026-12-25-0976a3c` (tenant 331 MB, admin 332 MB), both labelled 0.3.4 ✓.
+- `test-container.sh 2026-12-25-0976a3c`: 21 ✓.
+- `deploy-dev.sh`:
+  - the dump: `sertantai_enforcement_dev-2026-12-25-111504.dump` (391 entries);
+  - migrations: 0 and 0;
+  - health: both healthy, and `/health` reports 0.3.4;
+  - auth: 401 without a token, and the admin API refuses (403) without the gate's headers ✓.
+- `deploy-dev.sh --check`: both on `2026-12-25-0976a3c`, healthy, pinned ✓.
 
