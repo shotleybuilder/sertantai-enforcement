@@ -25,7 +25,7 @@ import { session } from '$lib/stores/auth';
 
 const children = createRawSnippet(() => ({ render: () => '<p>page</p>' }));
 
-function signIn(role: 'owner' | 'admin' | 'member' | 'viewer' | null) {
+function signIn(role: 'owner' | 'admin' | 'member' | null) {
 	session.set(
 		role
 			? {
@@ -81,7 +81,7 @@ describe('root layout header', () => {
 	});
 
 	it('Sign Out calls the C15 sign-out', async () => {
-		signIn('viewer');
+		signIn('member');
 		await renderLayout();
 		await fireEvent.click(screen.getAllByRole('button', { name: 'Sign Out' })[0]);
 		expect(mocks.signOut).toHaveBeenCalledOnce();

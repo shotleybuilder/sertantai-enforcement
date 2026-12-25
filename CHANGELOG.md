@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Security
+
+- A session token whose tenant `role` is `viewer` is now refused (401), as auth's contract v3 requires: `viewer` is an app role only, and the tenant roles are `owner`, `admin` and `member` (#65, K17). Auth no longer issues such tokens. Enforcement doesn't read the new `org_kind` claim, since its data is the same for every account (K46 n.a.).
+
 ## [0.3.5] - 2026-12-25
 
 ### Fixed

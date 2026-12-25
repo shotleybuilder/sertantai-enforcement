@@ -77,11 +77,19 @@ defmodule EhsEnforcementWeb.Plugs.JwtAuthTest do
       refute cookie(TenantSession.token(claims(%{drop: ["nbf"]}))).halted
     end
 
-    test "with every tenant role" do
-      for role <- ~w(owner admin member viewer) do
+    test "with every tenant role (contract v3: owner, admin, member)" do
+      for role <- ~w(owner admin member) do
         conn = cookie(TenantSession.token(claims(%{"role" => role})))
         assert %Actor{role: atom} = Ash.PlugHelpers.get_actor(conn)
         assert Atom.to_string(atom) == role
+      end
+    end
+
+    test "whatever the org_kind (K46 n.a.: published data is the same for every account)" do
+      for kind <- [%{"org_kind" => "personal"}, %{"org_kind" => "company"}, %{drop: ["org_kind"]}] do
+        conn = cookie(TenantSession.token(claims(kind)))
+        refute conn.halted
+        assert %Actor{role: :member} = Ash.PlugHelpers.get_actor(conn)
       end
     end
   end
@@ -168,6 +176,10 @@ defmodule EhsEnforcementWeb.Plugs.JwtAuthTest do
 
     test "missing org_id" do
       assert_refused(cookie(TenantSession.token(claims(%{drop: ["org_id"]}))))
+    end
+
+    test "role viewer (an app role only from contract v3, K17)" do
+      assert_refused(cookie(TenantSession.token(claims(%{"role" => "viewer"}))))
     end
 
     test "role superuser" do

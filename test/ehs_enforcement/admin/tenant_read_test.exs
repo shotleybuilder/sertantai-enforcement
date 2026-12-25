@@ -31,7 +31,7 @@ defmodule EhsEnforcement.Admin.TenantReadTest do
       EhsEnforcement.Tenant.Actor.from_claims(%{
         "sub" => "user?id=" <> Ecto.UUID.generate(),
         "org_id" => Ecto.UUID.generate(),
-        "role" => "viewer"
+        "role" => "member"
       })
 
     actor

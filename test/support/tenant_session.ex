@@ -31,6 +31,7 @@ defmodule EhsEnforcement.TenantSession do
       "sub" => "user?id=" <> user_id(),
       "org_id" => org_id(),
       "role" => "member",
+      "org_kind" => "company",
       "tier" => "free",
       "name" => "Test User",
       "email" => "test@example.com",

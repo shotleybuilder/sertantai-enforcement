@@ -8,7 +8,7 @@ import { writable } from 'svelte/store';
 export interface Session {
 	sub: string;
 	org_id: string;
-	role: 'owner' | 'admin' | 'member' | 'viewer';
+	role: 'owner' | 'admin' | 'member';
 	name: string | null;
 	email: string | null;
 	org_name: string | null;

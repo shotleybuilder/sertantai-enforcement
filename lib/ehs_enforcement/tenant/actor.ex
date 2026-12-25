@@ -12,15 +12,18 @@ defmodule EhsEnforcement.Tenant.Actor do
   @enforce_keys [:sub, :org_id, :role]
   defstruct [:sub, :org_id, :role]
 
-  @type role :: :owner | :admin | :member | :viewer
+  @type role :: :owner | :admin | :member
   @type t :: %__MODULE__{sub: String.t(), org_id: String.t(), role: role()}
 
-  @roles %{"owner" => :owner, "admin" => :admin, "member" => :member, "viewer" => :viewer}
+  # Auth contract v3 (C9, K17): `viewer` is an app role only, so as a tenant
+  # role it gets no access, like any other value.
+  @roles %{"owner" => :owner, "admin" => :admin, "member" => :member}
 
   @doc """
   Builds the actor from a token's claims, already signature-checked. `sub` may
   be auth's `"user?id=<uuid>"` or a bare UUID; `org_id` must be a UUID; `role`
-  one of auth's four tenant roles.
+  one of auth's three tenant roles (contract v3). `org_kind` isn't read: published
+  data is the same for every account (K46 `n.a.`).
   """
   @spec from_claims(map()) :: {:ok, t()} | {:error, atom()}
   def from_claims(claims) do
