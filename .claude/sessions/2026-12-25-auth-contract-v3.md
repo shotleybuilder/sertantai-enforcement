@@ -22,8 +22,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Reproduce: `viewer` refused and `org_kind` tests (fail first); `viewer` fixtures moved to `member`
-- ⬜ Fix: `Tenant.Actor` roles and type; `session.ts` role type
+- ✅ Reproduce: `viewer` refused and `org_kind` tests (fail first); `viewer` fixtures moved to `member`
+- ✅ Fix: `Tenant.Actor` roles and type; `session.ts` role type
 - ⬜ Verify: C3c (no `org_id`-keyed rows); the profile's Checks; grep for tenant `viewer`
 - ⬜ Push (your go), CI green
 - ⬜ Close: CHANGELOG, v0.4 row, #65 comment and close (your go), session close
@@ -61,3 +61,16 @@ None.
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Reproduce and fix (`e3c60b2a`)
+
+- **Tests:**
+  - `jwt_auth_test.exs`: a new refused case, "role viewer", and an `org_kind` case (personal, company and missing all get access as a member); "every tenant role" is now owner, admin and member;
+  - `tenant_read_test.exs` and `layout.test.ts`: the viewer fixtures are now member;
+  - `TenantSession.claims/1` carries `org_kind: "company"`, as v3 tokens do.
+- **Before the fix:** the viewer case failed (36/37). After it, admin 37 passed and tenant 45 passed.
+- **The fix:** `Tenant.Actor` `@roles` and `@type` drop viewer, and the moduledoc records K46 `n.a.`; the `session.ts` role type drops `'viewer'`.
+- **Grep:** no tenant-role `viewer` is left. The remaining hits are the refusal test, a comment, and `apps.test.ts`'s app role `control: 'viewer'`.
+- **C3c:** nothing in `lib/` keys data by `org_id` (it's only on `Tenant.Actor`), so there's nothing to re-key.
+- **The pre-commit hook passed:** format, compile, credo, codegen, and the frontend's format, lint, check and check:admin. The pre-push hook runs the rest.
+
