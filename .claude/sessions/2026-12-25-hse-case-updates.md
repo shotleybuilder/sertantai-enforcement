@@ -1,15 +1,43 @@
 ---
 session: HSE case updates and 0.3.3
 type: bugfix
-status: active
+status: closed
 opened: 2026-12-25
+closed: 2026-12-25
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-25; copied to .claude/plans/ at close
+plan: .claude/plans/hse-case-updates.md   # approved 2026-12-25
 issue: "#41"
 depends_on: [2026-12-24-scrape-errors]
+outcome: success
+summary: >
+  #41 is fixed and shipped as 0.3.3 (prod on 2026-12-25-fe545e1). A changed HSE case now updates our
+  HSE copy only (431 HSE cases share their ID with an EA case, and their updates never ran), and the
+  counts say created, updated or failed. tools/hse-pull re-checks a case for 90 days after first sight.
+decisions:
+  - what: point 1 by hse-pull's re-check (option C), 90 days for cases, 30 for notices
+    why: the plan reviewer chose C (the live coordinator's finds never reach prod); Jason set 3 months
+    result: REFETCH_CASE_DAYS 90, installed on the desktop 2026-12-25
+  - what: an update leaves the case's offences as they are
+    why: Jason, 2026-12-25; no real breach change in 3 weeks of the store
+    result: offences only on :created; Finding 7 parked
+  - what: the result is Ash metadata :scrape_result on {:ok, case}; a failed update is {:error, {:update_failed, _}}
+    why: the issue's "return {:ok, record}", without breaking callers that match {:ok, _}
+    result: the raw loader, HseCaseCoordinator.count_saved/2 and Agencies.Hse count from it
+lessons:
+  - The plan reviewer's blocker was real; an {:ok} from the update would have run on into offence creation and failed on unique_case_sequence.
+  - Reading the raw store's changed files showed what HSE actually changes (caseSummary, an address), which none of our update fields cover.
+  - Another session deployed auth a minute before the prod writes; a recheck 90 s later before going on was enough.
+artifacts:
+  - lib/ehs_enforcement/scraping/hse/case_processor.ex, raw_loader.ex
+  - lib/ehs_enforcement/scraping/api/hse_case_coordinator.ex, scraping/agencies/hse.ex
+  - test/ehs_enforcement/scraping/hse/raw_loader_test.exs, test/ehs_enforcement/scraping/api/hse_case_coordinator_count_test.exs
+  - tools/hse-pull/src/run.rs, tests/pull.rs, README.md
+  - CHANGELOG.md (0.3.3), .claude/versions/v0.4.md, .claude/reviews/2026-12-25-hse-case-updates-plan.md
+enables:
+  - "v0.4 Must row 5: #31 (SEPA penalties)"
 ---
 
-# Session: HSE case updates and 0.3.3 (ACTIVE)
+# Session: HSE case updates and 0.3.3 (CLOSED)
 
 ## Problem
 
@@ -32,8 +60,8 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 - ✅ Fix: hse-pull re-checks cases for 90 days; cargo checks; `./install.sh` (your go)
 - ✅ Verify: the profile's Checks; push (your go); CI green
 - ✅ Verify: release 0.3.3, build, local check, dev (start gate)
-- ⬜ Verify: prod (prod gate) — deployed; waiting on; the next hourly raw load clean
-- ⬜ Close: Findings (stale offences, `caseSummary`), #41 comment and close (your go), session close
+- ✅ Verify: prod (prod gate); the next hourly raw load clean
+- ✅ Close: Findings (stale offences, `caseSummary`), #41 comment and close (your go), session close
 
 ## Pass rule (fixed)
 
@@ -111,8 +139,11 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 - `--smoke`: exit 0, every line ✓ (both healthy, tenant `/health` 0.3.3 matches the label, admin 403 without the gate's headers, the site 200).
 - Final `--check-only`: tenant and admin on `2026-12-25-fe545e1`, healthy, 0.3.3; auth untouched by this deploy (`2026-12-25-a2fb43a`, up 5 min against 3 at the recheck); oauth2-proxy up 2 weeks.
 - Jason's own prod check: not checked (remote on mobile).
+- `load_hse_raw` on 0.3.3 at 09:20 UTC: "Scheduled job hse_raw completed" in prod and in dev, no error logged; GlitchTip: no new event.
 
 ## Parking list
+
+None.
 
 ## Findings
 
@@ -123,6 +154,8 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 | 4 | Low | `agencies/hse.ex` | `find_and_update_existing_case/2` uses the expression filter (`regulator_id == ^id and agency.code == :hse`) the coordinator already uses, in place of a keyword filter, because the `Agencies.Hse` path has no test. | Accepted | this session |
 | 5 | Info | checks | All the profile's Checks pass on `b7b0948c`: admin 1,461 passed (243 skipped), tenant 96, frontend 503; compile, format, credo, codegen, dialyzer, sobelow, deps-audit and both builds. Dialyzer first flagged an unmatched `with` in the coordinator, now `report_save_error/3`. | Fixed | `b7b0948c` |
 | 6 | Info | hse-pull | Jason's go, 2026-12-25: `./install.sh` rebuilt and installed `~/.local/bin/hse-pull` (dated 2026-12-25 08:33, was 2026-12-02), built from `b7b0948c` with the 90-day case window. The timer is still enabled; next run 2026-12-26 02:44. (The script's "timer NOT enabled" line is its fixed message; `is-enabled` says enabled.) | Fixed | `b7b0948c` |
+| 7 | Low | `case_processor.ex` | An update leaves the case's offences as they are (Jason). If HSE ever corrects a breach, the offences go stale: their fines may no longer add up to the case's total, and an added or removed breach is missed. In 3 weeks the store has no real breach change (the 2 changed breach files are the withdrawn cases). Revisit if the 90-day re-check shows one. | Parked | — |
+| 8 | Low | HSE data | HSE's real case changes in 3 weeks are `caseSummary` (10 cases) and one address; we store neither (`caseSummary` appears only as a blank search parameter in `hse/api.ex`). Storing the summary needs a new `cases` field and a migration. | Parked | — |
 | 1 | Info | plan review | `sertantai:plan-reviewer` gave a Blocker, 5 Majors and a Nit; all were triaged into the approved plan (report: `.claude/reviews/2026-12-25-hse-case-updates-plan.md`). It chose C for point 1. | Fixed | the plan |
 
 ## Agent use
@@ -130,3 +163,21 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
 | 2026-12-25 | sertantai:plan-reviewer | Fable | Review the draft plan; point 1's options | 83,986 | Blocker confirmed and fixed in the plan; chose C |
+
+## Outcome
+
+0.3.3 is in prod (`2026-12-25-fe545e1`), and #41 is closed.
+
+**The pass rule:**
+1. PASS: the shared-ID, failed-update and coordinator-count tests and hse-pull's 90-day test each failed first, and pass after the fixes.
+2. PASS: the profile's Checks (admin 1,461, tenant 96, frontend 503; compile, format, credo, codegen, dialyzer, sobelow, deps-audit, both builds; then the pre-push hook and CI on `fe545e1a`) and hse-pull's cargo checks.
+3. PASS: healthy in dev (21 container checks, `deploy-dev.sh` and `--check`) and in prod (smoke, final `--check-only`). The 09:20 raw load was clean in prod and in dev. Jason's own checks were not done (remote on mobile).
+4. PASS: hse-pull installed on 2026-12-25 from `b7b0948c`, with the timer still enabled.
+5. PASS: v0.4 Must row 4 ✅; #41 commented and closed, with point 1's decision.
+
+**Findings:** 1-2, 5-6 fixed; 3-4 accepted deviations; 7 (stale offences) and 8 (`caseSummary`) parked.
+
+**Docs:** `tools/hse-pull/README.md` (the re-fetch windows). No CLAUDE.md, `docs-dev/` or routing change: the scraping CLAUDE.md's raw store notes still hold.
+
+**Changelog:** 0.3.3's Fixed and Operators entries.
+
