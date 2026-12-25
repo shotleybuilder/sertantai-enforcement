@@ -30,8 +30,8 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 - ✅ Reproduce: the shared-ID, failed-update and coordinator-count tests; hse-pull's 90-day test
 - ✅ Fix: HSE-scoped lookups; `:scrape_result` metadata; offences only on create; the callers count it
 - ✅ Fix: hse-pull re-checks cases for 90 days; cargo checks; `./install.sh` (your go)
-- ⬜ Verify: the profile's Checks; push (your go); CI green
-- ⬜ Verify: release 0.3.3, build, local check, dev (start gate)
+- ✅ Verify: the profile's Checks; push (your go); CI green
+- ✅ Verify: release 0.3.3, build, local check, dev (start gate)
 - ⬜ Verify: prod (prod gate); the next hourly raw load clean
 - ⬜ Close: Findings (stale offences, `caseSummary`), #41 comment and close (your go), session close
 
@@ -79,6 +79,14 @@ This is v0.4 Must row 4. Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2
 - Every prod stage.
 - `./install.sh` for hse-pull.
 - #41's comment and close.
+
+## Start gate (Jason's go, 2026-12-25)
+
+- Pushed `93abe01b..a7b04117` (pre-push green) ✓
+- `release.sh 0.3.3`: `fe545e1a`, tag v0.3.3; only the version files and CHANGELOG ✓; CI green on `fe545e1a` (5 jobs) ✓
+- `build.sh`: `2026-12-25-fe545e1`, tenant 331 MB, admin 332 MB ✓
+- `test-container.sh`: 21 ✓, 0 FAIL ✓
+- `deploy-dev.sh`: dev DB dumped (`sertantai_enforcement_dev-2026-12-25-085035.dump`, 391 entries), 0 migrations in both schemas, both healthy, `/health` 0.3.3, 401 and 403 ✓; `deploy-dev.sh --check` ✓
 
 ## Parking list
 
