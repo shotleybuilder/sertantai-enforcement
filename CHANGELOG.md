@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-26
+
 ### Added
 
 - An Agency Performance report at `/reports/agencies`: cases, total and average fines, notices and the share of cases for each regulator, with a CSV export.
