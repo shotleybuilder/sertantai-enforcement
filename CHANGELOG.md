@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-26
+
 ### Fixed
 
 - `/reports` shows the real case count, fines and charts when opened directly, not only after visiting `/cases` first. Its fine totals now add up correctly, the Top 10 Offenders and Enforcement by Agency charts show names, and the agency filter lists the agencies (#49).

@@ -1,6 +1,6 @@
 {
 	"name": "ehs-enforcement-frontend",
-	"version": "0.3.5",
+	"version": "0.3.6",
 	"private": true,
 	"scripts": {
 		"dev": "vite dev --host 0.0.0.0 --port 5174",
