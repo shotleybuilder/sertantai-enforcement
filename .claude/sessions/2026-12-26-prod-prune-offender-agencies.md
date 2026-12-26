@@ -4,7 +4,7 @@ type: ops
 status: closed
 opened: 2026-12-26
 closed: 2026-12-26
-outcome: superseded
+outcome: success
 summary: >
   Done inside `2026-12-26-deploy-037`: the prod prune (2,658 updated, 893 archived), the FRA archive and
   release 7c0e8c36, published 2026-12-26.
@@ -34,4 +34,4 @@ issue: "#34"
 
 ## Outcome
 
-**Superseded:** every step ran inside `2026-12-26-deploy-037` (the batch-deploys rule), with its results recorded there. Release `7c0e8c36` was published 2026-12-26 22:48.
+**Done elsewhere:** every step ran inside `2026-12-26-deploy-037` (the batch-deploys rule), with its results recorded there. Release `7c0e8c36` was published 2026-12-26 22:48.
