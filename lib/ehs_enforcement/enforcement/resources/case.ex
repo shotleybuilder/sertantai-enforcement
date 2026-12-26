@@ -311,75 +311,80 @@ defmodule EhsEnforcement.Enforcement.Case do
           # Code and attrs provided
           Ash.Changeset.get_argument(changeset, :agency_code) &&
               Ash.Changeset.get_argument(changeset, :offender_attrs) ->
-            agency_code = Ash.Changeset.get_argument(changeset, :agency_code)
-            offender_attrs = Ash.Changeset.get_argument(changeset, :offender_attrs)
+            # Run-time lookups, in a hook so they get the actor the create runs
+            # with, even when the changeset was built without one (#29)
+            Ash.Changeset.before_action(changeset, fn changeset ->
+              actor = EhsEnforcement.Admin.Actor.of(changeset, context)
+              agency_code = Ash.Changeset.get_argument(changeset, :agency_code)
+              offender_attrs = Ash.Changeset.get_argument(changeset, :offender_attrs)
 
-            # Look up agency by code
-            case EhsEnforcement.Enforcement.get_agency_by_code(agency_code, actor: context.actor) do
-              {:ok, agency} when not is_nil(agency) ->
-                # Find or create offender
-                # Extract review candidates if present (from Companies House matching)
-                {clean_offender_attrs, review_candidates} =
-                  Map.pop(offender_attrs, :__review_candidates__)
+              # Look up agency by code
+              case EhsEnforcement.Enforcement.get_agency_by_code(agency_code, actor: actor) do
+                {:ok, agency} when not is_nil(agency) ->
+                  # Find or create offender
+                  # Extract review candidates if present (from Companies House matching)
+                  {clean_offender_attrs, review_candidates} =
+                    Map.pop(offender_attrs, :__review_candidates__)
 
-                case EhsEnforcement.Enforcement.Offender.find_or_create_offender(
-                       clean_offender_attrs || offender_attrs,
-                       context.actor
-                     ) do
-                  {:ok, offender} ->
-                    # If we have review candidates, create a review record
-                    if review_candidates && is_list(review_candidates) do
-                      case EhsEnforcement.Agencies.Hse.OffenderBuilder.create_medium_confidence_review(
-                             offender,
-                             review_candidates,
-                             context.actor
-                           ) do
-                        {:ok, _review} ->
-                          # Successfully created review record
-                          :ok
+                  case EhsEnforcement.Enforcement.Offender.find_or_create_offender(
+                         clean_offender_attrs || offender_attrs,
+                         actor
+                       ) do
+                    {:ok, offender} ->
+                      # If we have review candidates, create a review record
+                      if review_candidates && is_list(review_candidates) do
+                        case EhsEnforcement.Agencies.Hse.OffenderBuilder.create_medium_confidence_review(
+                               offender,
+                               review_candidates,
+                               actor
+                             ) do
+                          {:ok, _review} ->
+                            # Successfully created review record
+                            :ok
 
-                        {:error, review_error} ->
-                          # Log error but don't fail case creation
-                          require Logger
+                          {:error, review_error} ->
+                            # Log error but don't fail case creation
+                            require Logger
 
-                          Logger.error(
-                            "Failed to create review record for offender #{offender.id}: #{inspect(review_error)}"
-                          )
-                      end
-                    end
-
-                    changeset
-                    |> Ash.Changeset.force_change_attribute(:agency_id, agency.id)
-                    |> Ash.Changeset.force_change_attribute(:offender_id, offender.id)
-
-                  {:error, error} ->
-                    # Preserve the actual error details for debugging
-                    error_msg =
-                      case error do
-                        %Ash.Error.Invalid{errors: errors} when is_list(errors) ->
-                          error_details =
-                            Enum.map_join(errors, ", ", fn err ->
-                              "#{err.field || "unknown"}: #{err.message || inspect(err)}"
-                            end)
-
-                          "Failed to create offender: #{error_details}"
-
-                        %{message: msg} when is_binary(msg) ->
-                          "Failed to create offender: #{msg}"
-
-                        _ ->
-                          "Failed to create offender: #{inspect(error)}"
+                            Logger.error(
+                              "Failed to create review record for offender #{offender.id}: #{inspect(review_error)}"
+                            )
+                        end
                       end
 
-                    Ash.Changeset.add_error(changeset, error_msg)
-                end
+                      changeset
+                      |> Ash.Changeset.force_change_attribute(:agency_id, agency.id)
+                      |> Ash.Changeset.force_change_attribute(:offender_id, offender.id)
 
-              {:ok, nil} ->
-                Ash.Changeset.add_error(changeset, "Agency not found: #{agency_code}")
+                    {:error, error} ->
+                      # Preserve the actual error details for debugging
+                      error_msg =
+                        case error do
+                          %Ash.Error.Invalid{errors: errors} when is_list(errors) ->
+                            error_details =
+                              Enum.map_join(errors, ", ", fn err ->
+                                "#{err.field || "unknown"}: #{err.message || inspect(err)}"
+                              end)
 
-              {:error, _} ->
-                Ash.Changeset.add_error(changeset, "Failed to lookup agency: #{agency_code}")
-            end
+                            "Failed to create offender: #{error_details}"
+
+                          %{message: msg} when is_binary(msg) ->
+                            "Failed to create offender: #{msg}"
+
+                          _ ->
+                            "Failed to create offender: #{inspect(error)}"
+                        end
+
+                      Ash.Changeset.add_error(changeset, error_msg)
+                  end
+
+                {:ok, nil} ->
+                  Ash.Changeset.add_error(changeset, "Agency not found: #{agency_code}")
+
+                {:error, _} ->
+                  Ash.Changeset.add_error(changeset, "Failed to lookup agency: #{agency_code}")
+              end
+            end)
 
           true ->
             Ash.Changeset.add_error(changeset,

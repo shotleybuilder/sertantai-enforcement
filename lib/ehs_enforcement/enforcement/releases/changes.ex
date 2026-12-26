@@ -6,12 +6,13 @@ defmodule EhsEnforcement.Enforcement.Releases.Changes.VerifyItemsHash do
   """
   use Ash.Resource.Change
 
+  alias EhsEnforcement.Admin.Actor
   alias EhsEnforcement.Enforcement.Releases
 
   @impl true
   def change(changeset, _opts, context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
-      case Releases.verify_hash(changeset.data, context.actor) do
+      case Releases.verify_hash(changeset.data, Actor.of(changeset, context)) do
         :ok ->
           changeset
 
@@ -26,6 +27,7 @@ defmodule EhsEnforcement.Enforcement.Releases.Changes.Decide do
   @moduledoc "Records a person's decision on a release: the status, who and when."
   use Ash.Resource.Change
 
+  alias EhsEnforcement.Admin.Actor
   alias EhsEnforcement.Enforcement.Releases
 
   @impl true
@@ -38,8 +40,25 @@ defmodule EhsEnforcement.Enforcement.Releases.Changes.Decide do
 
     changeset
     |> Ash.Changeset.force_change_attribute(:status, Keyword.fetch!(opts, :status))
-    |> Ash.Changeset.force_change_attribute(by, Releases.actor_login(context.actor))
     |> Ash.Changeset.force_change_attribute(at, DateTime.utc_now())
+    |> set_login_at_run_time(by, context)
+  end
+
+  @doc """
+  Sets `field` to the acting person's login when the action runs, from the
+  run-time actor (`Actor.of/2`), even when the changeset was built without one
+  (#29).
+  """
+  @spec set_login_at_run_time(Ash.Changeset.t(), atom(), Ash.Resource.Change.Context.t()) ::
+          Ash.Changeset.t()
+  def set_login_at_run_time(changeset, field, context) do
+    Ash.Changeset.before_action(changeset, fn changeset ->
+      Ash.Changeset.force_change_attribute(
+        changeset,
+        field,
+        Releases.actor_login(Actor.of(changeset, context))
+      )
+    end)
   end
 end
 
@@ -47,15 +66,11 @@ defmodule EhsEnforcement.Enforcement.Releases.Changes.SetClearedBy do
   @moduledoc "Records who cleared a hold."
   use Ash.Resource.Change
 
-  alias EhsEnforcement.Enforcement.Releases
+  alias EhsEnforcement.Enforcement.Releases.Changes.Decide
 
   @impl true
   def change(changeset, _opts, context) do
-    Ash.Changeset.force_change_attribute(
-      changeset,
-      :cleared_by_login,
-      Releases.actor_login(context.actor)
-    )
+    Decide.set_login_at_run_time(changeset, :cleared_by_login, context)
   end
 end
 
@@ -112,14 +127,10 @@ defmodule EhsEnforcement.Enforcement.Releases.Changes.SetRolledBackBy do
   @moduledoc "Records who rolled a release back."
   use Ash.Resource.Change
 
-  alias EhsEnforcement.Enforcement.Releases
+  alias EhsEnforcement.Enforcement.Releases.Changes.Decide
 
   @impl true
   def change(changeset, _opts, context) do
-    Ash.Changeset.force_change_attribute(
-      changeset,
-      :rolled_back_by_login,
-      Releases.actor_login(context.actor)
-    )
+    Decide.set_login_at_run_time(changeset, :rolled_back_by_login, context)
   end
 end

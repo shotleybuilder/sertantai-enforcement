@@ -15,7 +15,15 @@ defmodule EhsEnforcement.Enforcement.Changes.SetReviewer do
     changeset
     |> Ash.Changeset.force_change_attribute(:status, Keyword.fetch!(opts, :status))
     |> Ash.Changeset.force_change_attribute(:reviewed_at, DateTime.utc_now())
-    |> Ash.Changeset.force_change_attribute(:reviewed_by_login, login(context.actor))
+    # Set when the action runs, so it's the run-time actor even when the
+    # changeset was built without one (#29)
+    |> Ash.Changeset.before_action(fn changeset ->
+      Ash.Changeset.force_change_attribute(
+        changeset,
+        :reviewed_by_login,
+        login(Actor.of(changeset, context))
+      )
+    end)
   end
 
   defp login(%Actor{role: :admin, login: login}), do: login

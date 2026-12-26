@@ -203,33 +203,40 @@ defmodule EhsEnforcement.Configuration.ScrapingConfig do
       require_atomic?(false)
 
       change(fn changeset, context ->
-        # Deactivate all other profiles first
-        case Ash.read(
-               EhsEnforcement.Configuration.ScrapingConfig,
-               actor: context.actor
-             ) do
-          {:ok, configs} ->
-            Enum.each(configs, fn config ->
-              if config.id != Ash.Changeset.get_attribute(changeset, :id) do
-                Ash.update!(
-                  config,
-                  %{is_active: false},
-                  actor: context.actor
-                )
-              end
-            end)
+        # In a hook, so the read and updates get the actor the update runs with,
+        # even when the changeset was built without one (#29)
+        changeset
+        |> Ash.Changeset.before_action(fn changeset ->
+          actor = EhsEnforcement.Admin.Actor.of(changeset, context)
 
-          _ ->
-            :ok
-        end
+          # Deactivate all other profiles first
+          case Ash.read(
+                 EhsEnforcement.Configuration.ScrapingConfig,
+                 actor: actor
+               ) do
+            {:ok, configs} ->
+              Enum.each(configs, fn config ->
+                if config.id != Ash.Changeset.get_attribute(changeset, :id) do
+                  # :deactivate, not the primary :update, which can't run
+                  # atomically here (its URL validations)
+                  Ash.update!(config, %{}, action: :deactivate, actor: actor)
+                end
+              end)
 
-        Ash.Changeset.change_attribute(changeset, :is_active, true)
+            _ ->
+              :ok
+          end
+
+          changeset
+        end)
+        |> Ash.Changeset.change_attribute(:is_active, true)
       end)
     end
 
     update :deactivate do
       description "Deactivate this configuration profile"
       accept([])
+      require_atomic?(false)
 
       change(set_attribute(:is_active, false))
     end

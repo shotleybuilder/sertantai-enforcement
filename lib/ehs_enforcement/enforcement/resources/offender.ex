@@ -314,154 +314,162 @@ defmodule EhsEnforcement.Enforcement.Offender do
       end
 
       change(fn changeset, context ->
-        require Logger
-        master_id = changeset.data.id
-        duplicate_ids = Ash.Changeset.get_argument(changeset, :duplicate_ids)
+        # The whole merge runs in a hook, so its reads and archives get the actor
+        # the update runs with, even when the changeset was built without one (#29)
+        Ash.Changeset.before_action(changeset, fn changeset ->
+          actor = EhsEnforcement.Admin.Actor.of(changeset, context)
+          require Logger
+          master_id = changeset.data.id
+          duplicate_ids = Ash.Changeset.get_argument(changeset, :duplicate_ids)
 
-        Logger.info("Starting merge: master=#{master_id}, duplicates=#{inspect(duplicate_ids)}")
+          Logger.info("Starting merge: master=#{master_id}, duplicates=#{inspect(duplicate_ids)}")
 
-        # 1. Fetch Companies House canonical data
-        company_number = changeset.data.company_registration_number
+          # 1. Fetch Companies House canonical data
+          company_number = changeset.data.company_registration_number
 
-        companies_house_data =
-          if company_number do
-            case EhsEnforcement.Integrations.CompaniesHouse.lookup_company(company_number) do
-              {:ok, profile} ->
-                # 2. Validate name similarity (>= 0.9)
-                canonical_name = profile["company_name"]
+          companies_house_data =
+            if company_number do
+              case EhsEnforcement.Integrations.CompaniesHouse.lookup_company(company_number) do
+                {:ok, profile} ->
+                  # 2. Validate name similarity (>= 0.9)
+                  canonical_name = profile["company_name"]
 
-                similarity =
-                  String.jaro_distance(
-                    normalize_company_name(changeset.data.name),
-                    normalize_company_name(canonical_name)
+                  similarity =
+                    String.jaro_distance(
+                      normalize_company_name(changeset.data.name),
+                      normalize_company_name(canonical_name)
+                    )
+
+                  Logger.info("Companies House validation: similarity=#{similarity}")
+
+                  # Production threshold: 0.9 (high confidence required)
+                  if similarity < 0.9 do
+                    raise "Companies House validation failed: name similarity #{similarity} below 0.9 threshold"
+                  end
+
+                  # Extract address components
+                  address_components =
+                    EhsEnforcement.Integrations.CompaniesHouse.extract_address_components(profile)
+
+                  %{
+                    name: canonical_name,
+                    address: address_components[:address],
+                    town: address_components[:town],
+                    county: address_components[:county],
+                    postcode: address_components[:postcode]
+                  }
+
+                {:error, reason} ->
+                  Logger.warning(
+                    "Companies House lookup failed: #{inspect(reason)} - proceeding without validation"
                   )
 
-                Logger.info("Companies House validation: similarity=#{similarity}")
-
-                # Production threshold: 0.9 (high confidence required)
-                if similarity < 0.9 do
-                  raise "Companies House validation failed: name similarity #{similarity} below 0.9 threshold"
-                end
-
-                # Extract address components
-                address_components =
-                  EhsEnforcement.Integrations.CompaniesHouse.extract_address_components(profile)
-
-                %{
-                  name: canonical_name,
-                  address: address_components[:address],
-                  town: address_components[:town],
-                  county: address_components[:county],
-                  postcode: address_components[:postcode]
-                }
-
-              {:error, reason} ->
-                Logger.warning(
-                  "Companies House lookup failed: #{inspect(reason)} - proceeding without validation"
-                )
-
-                # Company not found (dissolved, bad number, etc) - proceed without Companies House data
-                %{}
-            end
-          else
-            Logger.warning("No company number - skipping Companies House validation")
-            %{}
-          end
-
-        # 3. Apply Companies House data to master record
-        changeset =
-          Enum.reduce(companies_house_data, changeset, fn {field, value}, acc ->
-            if value do
-              Ash.Changeset.force_change_attribute(acc, field, value)
+                  # Company not found (dissolved, bad number, etc) - proceed without Companies House data
+                  %{}
+              end
             else
-              acc
+              Logger.warning("No company number - skipping Companies House validation")
+              %{}
             end
-          end)
 
-        # 4. Load all duplicate offenders to get their data
-        duplicates =
-          Enum.map(duplicate_ids, fn id ->
-            case Ash.get(EhsEnforcement.Enforcement.Offender, id, actor: context.actor) do
-              {:ok, offender} ->
-                offender
+          # 3. Apply Companies House data to master record
+          changeset =
+            Enum.reduce(companies_house_data, changeset, fn {field, value}, acc ->
+              if value do
+                Ash.Changeset.force_change_attribute(acc, field, value)
+              else
+                acc
+              end
+            end)
 
-              {:error, error} ->
-                Logger.error("Failed to load duplicate #{id}: #{inspect(error)}")
-                raise "Failed to load duplicate offender: #{inspect(error)}"
-            end
-          end)
+          # 4. Load all duplicate offenders to get their data
+          duplicates =
+            Enum.map(duplicate_ids, fn id ->
+              case Ash.get(EhsEnforcement.Enforcement.Offender, id, actor: actor) do
+                {:ok, offender} ->
+                  offender
 
-        Logger.warning("Note: Using direct database queries for foreign key migration")
+                {:error, error} ->
+                  Logger.error("Failed to load duplicate #{id}: #{inspect(error)}")
+                  raise "Failed to load duplicate offender: #{inspect(error)}"
+              end
+            end)
 
-        # 5. Migrate foreign keys from all duplicates to master using Ecto
-        # (Ash doesn't have bulk update API for this pattern)
-        import Ecto.Query
+          Logger.warning("Note: Using direct database queries for foreign key migration")
 
-        # Convert UUIDs to binary format for Ecto
-        master_binary = Ecto.UUID.dump!(master_id)
+          # 5. Migrate foreign keys from all duplicates to master using Ecto
+          # (Ash doesn't have bulk update API for this pattern)
+          import Ecto.Query
 
-        Enum.each(duplicate_ids, fn duplicate_id ->
-          duplicate_binary = Ecto.UUID.dump!(duplicate_id)
-
-          # Update Cases
-          {cases_updated, _} =
-            EhsEnforcement.Repo.update_all(
-              from(c in "cases", where: c.offender_id == ^duplicate_binary),
-              set: [offender_id: master_binary, updated_at: DateTime.utc_now()]
-            )
-
-          # Update Notices
-          {notices_updated, _} =
-            EhsEnforcement.Repo.update_all(
-              from(n in "notices", where: n.offender_id == ^duplicate_binary),
-              set: [offender_id: master_binary, updated_at: DateTime.utc_now()]
-            )
-
-          Logger.info(
-            "Migrated #{cases_updated} cases and #{notices_updated} notices from #{duplicate_id} to #{master_id}"
-          )
-        end)
-
-        # 6. The totals are aggregates over the moved cases and notices: nothing to recalculate
-
-        # 7. Merge array fields (agencies, industry_sectors) from duplicates
-        all_agencies =
-          [changeset.data.agencies | Enum.map(duplicates, & &1.agencies)]
-          |> List.flatten()
-          |> Enum.uniq()
-
-        all_industry_sectors =
-          [changeset.data.industry_sectors | Enum.map(duplicates, & &1.industry_sectors)]
-          |> List.flatten()
-          |> Enum.uniq()
-
-        # Apply all updates to master record
-        changeset
-        |> Ash.Changeset.force_change_attribute(:agencies, all_agencies)
-        |> Ash.Changeset.force_change_attribute(:industry_sectors, all_industry_sectors)
-        |> Ash.Changeset.after_action(fn _changeset, result ->
-          # 8. Delete ALL duplicate records after successful merge
-          # The merge's own actor archives the duplicates
-          inner = [actor: context.actor]
+          # Convert UUIDs to binary format for Ecto
+          master_binary = Ecto.UUID.dump!(master_id)
 
           Enum.each(duplicate_ids, fn duplicate_id ->
-            case Ash.get(EhsEnforcement.Enforcement.Offender, duplicate_id, inner) do
-              {:ok, duplicate} ->
-                case Ash.destroy(duplicate, inner) do
-                  :ok ->
-                    Logger.info("Deleted duplicate offender: #{duplicate_id}")
+            duplicate_binary = Ecto.UUID.dump!(duplicate_id)
 
-                  {:error, error} ->
-                    Logger.error("Failed to delete duplicate #{duplicate_id}: #{inspect(error)}")
-                    raise "Failed to delete duplicate: #{inspect(error)}"
-                end
+            # Update Cases
+            {cases_updated, _} =
+              EhsEnforcement.Repo.update_all(
+                from(c in "cases", where: c.offender_id == ^duplicate_binary),
+                set: [offender_id: master_binary, updated_at: DateTime.utc_now()]
+              )
 
-              {:error, error} ->
-                Logger.error("Failed to load duplicate #{duplicate_id}: #{inspect(error)}")
-            end
+            # Update Notices
+            {notices_updated, _} =
+              EhsEnforcement.Repo.update_all(
+                from(n in "notices", where: n.offender_id == ^duplicate_binary),
+                set: [offender_id: master_binary, updated_at: DateTime.utc_now()]
+              )
+
+            Logger.info(
+              "Migrated #{cases_updated} cases and #{notices_updated} notices from #{duplicate_id} to #{master_id}"
+            )
           end)
 
-          {:ok, result}
+          # 6. The totals are aggregates over the moved cases and notices: nothing to recalculate
+
+          # 7. Merge array fields (agencies, industry_sectors) from duplicates
+          all_agencies =
+            [changeset.data.agencies | Enum.map(duplicates, & &1.agencies)]
+            |> List.flatten()
+            |> Enum.uniq()
+
+          all_industry_sectors =
+            [changeset.data.industry_sectors | Enum.map(duplicates, & &1.industry_sectors)]
+            |> List.flatten()
+            |> Enum.uniq()
+
+          # Apply all updates to master record
+          changeset
+          |> Ash.Changeset.force_change_attribute(:agencies, all_agencies)
+          |> Ash.Changeset.force_change_attribute(:industry_sectors, all_industry_sectors)
+          |> Ash.Changeset.after_action(fn _changeset, result ->
+            # 8. Delete ALL duplicate records after successful merge
+            # The merge's own actor archives the duplicates
+            inner = [actor: actor]
+
+            Enum.each(duplicate_ids, fn duplicate_id ->
+              case Ash.get(EhsEnforcement.Enforcement.Offender, duplicate_id, inner) do
+                {:ok, duplicate} ->
+                  case Ash.destroy(duplicate, inner) do
+                    :ok ->
+                      Logger.info("Deleted duplicate offender: #{duplicate_id}")
+
+                    {:error, error} ->
+                      Logger.error(
+                        "Failed to delete duplicate #{duplicate_id}: #{inspect(error)}"
+                      )
+
+                      raise "Failed to delete duplicate: #{inspect(error)}"
+                  end
+
+                {:error, error} ->
+                  Logger.error("Failed to load duplicate #{duplicate_id}: #{inspect(error)}")
+              end
+            end)
+
+            {:ok, result}
+          end)
         end)
       end)
     end

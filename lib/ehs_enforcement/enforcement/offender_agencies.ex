@@ -26,7 +26,7 @@ defmodule EhsEnforcement.Enforcement.OffenderAgencies do
           {:ok, record} | {:error, term()}
         when record: map()
   def add(record, changeset, context) do
-    do_add(record, changeset.context[:private][:actor] || context.actor)
+    do_add(record, EhsEnforcement.Admin.Actor.of(changeset, context))
   end
 
   defp do_add(%{offender_id: offender_id, agency_id: agency_id} = record, actor)

@@ -51,6 +51,20 @@ defmodule EhsEnforcement.Admin.Actor do
   def put_default(opts, source),
     do: Keyword.put(opts, :actor, or_system(Keyword.get(opts, :actor), source))
 
+  @doc """
+  The actor a change's action runs with (#29). Ash binds a change's `context`
+  when the changeset is built, so `context.actor` is nil if the caller built it
+  with no actor and passed `actor:` only to `Ash.create`/`Ash.update`; the
+  run-time actor is in `changeset.context.private.actor`.
+
+  Call it from a hook (`before_action`/`after_action`) with the hook's own
+  changeset: a change body runs at build time, before any run-time actor.
+  """
+  @spec of(map(), map()) :: term()
+  def of(changeset, context) do
+    get_in(changeset, [Access.key(:context, %{}), :private, :actor]) || Map.get(context, :actor)
+  end
+
   @doc "Builds an actor from a map, refusing any role but `:admin` or `:system`."
   @spec new(%{required(:role) => role(), optional(atom()) => term()}) :: t()
   def new(%{role: :admin, login: login}), do: admin(login)
