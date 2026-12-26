@@ -7,8 +7,6 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessorTest do
   # Needs investigation of Ecto Sandbox connection handling in complex test scenarios
   @moduletag :skip
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement
   alias EhsEnforcement.Scraping.Hse.CaseProcessor
   alias EhsEnforcement.Scraping.Hse.CaseProcessor.ProcessedCase
