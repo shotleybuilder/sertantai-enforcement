@@ -303,23 +303,13 @@
 			<!-- Additional Reports Links -->
 			<div class="mt-8 bg-raised rounded-lg shadow p-6">
 				<h2 class="text-xl font-bold text-ink mb-4">Specialized Reports</h2>
-				<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 					<a
 						href="/reports/offenders"
 						class="p-4 border border-line rounded-lg hover:bg-sunken transition"
 					>
 						<h3 class="font-semibold text-ink">Offenders Report</h3>
-						<p class="text-sm text-ink-soft mt-1">
-							Repeat offenders, sectors, and geographic analysis
-						</p>
-					</a>
-
-					<a
-						href="/reports/sectors"
-						class="p-4 border border-line rounded-lg hover:bg-sunken transition"
-					>
-						<h3 class="font-semibold text-ink">Sector Analysis</h3>
-						<p class="text-sm text-ink-soft mt-1">Enforcement patterns by industry sector</p>
+						<p class="text-sm text-ink-soft mt-1">Industries, top offenders and repeat offenders</p>
 					</a>
 
 					<a

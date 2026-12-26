@@ -88,4 +88,16 @@ describe('Reports page, opened directly', () => {
 			).value
 		).toBe('a1');
 	});
+
+	it('links only to report pages that exist (sectors are in the offenders report)', async () => {
+		renderPage();
+
+		await screen.findByText('Specialized Reports');
+		const hrefs = screen
+			.getAllByRole('link')
+			.map((a) => a.getAttribute('href'))
+			.filter((h) => h?.startsWith('/reports/'));
+		expect(hrefs).toEqual(['/reports/offenders', '/reports/agencies']);
+		expect(screen.getByText('Industries, top offenders and repeat offenders')).toBeTruthy();
+	});
 });
