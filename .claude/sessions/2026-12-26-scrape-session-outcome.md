@@ -1,14 +1,32 @@
 ---
 session: Scrape session outcome
 type: bugfix
-status: active
+status: closed
 opened: 2026-12-26
+closed: 2026-12-26
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-26; copied to .claude/plans/ at close
+plan: .claude/plans/scrape-session-outcome.md   # approved 2026-12-26
 issue: "#67"
+outcome: success
+summary: >
+  A new Scraping.SessionOutcome decides every agency's final status. A session fails only if it is already
+  :failed (unreadable source) or has errors and no good row; otherwise it completes with the row errors logged.
+  All eight agencies (CAA, EA, FRA, MCA, NRW, OPSS, ORR, SEPA) use it. Checks pass, pushed, CI green; #67 closed.
+decisions:
+  - what: fail only all-error runs
+    why: Jason, 2026-12-26
+    result: SessionOutcome.failed?/1
+  - what: EA uses the same rule; its stopped logic stays
+    why: Jason, 2026-12-26
+    result: ea.ex determine_final_status/1
+lessons:
+  - "A typespec map with only optional keys makes dialyzer reject a struct argument: use map() for any-session helpers."
+artifacts:
+  - .claude/sessions/2026-12-26-scrape-session-outcome.md
+  - .claude/plans/scrape-session-outcome.md
 ---
 
-# Session: Scrape session outcome (ACTIVE)
+# Session: Scrape session outcome (CLOSED)
 
 ## Problem
 
@@ -22,8 +40,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Fix: `SessionOutcome` with its tests (tests first)
 - ✅ Fix: the seven `finalize_session/1`s and EA's `determine_final_status/1` use it
 - ✅ Verify: the profile's backend Checks; the pass-rule grep
-- ⬜ Verify: push (your go), CI green
-- ⬜ Close: CHANGELOG (Fixed), the v0.4 row, comment on and close #67 (your go), session close
+- ✅ Verify: push (your go), CI green (`f70f8d99..b03a20c8` incl. the earlier close, run 51991841392: backend ✓, frontend skipped)
+- ✅ Close: CHANGELOG (Fixed), the v0.4 row, comment on and close #67 (your go), session close
 
 ## Pass rule (fixed)
 
@@ -70,3 +88,17 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Outcome
+
+**Success.** #67 is fixed and closed. It reaches prod with the next batched deploy, with no data step.
+
+Pass rule:
+1. PASS: `SessionOutcomeTest`'s "one error, only known rows" case failed against the old rule (5/6) and passes now (6/6).
+2. PASS: the backend Checks (admin 1,511, tenant 99, compile, format, credo, codegen, dialyzer 0, sobelow, deps-audit).
+3. PASS: `errors_count > 0` finds nothing in `scraping/agencies/`.
+4. PASS: pushed `b03a20c8`, CI 51991841392 green.
+
+- **Findings:** none.
+- **Docs:** `lib/ehs_enforcement/scraping/CLAUDE.md` now says when a session fails. No `/api` route or contract changed.
+- **Changelog:** one Fixed entry under Unreleased. The v0.4 #67 row is ✅.
