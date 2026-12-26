@@ -70,7 +70,6 @@ defmodule EhsEnforcement.Enforcement.Offence do
     publish(:update, ["updated", :id])
     publish(:update, ["updated"])
     publish(:destroy, ["deleted", :id])
-    publish(:bulk_create, ["bulk_created"])
   end
 
   attributes do
@@ -132,8 +131,8 @@ defmodule EhsEnforcement.Enforcement.Offence do
 
   events do
     event_log(EhsEnforcement.Events.Event)
-    current_action_versions(create: 1, update: 1, bulk_create: 1)
-    only_actions([:create, :update, :bulk_create])
+    current_action_versions(create: 1, update: 1)
+    only_actions([:create, :update])
   end
 
   # Deletes are tombstones (admin-production-split.md §4.4): destroy sets
@@ -239,61 +238,6 @@ defmodule EhsEnforcement.Enforcement.Offence do
 
       filter(expr(fragment("? % ?", offence_description, ^arg(:search_term))))
     end
-
-    # Bulk creation for EA multi-violation scenarios
-    create :bulk_create do
-      description "Batch processing for creating multiple offences efficiently"
-
-      argument(:offences_data, {:array, :map}, allow_nil?: false)
-      argument(:case_id, :uuid)
-      argument(:notice_id, :uuid)
-
-      change(fn changeset, context ->
-        offences_data = Ash.Changeset.get_argument(changeset, :offences_data)
-        case_id = Ash.Changeset.get_argument(changeset, :case_id)
-        notice_id = Ash.Changeset.get_argument(changeset, :notice_id)
-
-        # Validate at least one parent is provided
-        if is_nil(case_id) and is_nil(notice_id) do
-          Ash.Changeset.add_error(changeset,
-            field: :base,
-            message: "Either case_id or notice_id must be provided for bulk creation"
-          )
-        else
-          results = %{created: 0, errors: []}
-
-          final_results =
-            Enum.reduce(offences_data, results, fn offence_data, acc ->
-              # Add parent reference to each offence
-              enhanced_data =
-                offence_data
-                |> maybe_add_parent(:case_id, case_id)
-                |> maybe_add_parent(:notice_id, notice_id)
-
-              case Ash.create(__MODULE__, enhanced_data,
-                     domain: EhsEnforcement.Enforcement,
-                     actor: context.actor
-                   ) do
-                {:ok, _offence} ->
-                  %{acc | created: acc.created + 1}
-
-                {:error, error} ->
-                  error_msg = "Failed to create offence: #{inspect(error)}"
-                  %{acc | errors: [error_msg | acc.errors]}
-              end
-            end)
-
-          success_msg = "Bulk create completed: #{final_results.created} offences created"
-
-          if final_results.errors != [] do
-            error_msg = "#{success_msg}, #{length(final_results.errors)} errors"
-            Ash.Changeset.add_error(changeset, field: :bulk_errors, message: error_msg)
-          else
-            Ash.Changeset.add_error(changeset, field: :bulk_result, message: success_msg)
-          end
-        end
-      end)
-    end
   end
 
   calculations do
@@ -373,10 +317,5 @@ defmodule EhsEnforcement.Enforcement.Offence do
     define(:by_reference)
     define(:with_fines)
     define(:search_description)
-    define(:bulk_create)
   end
-
-  # Helper function for bulk creation
-  defp maybe_add_parent(data, _key, nil), do: data
-  defp maybe_add_parent(data, key, value), do: Map.put(data, key, value)
 end

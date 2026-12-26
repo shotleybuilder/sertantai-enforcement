@@ -238,19 +238,19 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
     else
       # Bulk create offences
       case Ash.bulk_create(offences_data, Enforcement.Offence, :create, actor: actor) do
-        %Ash.BulkResult{status: :success} = _bulk_result ->
+        %Ash.BulkResult{status: :success} = _result ->
           Logger.info(
             "Successfully created #{length(offences_data)} offences for HSE case: #{case_record.regulator_id}"
           )
 
           {:ok, offences_data}
 
-        %Ash.BulkResult{status: :error} = bulk_result ->
+        %Ash.BulkResult{status: :error} = offences_result ->
           Logger.error(
-            "Failed to create offences for HSE case #{case_record.regulator_id}: #{inspect(bulk_result.errors)}"
+            "Failed to create offences for HSE case #{case_record.regulator_id}: #{inspect(offences_result.errors)}"
           )
 
-          {:error, bulk_result.errors}
+          {:error, offences_result.errors}
       end
     end
   end
@@ -304,62 +304,6 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
 
           {:error, ash_error}
         end
-    end
-  end
-
-  @doc """
-  Create multiple Ash case resources from processed cases using bulk operations.
-
-  Returns {:ok, result} with summary stats or {:error, reason}
-  """
-  def create_cases(processed_cases, actor) when is_list(processed_cases) do
-    Logger.info("📋 Processing #{length(processed_cases)} cases for database creation")
-
-    # Convert processed cases to format expected by bulk_create action
-    cases_data = Enum.map(processed_cases, &processed_case_to_attrs/1)
-
-    # Filter out cases that already exist using efficient duplicate detection
-    regulator_ids = Enum.map(processed_cases, & &1.regulator_id)
-
-    case Ash.read(
-           Enforcement.Case,
-           action: :duplicate_detection,
-           regulator_ids: regulator_ids,
-           actor: actor
-         ) do
-      {:ok, existing_cases} ->
-        existing_ids = MapSet.new(existing_cases, & &1.regulator_id)
-
-        new_cases_data =
-          Enum.reject(cases_data, fn case_data ->
-            MapSet.member?(existing_ids, case_data[:regulator_id])
-          end)
-
-        skipped_count = length(cases_data) - length(new_cases_data)
-
-        if skipped_count > 0 do
-          Logger.info("⏭️ Skipped #{skipped_count} existing cases")
-        end
-
-        Logger.info("💾 Creating #{length(new_cases_data)} new cases")
-
-        # Use bulk_create for performance if we have cases to create
-        if new_cases_data != [] do
-          create_cases_bulk(new_cases_data, processed_cases, actor, skipped_count)
-        else
-          Logger.info("No new cases to create")
-
-          {:ok,
-           %{
-             created: [],
-             errors: [],
-             stats: %{created_count: 0, error_count: 0, skipped_count: skipped_count}
-           }}
-        end
-
-      {:error, _duplicate_check_error} ->
-        Logger.warning("Duplicate detection failed, falling back to individual case creation")
-        create_cases_individual(processed_cases, actor)
     end
   end
 
@@ -489,86 +433,6 @@ defmodule EhsEnforcement.Scraping.Hse.CaseProcessor do
         # Return original case if breach processing fails
         processed_case
     end
-  end
-
-  # Helper functions for bulk operations
-
-  defp processed_case_to_attrs(%ProcessedCase{} = processed_case) do
-    %{
-      agency_code: processed_case.agency_code,
-      regulator_id: processed_case.regulator_id,
-      offender_attrs: processed_case.offender_attrs,
-      offence_result: processed_case.offence_result,
-      offence_fine: processed_case.offence_fine,
-      offence_costs: processed_case.offence_costs,
-      offence_action_date: processed_case.offence_action_date,
-      offence_hearing_date: processed_case.offence_hearing_date,
-      offence_breaches: processed_case.offence_breaches,
-      regulator_function: processed_case.regulator_function,
-      regulator_url: processed_case.regulator_url,
-      related_cases: processed_case.related_cases,
-      offence_action_type: processed_case.offence_action_type
-    }
-  end
-
-  defp create_cases_bulk(cases_data, _processed_cases, actor, skipped_count) do
-    Logger.info("Using bulk_create for #{length(cases_data)} cases")
-
-    case Enforcement.Case.bulk_create(%{cases_data: cases_data, batch_size: 50}, actor: actor) do
-      {:ok, _bulk_result} ->
-        Logger.info("Bulk create completed successfully")
-
-        {:ok,
-         %{
-           # bulk_create doesn't return individual records
-           created: [],
-           errors: [],
-           stats: %{
-             # Assuming all succeeded
-             created_count: length(cases_data),
-             error_count: 0,
-             skipped_count: skipped_count
-           }
-         }}
-
-      {:error, bulk_error} ->
-        Logger.error("Bulk create failed: #{inspect(bulk_error)}")
-        {:error, bulk_error}
-    end
-  end
-
-  defp create_cases_individual(processed_cases, actor) do
-    Logger.info("Using individual case creation for #{length(processed_cases)} cases")
-
-    results =
-      Enum.reduce(processed_cases, %{created: [], errors: []}, fn processed_case, acc ->
-        case create_case(processed_case, actor) do
-          {:ok, case_record} ->
-            %{acc | created: [case_record | acc.created]}
-
-          {:error, error} ->
-            error_info = %{regulator_id: processed_case.regulator_id, error: error}
-            %{acc | errors: [error_info | acc.errors]}
-        end
-      end)
-
-    created_count = length(results.created)
-    error_count = length(results.errors)
-
-    Logger.info(
-      "Individual case creation complete: #{created_count} created, #{error_count} errors"
-    )
-
-    if error_count > 0 do
-      Logger.warning("Errors creating cases: #{inspect(results.errors)}")
-    end
-
-    {:ok,
-     %{
-       created: Enum.reverse(results.created),
-       errors: Enum.reverse(results.errors),
-       stats: %{created_count: created_count, error_count: error_count, skipped_count: 0}
-     }}
   end
 
   # Local implementations to replace legacy Common/Breaches modules

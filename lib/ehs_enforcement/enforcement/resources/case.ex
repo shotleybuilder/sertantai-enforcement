@@ -97,10 +97,6 @@ defmodule EhsEnforcement.Enforcement.Case do
     # Broadcast when a case is destroyed
     # Topics: "case:deleted" and "case:deleted:<id>"
     publish(:destroy, ["deleted", :id])
-
-    # Broadcast when cases are bulk created
-    # Topic: "case:bulk_created"
-    publish(:bulk_create, ["bulk_created"])
   end
 
   attributes do
@@ -203,7 +199,6 @@ defmodule EhsEnforcement.Enforcement.Case do
       create: 1,
       update_from_scraping: 1,
       sync_from_airtable: 1,
-      bulk_create: 1,
       correct_dates: 1
     )
 
@@ -212,7 +207,6 @@ defmodule EhsEnforcement.Enforcement.Case do
       :create,
       :update_from_scraping,
       :sync_from_airtable,
-      :bulk_create,
       :correct_dates
     ])
   end
@@ -513,52 +507,6 @@ defmodule EhsEnforcement.Enforcement.Case do
       end)
     end
 
-    create :scrape_ea_cases_historical do
-      description("Manual EA historical scraping - user controls dates, pages, and action types")
-
-      argument(:date_from, :date, allow_nil?: false)
-      argument(:date_to, :date, allow_nil?: false)
-      argument(:start_page, :integer, allow_nil?: false)
-      argument(:max_pages, :integer, allow_nil?: false)
-
-      argument(:action_types, {:array, :atom},
-        default: [:court_case, :caution, :enforcement_notice]
-      )
-
-      change(fn changeset, context ->
-        date_from = Ash.Changeset.get_argument(changeset, :date_from)
-        date_to = Ash.Changeset.get_argument(changeset, :date_to)
-        start_page = Ash.Changeset.get_argument(changeset, :start_page)
-        max_pages = Ash.Changeset.get_argument(changeset, :max_pages)
-        action_types = Ash.Changeset.get_argument(changeset, :action_types)
-
-        session_opts = [
-          agency: :ea,
-          date_from: date_from,
-          date_to: date_to,
-          start_page: start_page,
-          max_pages: max_pages,
-          action_types: action_types,
-          scrape_type: :manual
-        ]
-
-        case EhsEnforcement.Scraping.ScrapeCoordinator.start_scraping_session(session_opts) do
-          {:ok, session_result} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_result,
-              message:
-                "EA historical scraping completed: #{session_result.cases_created} cases created, #{session_result.cases_updated} updated"
-            )
-
-          {:error, error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :scraping_error,
-              message: "EA historical scraping failed: #{inspect(error)}"
-            )
-        end
-      end)
-    end
-
     # ============================================================================
     # NRW Scraping Actions
     # ============================================================================
@@ -648,97 +596,6 @@ defmodule EhsEnforcement.Enforcement.Case do
 
       prepare(fn query, _context ->
         Ash.Query.select(query, [:id, :regulator_id])
-      end)
-    end
-
-    create :bulk_create do
-      description("Batch processing for creating multiple cases efficiently")
-
-      argument(:cases_data, {:array, :map}, allow_nil?: false)
-      argument(:batch_size, :integer, default: 50)
-
-      change(fn changeset, context ->
-        cases_data = Ash.Changeset.get_argument(changeset, :cases_data)
-        batch_size = Ash.Changeset.get_argument(changeset, :batch_size)
-
-        # Extract regulator_ids for duplicate detection
-        regulator_ids = Enum.map(cases_data, & &1[:regulator_id])
-
-        # Check for existing cases to prevent duplicates
-        case Ash.read(__MODULE__,
-               action: :duplicate_detection,
-               regulator_ids: regulator_ids,
-               actor: context.actor
-             ) do
-          {:ok, existing_cases} ->
-            existing_ids = MapSet.new(existing_cases, & &1.regulator_id)
-
-            new_cases_data =
-              Enum.reject(cases_data, fn case_data ->
-                MapSet.member?(existing_ids, case_data[:regulator_id])
-              end)
-
-            skipped_count = length(cases_data) - length(new_cases_data)
-
-            # Process only new cases in batches
-            batches = Enum.chunk_every(new_cases_data, batch_size)
-
-            results = %{
-              created: 0,
-              errors: [],
-              skipped: skipped_count
-            }
-
-            final_results =
-              Enum.reduce(batches, results, fn batch, acc ->
-                batch_results =
-                  Enum.reduce(batch, acc, fn case_data, batch_acc ->
-                    case Ash.create(__MODULE__, case_data,
-                           domain: EhsEnforcement.Enforcement,
-                           actor: context.actor
-                         ) do
-                      {:ok, _case} ->
-                        %{batch_acc | created: batch_acc.created + 1}
-
-                      {:error, error} ->
-                        error_msg =
-                          "Failed to create case with regulator_id #{case_data[:regulator_id]}: #{inspect(error)}"
-
-                        %{batch_acc | errors: [error_msg | batch_acc.errors]}
-                    end
-                  end)
-
-                # Brief pause between batches to prevent overwhelming the database
-                :timer.sleep(100)
-                batch_results
-              end)
-
-            success_msg =
-              if final_results.created > 0 or final_results.skipped > 0 do
-                parts = []
-
-                if final_results.created > 0,
-                  do: parts = ["#{final_results.created} created" | parts]
-
-                if final_results.skipped > 0,
-                  do: parts = ["#{final_results.skipped} skipped (duplicates)" | parts]
-
-                "Bulk create completed: #{Enum.join(parts, ", ")}"
-              else
-                "No cases processed"
-              end
-
-            Ash.Changeset.add_error(changeset,
-              field: :bulk_result,
-              message: success_msg
-            )
-
-          {:error, _duplicate_check_error} ->
-            Ash.Changeset.add_error(changeset,
-              field: :bulk_error,
-              message: "Bulk create failed: unable to check for duplicates"
-            )
-        end
       end)
     end
   end
@@ -839,13 +696,11 @@ defmodule EhsEnforcement.Enforcement.Case do
     define(:scrape_hse_cases_deep)
     define(:load_hse_raw)
     define(:scrape_ea_cases)
-    define(:scrape_ea_cases_historical)
     define(:scrape_nrw_cases)
     define(:scrape_caa_prosecutions)
     define(:scrape_opss_cases)
     define(:scrape_orr_prosecutions)
     define(:scrape_mca_prosecutions)
     define(:duplicate_detection)
-    define(:bulk_create)
   end
 end

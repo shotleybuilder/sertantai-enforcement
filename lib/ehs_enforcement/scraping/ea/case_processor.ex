@@ -399,19 +399,19 @@ defmodule EhsEnforcement.Scraping.Ea.CaseProcessor do
       else
         # Bulk create offences with legislation linkage
         case Ash.bulk_create(offences_data, Enforcement.Offence, :create, actor: actor) do
-          %Ash.BulkResult{status: :success} = _bulk_result ->
+          %Ash.BulkResult{status: :success} = _result ->
             Logger.info(
               "Successfully created #{length(offences_data)} offences for EA case: #{case_record.regulator_id}"
             )
 
             {:ok, offences_data}
 
-          %Ash.BulkResult{status: :error} = bulk_result ->
+          %Ash.BulkResult{status: :error} = offences_result ->
             Logger.error(
-              "Failed to create offences for EA case #{case_record.regulator_id}: #{inspect(bulk_result.errors)}"
+              "Failed to create offences for EA case #{case_record.regulator_id}: #{inspect(offences_result.errors)}"
             )
 
-            {:error, bulk_result.errors}
+            {:error, offences_result.errors}
         end
       end
     else

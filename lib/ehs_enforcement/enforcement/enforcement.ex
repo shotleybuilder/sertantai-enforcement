@@ -54,7 +54,6 @@ defmodule EhsEnforcement.Enforcement do
       define(:sync_case_from_airtable, action: :sync_from_airtable)
       define(:destroy_case, action: :destroy)
       define(:list_cases_by_date_range, action: :by_date_range, args: [:from_date, :to_date])
-      define(:bulk_create_cases, action: :bulk_create)
     end
 
     resource EhsEnforcement.Enforcement.Notice do
@@ -98,7 +97,6 @@ defmodule EhsEnforcement.Enforcement do
       define(:get_offence_by_reference, action: :by_reference, args: [:offence_reference])
       define(:list_offences_with_fines, action: :with_fines)
       define(:search_offence_description, action: :search_description, args: [:search_term])
-      define(:bulk_create_offences, action: :bulk_create)
     end
 
     # Releases (admin-production-split.md §4.4; admin-only policies)
@@ -202,7 +200,6 @@ defmodule EhsEnforcement.Enforcement do
   - `sync_case_from_airtable/3` - Sync case from Airtable migration
   - `destroy_case/2` - Delete case
   - `list_cases_by_date_range/3` - List cases in date range
-  - `bulk_create_cases/2` - Bulk create multiple cases
 
   ## Notice Functions
   - `list_notices/1` - List all notices with options
@@ -239,7 +236,6 @@ defmodule EhsEnforcement.Enforcement do
   - `get_offence_by_reference/2` - Get offence by reference ID
   - `list_offences_with_fines/1` - List offences that have associated fines
   - `search_offence_description/2` - Fuzzy search offence descriptions
-  - `bulk_create_offences/2` - Bulk create multiple offences
   """
 
   # Complex functions that extend beyond basic code interfaces
