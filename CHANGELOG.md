@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - The Sector Analysis and Agency Performance cards on `/reports` led to missing pages. Sectors are in the Offenders report's Industry Analysis, so that card is merged into the Offenders card, and Agency Performance now opens the new report.
 - Offenders no longer list a regulator they have no cases or notices from (#34, `b7eed019`). The EA, MCA and ORR scrapers added the regulator before saving the record, so a failed save left it behind; now the saved record adds it. In the working copy, 2,658 such regulators were removed, and the 884 offenders with no records at all were archived. The published copy changes with the next release, after the same clean-up runs in production.
+- The monthly MCA scrape no longer fails and retries because the 2020 prosecutions page moved: it reads GOV.UK's new address, and a year whose page is gone is logged as a warning, not counted as an error (#28, `80a3b031`).
+- The weekly FRA scrape asks only for the last 30 days, as scheduled, instead of the whole register (the date window was dropped before it reached the scraper), and skips notices with an impossible year, such as one dated 0026 (#32, `e9504fbb`). The one such notice in the working copy is archived.
+- Removed two bulk-create actions for cases and offences that always reported success as an error, and an unused historical EA scrape action. Nothing called them (#27, `50a0eaec`).
 
 ## [0.3.6] - 2026-12-26
 
