@@ -1,13 +1,37 @@
 ---
 session: Reports by Sector and Agency
 type: feature
-status: active
+status: closed
 opened: 2026-12-25
+closed: 2026-12-26
 version: "0.4"
 plan: .claude/plans/reports-agencies.md   # approved 2026-12-26
+outcome: success
+summary: >
+  /reports/agencies shows cases, fines and notice counts per regulator (17a00672), from the cases
+  table and one /api/notices?agency= count per agency, with no API change. The Sector Analysis card
+  is merged into the Offenders card, whose report already has Industry Analysis. Every /reports card
+  now leads to a page. CI green (frontend; backend skipped).
+decisions:
+  - what: merge the sector card into Offenders rather than build /reports/sectors
+    why: Jason, 2026-12-26; /reports/offenders already has Industry Analysis
+    result: one card fewer; the grid is 2 columns
+  - what: notice counts from one /api/notices?agency= request per agency
+    why: no /api change; past the cap the answer is the count alone
+    result: small agencies send their rows too (EA about 1,200 in dev), accepted
+lessons:
+  - An anchor link into a page that renders its sections after an async load won't scroll, so merging the card beat linking to "#industry".
+artifacts:
+  - .claude/sessions/2026-12-25-reports-sectors-agencies.md
+  - .claude/plans/reports-agencies.md
+  - .claude/versions/v0.4.md
+  - frontend/src/lib/reports/agency-analytics.ts
+  - frontend/src/routes/reports/agencies/+page.svelte
+enables:
+  - Jason's browser check of /reports/agencies after the next deploy
 ---
 
-# Session: Reports by Sector and Agency (ACTIVE)
+# Session: Reports by Sector and Agency (CLOSED)
 
 ## Problem
 
@@ -30,7 +54,7 @@ Plan: `.claude/plans/reports-agencies.md`, approved 2026-12-26.
 - ✅ Build: `/reports/agencies` page, with its page test (cases, fines, notice counts; a failed count shows "—")
 - ✅ Build: `/reports` cards: drop Sector, Offenders card names industries, 2 columns; page test asserts the links
 - ✅ Verify: the profile's frontend Checks; push (your go), CI green
-- ⬜ Close: CHANGELOG (Added), the v0.4 row, session close
+- ✅ Close: CHANGELOG (Added), the v0.4 row, session close
 
 ## Pass rule (fixed)
 
@@ -80,3 +104,21 @@ None.
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Outcome
+
+**Success.** `/reports/agencies` exists (`17a00672`), and the Sector Analysis card is merged into the Offenders card, so every `/reports` card leads to a page.
+
+Pass rule:
+1. **PASS:** the helper, page and link tests each failed before the code (no module; no page; `/reports/sectors` still linked) and pass after (28 in the reports area).
+2. **PASS:** the frontend Checks: format ✓; lint 0 errors (79 warnings, as before); check and check:admin ✓; test:run 556 passed; both builds ✓.
+3. **PASS:** the `/reports` page test asserts the links are exactly `/reports/offenders` and `/reports/agencies`, and the build has the `reports/agencies` route.
+4. **PASS:** no `/api` change; `17a00672` touches only `frontend/` and `CHANGELOG.md`.
+5. **PASS:** pushed `0b129426..087f65ea`; CI run 51926037113 green (frontend ✓, backend skipped).
+
+- **Findings:** none.
+- **Not checked in a browser** (no dev servers while Jason is remote): it's Jason's check after the next deploy.
+- **Docs:** none changed (a new tenant page; no `/api`, auth or infrastructure change).
+- **Changelog:** Unreleased Added (the Agency Performance report) and Fixed (the dead cards).
+- **Knowledge:** none.
+- **Roadmap:** the v0.4 Should row is ✅.
