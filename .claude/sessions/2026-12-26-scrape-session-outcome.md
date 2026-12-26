@@ -40,7 +40,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Fix: `SessionOutcome` with its tests (tests first)
 - ✅ Fix: the seven `finalize_session/1`s and EA's `determine_final_status/1` use it
 - ✅ Verify: the profile's backend Checks; the pass-rule grep
-- ✅ Verify: push (your go), CI green (`f70f8d99..b03a20c8` incl. the earlier close, run 51991841392: backend ✓, frontend skipped)
+- ✅ Verify: push (your go), CI green (`ba0e5471..b03a20c8`, run 51991841392: backend ✓, frontend skipped)
 - ✅ Close: CHANGELOG (Fixed), the v0.4 row, comment on and close #67 (your go), session close
 
 ## Pass rule (fixed)
