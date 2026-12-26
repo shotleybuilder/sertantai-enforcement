@@ -18,10 +18,10 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Fix: matchers stop setting `agencies` (EA, HSE, MCA, ORR), tests first
-- ⬜ Fix: Offender `:remove_agency` (atomic, re-checks live records), tests first
-- ⬜ Fix: `OffenderAgencies.prune/1` + `mix prune_offender_agencies` (prune pairs, archive record-less offenders), tests first
-- ⬜ Verify: the profile's backend Checks
+- ✅ Fix: matchers stop setting `agencies` (EA, HSE, MCA, ORR), tests first
+- ✅ Fix: Offender `:remove_agency` (atomic, re-checks live records), tests first
+- ✅ Fix: `OffenderAgencies.prune/1` + `mix prune_offender_agencies` (prune pairs, archive record-less offenders), tests first
+- ✅ Verify: the profile's backend Checks
 - ⬜ Verify: dev dry run, then the real run (your go), then the check SQL at 0
 - ⬜ Verify: push (your go), CI green
 - ⬜ Close: CHANGELOG (Fixed), the v0.4 row, the prod follow-up noted, session close
@@ -54,6 +54,16 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Nit | `agencies/hse/offender_matcher.ex` | No caller in `lib/`, and its create always failed (it passed `normalized_name`, which `Offender :create` doesn't accept); it also wrote `agencies: [:hse]`, an atom | Take | Deleted in `b7eed019` (its new test showed the create error) |
+
+## Build (2026-12-26)
+
+- **`b7eed019`:** the EA, MCA and ORR matchers no longer write `agencies`; the HSE matcher was deleted (Finding 1); Offender `:remove_agency`; `OffenderAgencies.prune/1`; `mix prune_offender_agencies`.
+  - Tests first: 7 matcher tests failed before the fix (EA 1, MCA 2, ORR 2, HSE 2), and all 8 prune tests failed. All pass now.
+- **Checks:** format, compile, `credo --strict` (no issues), `ash.codegen --check` (no migration), admin 1,491 passed, tenant 99 passed, dialyzer 0 (16 skipped, as before), sobelow, deps-audit: all PASS. `grep -rn "agencies: \[" lib/` finds nothing.
+- **Dev dry run** (read-only): 2,658 stale agencies on 2,658 offenders that have records, and 884 offenders with no records.
+  - This matches the SQL exactly: the SQL's 2,992 pairs and 2,976 offenders include the 334 pairs on the 318 no-record offenders that list an agency.
+  - No no-record offender is held by a match review, so no archive should be skipped.
 
 ## Agent use
 
