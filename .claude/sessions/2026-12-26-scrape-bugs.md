@@ -26,7 +26,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Fix: #32 `since_date` reaches the scraper; our-side date drop; implausible years rejected; constraint error test
 - ✅ Fix: #28 a gone year is a warning; 2020's URL looked up once on GOV.UK
 - ✅ Verify: the profile's backend Checks
-- ⬜ Verify: archive the 0026 FRA notice in dev (your go); the SQL at 0
+- ✅ Verify: archive the 0026 FRA notice in dev (your go); the SQL at 0
 - ⬜ Verify: push (your go), CI green
 - ⬜ Close: CHANGELOG (Fixed), the v0.4 row, issues #27 #28 #32 commented and closed (your go), session close
 
@@ -76,6 +76,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
   - `McaGoneYearTest` failed 4/4 before and passes after.
 - **`1c419348` test fix:** an unused `require Ash.Query` left by the #27 deletion failed `--warnings-as-errors`.
 - **Checks:** format, compile, credo (no issues), codegen (no migration), admin 1,505 passed, tenant 99 passed, dialyzer 0 (16 skipped), sobelow, deps-audit: PASS. The grep finds nothing.
+- **Dev (Jason's go, 2026-12-26):** `4510119211_PRO_00260825` (0026-08-25) archived with `Ash.destroy`, actor `Actor.system("mix:scrape-bugs")`. The SQL now finds 0 live FRA notices with a notice or compliance year before 2000.
 
 ## Agent use
 
