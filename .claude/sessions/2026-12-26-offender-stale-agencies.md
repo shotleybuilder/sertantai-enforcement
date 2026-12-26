@@ -22,7 +22,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Fix: Offender `:remove_agency` (atomic, re-checks live records), tests first
 - ✅ Fix: `OffenderAgencies.prune/1` + `mix prune_offender_agencies` (prune pairs, archive record-less offenders), tests first
 - ✅ Verify: the profile's backend Checks
-- ⬜ Verify: dev dry run, then the real run (your go), then the check SQL at 0
+- ✅ Verify: dev dry run, then the real run (your go), then the check SQL at 0
 - ⬜ Verify: push (your go), CI green
 - ⬜ Close: CHANGELOG (Fixed), the v0.4 row, the prod follow-up noted, session close
 
@@ -64,6 +64,12 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - **Dev dry run** (read-only): 2,658 stale agencies on 2,658 offenders that have records, and 884 offenders with no records.
   - This matches the SQL exactly: the SQL's 2,992 pairs and 2,976 offenders include the 334 pairs on the 318 no-record offenders that list an agency.
   - No no-record offender is held by a match review, so no archive should be skipped.
+- **Dev run** (Jason's go, 2026-12-26):
+  - the dump first: `~/backups/sertantai_enforcement_dev-2026-12-26-134204-pre-prune.dump` (112,546,643 bytes, 410 entries);
+  - `mix prune_offender_agencies`: 2,658 offenders updated, 884 archived, 0 skipped, 0 errors, in 33 s;
+  - the check SQL after: 0 stale pairs, 0 live offenders with no records, and 0 missing pairs (nothing over-pruned);
+  - live offenders went from 35,690 to 34,806, and archived from 557 to 1,441;
+  - a second dry run finds 0 of each.
 
 ## Agent use
 
