@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The monthly MCA scrape no longer fails and retries because the 2020 prosecutions page moved: it reads GOV.UK's new address, and a year whose page is gone is logged as a warning, not counted as an error (#28, `80a3b031`).
 - The weekly FRA scrape asks only for the last 30 days, as scheduled, instead of the whole register (the date window was dropped before it reached the scraper), and skips notices with an impossible year, such as one dated 0026 (#32, `e9504fbb`). The one such notice in the working copy is archived.
 - A scheduled scrape no longer fails, and is no longer retried 3 times, because one record in an otherwise quiet run had an error. A run fails only when its source couldn't be read or every record errored; otherwise it completes, and the errors are logged and counted. This applies to all the CAA, EA, FRA, MCA, NRW, OPSS, ORR and SEPA scrapes (#67, `ab431211`).
+- Activating a scraping configuration profile in the admin failed whenever another profile existed; it now switches the others off (`330c9f71`).
+- When a scraper's case or notice fails to save, the offender it created for it is no longer left behind: the offender is now made in the same transaction. Admin actions that record who acted (match reviews, release approvals, rejections, holds cleared and rollbacks) and the offender merge now always use the acting person or job, however the request was built (#29, `330c9f71`).
 - Removed two bulk-create actions for cases and offences that always reported success as an error, and an unused historical EA scrape action. Nothing called them (#27, `50a0eaec`).
 
 ## [0.3.6] - 2026-12-26
