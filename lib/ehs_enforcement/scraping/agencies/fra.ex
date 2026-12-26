@@ -44,6 +44,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
     status = Keyword.get(opts, :status)
     page_size = Keyword.get(opts, :page_size, @default_page_size)
     max_pages = Keyword.get(opts, :max_pages)
+    # The scheduled job's window (ScheduledScrapes passes 30 days); it was
+    # dropped here, so every run read the whole register (#32).
+    since_date = Keyword.get(opts, :since_date)
     actor = EhsEnforcement.Admin.Actor.or_system(Keyword.get(opts, :actor), "scrape:fra")
     scrape_type = Keyword.get(opts, :scrape_type, :manual)
 
@@ -57,6 +60,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
         status: status,
         page_size: page_size,
         max_pages: max_pages,
+        since_date: since_date,
         actor: actor,
         scrape_type: scrape_type
       }
@@ -150,7 +154,8 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
       frs: validated_params.frs,
       status: validated_params.status,
       page_size: validated_params.page_size,
-      max_pages: validated_params.max_pages
+      max_pages: validated_params.max_pages,
+      since_date: Map.get(validated_params, :since_date)
     ]
 
     case FraNoticeScraper.scrape_all(scrape_opts) do

@@ -49,33 +49,52 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessor do
   def process_notice(%ScrapedNotice{} = notice) do
     Logger.debug("FRA: Processing notice for #{notice.responsible_person} at #{notice.address}")
 
-    try do
-      # Build regulator_id from UPRN + notice_type + date for uniqueness
-      # Same property can have multiple notice types (e.g., PROHIBITION + ENFORCEMENT)
-      # and multiple notices of the same type on different dates
-      regulator_id = build_regulator_id(notice)
-
-      processed = %ProcessedNotice{
-        regulator_id: regulator_id,
-        agency_code: @fra_agency_code,
-        offender_attrs: build_offender_attrs(notice),
-        notice_date: parse_date(notice.issue_date),
-        notice_body: build_notice_body(notice),
-        offence_action_type: map_notice_type(notice.notice_type),
-        offence_breaches: notice.additional_information,
-        notice_status: map_status(notice.status),
-        premises_type: notice.premises_type,
-        compliance_date: parse_date(notice.date_complied_with),
-        url: "https://nfcc.org.uk/our-services/enforcement-register/",
-        source_metadata: build_source_metadata(notice)
-      }
-
-      {:ok, processed}
-    rescue
-      error ->
-        Logger.error("FRA: Failed to process notice: #{inspect(error)}")
-        {:error, {:processing_error, error}}
+    with :ok <- plausible_date(notice.issue_date),
+         :ok <- plausible_date(notice.date_complied_with) do
+      build_processed(notice)
     end
+  end
+
+  # A date the register gives but that we can't place in the register's span:
+  # it held "0026" for 2026 once, saved as year 26 (#32). Skipped, not saved.
+  defp plausible_date(raw) when raw in [nil, ""], do: :ok
+
+  defp plausible_date(raw) do
+    case parse_date(raw) do
+      %Date{year: year} when year >= 2000 ->
+        if year <= Date.utc_today().year + 1, do: :ok, else: {:error, {:implausible_date, raw}}
+
+      _ ->
+        {:error, {:implausible_date, raw}}
+    end
+  end
+
+  defp build_processed(notice) do
+    # Build regulator_id from UPRN + notice_type + date for uniqueness
+    # Same property can have multiple notice types (e.g., PROHIBITION + ENFORCEMENT)
+    # and multiple notices of the same type on different dates
+    regulator_id = build_regulator_id(notice)
+
+    processed = %ProcessedNotice{
+      regulator_id: regulator_id,
+      agency_code: @fra_agency_code,
+      offender_attrs: build_offender_attrs(notice),
+      notice_date: parse_date(notice.issue_date),
+      notice_body: build_notice_body(notice),
+      offence_action_type: map_notice_type(notice.notice_type),
+      offence_breaches: notice.additional_information,
+      notice_status: map_status(notice.status),
+      premises_type: notice.premises_type,
+      compliance_date: parse_date(notice.date_complied_with),
+      url: "https://nfcc.org.uk/our-services/enforcement-register/",
+      source_metadata: build_source_metadata(notice)
+    }
+
+    {:ok, processed}
+  rescue
+    error ->
+      Logger.error("FRA: Failed to process notice: #{inspect(error)}")
+      {:error, {:processing_error, error}}
   end
 
   @doc """

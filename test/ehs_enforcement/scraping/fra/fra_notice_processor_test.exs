@@ -194,6 +194,21 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessorTest do
       assert is_nil(processed.notice_date)
     end
 
+    test "rejects an issue date with an implausible year (#32)" do
+      # The register gave "0026" for 2026 once; it was saved as year 26
+      scraped = build_scraped_notice(%{issue_date: "25/08/0026"})
+
+      assert {:error, {:implausible_date, "25/08/0026"}} =
+               FraNoticeProcessor.process_notice(scraped)
+    end
+
+    test "rejects a compliance date with an implausible year (#32)" do
+      scraped = build_scraped_notice(%{date_complied_with: "01/01/1900"})
+
+      assert {:error, {:implausible_date, "01/01/1900"}} =
+               FraNoticeProcessor.process_notice(scraped)
+    end
+
     test "stores source metadata" do
       scraped = build_scraped_notice()
 
@@ -234,6 +249,22 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeProcessorTest do
         |> Ash.create(actor: test_actor())
 
       %{agency: agency}
+    end
+
+    test "a compliance date before the notice date is a validation error (#32)", %{
+      agency: _agency
+    } do
+      scraped =
+        build_scraped_notice(%{
+          uprn: "order_#{System.unique_integer([:positive])}",
+          issue_date: "06/11/2025",
+          date_complied_with: "01/11/2025"
+        })
+
+      assert {:error, %Ash.Error.Invalid{errors: errors}} =
+               FraNoticeProcessor.process_and_create_notice(scraped, test_actor())
+
+      assert Enum.any?(errors, &(Map.get(&1, :field) == :compliance_date))
     end
 
     test "creates notice in database", %{agency: _agency} do

@@ -18,6 +18,8 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
 
   require Logger
 
+  alias EhsEnforcement.Scraping.Shared.DateParser
+
   @page_url "https://nfcc.org.uk/our-services/enforcement-register/"
   @ajax_url "https://nfcc.org.uk/wp-admin/admin-ajax.php?action=get_wdtable&table_id=6"
   @max_retries 3
@@ -42,6 +44,8 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
   defmodule ScrapedNotice do
     @moduledoc "Struct representing a scraped FRA notice before processing"
 
+    @type t :: %__MODULE__{}
+
     @derive Jason.Encoder
     defstruct [
       :uprn,
@@ -58,6 +62,29 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
       :scrape_timestamp
     ]
   end
+
+  @doc """
+  Keeps the notices issued on or after `since` (a `Date`, or nil for all).
+
+  The request already asks the register for that window; this repeats the
+  filter on our side, so a register that ignores it can't flood the job
+  (#32). A notice whose issue date doesn't parse is kept, for the processor
+  to reject.
+  """
+  @spec issued_since([ScrapedNotice.t()], Date.t() | nil) :: [ScrapedNotice.t()]
+  def issued_since(notices, nil), do: notices
+
+  def issued_since(notices, %Date{} = since) do
+    Enum.filter(notices, fn notice ->
+      case DateParser.parse_date(notice.issue_date) do
+        %Date{} = issued -> Date.compare(issued, since) != :lt
+        nil -> true
+      end
+    end)
+  end
+
+  defp parse_since(%Date{} = date), do: date
+  defp parse_since(other), do: DateParser.parse_date(other)
 
   @doc """
   Scrape all FRA notices from the NFCC enforcement register.
@@ -79,7 +106,8 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
     notice_type_filter = Keyword.get(opts, :notice_type)
     frs_filter = Keyword.get(opts, :frs)
     status_filter = Keyword.get(opts, :status)
-    since_date_filter = Keyword.get(opts, :since_date) |> format_date_filter()
+    since_date = Keyword.get(opts, :since_date)
+    since_date_filter = format_date_filter(since_date)
     page_size = Keyword.get(opts, :page_size, @default_page_size)
     max_pages = Keyword.get(opts, :max_pages)
 
@@ -100,8 +128,13 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
              status: status_filter,
              since_date: since_date_filter
            }) do
-      Logger.info("FRA: Successfully scraped #{length(all_notices)} notices")
-      {:ok, all_notices}
+      recent = issued_since(all_notices, parse_since(since_date))
+
+      Logger.info(
+        "FRA: Successfully scraped #{length(all_notices)} notices, #{length(recent)} in the window"
+      )
+
+      {:ok, recent}
     else
       {:error, reason} = error ->
         Logger.error("FRA: Failed to scrape notices: #{inspect(reason)}")
