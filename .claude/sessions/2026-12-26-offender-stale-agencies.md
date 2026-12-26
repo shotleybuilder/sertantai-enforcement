@@ -23,7 +23,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Fix: `OffenderAgencies.prune/1` + `mix prune_offender_agencies` (prune pairs, archive record-less offenders), tests first
 - ✅ Verify: the profile's backend Checks
 - ✅ Verify: dev dry run, then the real run (your go), then the check SQL at 0
-- ⬜ Verify: push (your go), CI green
+- ✅ Verify: push (your go), CI green (`06592836..a4f6ac37`, run 51956222983: backend ✓, frontend skipped)
 - ⬜ Close: CHANGELOG (Fixed), the v0.4 row, the prod follow-up noted, session close
 
 ## Pass rule (fixed)
