@@ -27,7 +27,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Fix: #28 a gone year is a warning; 2020's URL looked up once on GOV.UK
 - ✅ Verify: the profile's backend Checks
 - ✅ Verify: archive the 0026 FRA notice in dev (your go); the SQL at 0
-- ⬜ Verify: push (your go), CI green
+- ✅ Verify: push (your go), CI green (`6e988d6b..1df322fd`, run 51978617791: backend ✓, frontend skipped)
 - ⬜ Close: CHANGELOG (Fixed), the v0.4 row, issues #27 #28 #32 commented and closed (your go), session close
 
 ## Pass rule (fixed)
