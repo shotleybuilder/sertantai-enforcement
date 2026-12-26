@@ -22,10 +22,10 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Fix: #27 delete the dead bulk actions, `:scrape_ea_cases_historical` and `create_cases/2`
-- ⬜ Fix: #32 `since_date` reaches the scraper; our-side date drop; implausible years rejected; constraint error test
-- ⬜ Fix: #28 a gone year is a warning; 2020's URL looked up once on GOV.UK
-- ⬜ Verify: the profile's backend Checks
+- ✅ Fix: #27 delete the dead bulk actions, `:scrape_ea_cases_historical` and `create_cases/2`
+- ✅ Fix: #32 `since_date` reaches the scraper; our-side date drop; implausible years rejected; constraint error test
+- ✅ Fix: #28 a gone year is a warning; 2020's URL looked up once on GOV.UK
+- ✅ Verify: the profile's backend Checks
 - ⬜ Verify: archive the 0026 FRA notice in dev (your go); the SQL at 0
 - ⬜ Verify: push (your go), CI green
 - ⬜ Close: CHANGELOG (Fixed), the v0.4 row, issues #27 #28 #32 commented and closed (your go), session close
@@ -57,8 +57,28 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | `scraping/agencies/fra.ex` `validate_params/1` | The cause of #32's whole-register reads: `:since_date` was dropped before the scraper, so the 30-day window was never sent | Take | `e9504fbb`, `FraSinceDateTest` |
+| 2 | Major | `agencies/fra.ex:295`, `agencies/mca.ex:283` (and likely other agencies) | `finalize_session` fails a session when it has any error and nothing new, so one bad row in a quiet week fails the job and Oban retries it 3 times | Parked | Not this session's scope: a fleet-wide rule for every agency. A new issue on Jason's go |
+
+## Build (2026-12-26)
+
+- **#27, `50a0eaec`:** deleted `Case :bulk_create`, `:scrape_ea_cases_historical`, `Offence :bulk_create`, their code interfaces, PubSub topics and AshEvents entries, `Enforcement.bulk_create_cases`/`bulk_create_offences`, `CaseProcessor.create_cases/2` and its helpers, and the skipped `create_cases/2` tests. Dev's `workbench.events` names none of these actions.
+  - `DeadBulkActionsTest` failed 2/2 before and passes after. Two local `bulk_result` variables (real `Ash.bulk_create` results) were renamed, so the pass-rule grep is literal.
+  - A first cut also took Case's `calculations` and `oban` blocks. `HseRawScheduleTest` caught it before the commit; the file was restored and cut again with checked bounds.
+- **#32, `e9504fbb`:**
+  - `since_date` reaches the scraper (Finding 1);
+  - `FraNoticeScraper.issued_since/2` filters on our side;
+  - the processor rejects a year before 2000 or after next year.
+  - Tests: 7 failed before the fix and pass after. The constraint test passed before the fix, because `a8e10d0c` already maps `dates_logical_order` to `:compliance_date`; it stays as a guard.
+- **#28, `80a3b031`:**
+  - the GOV.UK collection page (one `web-fetch` read) links 2020's report at `…/mca-enforcement-unit-prosecutions-2020/prosecutions-report-2020`; the map points there;
+  - `Agencies.Mca.year_error_count/1` leaves a 404 year out of `errors_count`, and logs it.
+  - `McaGoneYearTest` failed 4/4 before and passes after.
+- **`1c419348` test fix:** an unused `require Ash.Query` left by the #27 deletion failed `--warnings-as-errors`.
+- **Checks:** format, compile, credo (no issues), codegen (no migration), admin 1,505 passed, tenant 99 passed, dialyzer 0 (16 skipped), sobelow, deps-audit: PASS. The grep finds nothing.
 
 ## Agent use
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+| 2026-12-26 | web-fetch | (default) | Read the GOV.UK MCA collection page and the 2020 publication page for 2020's report path | 17,197 | 2020's report found; used in `80a3b031` |
