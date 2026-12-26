@@ -17,10 +17,10 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Fix: `Actor.of/2` and the failing tests (tests first)
-- ⬜ Fix: Case and Notice `:create` lookups into `before_action`
-- ⬜ Fix: Offender merge, ScrapingConfig `:activate`, the match review, SetReviewer and the release changes
-- ⬜ Verify: the profile's backend Checks; the pass-rule grep and the 31-use list
+- ✅ Fix: `Actor.of/2` and the failing tests (tests first)
+- ✅ Fix: Case and Notice `:create` lookups into `before_action`
+- ✅ Fix: Offender merge, ScrapingConfig `:activate`, the match review, SetReviewer and the release changes
+- ✅ Verify: the profile's backend Checks; the pass-rule grep and the 31-use list
 - ⬜ Verify: push (your go), CI green
 - ⬜ Close: CHANGELOG, the v0.4 row, comment on and close #29 (your go), session close
 
@@ -50,6 +50,41 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Minor | `configuration/resources/scraping_config.ex` `:activate` | Activation deactivated the other profiles through the primary `:update`, which can't run atomically (a URL match validation), so it raised whenever another profile existed, whoever the actor | Take (same function) | `330c9f71`: uses `:deactivate` (`require_atomic? false`) |
+
+## Build (2026-12-26)
+
+- **`330c9f71`:**
+  - `Admin.Actor.of/2` reads `changeset.context.private.actor`, then `context.actor`; `OffenderAgencies.add/3` uses it.
+  - These do their Ash calls in a `before_action` hook, with the hook changeset's actor:
+    - Case and Notice `:create`'s `agency_code` branch (the agency lookup, the offender find-or-create and the review record), so the offender is now made in the record's transaction;
+    - the offender merge, whose Companies House lookup also moved from build time into the hook;
+    - ScrapingConfig `:activate`.
+  - SetReviewer and the release `Decide`, `SetClearedBy` and `SetRolledBackBy` set the login in a `before_action`, through `Decide.set_login_at_run_time/3`.
+  - `VerifyItemsHash` and the match review's `after_action` read the hook changeset's actor.
+  - The CLAUDE.md "Actors and policies" note explains the rule.
+- **Tests:** `test/ehs_enforcement/admin/change_actor_test.exs` (9): `Actor.of/2` ×3, Case, Notice, match review, release approve, offender merge, config activate.
+  - Before the fix: the first 8 failed 8/8 (Forbidden, a nil login, the others not deactivated, `of/2` undefined).
+  - The merge test was added after the fix. With `offender.ex` reverted it failed (Forbidden, nil actor); it passes with the fix.
+- **Checks:** PASS for all of them:
+  - admin: 1,520 passed (238 skipped); tenant: 99 passed;
+  - format, compile, credo (no issues), codegen;
+  - dialyzer 0 (16 skipped), after loosening `of/2`'s spec to `map()`;
+  - sobelow, deps-audit.
+
+### The issue's 31 `context.actor` uses
+
+- **Fixed (19):**
+  - `case.ex` `:create` ×3 and `notice.ex` `:create` ×3 (in the hook now);
+  - `offender.ex` merge ×2;
+  - `offender_match_review.ex` ×3;
+  - `set_reviewer.ex` ×1;
+  - `releases/changes.ex` ×4 (VerifyItemsHash, Decide, SetClearedBy, SetRolledBackBy);
+  - `scraping_config.ex` ×2;
+  - `offender_agencies.ex` ×1 (now `Actor.of/2`).
+- **Safe (12):** the generic actions' `run fn input, context`: `case.ex` ×9 (hse, hse_raw, hse_deep, ea, nrw, caa ×2 lines, opss, orr, mca) and `notice.ex` ×3 (sepa, caa undertakings, fra).
+  - `Ash.Actions.Action.run_with_lifecycle` builds their context at run time from `opts[:actor]`.
+  - The issue's count of 31 predates #34, `releases/` and `offender_agencies.ex`. The grep now lists only these, plus a false match in `releases/checks.ex` (`context(actor)`) and `Actor.of/2`'s doc.
 
 ## Agent use
 
