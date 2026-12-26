@@ -119,8 +119,6 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcher do
       postcode: extract_postcode(ea_case_data.offender_address),
       # EA tracks companies (use :limited_company enum value)
       business_type: :limited_company,
-      # Use agency name strings
-      agencies: ["Environment Agency"],
       # EA-specific fields
       company_registration_number: Map.get(ea_case_data, :company_registration_number),
       industry: Map.get(ea_case_data, :industry_sector),

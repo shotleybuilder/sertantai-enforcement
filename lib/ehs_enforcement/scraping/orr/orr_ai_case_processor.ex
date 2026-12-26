@@ -35,7 +35,7 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
     Logger.debug("ORR AI: Processing case for #{parsed_case.company_name}")
 
     with {:ok, agency} <- get_orr_agency(actor),
-         {:ok, offender} <- find_or_create_offender(parsed_case, agency, actor),
+         {:ok, offender} <- find_or_create_offender(parsed_case, actor),
          {:ok, case_record} <- create_case(parsed_case, agency, offender, actor),
          {:ok, _offences} <- create_offence_records(case_record, parsed_case.legislation, actor) do
       {:ok, case_record}
@@ -114,19 +114,19 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
     end
   end
 
-  defp find_or_create_offender(%ParsedCase{} = parsed_case, agency, actor) do
+  defp find_or_create_offender(%ParsedCase{} = parsed_case, actor) do
     name = parsed_case.company_name
 
     # Try to find existing offender by name
     case find_offender_by_name(name, actor) do
+      # The case's :create adds the agency in its own transaction (#26), so
+      # a case that fails leaves the offender's agencies as they were (#34).
       {:ok, offender} ->
-        # Update agencies list if needed
-        _ = update_offender_agencies(offender, agency, actor)
         {:ok, offender}
 
       {:error, :not_found} ->
         # Create new offender
-        create_offender(parsed_case, agency, actor)
+        create_offender(parsed_case, actor)
     end
   end
 
@@ -145,14 +145,13 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
     end
   end
 
-  defp create_offender(%ParsedCase{} = parsed_case, agency, actor) do
+  defp create_offender(%ParsedCase{} = parsed_case, actor) do
     Logger.info("Creating offender: #{parsed_case.company_name}")
 
     offender_params = %{
       name: parsed_case.company_name,
       postcode: nil,
-      address: parsed_case.location,
-      agencies: [agency.name]
+      address: parsed_case.location
     }
 
     case Ash.create(Offender, offender_params, actor: actor) do
@@ -163,29 +162,6 @@ defmodule EhsEnforcement.Scraping.Orr.OrrAiCaseProcessor do
       {:error, reason} ->
         Logger.error("Failed to create offender: #{inspect(reason)}")
         {:error, reason}
-    end
-  end
-
-  defp update_offender_agencies(offender, agency, actor) do
-    current_agencies = offender.agencies || []
-
-    if agency.name in current_agencies do
-      {:ok, offender}
-    else
-      updated_agencies = [agency.name | current_agencies]
-
-      case Ash.update(offender, %{agencies: updated_agencies}, actor: actor) do
-        {:ok, updated} ->
-          Logger.info(
-            "Updated agencies for offender #{offender.name}: #{inspect(updated_agencies)}"
-          )
-
-          {:ok, updated}
-
-        {:error, reason} ->
-          Logger.warning("Failed to update offender agencies: #{inspect(reason)}")
-          {:ok, offender}
-      end
     end
   end
 

@@ -248,4 +248,16 @@ defmodule EhsEnforcement.Agencies.Ea.OffenderMatcherTest do
              end)
     end
   end
+
+  describe "find_or_create_offender/2 and agencies (#34)" do
+    test "a new offender gets no agency until its record is saved" do
+      ea_case_data = %{
+        offender_name: "No Record Yet Ltd",
+        offender_address: "1 Quay Street, Bristol, BS1 4AA"
+      }
+
+      assert {:ok, offender} = OffenderMatcher.find_or_create_offender(ea_case_data, test_actor())
+      assert offender.agencies == []
+    end
+  end
 end

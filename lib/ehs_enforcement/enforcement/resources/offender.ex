@@ -252,6 +252,42 @@ defmodule EhsEnforcement.Enforcement.Offender do
       )
     end
 
+    # Removes one agency name from `agencies` unless a live case or notice from
+    # that agency still names this offender (#34). The check runs in the same
+    # UPDATE, so a record created meanwhile keeps its agency. The tables come
+    # from the role's search_path, and the subqueries skip archived rows, as
+    # ash_archival's read filter would.
+    update :remove_agency do
+      accept([])
+      argument(:agency_name, :string, allow_nil?: false)
+
+      change(
+        atomic_update(
+          :agencies,
+          expr(
+            fragment(
+              """
+              ARRAY(SELECT a FROM unnest(coalesce(?, '{}'::text[])) AS a
+                    WHERE a <> ?
+                       OR EXISTS (SELECT 1 FROM cases c JOIN agencies g ON g.id = c.agency_id
+                                  WHERE c.offender_id = ? AND g.name = a
+                                    AND c.archived_at IS NULL AND g.archived_at IS NULL)
+                       OR EXISTS (SELECT 1 FROM notices n JOIN agencies g ON g.id = n.agency_id
+                                  WHERE n.offender_id = ? AND g.name = a
+                                    AND n.archived_at IS NULL AND g.archived_at IS NULL)
+                    ORDER BY a)
+              """,
+              agencies,
+              ^arg(:agency_name),
+              id,
+              id
+            )
+          ),
+          cast_atomic?: false
+        )
+      )
+    end
+
     read :search do
       argument(:query, :string, allow_nil?: false)
 
