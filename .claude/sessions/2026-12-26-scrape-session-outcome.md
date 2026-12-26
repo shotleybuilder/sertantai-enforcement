@@ -19,9 +19,9 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Fix: `SessionOutcome` with its tests (tests first)
-- ⬜ Fix: the seven `finalize_session/1`s and EA's `determine_final_status/1` use it
-- ⬜ Verify: the profile's backend Checks; the pass-rule grep
+- ✅ Fix: `SessionOutcome` with its tests (tests first)
+- ✅ Fix: the seven `finalize_session/1`s and EA's `determine_final_status/1` use it
+- ✅ Verify: the profile's backend Checks; the pass-rule grep
 - ⬜ Verify: push (your go), CI green
 - ⬜ Close: CHANGELOG (Fixed), the v0.4 row, comment on and close #67 (your go), session close
 
@@ -51,6 +51,20 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+
+## Build (2026-12-26)
+
+- **`ab431211`:**
+  - new `Scraping.SessionOutcome` (`failed?/1` and `final_status/1`): a session fails only if it is already `:failed` or has errors and 0 good rows (created, updated or already known). A completed run with errors logs `"<AGENCY>: completed with N row errors"`.
+  - The seven `finalize_session/1`s call it. In EA, the `errors_count > 0` clause became `SessionOutcome.failed?/1`, and the final `true` clause calls `final_status/1` for the warning. EA counts errored rows in `cases_processed`, so a full run with one bad row completes and isn't marked stopped.
+  - `scraping/CLAUDE.md` documents the rule.
+- **`9f0d22e4`:** dialyzer: the first typespec, a map with only optional keys, didn't take a `ScrapeSession` struct (38 errors). It is now `map()`, and dialyzer reports 0.
+- **Tests:** `SessionOutcomeTest` (6). Against a stub of the old rule, "one error, only known rows" failed (5/6). It passes against the new rule (6/6).
+- **Checks:** PASS for all of them:
+  - admin: 1,511 passed (238 skipped); tenant: 99 passed;
+  - format, compile, credo (no issues), codegen;
+  - dialyzer 0 (16 skipped), sobelow, deps-audit.
+- **The grep:** `errors_count > 0` in `scraping/agencies/` finds nothing.
 
 ## Agent use
 
