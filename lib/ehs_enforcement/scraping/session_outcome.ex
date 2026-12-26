@@ -16,14 +16,8 @@ defmodule EhsEnforcement.Scraping.SessionOutcome do
 
   require Logger
 
-  @type session :: %{
-          optional(:agency) => atom(),
-          optional(:status) => atom(),
-          optional(:errors_count) => non_neg_integer() | nil,
-          optional(:cases_created) => non_neg_integer() | nil,
-          optional(:cases_updated) => non_neg_integer() | nil,
-          optional(:cases_exist_total) => non_neg_integer() | nil
-        }
+  @typedoc "A `ScrapeSession`, or any map with its status and counters."
+  @type session :: map()
 
   @doc "True when the run failed: already `:failed`, or errors and no good row."
   @spec failed?(session()) :: boolean()
