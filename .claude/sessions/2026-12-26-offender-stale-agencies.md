@@ -1,0 +1,61 @@
+---
+session: Offender stale agencies
+type: bugfix
+status: active
+opened: 2026-12-26
+version: "0.4"
+plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-26; copied to .claude/plans/ at close
+issue: "#34"
+---
+
+# Session: Offender stale agencies (ACTIVE)
+
+## Problem
+
+Offenders list agencies they have no live cases or notices from (#34). In dev (`workbench`, 2026-12-26) there are 2,992 stale pairs on 2,976 offenders (EA 1,738, HSE 1,185, ORR 50, NRW 16, CAA 2, MCA 1), all inserted 2025-08-10 to 2025-12-21, and 884 live offenders have no records at all. Four matchers still set `agencies` before the record exists (EA, HSE, MCA, ORR), so a failed record leaves the agency behind.
+Jason, 2026-12-26: prune the stale pairs, and archive the offenders with no records.
+Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md`, approved 2026-12-26.
+
+## Todo
+
+- ⬜ Fix: matchers stop setting `agencies` (EA, HSE, MCA, ORR), tests first
+- ⬜ Fix: Offender `:remove_agency` (atomic, re-checks live records), tests first
+- ⬜ Fix: `OffenderAgencies.prune/1` + `mix prune_offender_agencies` (prune pairs, archive record-less offenders), tests first
+- ⬜ Verify: the profile's backend Checks
+- ⬜ Verify: dev dry run, then the real run (your go), then the check SQL at 0
+- ⬜ Verify: push (your go), CI green
+- ⬜ Close: CHANGELOG (Fixed), the v0.4 row, the prod follow-up noted, session close
+
+## Pass rule (fixed)
+
+1. The new tests (matchers, `:remove_agency`, `prune/1`) fail before the code and pass after.
+2. The profile's backend Checks pass: both roles' `mix test --warnings-as-errors`, compile, format, `credo --strict`, `ash.codegen --check`, dialyzer, sobelow, deps-audit.
+3. `grep -rn "agencies: \[" lib/` finds nothing in a matcher or processor.
+4. Dev, after the run (Jason's go): the check SQL finds 0 stale pairs and 0 live offenders with no live records; a second dry run finds 0.
+5. Pushed, with CI green (Jason's go).
+
+**The stop:** the dry run's counts are more than 10% off the read-only counts; an archive fails for a reason other than live children; the atomic fragment won't work under Ash; 3 hours pass.
+
+## Scope
+
+- **In:** `Offender` (`:remove_agency`, no attribute change, no migration); `Enforcement.OffenderAgencies` (`prune/1`); `mix prune_offender_agencies`; `agencies/ea/offender_matcher.ex`, `agencies/hse/offender_matcher.ex`, `scraping/mca/mca_ai_case_processor.ex`, `scraping/orr/orr_ai_case_processor.ex`; tests; CHANGELOG, roadmap.
+- **Out:** recovering lost records; the MCA case-create errors (GlitchTip C); the frontend and `/api`; the prod run and the release to `public` (a later deploy session, via `bin/… eval`).
+- **Image role:** admin. The tenant sees the result after a release.
+- **Cross-service:** none.
+
+## Dependencies
+
+- ✅ `2026-11-29-offender-agencies-pool` (#26: `OffenderAgencies.add/3`, `:add_agency`)
+- ✅ `2026-11-30-offender-agencies-backfill` (#30: `backfill/1`; Finding 1 is #34)
+
+## Parking list
+
+## Findings
+
+| # | Sev | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
