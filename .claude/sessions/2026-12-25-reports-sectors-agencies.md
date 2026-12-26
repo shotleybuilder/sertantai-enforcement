@@ -26,9 +26,9 @@ Plan: `.claude/plans/reports-agencies.md`, approved 2026-12-26.
 ## Todo
 
 - ✅ Decide with Jason: build both pages, build one, or remove the cards (2026-12-26: agencies page; the sector card merged into Offenders)
-- ⬜ Build: `agencyStats` / `agencyCsv` helpers, tests first
-- ⬜ Build: `/reports/agencies` page, with its page test (cases, fines, notice counts; a failed count shows "—")
-- ⬜ Build: `/reports` cards: drop Sector, Offenders card names industries, 2 columns; page test asserts the links
+- ✅ Build: `agencyStats` / `agencyCsv` helpers, tests first
+- ✅ Build: `/reports/agencies` page, with its page test (cases, fines, notice counts; a failed count shows "—")
+- ✅ Build: `/reports` cards: drop Sector, Offenders card names industries, 2 columns; page test asserts the links
 - ⬜ Verify: the profile's frontend Checks; push (your go), CI green
 - ⬜ Close: CHANGELOG (Added), the v0.4 row, session close
 
@@ -51,6 +51,20 @@ Plan: `.claude/plans/reports-agencies.md`, approved 2026-12-26.
 - **Out:** the backend and `/api`; `/reports/offenders`; charts on the new page; the layout standard (#52).
 - **Image role:** tenant (its static frontend only).
 - **Cross-service:** none.
+
+## Progress
+
+- **Tests first:**
+  - `agency-analytics.test.ts` failed with no module, then passed 5;
+  - `agencies/page.test.ts` failed with no page, then passed 4 (one assertion fixed: EA's total and average are both £500);
+  - the `/reports` link test failed on `/reports/sectors`, then passed.
+- `17a00672`: `$lib/reports/agency-analytics.ts` (`agencyStats`, `agencyCsv`), `/reports/agencies`, the merged card and the CHANGELOG (Added; Fixed).
+- **Frontend Checks:**
+  - format ✓; lint 0 errors, 79 warnings (as before; one `no-self-assign` error was fixed first);
+  - check and check:admin ✓; test:run 556 passed, 33 skipped;
+  - both builds ✓; the build has the `reports/agencies` route;
+  - the pre-commit hook passed.
+- No `/api` or backend change: the commit touches only `frontend/` and `CHANGELOG.md`.
 
 ## Parking list
 
