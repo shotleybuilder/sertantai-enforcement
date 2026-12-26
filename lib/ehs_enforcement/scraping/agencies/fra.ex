@@ -31,6 +31,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
   alias EhsEnforcement.Scraping.Fra.FraNoticeScraper
   alias EhsEnforcement.Scraping.ProcessingLog
   alias EhsEnforcement.Scraping.ScrapeSession
+  alias EhsEnforcement.Scraping.SessionOutcome
 
   @default_page_size 100
 
@@ -289,12 +290,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Fra do
   end
 
   defp finalize_session(session) do
-    final_status =
-      cond do
-        session.status == :failed -> :failed
-        session.errors_count > 0 and session.cases_created == 0 -> :failed
-        true -> :completed
-      end
+    final_status = SessionOutcome.final_status(session)
 
     case Ash.update(session, %{status: final_status}, actor: session_actor()) do
       {:ok, final_session} ->

@@ -29,6 +29,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
   alias EhsEnforcement.Scraping.Ea.NoticeProcessor
   alias EhsEnforcement.Scraping.ProcessingLog
   alias EhsEnforcement.Scraping.ScrapeSession
+  alias EhsEnforcement.Scraping.SessionOutcome
 
   @impl true
   def validate_params(opts) do
@@ -699,9 +700,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
       session.status == :stopped ->
         :stopped
 
-      # If stopped due to errors, mark as failed
-      session.errors_count > 0 ->
-        Logger.warning("EA: Session stopped with #{session.errors_count} errors")
+      # Errors and not one good row: the run failed (#67)
+      SessionOutcome.failed?(session) ->
+        Logger.warning("EA: Session failed with #{session.errors_count} errors and no good rows")
         :failed
 
       # If no cases were processed and we expected some, might be stopped early
@@ -720,9 +721,9 @@ defmodule EhsEnforcement.Scraping.Agencies.Ea do
 
         :stopped
 
-      # Otherwise, session completed successfully
+      # Otherwise it completed; row errors, if any, are logged
       true ->
-        :completed
+        SessionOutcome.final_status(session)
     end
   end
 

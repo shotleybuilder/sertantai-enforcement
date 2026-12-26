@@ -110,6 +110,8 @@ opts = [agency: :hse, start_page: 1, max_pages: 10, database: "convictions"]
 session = Ash.read_one!(ScrapeSession, filter: [session_id: session_id])
 ```
 
+**When a session fails (since 2026-12-26, #67):** every agency's final status comes from `SessionOutcome` (`scraping/session_outcome.ex`). A session is `:failed` only if it was already marked failed (the source couldn't be read) or it has errors and not one good row (created, updated or already known). Otherwise it completes, with the row errors logged and kept in `errors_count`. A `:failed` session fails the scheduled job, so Oban retries it; keep new agencies on this helper.
+
 ## 📊 Agency-Specific Details
 
 ### **HSE (Health and Safety Executive)**

@@ -42,6 +42,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
   alias EhsEnforcement.Scraping.Opss.OpssEnforcementScraper
   alias EhsEnforcement.Scraping.Opss.OpssNoticeProcessor
   alias EhsEnforcement.Scraping.ScrapeSession
+  alias EhsEnforcement.Scraping.SessionOutcome
 
   @impl true
   def validate_params(opts) do
@@ -349,12 +350,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Opss do
   end
 
   defp finalize_session(session) do
-    final_status =
-      cond do
-        session.status == :failed -> :failed
-        session.errors_count > 0 and session.cases_created == 0 -> :failed
-        true -> :completed
-      end
+    final_status = SessionOutcome.final_status(session)
 
     # Calculate pages processed (number of periods)
     validated_params = Map.get(session, :validated_params, %{})

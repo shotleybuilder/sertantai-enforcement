@@ -28,6 +28,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Sepa do
   alias EhsEnforcement.Scraping.ScrapeSession
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor
   alias EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper
+  alias EhsEnforcement.Scraping.SessionOutcome
 
   @impl true
   def validate_params(opts) do
@@ -258,12 +259,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Sepa do
   end
 
   defp finalize_session(session) do
-    final_status =
-      cond do
-        session.status == :failed -> :failed
-        session.errors_count > 0 and session.cases_created == 0 -> :failed
-        true -> :completed
-      end
+    final_status = SessionOutcome.final_status(session)
 
     case Ash.update(session, %{status: final_status}, actor: session_actor()) do
       {:ok, final_session} ->
