@@ -1,14 +1,34 @@
 ---
 session: Change actor
 type: bugfix
-status: active
+status: closed
 opened: 2026-12-26
+closed: 2026-12-26
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-26; copied to .claude/plans/ at close
+plan: .claude/plans/change-actor.md   # approved 2026-12-26
 issue: "#29"
+outcome: success
+summary: >
+  Admin.Actor.of/2 reads the run-time actor. Case/Notice :create (agency_code), the offender merge and
+  ScrapingConfig :activate moved their Ash calls into before_action hooks; the review and release changes set
+  their logins at run time. 19 of the 31 context.actor uses fixed, 12 shown safe (generic actions). Found and
+  fixed: :activate failed whenever another profile existed. Checks pass, pushed, CI green; #29 closed.
+decisions:
+  - what: move build-time Ash calls into before_action, not only add a helper
+    why: a change body runs at build time, before any run-time actor exists
+    result: 5 resources and 2 change modules
+  - what: fix ScrapingConfig :activate's non-atomic deactivation here
+    why: same function, found by its test
+    result: uses :deactivate
+lessons:
+  - "A change body runs when the changeset is built; only its hooks see an actor given to Ash.create/update. Read it with Actor.of/2 on the hook's changeset."
+  - "Dialyzer narrows a map typespec with only optional keys and then rejects an Ash.Changeset struct: spec helpers that take one as map()."
+artifacts:
+  - .claude/sessions/2026-12-26-change-actor.md
+  - .claude/plans/change-actor.md
 ---
 
-# Session: Change actor (ACTIVE)
+# Session: Change actor (CLOSED)
 
 ## Problem
 
@@ -21,8 +41,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Fix: Case and Notice `:create` lookups into `before_action`
 - ✅ Fix: Offender merge, ScrapingConfig `:activate`, the match review, SetReviewer and the release changes
 - ✅ Verify: the profile's backend Checks; the pass-rule grep and the 31-use list
-- ⬜ Verify: push (your go), CI green
-- ⬜ Close: CHANGELOG, the v0.4 row, comment on and close #29 (your go), session close
+- ✅ Verify: push (your go), CI green (`73c2310a..bea79736`, run 51999532662: backend ✓, frontend skipped)
+- ✅ Close: CHANGELOG, the v0.4 row, comment on and close #29 (your go), session close
 
 ## Pass rule (fixed)
 
@@ -90,3 +110,17 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Outcome
+
+**Success.** #29 is fixed and closed. It reaches prod with the next batched deploy, with no data step.
+
+Pass rule:
+1. PASS: the 9 new tests failed before their fixes (8/8 before any fix; the merge test against the reverted `offender.ex`) and pass after.
+2. PASS: the backend Checks (admin 1,520, tenant 99, compile, format, credo, codegen, dialyzer 0, sobelow, deps-audit).
+3. PASS: `context.actor` in `lib` is left only in the 12 generic-action `run` uses, plus a false match in `releases/checks.ex` and `Actor.of/2`'s doc. The list of all 31 is above.
+4. PASS: pushed `bea79736`, CI 51999532662 green.
+
+- **Findings:** 1, fixed (`ScrapingConfig :activate`).
+- **Docs:** CLAUDE.md, "Actors and policies": a change that makes an Ash call or records a login does it in a hook, with `Actor.of/2`.
+- **Changelog:** two Fixed entries under Unreleased. The v0.4 #29 row is ✅.
