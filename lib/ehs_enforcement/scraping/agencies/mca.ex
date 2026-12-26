@@ -121,6 +121,22 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
     session_results
   end
 
+  @doc """
+  Counts the year errors that should fail a session. A year whose page is gone
+  (`{:not_found, url}`, a 404) is logged as a warning and not counted, so a
+  run that finds only known cases still completes (#28).
+  """
+  @spec year_error_count([{integer(), term()}]) :: non_neg_integer()
+  def year_error_count(year_errors) do
+    {gone, failed} = Enum.split_with(year_errors, &match?({_year, {:not_found, _url}}, &1))
+
+    for {year, {:not_found, url}} <- gone do
+      Logger.warning("MCA: #{year}'s page is gone (404): #{url}; check the collection page")
+    end
+
+    length(failed)
+  end
+
   # Private functions for MCA-specific implementation
 
   defp execute_mca_scraping_session(session) do
@@ -154,7 +170,7 @@ defmodule EhsEnforcement.Scraping.Agencies.Mca do
         session =
           update_session(session, %{
             cases_found: length(scraped_prosecutions),
-            errors_count: length(year_errors)
+            errors_count: year_error_count(year_errors)
           })
 
         # Process and create prosecutions

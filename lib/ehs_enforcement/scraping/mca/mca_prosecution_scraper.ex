@@ -47,7 +47,10 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionScraper do
       "/government/publications/mca-enforcement-unit-prosecutions-2022/prosecutions-report-2022",
     2021 =>
       "/government/publications/mca-enforcement-unit-prosecutions-2021/prosecutions-report-2021",
-    2020 => "/government/publications/mca-enforcement-unit-prosecutions-2020/prosecutions-2020"
+    # Moved from /prosecutions-2020 (404 since 2026-11; the collection page
+    # read on 2026-12-26 links this one, #28)
+    2020 =>
+      "/government/publications/mca-enforcement-unit-prosecutions-2020/prosecutions-report-2020"
   }
 
   defmodule ScrapedProsecution do
@@ -195,6 +198,15 @@ defmodule EhsEnforcement.Scraping.Mca.McaProsecutionScraper do
   Get available years for HTML scraping.
   """
   def available_html_years, do: Map.keys(@html_year_urls) |> Enum.sort(:desc)
+
+  @doc "The full GOV.UK URL of a year's HTML report, or nil if the year has none."
+  @spec html_year_url(integer()) :: String.t() | nil
+  def html_year_url(year) do
+    case Map.get(@html_year_urls, year) do
+      nil -> nil
+      path -> @base_url <> path
+    end
+  end
 
   @doc """
   Get the collection page URL.
