@@ -1,14 +1,41 @@
 ---
 session: Offender stale agencies
 type: bugfix
-status: active
+status: closed
 opened: 2026-12-26
+closed: 2026-12-26
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-26; copied to .claude/plans/ at close
+plan: .claude/plans/offender-stale-agencies.md   # approved 2026-12-26
 issue: "#34"
+outcome: success
+summary: >
+  The EA, MCA and ORR scrapers no longer write an offender's agencies before its record is saved; the
+  record's create adds it (#26). The dead HSE OffenderMatcher is deleted. Offender :remove_agency (atomic,
+  keeps an agency a live record backs) and OffenderAgencies.prune/1 / mix prune_offender_agencies clean
+  the data. In dev, 2,658 offenders lost stale agencies and 884 with no records were archived; the check SQL
+  is at 0. Pushed, CI green. The prod run and the release go to a pending stub.
+decisions:
+  - what: prune the stale agencies rather than keep them or try recovery
+    why: Jason, 2026-12-26; no 2025 dump to recover from
+    result: 2,658 offenders updated in dev
+  - what: archive offenders with no live records
+    why: Jason, 2026-12-26
+    result: 884 archived in dev (reversible with :unarchive)
+  - what: delete the HSE OffenderMatcher instead of editing it
+    why: no caller, and its create could never succeed (Finding 1)
+    result: one file fewer
+lessons:
+  - "A pruning update can re-check the backing rows in the same UPDATE (an EXISTS in the atomic fragment), so it races safely with a scrape adding a record."
+artifacts:
+  - .claude/sessions/2026-12-26-offender-stale-agencies.md
+  - .claude/plans/offender-stale-agencies.md
+  - lib/ehs_enforcement/enforcement/offender_agencies.ex
+  - lib/mix/tasks/prune_offender_agencies.ex
+enables:
+  - .claude/sessions/2026-12-26-prod-prune-offender-agencies.md
 ---
 
-# Session: Offender stale agencies (ACTIVE)
+# Session: Offender stale agencies (CLOSED)
 
 ## Problem
 
@@ -24,7 +51,7 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Verify: the profile's backend Checks
 - ✅ Verify: dev dry run, then the real run (your go), then the check SQL at 0
 - ✅ Verify: push (your go), CI green (`06592836..a4f6ac37`, run 51956222983: backend ✓, frontend skipped)
-- ⬜ Close: CHANGELOG (Fixed), the v0.4 row, the prod follow-up noted, session close
+- ✅ Close: CHANGELOG (Fixed), the v0.4 row, the prod follow-up noted, session close
 
 ## Pass rule (fixed)
 
@@ -49,6 +76,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ `2026-11-30-offender-agencies-backfill` (#30: `backfill/1`; Finding 1 is #34)
 
 ## Parking list
+
+- The prod run and the release to `public` → pending stub `2026-12-26-prod-prune-offender-agencies`.
 
 ## Findings
 
@@ -75,3 +104,21 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-26): success
+
+| # | Pass-rule line | Result |
+|---|---|---|
+| 1 | The new tests fail before the code and pass after | PASS (7 matcher tests and 8 prune tests failed first; all pass) |
+| 2 | The profile's backend Checks | PASS (admin 1,491, tenant 99, compile, format, credo, codegen, dialyzer, sobelow, deps-audit; the pre-push hook passed them again) |
+| 3 | `grep -rn "agencies: \[" lib/` finds nothing in a matcher or processor | PASS (nothing at all) |
+| 4 | Dev: 0 stale pairs, 0 no-record offenders, a second dry run 0 | PASS (and 0 missing pairs) |
+| 5 | Pushed, CI green | PASS (`06592836..a4f6ac37`, run 51956222983) |
+
+- **Findings:** 1 (Nit), fixed in `b7eed019`. None contested or parked.
+- **Parking:** the prod run and the release → `2026-12-26-prod-prune-offender-agencies` (pending).
+- **Docs:** `lib/ehs_enforcement/scraping/CLAUDE.md` drops the deleted HSE matcher. No other repo depends on this.
+- **Knowledge:** none; no topic covers offender data.
+- **Changelog:** Fixed, #34.
+- **Issue #34:** stays open until the prod run; the stub's close comments on it and closes it (Jason's go).
+

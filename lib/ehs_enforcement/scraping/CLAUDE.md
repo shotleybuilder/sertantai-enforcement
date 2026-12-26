@@ -196,7 +196,6 @@ mix test test/ehs_enforcement/scraping/workflows/
 
 ### **Agency Helpers** (Outside scraping module)
 - `lib/ehs_enforcement/agencies/hse/data_transformer.ex` - HSE data transformation
-- `lib/ehs_enforcement/agencies/hse/offender_matcher.ex` - HSE offender matching
 - `lib/ehs_enforcement/agencies/ea/data_transformer.ex` - EA data transformation
 - `lib/ehs_enforcement/agencies/ea/offender_matcher.ex` - EA offender matching
 

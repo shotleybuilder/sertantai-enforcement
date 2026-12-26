@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - The Sector Analysis and Agency Performance cards on `/reports` led to missing pages. Sectors are in the Offenders report's Industry Analysis, so that card is merged into the Offenders card, and Agency Performance now opens the new report.
+- Offenders no longer list a regulator they have no cases or notices from (#34, `b7eed019`). The EA, MCA and ORR scrapers added the regulator before saving the record, so a failed save left it behind; now the saved record adds it. In the working copy, 2,658 such regulators were removed, and the 884 offenders with no records at all were archived. The published copy changes with the next release, after the same clean-up runs in production.
 
 ## [0.3.6] - 2026-12-26
 
