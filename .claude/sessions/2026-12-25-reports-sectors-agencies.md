@@ -29,7 +29,7 @@ Plan: `.claude/plans/reports-agencies.md`, approved 2026-12-26.
 - ✅ Build: `agencyStats` / `agencyCsv` helpers, tests first
 - ✅ Build: `/reports/agencies` page, with its page test (cases, fines, notice counts; a failed count shows "—")
 - ✅ Build: `/reports` cards: drop Sector, Offenders card names industries, 2 columns; page test asserts the links
-- ⬜ Verify: the profile's frontend Checks; push (your go), CI green
+- ✅ Verify: the profile's frontend Checks; push (your go), CI green
 - ⬜ Close: CHANGELOG (Added), the v0.4 row, session close
 
 ## Pass rule (fixed)
@@ -65,6 +65,7 @@ Plan: `.claude/plans/reports-agencies.md`, approved 2026-12-26.
   - both builds ✓; the build has the `reports/agencies` route;
   - the pre-commit hook passed.
 - No `/api` or backend change: the commit touches only `frontend/` and `CHANGELOG.md`.
+- Pushed `0b129426..087f65ea` (Jason's go); CI run 51926037113 green: frontend ✓, backend skipped (`backend=false frontend=true` since `e453fbf`'s green run).
 
 ## Parking list
 
