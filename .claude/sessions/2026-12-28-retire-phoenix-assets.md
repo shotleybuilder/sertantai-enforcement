@@ -1,24 +1,58 @@
 ---
 session: Retire the Phoenix asset pipeline
 type: feature
-status: pending
+status: active
 opened: 2026-12-28
 version: "0.4"
-plan: none yet
+plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-28
 ---
 
-# Session: Retire the Phoenix asset pipeline (PENDING)
+# Session: Retire the Phoenix asset pipeline (ACTIVE)
 
 ## Problem
 
-Enforcement still runs Phoenix's asset pipeline from its LiveView days: `assets/` (`css/app.css`, `js/app.js`, `vendor/alpine.js`, `vendor/topbar.js`, `tailwind.config.js`), the hex `tailwind` (Tailwind 3.4.3) and `esbuild` packages, the `assets.*` aliases in `mix.exs`, the dev watchers in `config/dev.exs`, and `RUN mix assets.deploy` in the `Dockerfile`. Only `root.html.heex` (which links `/assets/app.css` and `/assets/app.js`) and the error pages use it. The UI is the SvelteKit frontend, which gets Tailwind from npm.
+Enforcement still runs Phoenix's asset pipeline from its LiveView days (`assets/`, the hex `tailwind` and `esbuild`, `heroicons`, the `assets.*` aliases, the dev watchers, `RUN mix assets.deploy`). Nothing renders through it: the `:browser` routes redirect and the error pages are plain text. On 2026-12-28 it stopped the 0.3.8 build (`2026-12-28-deploy-038` Finding 1; tailwind 0.5.3 in `9e52329e` got it building). Jason: do this before the 0.3.8 prod deploy, which is suspended until then. `/consent` stays (Jason, 2026-12-28).
+Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md`, approved 2026-12-28.
 
-On 2026-12-28 the pipeline stopped the 0.3.8 build: tailwind 0.2.4 pinned TLS depth 2, and GitHub's chain is now four deep (`2026-12-28-deploy-038` Finding 1, worked around by tailwind 0.5.3 in `9e52329e`). No other fleet app has this pipeline. Jason, 2026-12-28: do this before the 0.3.8 prod deploy, which is suspended until then.
+## Todo
 
-## Todo (draft)
+- ⬜ Build: remove the HTML layer (layouts, CoreComponents, `html_helpers`, `put_root_layout`); compile
+- ⬜ Build: remove the asset pipeline (`assets/`, tailwind/esbuild/heroicons, aliases, config, watchers, `cache_static_manifest`, digest files)
+- ⬜ Build: Dockerfiles and `.dockerignore`
+- ⬜ Verify: all checks, both roles
+- ⬜ Verify: `build.sh --force-unreleased`, `test-container.sh`, the image checks (redirect, 404, SPA assets)
+- ⬜ Build: CLAUDE.md, `docs-dev/`, CHANGELOG
+- ⬜ Close: `/sertantai:session-close`; resume `2026-12-28-deploy-038` (a new build, since HEAD moves)
 
-- ⬜ Explore: what still renders through `root.html.heex` and `ErrorHTML` in each image (the 404 and 500 pages, any admin or tenant HTML route, `/dev/*`), and whether any of it needs `app.js` (Alpine, topbar) or Tailwind classes
-- ⬜ Build: the HTML that's left gets a small static stylesheet (or none) under `priv/static`; drop the `app.js` link
-- ⬜ Build: remove `assets/`, the `tailwind` and `esbuild` deps (and `heroicons` if unused), the `assets.*` aliases, the dev watchers, `config :tailwind`/`:esbuild`, and the `Dockerfile`'s asset steps (keep `phx.digest` if the admin SPA needs it)
-- ⬜ Verify: all checks, both roles; `build.sh --force-unreleased` and `test-container.sh` pass; the error pages render in both images
-- ⬜ Close: changelog (operators: no GitHub download in the build); `/sertantai:session-close`; resume `2026-12-28-deploy-038` (a new build, since HEAD moves)
+## Pass rule (fixed)
+
+1. `assets/` is gone; `mix.lock` has no `tailwind`, `esbuild` or `heroicons`; no `assets.deploy` in either Dockerfile.
+2. All the profile's checks pass (both roles, compile, format, credo, codegen, Dialyzer, Sobelow, the audit, every frontend check).
+3. `build.sh --force-unreleased` builds both images; `test-container.sh` on that tag passes, no FAIL.
+4. In the built image: the admin's `/` still redirects; an unknown HTML path gives the plain 404 text; the admin SPA's `/_app/...` assets still serve.
+
+**The stop:** something renders through the root layout after all; removing `heroicons` or `CoreComponents` breaks something outside `components/`; the admin SPA serving depends on `phx.digest`; the time box (1.5 h) at half.
+
+## Scope
+
+- **In:** `lib/ehs_enforcement_web.ex`, `router.ex` (`:browser`), `components/`, `static_paths`; `mix.exs`, `mix.lock`; `config/{config,dev,prod}.exs`; `assets/`, `priv/static` digest files; `Dockerfile`, `Dockerfile.debug`, `.dockerignore`; CLAUDE.md, `docs-dev/`, CHANGELOG.
+- **Out:** `/consent`, `ConsentController`, the Consent domain; the Svelte frontend; any `/api` route.
+- **Image role:** both.
+- **Cross-service:** none.
+
+## Dependencies
+
+- `2026-12-28-deploy-038` (suspended): resumes after this, with a new build.
+
+## Parking list
+
+## Findings
+
+| # | Sev | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+| 1 | Low | `router.ex` `/consent`, `ConsentController` | Once the root layout's consent modal is gone, nothing posts to the admin's `POST /consent`. | Kept (Jason, 2026-12-28); parked for a later look at consent in the admin | |
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
