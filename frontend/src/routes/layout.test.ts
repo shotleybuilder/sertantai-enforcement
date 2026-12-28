@@ -80,6 +80,19 @@ describe('root layout header', () => {
 		expect(screen.getByText('member@example.org')).toBeTruthy();
 	});
 
+	it('signed in: the Apps menu leads back to the hub (#52)', async () => {
+		signIn('member');
+		await renderLayout();
+		await fireEvent.click(within(main()).getByRole('button', { name: 'Apps' }));
+		const hub = screen.getAllByRole('link', { name: 'Hub' })[0];
+		expect(hub.getAttribute('href')).toMatch(/\/dashboard$/);
+	});
+
+	it('signed out: no Apps menu', async () => {
+		await renderLayout();
+		expect(within(main()).queryByRole('button', { name: 'Apps' })).toBeNull();
+	});
+
 	it('Sign Out calls the C15 sign-out', async () => {
 		signIn('member');
 		await renderLayout();

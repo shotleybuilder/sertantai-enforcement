@@ -11,6 +11,8 @@
 	import { signOut } from '$lib/auth/signout';
 	import SertantaiHeader, { type NavItem } from '$lib/sertantai/SertantaiHeader.svelte';
 	import SertantaiFooter from '$lib/sertantai/SertantaiFooter.svelte';
+	import { appSwitcher } from '$lib/sertantai/apps';
+	import { PUBLIC_HUB_URL } from '$app/env/public';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -36,6 +38,11 @@
 			]
 		}
 	];
+
+	// The Apps menu (#52): Hub only. The gated apps need the token's `apps`
+	// claim, which GET /api/session doesn't return, and this app's env has no
+	// other app's origin.
+	const apps = appSwitcher({ current: 'enforcement', urls: { hub: PUBLIC_HUB_URL } });
 
 	let user = $derived($session?.email ? { email: $session.email, role: $session.role } : null);
 
@@ -63,7 +70,7 @@
 		path={page.url.pathname}
 		links={user ? links : []}
 		{user}
-		apps={[]}
+		apps={user ? apps : []}
 		onSignOut={() => void signOut()}
 		{signedOut}
 	/>
