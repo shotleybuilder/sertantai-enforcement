@@ -1,0 +1,1915 @@
+[
+ {
+  "kind": "flat",
+  "name": "no filters",
+  "q": {
+   "filters": [],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "equals text",
+  "q": {
+   "filters": [
+    {
+     "id": "c1",
+     "field": "dept",
+     "operator": "equals",
+     "value": "Eng"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "equals text is case-sensitive",
+  "q": {
+   "filters": [
+    {
+     "id": "c2",
+     "field": "dept",
+     "operator": "equals",
+     "value": "eng"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "equals number given as string",
+  "q": {
+   "filters": [
+    {
+     "id": "c3",
+     "field": "salary",
+     "operator": "equals",
+     "value": "95000"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "equals number",
+  "q": {
+   "filters": [
+    {
+     "id": "c4",
+     "field": "salary",
+     "operator": "equals",
+     "value": 95000
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "equals boolean given as string",
+  "q": {
+   "filters": [
+    {
+     "id": "c5",
+     "field": "active",
+     "operator": "equals",
+     "value": "true"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "equals date given as string",
+  "q": {
+   "filters": [
+    {
+     "id": "c6",
+     "field": "hired",
+     "operator": "equals",
+     "value": "2020-01-15"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "not_equals text includes NULLs",
+  "q": {
+   "filters": [
+    {
+     "id": "c7",
+     "field": "dept",
+     "operator": "not_equals",
+     "value": "Eng"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "not_equals number given as string",
+  "q": {
+   "filters": [
+    {
+     "id": "c8",
+     "field": "salary",
+     "operator": "not_equals",
+     "value": "95000"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "not_equals boolean given as string",
+  "q": {
+   "filters": [
+    {
+     "id": "c9",
+     "field": "active",
+     "operator": "not_equals",
+     "value": "true"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "not_equals under OR with a NULL cell",
+  "q": {
+   "filters": [
+    {
+     "id": "c10",
+     "field": "salary",
+     "operator": "not_equals",
+     "value": "95000"
+    },
+    {
+     "id": "c11",
+     "field": "dept",
+     "operator": "equals",
+     "value": "nope"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "filterLogic": "or"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "NOT inside AND keeps NULL rows only when the rest matches",
+  "q": {
+   "filters": [
+    {
+     "id": "c12",
+     "field": "dept",
+     "operator": "not_equals",
+     "value": "Eng"
+    },
+    {
+     "id": "c13",
+     "field": "active",
+     "operator": "equals",
+     "value": "false"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "contains",
+  "q": {
+   "filters": [
+    {
+     "id": "c14",
+     "field": "name",
+     "operator": "contains",
+     "value": "a"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "contains is case-insensitive",
+  "q": {
+   "filters": [
+    {
+     "id": "c15",
+     "field": "name",
+     "operator": "contains",
+     "value": "AL"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "contains % matches literally",
+  "q": {
+   "filters": [
+    {
+     "id": "c16",
+     "field": "name",
+     "operator": "contains",
+     "value": "%"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "contains _ matches literally",
+  "q": {
+   "filters": [
+    {
+     "id": "c17",
+     "field": "name",
+     "operator": "contains",
+     "value": "_"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "contains backslash",
+  "q": {
+   "filters": [
+    {
+     "id": "c18",
+     "field": "name",
+     "operator": "contains",
+     "value": "\\"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "not_contains includes NULLs",
+  "q": {
+   "filters": [
+    {
+     "id": "c19",
+     "field": "dept",
+     "operator": "not_contains",
+     "value": "a"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "starts_with",
+  "q": {
+   "filters": [
+    {
+     "id": "c20",
+     "field": "name",
+     "operator": "starts_with",
+     "value": "g"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "ends_with",
+  "q": {
+   "filters": [
+    {
+     "id": "c21",
+     "field": "name",
+     "operator": "ends_with",
+     "value": "E"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "greater_than number given as string",
+  "q": {
+   "filters": [
+    {
+     "id": "c22",
+     "field": "salary",
+     "operator": "greater_than",
+     "value": "90000"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "less_or_equal number given as string",
+  "q": {
+   "filters": [
+    {
+     "id": "c23",
+     "field": "salary",
+     "operator": "less_or_equal",
+     "value": "95000"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "greater_or_equal number",
+  "q": {
+   "filters": [
+    {
+     "id": "c24",
+     "field": "salary",
+     "operator": "greater_or_equal",
+     "value": 99000
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "less_than number",
+  "q": {
+   "filters": [
+    {
+     "id": "c25",
+     "field": "salary",
+     "operator": "less_than",
+     "value": 85000
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "is_after date",
+  "q": {
+   "filters": [
+    {
+     "id": "c26",
+     "field": "hired",
+     "operator": "is_after",
+     "value": "2020-01-15"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "is_before date",
+  "q": {
+   "filters": [
+    {
+     "id": "c27",
+     "field": "hired",
+     "operator": "is_before",
+     "value": "2020-01-15"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "greater_than text",
+  "q": {
+   "filters": [
+    {
+     "id": "c28",
+     "field": "name",
+     "operator": "greater_than",
+     "value": "Eve"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "is_empty text (NULL or '')",
+  "q": {
+   "filters": [
+    {
+     "id": "c29",
+     "field": "dept",
+     "operator": "is_empty",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "is_not_empty text",
+  "q": {
+   "filters": [
+    {
+     "id": "c30",
+     "field": "dept",
+     "operator": "is_not_empty",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "is_empty number",
+  "q": {
+   "filters": [
+    {
+     "id": "c31",
+     "field": "salary",
+     "operator": "is_empty",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "is_not_empty boolean",
+  "q": {
+   "filters": [
+    {
+     "id": "c32",
+     "field": "active",
+     "operator": "is_not_empty",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "in",
+  "q": {
+   "filters": [
+    {
+     "id": "c33",
+     "field": "dept",
+     "operator": "in",
+     "value": [
+      "Eng",
+      "Sales"
+     ]
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "in with an empty list matches nothing",
+  "q": {
+   "filters": [
+    {
+     "id": "c34",
+     "field": "dept",
+     "operator": "in",
+     "value": []
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "in number column",
+  "q": {
+   "filters": [
+    {
+     "id": "c35",
+     "field": "salary",
+     "operator": "in",
+     "value": [
+      95000,
+      70000
+     ]
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "in under OR",
+  "q": {
+   "filters": [
+    {
+     "id": "c36",
+     "field": "name",
+     "operator": "equals",
+     "value": "Alice"
+    },
+    {
+     "id": "c37",
+     "field": "dept",
+     "operator": "in",
+     "value": [
+      "Sales"
+     ]
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "filterLogic": "or"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "in inside an OR group",
+  "q": {
+   "filters": [
+    {
+     "id": "g40",
+     "logic": "or",
+     "children": [
+      {
+       "id": "c38",
+       "field": "dept",
+       "operator": "in",
+       "value": [
+        "Marketing"
+       ]
+      },
+      {
+       "id": "c39",
+       "field": "salary",
+       "operator": "greater_than",
+       "value": "115000"
+      }
+     ]
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "jsonb_has_key",
+  "q": {
+   "filters": [
+    {
+     "id": "c41",
+     "field": "meta",
+     "operator": "jsonb_has_key",
+     "value": "remote"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "jsonb_not_has_key includes NULLs",
+  "q": {
+   "filters": [
+    {
+     "id": "c42",
+     "field": "meta",
+     "operator": "jsonb_not_has_key",
+     "value": "remote"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "jsonb_has_key under OR",
+  "q": {
+   "filters": [
+    {
+     "id": "c43",
+     "field": "meta",
+     "operator": "jsonb_has_key",
+     "value": "lead"
+    },
+    {
+     "id": "c44",
+     "field": "dept",
+     "operator": "equals",
+     "value": "Eng"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "filterLogic": "or"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "AND with nested OR",
+  "q": {
+   "filters": [
+    {
+     "id": "c45",
+     "field": "dept",
+     "operator": "equals",
+     "value": "Eng"
+    },
+    {
+     "id": "g48",
+     "logic": "or",
+     "children": [
+      {
+       "id": "c46",
+       "field": "salary",
+       "operator": "greater_than",
+       "value": "100000"
+      },
+      {
+       "id": "c47",
+       "field": "active",
+       "operator": "equals",
+       "value": "false"
+      }
+     ]
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "top-level OR",
+  "q": {
+   "filters": [
+    {
+     "id": "c49",
+     "field": "dept",
+     "operator": "equals",
+     "value": "Marketing"
+    },
+    {
+     "id": "c50",
+     "field": "salary",
+     "operator": "less_than",
+     "value": "80000"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "filterLogic": "or"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "empty group is ignored",
+  "q": {
+   "filters": [
+    {
+     "id": "g51",
+     "logic": "or",
+     "children": []
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "equals with empty value is skipped",
+  "q": {
+   "filters": [
+    {
+     "id": "c52",
+     "field": "name",
+     "operator": "equals",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "contains with empty value is skipped",
+  "q": {
+   "filters": [
+    {
+     "id": "c53",
+     "field": "dept",
+     "operator": "contains",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "leaf with no field is skipped",
+  "q": {
+   "filters": [
+    {
+     "id": "c54",
+     "field": "",
+     "operator": "equals",
+     "value": "x"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "incomplete row next to a real one",
+  "q": {
+   "filters": [
+    {
+     "id": "c55",
+     "field": "dept",
+     "operator": "equals",
+     "value": "Sales"
+    },
+    {
+     "id": "c56",
+     "field": "name",
+     "operator": "equals",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "incomplete row under OR",
+  "q": {
+   "filters": [
+    {
+     "id": "c57",
+     "field": "dept",
+     "operator": "equals",
+     "value": "Sales"
+    },
+    {
+     "id": "c58",
+     "field": "name",
+     "operator": "contains",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "filterLogic": "or"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "search text",
+  "q": {
+   "filters": [],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "globalSearch": "eng"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "search number",
+  "q": {
+   "filters": [],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "globalSearch": "120000"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "search boolean",
+  "q": {
+   "filters": [],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "globalSearch": "true"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "search date",
+  "q": {
+   "filters": [],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "globalSearch": "2020-01"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "search % literally",
+  "q": {
+   "filters": [],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "globalSearch": "%"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "search + filter",
+  "q": {
+   "filters": [
+    {
+     "id": "c59",
+     "field": "dept",
+     "operator": "equals",
+     "value": "Sales"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "globalSearch": "d"
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "sort number asc, NULLs last",
+  "q": {
+   "sorting": [
+    {
+     "column": "salary",
+     "direction": "asc"
+    },
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "sort number desc, NULLs first",
+  "q": {
+   "sorting": [
+    {
+     "column": "salary",
+     "direction": "desc"
+    },
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "sort text asc",
+  "q": {
+   "sorting": [
+    {
+     "column": "name",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "sort text desc",
+  "q": {
+   "sorting": [
+    {
+     "column": "name",
+     "direction": "desc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "sort nullable text",
+  "q": {
+   "sorting": [
+    {
+     "column": "dept",
+     "direction": "asc"
+    },
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "sort boolean",
+  "q": {
+   "sorting": [
+    {
+     "column": "active",
+     "direction": "asc"
+    },
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "sort date desc",
+  "q": {
+   "sorting": [
+    {
+     "column": "hired",
+     "direction": "desc"
+    },
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "first page",
+  "q": {
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "page": 0,
+   "pageSize": 3
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "last partial page",
+  "q": {
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "page": 2,
+   "pageSize": 3
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "page past the end",
+  "q": {
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "page": 5,
+   "pageSize": 3
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "page larger than the data",
+  "q": {
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "page": 0,
+   "pageSize": 25
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "filtered partial page",
+  "q": {
+   "filters": [
+    {
+     "id": "c60",
+     "field": "dept",
+     "operator": "equals",
+     "value": "Sales"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "salary",
+     "direction": "desc"
+    },
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ],
+   "page": 0,
+   "pageSize": 25
+  }
+ },
+ {
+  "kind": "count",
+  "name": "count all",
+  "q": {}
+ },
+ {
+  "kind": "count",
+  "name": "count filtered (string number)",
+  "q": {
+   "filters": [
+    {
+     "id": "c61",
+     "field": "salary",
+     "operator": "greater_than",
+     "value": "90000"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "count",
+  "name": "count with in under OR",
+  "q": {
+   "filters": [
+    {
+     "id": "c62",
+     "field": "name",
+     "operator": "equals",
+     "value": "Alice"
+    },
+    {
+     "id": "c63",
+     "field": "dept",
+     "operator": "in",
+     "value": [
+      "Sales"
+     ]
+    }
+   ],
+   "filterLogic": "or"
+  }
+ },
+ {
+  "kind": "count",
+  "name": "count with search",
+  "q": {
+   "globalSearch": "true"
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group default order is the group column",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group _count is COUNT(*) despite a nullable first column",
+  "q": {
+   "grouping": [
+    {
+     "column": "active"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group sort _count desc",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "_count",
+     "direction": "desc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group sort column desc",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "dept",
+     "direction": "desc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group aggregations, SUM of all-NULL is NULL",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept",
+     "aggregations": [
+      {
+       "function": "sum",
+       "column": "salary"
+      },
+      {
+       "function": "avg",
+       "column": "salary"
+      },
+      {
+       "function": "min",
+       "column": "hired"
+      },
+      {
+       "function": "max",
+       "column": "salary"
+      },
+      {
+       "function": "count",
+       "column": "salary"
+      },
+      {
+       "function": "sum",
+       "column": "bonus"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group sort by aggregate alias",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept",
+     "aggregations": [
+      {
+       "function": "avg",
+       "column": "salary"
+      }
+     ]
+    }
+   ],
+   "sorting": [
+    {
+     "column": "avg_salary",
+     "direction": "desc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group page sorted by _count",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "_count",
+     "direction": "desc"
+    }
+   ],
+   "page": 0,
+   "pageSize": 1
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group partial page",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "page": 1,
+   "pageSize": 3
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "group with filters",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "filters": [
+    {
+     "id": "c64",
+     "field": "active",
+     "operator": "equals",
+     "value": "true"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "HAVING count",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "aggregateFilters": [
+    {
+     "id": "h1",
+     "function": "count",
+     "column": "*",
+     "operator": "greater_than",
+     "value": 1
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "HAVING before pagination",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "aggregateFilters": [
+    {
+     "id": "h2",
+     "function": "count",
+     "column": "*",
+     "operator": "equals",
+     "value": 1
+    }
+   ],
+   "page": 0,
+   "pageSize": 1
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "HAVING on an unselected aggregate",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "aggregateFilters": [
+    {
+     "id": "h3",
+     "function": "sum",
+     "column": "salary",
+     "operator": "greater_than",
+     "value": 200000
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "HAVING on a custom-aliased aggregate",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept",
+     "aggregations": [
+      {
+       "function": "avg",
+       "column": "salary",
+       "alias": "pay"
+      }
+     ]
+    }
+   ],
+   "aggregateFilters": [
+    {
+     "id": "h4",
+     "function": "avg",
+     "column": "salary",
+     "operator": "less_than",
+     "value": 100000
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "sub-group summary under a parent (GridLite's shape)",
+  "q": {
+   "grouping": [
+    {
+     "column": "active"
+    }
+   ],
+   "filters": [
+    {
+     "id": "_group_dept",
+     "field": "dept",
+     "operator": "in",
+     "value": [
+      "Sales"
+     ]
+    }
+   ],
+   "filterLogic": "and"
+  }
+ },
+ {
+  "kind": "groupCount",
+  "name": "group count",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupCount",
+  "name": "group count with HAVING count",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "aggregateFilters": [
+    {
+     "id": "h5",
+     "function": "count",
+     "column": "*",
+     "operator": "greater_than",
+     "value": 1
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupCount",
+  "name": "group count with HAVING sum",
+  "q": {
+   "grouping": [
+    {
+     "column": "dept"
+    }
+   ],
+   "aggregateFilters": [
+    {
+     "id": "h6",
+     "function": "sum",
+     "column": "salary",
+     "operator": "greater_than",
+     "value": 200000
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupDetail",
+  "name": "detail for a value",
+  "q": {
+   "groupValues": [
+    {
+     "column": "dept",
+     "value": "Eng"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupDetail",
+  "name": "detail for NULL",
+  "q": {
+   "groupValues": [
+    {
+     "column": "dept",
+     "value": null
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupDetail",
+  "name": "detail for ''",
+  "q": {
+   "groupValues": [
+    {
+     "column": "dept",
+     "value": ""
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupDetail",
+  "name": "detail for a boolean",
+  "q": {
+   "groupValues": [
+    {
+     "column": "active",
+     "value": false
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "groupDetail",
+  "name": "detail with filters",
+  "q": {
+   "groupValues": [
+    {
+     "column": "dept",
+     "value": "Sales"
+    }
+   ],
+   "filters": [
+    {
+     "id": "c65",
+     "field": "salary",
+     "operator": "greater_than",
+     "value": "80000"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "distinct",
+  "name": "distinct text",
+  "column": "dept"
+ },
+ {
+  "kind": "distinct",
+  "name": "distinct number",
+  "column": "salary"
+ },
+ {
+  "kind": "distinct",
+  "name": "distinct boolean",
+  "column": "active"
+ },
+ {
+  "kind": "distinct",
+  "name": "distinct date",
+  "column": "hired"
+ },
+ {
+  "kind": "distinct",
+  "name": "distinct json",
+  "column": "meta"
+ },
+ {
+  "kind": "range",
+  "name": "range number",
+  "column": "salary"
+ },
+ {
+  "kind": "range",
+  "name": "range all-NULL column",
+  "column": "bonus"
+ },
+ {
+  "kind": "range",
+  "name": "range text column",
+  "column": "name"
+ },
+ {
+  "kind": "flat",
+  "name": "unknown filter column",
+  "q": {
+   "filters": [
+    {
+     "id": "c66",
+     "field": "nope",
+     "operator": "equals",
+     "value": "x"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "unknown sort column",
+  "q": {
+   "sorting": [
+    {
+     "column": "nope",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "distinct",
+  "name": "distinct unknown column",
+  "column": "nope"
+ },
+ {
+  "kind": "range",
+  "name": "range unknown column",
+  "column": "nope"
+ },
+ {
+  "kind": "flat",
+  "name": "unknown filter operator",
+  "q": {
+   "filters": [
+    {
+     "id": "c67",
+     "field": "dept",
+     "operator": "sounds_like",
+     "value": "Eng"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "number filter with a non-numeric value",
+  "q": {
+   "filters": [
+    {
+     "id": "c68",
+     "field": "salary",
+     "operator": "greater_than",
+     "value": "abc"
+    }
+   ],
+   "sorting": [
+    {
+     "column": "id",
+     "direction": "asc"
+    }
+   ]
+  }
+ },
+ {
+  "kind": "flat",
+  "name": "negative page",
+  "q": {
+   "page": -1,
+   "pageSize": 2
+  }
+ },
+ {
+  "kind": "groupSummary",
+  "name": "unknown grouping column",
+  "q": {
+   "grouping": [
+    {
+     "column": "nope"
+    }
+   ]
+  }
+ }
+]

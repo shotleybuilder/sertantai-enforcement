@@ -107,6 +107,9 @@ defmodule EhsEnforcementWeb.Router do
     get "/offenders/:id", OffendersController, :show
     get "/offences", OffencesController, :index
     get "/offences/:id", OffencesController, :show
+
+    # Cases and notices over GridLite's HTTP protocol (svelte-gridlite-kit#70)
+    get "/grid/:grid/:kind", GridController, :show
   end
 
   scope "/api", EhsEnforcementWeb do

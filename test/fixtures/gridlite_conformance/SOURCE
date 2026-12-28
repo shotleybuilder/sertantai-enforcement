@@ -1,0 +1,5 @@
+Vendored from svelte-gridlite-kit packages/http-conformance by
+scripts/maintenance/vendor_gridlite_conformance.mjs. Do not edit by hand.
+package: @shotleybuilder/gridlite-http-conformance 0.1.0
+kit commit: 225ade33becc8bee636b7f7fedb0b8414cafa8a1
+cases: 107
