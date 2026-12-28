@@ -71,7 +71,7 @@ describe('root layout header', () => {
 	it('signed in: the data links, the current page marked, the user and their role', async () => {
 		signIn('member');
 		await renderLayout();
-		for (const name of ['Dashboard', 'Cases', 'Notices', 'Offenders', 'Reports']) {
+		for (const name of ['Dashboard', 'Cases', 'Notices', 'Offenders', 'Agencies', 'Reports']) {
 			expect(within(main()).getByRole('link', { name })).toBeTruthy();
 		}
 		expect(within(main()).getByRole('link', { name: 'Cases' }).getAttribute('aria-current')).toBe(

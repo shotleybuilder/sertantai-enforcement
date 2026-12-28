@@ -27,14 +27,14 @@
 		{ href: '/cases', label: 'Cases' },
 		{ href: '/notices', label: 'Notices' },
 		{ href: '/offenders', label: 'Offenders' },
+		{ href: '/agencies', label: 'Agencies' },
 		{ href: '/reports', label: 'Reports' },
 		{
 			label: 'More',
 			items: [
 				{ href: '/data', label: 'All data' },
 				{ href: '/offences', label: 'Offences' },
-				{ href: '/legislation', label: 'Legislation' },
-				{ href: '/agencies', label: 'Agencies' }
+				{ href: '/legislation', label: 'Legislation' }
 			]
 		}
 	];
