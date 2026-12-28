@@ -13,6 +13,9 @@ defmodule EhsEnforcement.Grid.Spec do
   - `base_where`: fixed SQL ANDed into every query (no user input), or nil.
     The served tables use it to leave out archived rows (`archived_at IS
     NULL`), which raw SQL doesn't do by itself.
+  - `computed`: columns that are fixed SQL expressions, by name:
+    `%{sql: "COALESCE(a, b)", type: "date"}` (a Postgres type name). They
+    go in `columns` like any other; the expression is never user input.
   - `data_version`: `:release` (the published release, `Api.ReleaseTag`) or
     a fixed string (tests). It is part of every ETag.
   """
@@ -25,6 +28,7 @@ defmodule EhsEnforcement.Grid.Spec do
     max_page_size: nil,
     collation: nil,
     base_where: nil,
+    computed: %{},
     data_version: :release
   ]
 
@@ -35,6 +39,7 @@ defmodule EhsEnforcement.Grid.Spec do
           max_page_size: pos_integer() | nil,
           collation: String.t() | nil,
           base_where: String.t() | nil,
+          computed: %{optional(String.t()) => %{sql: String.t(), type: String.t()}},
           data_version: :release | String.t()
         }
 end

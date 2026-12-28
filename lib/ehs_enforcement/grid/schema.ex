@@ -29,9 +29,12 @@ defmodule EhsEnforcement.Grid.Schema do
   ORDER BY a.attnum
   """
 
-  @doc "The spec's columns, in the spec's order. Raises if one is missing."
+  @doc """
+  The spec's columns, in the spec's order, its computed columns included
+  (typed by the spec, nullable). Raises if one is missing.
+  """
   @spec columns(Spec.t()) :: [column()]
-  def columns(%Spec{table: table, columns: wanted}) do
+  def columns(%Spec{table: table, columns: wanted, computed: computed}) do
     %{rows: rows} = Repo.query!(@sql, [table])
 
     by_name =
@@ -48,9 +51,23 @@ defmodule EhsEnforcement.Grid.Schema do
          }}
       end)
 
+    by_name = Map.merge(by_name, Map.new(computed, fn {name, c} -> {name, computed(name, c)} end))
+
     Enum.map(wanted, fn name ->
       Map.get(by_name, name) || raise ArgumentError, "grid #{table}: no column #{name}"
     end)
+  end
+
+  defp computed(name, %{type: type}) do
+    %{
+      name: name,
+      data_type: grid_type(type),
+      postgres_type: type,
+      cast_type: type,
+      collatable: type in ["text", "character varying"],
+      nullable: true,
+      has_default: false
+    }
   end
 
   @number ~w(integer bigint smallint numeric decimal real double\ precision serial bigserial smallserial money)

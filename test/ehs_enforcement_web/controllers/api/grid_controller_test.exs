@@ -115,6 +115,31 @@ defmodule EhsEnforcementWeb.Api.GridControllerTest do
       assert length(ids(conn)) == 2
     end
 
+    test "notices' date is whichever date the notice has: sorted, filtered and grouped", ctx do
+      fra = dated_notice!(ctx, "GRID-N-FRA", %{notice_date: ~D[2026-11-02]})
+      hse = dated_notice!(ctx, "GRID-N-HSE", %{offence_action_date: ~D[2026-12-01]})
+      old = dated_notice!(ctx, "GRID-N-OLD", %{offence_action_date: ~D[2020-05-05]})
+
+      newest =
+        flat(ctx.conn, "notices", %{"sorting" => [%{"column" => "date", "direction" => "desc"}]})
+
+      assert ids(newest) == [hse.id, fra.id, old.id]
+
+      [row | _] = json_response(newest, 200)["rows"]
+      assert row["date"] == "2026-12-01"
+      assert row["notice_date"] == nil
+
+      since = flat(ctx.conn, "notices", %{"filters" => [leaf("date", "is_after", "2026-01-01")]})
+      assert Enum.sort(ids(since)) == Enum.sort([hse.id, fra.id])
+
+      groups =
+        ctx.conn
+        |> get("/api/grid/notices/groupSummary", d: d(%{"grouping" => [%{"column" => "date"}]}))
+        |> json_response(200)
+
+      assert Enum.map(groups["rows"], & &1["date"]) == ["2020-05-05", "2026-11-02", "2026-12-01"]
+    end
+
     test "introspect lists only the allowlisted columns, with the page cap", %{conn: conn} do
       body = conn |> get("/api/grid/notices/introspect") |> json_response(200)
 
@@ -122,6 +147,11 @@ defmodule EhsEnforcementWeb.Api.GridControllerTest do
       assert "notice_date" in body["allowedColumns"]
       refute "archived_at" in body["allowedColumns"]
       refute "notice_body" in body["allowedColumns"]
+
+      assert %{"name" => "date", "dataType" => "date"} in Enum.map(
+               body["columns"],
+               &Map.take(&1, ["name", "dataType"])
+             )
     end
 
     test "a column outside the allowlist is 400 unknown_column", %{conn: conn} do
@@ -142,6 +172,19 @@ defmodule EhsEnforcementWeb.Api.GridControllerTest do
         assert %{"error" => %{"code" => "not_found"}} = json_response(get(conn, path), 404)
       end
     end
+  end
+
+  defp dated_notice!(%{agency: agency, offender: offender}, regulator_id, dates) do
+    {:ok, notice} =
+      EhsEnforcement.Enforcement.create_notice(
+        Map.merge(
+          %{agency_id: agency.id, offender_id: offender.id, regulator_id: regulator_id},
+          dates
+        ),
+        actor: test_actor()
+      )
+
+    notice
   end
 
   defp leaf(field, operator, value),

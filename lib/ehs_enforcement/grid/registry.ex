@@ -6,7 +6,9 @@ defmodule EhsEnforcement.Grid.Registry do
   - `cases`: the case list's columns.
   - `notices`: the notice list's columns. The grid pages through every
     notice, at most `max_page_size` rows a response; `GET /api/notices` and
-    its count cap are unchanged.
+    its count cap are unchanged. `date` is the notice's one date: FRA and
+    SEPA fill only `notice_date`, HSE only `offence_action_date`, and where
+    both are set they agree (dev, 2026-12-28).
 
   Archived rows are left out (`base_where`). Agency and offender go by id;
   the SPA labels them.
@@ -29,9 +31,12 @@ defmodule EhsEnforcement.Grid.Registry do
   @notices %Spec{
     name: "notices",
     table: "notices",
-    columns: ~w(id regulator_id notice_date operative_date compliance_date
+    columns: ~w(id regulator_id date notice_date operative_date compliance_date
                 offence_action_date offence_action_type offence_breaches
                 environmental_impact notice_status agency_id offender_id url),
+    computed: %{
+      "date" => %{sql: ~s|COALESCE("notice_date", "offence_action_date")|, type: "date"}
+    },
     max_page_size: 500,
     base_where: @live
   }

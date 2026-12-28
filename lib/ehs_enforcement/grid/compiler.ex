@@ -17,6 +17,12 @@ defmodule EhsEnforcement.Grid.Compiler do
   behaviour, including its errors: a value the type can't take is SQLSTATE
   class 22, which `Grid.Query` reports as `invalid_descriptor`.
 
+  **Computed columns** (enforcement's addition, 2026-12-28): a spec may serve
+  a fixed SQL expression as a column (`Spec.computed`). Wherever the kit
+  quotes a column, the compiler writes the expression in brackets, so
+  filters, sorting, grouping and search treat it as any column. The
+  expression is the spec's, never the request's.
+
   **Collation:** a spec may set one for ordering and comparing text columns
   (the conformance table uses `"C"`, PGLite's). Cases and notices use the
   database's.
@@ -26,7 +32,7 @@ defmodule EhsEnforcement.Grid.Compiler do
 
   defmodule Context do
     @moduledoc false
-    @enforce_keys [:from, :columns, :allowed, :by_name, :collation, :base_where, :cap]
+    @enforce_keys [:from, :columns, :allowed, :by_name, :collation, :base_where, :cap, :computed]
     defstruct @enforce_keys
     @type t :: %__MODULE__{}
   end
@@ -56,6 +62,7 @@ defmodule EhsEnforcement.Grid.Compiler do
       by_name: Map.new(columns, &{&1.name, &1}),
       collation: spec.collation,
       base_where: spec.base_where,
+      computed: Map.new(spec.computed, fn {name, %{sql: sql}} -> {name, sql} end),
       cap: spec.max_page_size
     }
   end
@@ -706,7 +713,15 @@ defmodule EhsEnforcement.Grid.Compiler do
     do: raise(Error.new(:unknown_column, "Invalid column name: #{inspect(name)}"))
 
   # An allowlisted name: quoted, with embedded quotes doubled.
-  defp quote_column(name, _ctx), do: ~s("#{String.replace(name, ~s("), ~s(""))}")
+  # A computed column is its spec's expression, in brackets.
+  defp quote_column(name, ctx) do
+    case Map.fetch(ctx.computed, name) do
+      {:ok, sql} -> "(#{sql})"
+      :error -> quoted_name(name)
+    end
+  end
+
+  defp quoted_name(name), do: ~s("#{String.replace(name, ~s("), ~s(""))}")
 
   # A column for ordering or comparing, under the spec's collation if it has one.
   defp ordered(name, ctx) do
@@ -735,9 +750,16 @@ defmodule EhsEnforcement.Grid.Compiler do
   defp select_column(col, ctx) do
     q = quote_column(col.name, ctx)
 
-    if col.data_type == "text" and col.postgres_type not in ["ARRAY" | @text_types],
-      do: "#{q}::text AS #{q}",
-      else: q
+    cond do
+      col.data_type == "text" and col.postgres_type not in ["ARRAY" | @text_types] ->
+        "#{q}::text AS #{quoted_name(col.name)}"
+
+      Map.has_key?(ctx.computed, col.name) ->
+        "#{q} AS #{quoted_name(col.name)}"
+
+      true ->
+        q
+    end
   end
 
   defp fields(columns), do: Enum.map(columns, &field/1)
