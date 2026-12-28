@@ -1,0 +1,283 @@
+<script lang="ts">
+	/**
+	 * A list page's grid: GridLite over the HTTP adapter (`gridAdapter`), with
+	 * saved views in localStorage (`viewStorage`), the `?agency=` starting
+	 * filter and its chip, agency ids labelled by code, each row's source
+	 * (`url`) as a link to the regulator's page, and a row detail panel. Cases and notices use it (session 2026-12-28, gridlite for
+	 * cases and notices). After sertantai-compliance's glossary page.
+	 */
+	import { onDestroy, onMount } from 'svelte';
+	import { get } from 'svelte/store';
+	import { browser } from '$app/env';
+	import { page } from '$app/state';
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
+	import { GridLite } from '@shotleybuilder/svelte-gridlite-kit';
+	import '@shotleybuilder/svelte-gridlite-kit/styles';
+	import type {
+		ColumnConfig,
+		FilterCondition,
+		GridState,
+		SortConfig
+	} from '@shotleybuilder/svelte-gridlite-kit';
+	import { initViewStore, SaveViewModal, ViewSidebar } from '@shotleybuilder/svelte-gridlite-views';
+	import type {
+		SavedView,
+		ViewConfig,
+		ViewStoreBundle
+	} from '@shotleybuilder/svelte-gridlite-views';
+	import { gridAdapter, type GridAdapter, type GridName } from './adapter';
+	import { agencyFilters, sidebarKey, viewStorage } from './storage';
+	import { loadAgencies } from '$lib/data/agencies';
+	import { loadSession, session } from '$lib/stores/auth';
+	import type { Agency } from '$lib/db/schema';
+
+	interface Props {
+		grid: GridName;
+		title: string;
+		subtitle: string;
+		/** The grid's columns; `agency_id` gets the agency codes added. */
+		columns: ColumnConfig[];
+		defaultSorting: SortConfig[];
+	}
+
+	let { grid, title, subtitle, columns, defaultSorting }: Props = $props();
+
+	let ready = $state(false);
+	let error = $state<string | null>(null);
+	let adapter = $state<GridAdapter | null>(null);
+	let viewStore = $state<ViewStoreBundle | null>(null);
+	let gridRef = $state<GridLite | undefined>();
+	let agencies = $state<Agency[]>([]);
+	let agencyCode = $state('');
+	let agencyId = $state<string | null>(null);
+	// Fixed at mount: a changed config would reset the grid.
+	let startFilters = $state.raw<ReturnType<typeof agencyFilters>>([]);
+	let sidebarVisible = $state(false);
+	let showSaveModal = $state(false);
+	let capturedConfig = $state.raw<ViewConfig | null>(null);
+	let latestState: GridState | null = null;
+
+	const codeById = $derived(new Map(agencies.map((a) => [a.id, a.code.toUpperCase()])));
+
+	const gridColumns = $derived<ColumnConfig[]>(
+		columns.map((c) =>
+			c.name === 'agency_id'
+				? {
+						...c,
+						dataType: 'select',
+						selectOptions: agencies.map((a) => ({ value: a.id, label: a.code.toUpperCase() })),
+						format: (v: unknown) => (typeof v === 'string' ? (codeById.get(v) ?? v) : '—')
+					}
+				: c
+		)
+	);
+
+	const byName = $derived(new Map(gridColumns.map((c) => [c.name, c])));
+
+	function text(column: string, value: unknown): string {
+		const format = byName.get(column)?.format;
+		if (format) return format(value);
+		return value === null || value === undefined || value === '' ? '—' : String(value);
+	}
+
+	/** A regulator's page, only over http(s). */
+	const sourceUrl = (value: unknown) =>
+		typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null;
+
+	onMount(async () => {
+		if (!browser) return;
+		try {
+			// The agencies label agency_id and resolve ?agency=; a failure leaves
+			// the grid unlabelled and unfiltered rather than failing the page.
+			agencies = await loadAgencies().catch(() => []);
+			agencyCode = page.url.searchParams.get('agency')?.trim().toLowerCase() ?? '';
+			agencyId = agencies.find((a) => a.code.toLowerCase() === agencyCode)?.id ?? null;
+			startFilters = agencyFilters(agencyId);
+
+			const storage = viewStorage(get(session) ?? (await loadSession()));
+			await storage.init?.();
+			viewStore = initViewStore(storage, grid);
+			const a = gridAdapter(grid, storage);
+			await a.init();
+			adapter = a;
+			ready = true;
+		} catch (err) {
+			error = err instanceof Error ? err.message : String(err);
+		}
+	});
+
+	onDestroy(() => viewStore?.destroy());
+
+	function showAll() {
+		agencyId = null;
+		gridRef?.setFilters([]);
+	}
+
+	// A plain copy: the grid's state is a Svelte proxy, and the view storage
+	// copies configs with structuredClone, which can't clone a proxy.
+	function capture(state: GridState): ViewConfig {
+		return $state.snapshot({
+			filters: state.filters as FilterCondition[],
+			filterLogic: state.filterLogic,
+			sorting: state.sorting,
+			grouping: state.grouping,
+			columnVisibility: state.columnVisibility,
+			columnOrder: state.columnOrder,
+			columnWidths: state.columnSizing,
+			pageSize: state.pagination.pageSize
+		}) as ViewConfig;
+	}
+
+	function saveView() {
+		if (!latestState) return;
+		capturedConfig = capture(latestState);
+		showSaveModal = true;
+	}
+
+	function viewSelected(e: CustomEvent<{ view: SavedView }>) {
+		const cfg = e.detail.view.config;
+		agencyId = null;
+		gridRef?.applyConfig({
+			filters: cfg.filters as FilterCondition[],
+			filterLogic: cfg.filterLogic,
+			sorting: cfg.sorting,
+			grouping: cfg.grouping,
+			columnVisibility: cfg.columnVisibility,
+			columnOrder: cfg.columnOrder
+		});
+		sidebarVisible = false;
+	}
+</script>
+
+<div class="relative flex flex-1">
+	{#if sidebarVisible}
+		<!-- svelte-ignore a11y_click_events_have_key_events -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div
+			class="fixed inset-0 z-30 bg-surface/75 backdrop-blur-sm lg:hidden"
+			onclick={() => (sidebarVisible = false)}
+		></div>
+	{/if}
+
+	{#if viewStore && ready}
+		<div
+			class="shrink-0 {sidebarVisible
+				? 'fixed inset-y-0 left-0 z-40 lg:static lg:z-auto'
+				: 'hidden lg:block'}"
+		>
+			<ViewSidebar
+				{viewStore}
+				storageKey={sidebarKey(grid)}
+				isDocked={true}
+				on:viewSelected={viewSelected}
+			/>
+		</div>
+	{/if}
+
+	<div class="min-w-0 flex-1">
+		<PageShell width="full">
+			<PageHeader {title} {subtitle}>
+				{#snippet actions()}
+					<div class="flex flex-wrap items-center gap-2">
+						{#if agencyId}
+							<span
+								class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-sm text-ink"
+								data-testid="agency-chip"
+							>
+								Agency: {agencyCode.toUpperCase()}
+								<button type="button" class="text-brand hover:text-brand-strong" onclick={showAll}>
+									Show all
+								</button>
+							</span>
+						{/if}
+						{#if ready}
+							<button
+								type="button"
+								class="rounded-md border border-line-strong px-3 py-1.5 text-sm text-ink-soft hover:bg-sunken lg:hidden"
+								onclick={() => (sidebarVisible = !sidebarVisible)}
+							>
+								Views
+							</button>
+						{/if}
+					</div>
+				{/snippet}
+			</PageHeader>
+
+			{#if error}
+				<div class="rounded-lg border border-danger-soft bg-danger-soft p-4" role="alert">
+					<p class="text-sm text-danger-strong">Couldn't load the grid: {error}</p>
+				</div>
+			{:else if !ready || !adapter}
+				<div class="py-12 text-center text-ink-soft" data-testid="grid-loading">Loading…</div>
+			{:else}
+				{#snippet toolbarStart()}
+					<button
+						type="button"
+						onclick={saveView}
+						class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-on-solid hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
+					>
+						Save as view
+					</button>
+				{/snippet}
+
+				{#snippet cell({
+					value,
+					column
+				}: {
+					value: unknown;
+					row: Record<string, unknown>;
+					column: string;
+				})}
+					{#if column === 'url' && sourceUrl(value)}
+						<a
+							href={sourceUrl(value)}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="font-medium text-brand hover:text-brand-strong"
+						>
+							Source
+						</a>
+					{:else}
+						{text(column, value)}
+					{/if}
+				{/snippet}
+
+				<GridLite
+					bind:this={gridRef}
+					{adapter}
+					{toolbarStart}
+					{cell}
+					onStateChange={(s) => (latestState = s)}
+					config={{
+						id: grid,
+						columns: gridColumns,
+						defaultSorting,
+						defaultFilters: startFilters,
+						pagination: { pageSize: 25, pageSizeOptions: [25, 50, 100] }
+					}}
+					features={{
+						columnVisibility: true,
+						columnResizing: true,
+						columnReordering: true,
+						filtering: true,
+						sorting: true,
+						pagination: true,
+						grouping: true,
+						globalSearch: true,
+						rowDetail: true
+					}}
+				/>
+			{/if}
+		</PageShell>
+	</div>
+</div>
+
+{#if showSaveModal && viewStore && capturedConfig}
+	<SaveViewModal
+		bind:open={showSaveModal}
+		{viewStore}
+		config={capturedConfig}
+		on:close={() => (showSaveModal = false)}
+	/>
+{/if}
