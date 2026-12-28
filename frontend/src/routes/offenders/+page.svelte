@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/env';
 	import { offenders as offendersLoader } from '$lib/data/loaders';
@@ -254,14 +256,11 @@
 	<meta name="description" content="Search enforcement offenders and companies" />
 </svelte:head>
 
-<div class="container mx-auto px-4 py-8">
-	<!-- Header -->
-	<div class="mb-6">
-		<h1 class="text-3xl font-bold text-ink mb-2">Offenders</h1>
-		<p class="text-ink-soft">
-			Companies and individuals subject to enforcement action - filter, sort, and group dynamically
-		</p>
-	</div>
+<PageShell width="full">
+	<PageHeader
+		title="Offenders"
+		subtitle="Companies and individuals subject to enforcement action - filter, sort, and group dynamically"
+	/>
 
 	{#if $offendersLoad.error}
 		<div class="mb-6 p-4 rounded-lg bg-danger-soft border border-danger-soft">
@@ -403,7 +402,7 @@
 			</svelte:fragment>
 		</TableKit>
 	{/if}
-</div>
+</PageShell>
 
 <!-- Save View Modal -->
 {#if browser && showSaveModal && capturedConfig}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { browser } from '$app/env';
 	import { TableKit } from '@shotleybuilder/svelte-table-kit';
 	import type { ColumnDef } from '@tanstack/svelte-table';
@@ -414,13 +416,11 @@
 	];
 </script>
 
-<div class="container mx-auto px-4 py-8">
-	<div class="mb-6">
-		<h1 class="text-3xl font-bold text-ink mb-2">Enforcement Data</h1>
-		<p class="text-ink-soft">
-			Unified view of Cases and Notices with flexible filtering, sorting, and grouping
-		</p>
-	</div>
+<PageShell width="full">
+	<PageHeader
+		title="Enforcement Data"
+		subtitle="Unified view of Cases and Notices with flexible filtering, sorting, and grouping"
+	/>
 
 	{#if !browser || $unifiedData?.isLoading}
 		<div class="px-4 py-12 text-center bg-raised rounded-lg border border-line">
@@ -579,7 +579,7 @@
 			</TableKit>
 		{/if}
 	{/if}
-</div>
+</PageShell>
 
 <!-- Save View Modal -->
 {#if browser && showSaveModal && capturedConfig}

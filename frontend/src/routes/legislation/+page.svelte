@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/env';
 	import { legislation as legislationLoader } from '$lib/data/loaders';
@@ -272,15 +274,11 @@
 	<meta name="description" content="UK environmental, health, and safety legislation reference" />
 </svelte:head>
 
-<div class="container mx-auto px-4 py-8">
-	<!-- Header -->
-	<div class="mb-6">
-		<h1 class="text-3xl font-bold text-ink mb-2">Legislation</h1>
-		<p class="text-ink-soft">
-			UK Acts, Regulations, and Orders referenced in enforcement actions - filter, sort, and group
-			dynamically
-		</p>
-	</div>
+<PageShell width="full">
+	<PageHeader
+		title="Legislation"
+		subtitle="UK Acts, Regulations, and Orders referenced in enforcement actions - filter, sort, and group dynamically"
+	/>
 
 	<!-- Sync Status Banner -->
 	{#if $legislationLoad.phase === 'loading'}
@@ -463,7 +461,7 @@
 			</svelte:fragment>
 		</TableKit>
 	{/if}
-</div>
+</PageShell>
 
 <!-- Save View Modal -->
 {#if browser && showSaveModal && capturedConfig}

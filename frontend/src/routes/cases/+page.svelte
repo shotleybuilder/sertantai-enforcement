@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/env';
 	import { useCasesQuery, casesKeys } from '$lib/query/cases';
@@ -345,15 +347,11 @@
 	<meta name="description" content="Browse enforcement cases and prosecutions" />
 </svelte:head>
 
-<div class="container mx-auto px-4 py-8">
-	<!-- Header -->
-	<div class="mb-8">
-		<div class="flex items-center justify-between mb-2">
-			<h1 class="text-4xl font-bold text-ink">Enforcement Cases</h1>
-			<a href="/" class="text-brand hover:text-brand-strong font-medium"> ← Back to Dashboard </a>
-		</div>
-		<p class="text-ink-soft">Browse enforcement cases, prosecutions, and convictions</p>
-	</div>
+<PageShell width="full">
+	<PageHeader
+		title="Enforcement Cases"
+		subtitle="Browse enforcement cases, prosecutions, and convictions"
+	/>
 
 	<!-- Load Status -->
 	{#if $casesState.phase === 'error'}
@@ -593,10 +591,4 @@
 			</div>
 		</div>
 	{/if}
-</div>
-
-<style>
-	.container {
-		max-width: 1400px;
-	}
-</style>
+</PageShell>

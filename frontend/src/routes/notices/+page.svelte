@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { onMount } from 'svelte';
 	import {
 		notices as cachedNotices,
@@ -221,15 +223,11 @@
 	<meta name="description" content="Browse enforcement notices and improvement notices" />
 </svelte:head>
 
-<div class="container mx-auto px-4 py-8">
-	<!-- Header -->
-	<div class="mb-8">
-		<div class="flex items-center justify-between mb-2">
-			<h1 class="text-4xl font-bold text-ink">Enforcement Notices</h1>
-			<a href="/" class="text-brand hover:text-brand-strong font-medium"> ← Back to Dashboard </a>
-		</div>
-		<p class="text-ink-soft">Browse enforcement notices and improvement notices</p>
-	</div>
+<PageShell width="full">
+	<PageHeader
+		title="Enforcement Notices"
+		subtitle="Browse enforcement notices and improvement notices"
+	/>
 
 	<!-- Over the cap: the search wasn't loaded -->
 	{#if $noticesState.cappedCount !== null}
@@ -453,10 +451,4 @@
 			</div>
 		</div>
 	{/if}
-</div>
-
-<style>
-	.container {
-		max-width: 1400px;
-	}
-</style>
+</PageShell>

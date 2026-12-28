@@ -624,12 +624,11 @@ describe('Data Page (/data/+page.svelte)', () => {
 			);
 		});
 
-		it('renders with responsive container classes', () => {
+		it('renders in the design kit PageShell at full width (#52)', () => {
 			const { container } = render(DataPage);
 
-			// Check for Tailwind responsive classes
-			const responsiveContainer = container.querySelector('.container');
-			expect(responsiveContainer).toBeInTheDocument();
+			const main = container.querySelector('main[data-width="full"]');
+			expect(main).toBeInTheDocument();
 		});
 
 		it('renders stats grid with responsive columns', () => {
