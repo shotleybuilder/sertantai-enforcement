@@ -17,11 +17,11 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Build: the colour check on the local copy (`package.json`, pre-commit, CI)
-- ⬜ Build: the Apps menu in the root layout (`appSwitcher`, Hub)
-- ⬜ Build: the 6 table pages: `PageShell full` + `PageHeader`
-- ⬜ Build: the 6 default pages and contact: `PageShell` + `PageHeader` (the dashboard's select in `actions`; `back` links)
-- ⬜ Build: the landing page in `PageShell flush`; the layout grep at 0
+- ✅ Build: the colour check on the local copy (`package.json`, pre-commit, CI)
+- ✅ Build: the Apps menu in the root layout (`appSwitcher`, Hub)
+- ✅ Build: the 6 table pages: `PageShell full` + `PageHeader`
+- ✅ Build: the 6 default pages and contact: `PageShell` + `PageHeader` (the dashboard's select in `actions`; `back` links)
+- ✅ Build: the landing page in `PageShell flush`; the layout grep at 0
 - ⬜ Verify: the frontend checks; `drift.sh` DESIGN; your browser check (desktop and 390 px, light and dark)
 - ⬜ Close: changelog (end users: consistent page titles and widths, a link back to the hub); `/sertantai:session-close`
 
@@ -59,6 +59,18 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+
+## Build (2026-12-28)
+
+- `5bd94bbb` the colour check runs `frontend/scripts/raw-colours.sh` (byte-identical to the hub's master), from `check:colours`, the pre-commit hook and a new CI step; the hook no longer needs the hub checkout.
+- `5dddb898` the Apps menu: `appSwitcher({ current: 'enforcement', urls: { hub: PUBLIC_HUB_URL } })`, shown when signed in; 2 layout tests.
+- `9a7d9871` cases, notices, offenders, offences, legislation and data in `PageShell width="full"` with `PageHeader` (title and subtitle); the "← Back to Dashboard" links and the 1400 px `.container` rule are gone. The data page's container test now checks `main[data-width="full"]`.
+- `718900d5` dashboard, reports, reports/agencies, reports/offenders, agencies and legislation/[id] in `PageShell` (default); contact `narrow`; the landing page `flush` (its own `h1`).
+  - The dashboard's period select (now with `aria-label`) and the reports' Export CSV are in `actions`; the dashboard title loses its emoji.
+  - reports/* and legislation/[id] get `back` links; the legislation type badge moves to the title row, and its dead mobile `<style>` goes.
+  - Three inner text widths (`max-w-2xl` on two paragraphs, `max-w-xl` on an empty-state card) became `max-w-prose`, so the layout grep is clean outside the landing page.
+- The layout grep is clean outside `/+page.svelte`; the only `<h1` in `src/routes` is the landing page's.
+- Checks: `format:check`, `lint` (0 errors, 79 warnings), `check`, `check:admin`, `check:colours`, `test:run` (558 passed, 33 skipped), `build`, `build:admin`: all exit 0. `drift.sh`: DESIGN PASS.
 
 ## Agent use
 
