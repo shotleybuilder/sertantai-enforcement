@@ -32,9 +32,18 @@ export interface DashboardStats {
 	}>;
 	agency_stats: Array<{
 		agency_id: string;
+		agency_code?: string;
 		agency_name: string;
+		/** The period's counts and fines */
 		case_count: number;
 		notice_count: number;
+		total_fines?: string | number;
+		/** All time (metrics since 2026-12-28; absent in older rows) */
+		all_case_count?: number;
+		all_notice_count?: number;
+		all_total_fines?: string | number;
+		latest_case_date?: string | null;
+		latest_notice_date?: string | null;
 	}>;
 	error?: string;
 }

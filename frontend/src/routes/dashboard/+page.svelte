@@ -3,16 +3,70 @@
 	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { browser } from '$app/env';
 	import { useDashboardStats } from '$lib/query/dashboard';
+	import { regulatorRows, totals } from '$lib/dashboard/regulators';
 	import RecentActivityTable from '$lib/components/RecentActivityTable.svelte';
 
-	// Selected time period
-	let selectedPeriod: 'week' | 'month' | 'year' = 'month';
+	// The year's metrics row: the widest window for the recent activity list.
+	// The totals and the regulator table are all time (session
+	// 2026-12-28-tenant-dashboard-agencies): regulators publish offence dates,
+	// which lag the hearing by years, so "recent" counts read as zeros.
+	const dashboardStats = browser ? useDashboardStats('year') : null;
 
-	// Fetch dashboard stats based on selected period
-	$: dashboardStats = browser ? useDashboardStats(selectedPeriod) : null;
+	$: data = $dashboardStats?.data;
+	$: rows = regulatorRows(data?.agency_stats ?? []);
+	$: fines = totals(rows).fines;
+	$: recentActivity = data?.recent_activity ?? [];
 
-	// Recent activity data (filtering now handled by TanStack Table)
-	$: recentActivity = $dashboardStats?.data?.recent_activity || [];
+	const gbp = (n: number) =>
+		n.toLocaleString('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
+	const count = (n: number) => n.toLocaleString('en-GB');
+	const day = (iso: string | null) =>
+		iso
+			? new Date(iso).toLocaleDateString('en-GB', {
+					day: 'numeric',
+					month: 'short',
+					year: 'numeric'
+				})
+			: '—';
+
+	const sections = [
+		{
+			href: '/cases',
+			title: 'Cases',
+			text: 'Prosecutions and convictions, with fines and costs.',
+			cta: 'Browse cases'
+		},
+		{
+			href: '/notices',
+			title: 'Notices',
+			text: 'Improvement, prohibition and other enforcement notices.',
+			cta: 'Browse notices'
+		},
+		{
+			href: '/offenders',
+			title: 'Offenders',
+			text: 'Companies and individuals, grouped across regulators.',
+			cta: 'Browse offenders'
+		},
+		{
+			href: '/legislation',
+			title: 'Legislation',
+			text: 'The Acts, Regulations and Orders the actions cite.',
+			cta: 'Browse legislation'
+		},
+		{
+			href: '/reports',
+			title: 'Reports',
+			text: 'Trends, agency performance and offender analytics.',
+			cta: 'Open reports'
+		},
+		{
+			href: '/data',
+			title: 'All data',
+			text: 'Cases and notices together, to filter, sort and group.',
+			cta: 'Open all data'
+		}
+	];
 </script>
 
 <svelte:head>
@@ -27,587 +81,116 @@
 	<PageHeader
 		title="UK EHS Enforcement Dashboard"
 		subtitle="Environmental, Health & Safety enforcement data from UK regulatory agencies"
-	>
-		{#snippet actions()}
-			<select
-				bind:value={selectedPeriod}
-				aria-label="Time period"
-				class="block w-full rounded-md border-line-strong py-2 pl-3 pr-10 text-base focus:border-focus focus:outline-none focus:ring-focus sm:text-sm"
-			>
-				<option value="week">Last Week</option>
-				<option value="month">Last Month</option>
-				<option value="year">Last Year</option>
-			</select>
-		{/snippet}
-	</PageHeader>
+	/>
 
 	{#if !browser || $dashboardStats?.isLoading}
 		<div class="flex items-center justify-center py-12">
 			<div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
 		</div>
 	{:else if $dashboardStats?.isError}
-		<div class="rounded-md bg-danger-soft p-4">
-			<div class="flex">
-				<div class="flex-shrink-0">
-					<svg class="h-5 w-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-						/>
-					</svg>
-				</div>
-				<div class="ml-3">
-					<h3 class="text-sm font-medium text-danger-strong">Error loading dashboard</h3>
-					<div class="mt-2 text-sm text-danger-strong">
-						<p>{$dashboardStats.error.message}</p>
-					</div>
-				</div>
-			</div>
+		<div class="rounded-md bg-danger-soft p-4" role="alert">
+			<h2 class="text-sm font-medium text-danger-strong">Error loading dashboard</h2>
+			<p class="mt-2 text-sm text-danger-strong">{$dashboardStats.error.message}</p>
 		</div>
-	{:else if $dashboardStats?.isSuccess}
-		{@const stats = $dashboardStats.data.stats}
+	{:else if data}
+		<!-- All-time totals -->
+		<dl class="grid grid-cols-2 gap-4 lg:grid-cols-4 mb-8" data-testid="totals">
+			<div class="bg-raised shadow rounded-lg p-5">
+				<dt class="text-sm font-medium text-muted">Cases</dt>
+				<dd class="mt-1 text-2xl font-semibold text-ink">{count(data.stats.total_cases)}</dd>
+			</div>
+			<div class="bg-raised shadow rounded-lg p-5">
+				<dt class="text-sm font-medium text-muted">Notices</dt>
+				<dd class="mt-1 text-2xl font-semibold text-ink">{count(data.stats.total_notices)}</dd>
+			</div>
+			<div class="bg-raised shadow rounded-lg p-5">
+				<dt class="text-sm font-medium text-muted">Fines</dt>
+				<dd class="mt-1 text-2xl font-semibold text-ink">{gbp(fines)}</dd>
+			</div>
+			<div class="bg-raised shadow rounded-lg p-5">
+				<dt class="text-sm font-medium text-muted">Regulators</dt>
+				<dd class="mt-1 text-2xl font-semibold text-ink">{rows.length}</dd>
+			</div>
+		</dl>
 
-		<!-- Statistics Overview -->
-		<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5 mb-8">
-			<!-- Active Agencies -->
-			<div class="bg-raised overflow-hidden shadow rounded-lg">
-				<div class="p-5">
-					<div class="flex items-center">
-						<div class="flex-shrink-0">
-							<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
-								<svg
-									class="w-5 h-5 text-on-solid"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-									/>
-								</svg>
-							</div>
-						</div>
-						<div class="ml-5 w-0 flex-1">
-							<dl>
-								<dt class="text-sm font-medium text-muted truncate">Active Agencies</dt>
-								<dd class="text-lg font-medium text-ink">{stats.active_agencies}</dd>
-							</dl>
-						</div>
+		<!-- By regulator: the coarse filter -->
+		<section class="bg-raised shadow rounded-lg mb-8" aria-labelledby="by-regulator">
+			<div class="flex items-baseline justify-between gap-4 px-5 pt-5">
+				<h2 id="by-regulator" class="text-lg font-medium text-ink">By regulator</h2>
+				<a href="/agencies" class="text-sm text-brand hover:text-brand-strong">All agencies →</a>
+			</div>
+			<div class="overflow-x-auto p-5">
+				<table class="min-w-full text-sm" data-testid="regulators">
+					<thead>
+						<tr class="text-left text-muted">
+							<th scope="col" class="py-2 pr-4 font-medium">Regulator</th>
+							<th scope="col" class="py-2 pr-4 font-medium text-right">Cases</th>
+							<th scope="col" class="py-2 pr-4 font-medium text-right">Notices</th>
+							<th scope="col" class="py-2 pr-4 font-medium">Newest case</th>
+							<th scope="col" class="py-2 pr-4 font-medium">Newest notice</th>
+							<th scope="col" class="py-2 font-medium"><span class="sr-only">Links</span></th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-line">
+						{#each rows as row (row.code)}
+							<tr>
+								<th scope="row" class="py-2 pr-4 text-left font-medium text-ink">
+									{row.name} <span class="text-muted">({row.code.toUpperCase()})</span>
+								</th>
+								<td class="py-2 pr-4 text-right tabular-nums">{count(row.cases)}</td>
+								<td class="py-2 pr-4 text-right tabular-nums">{count(row.notices)}</td>
+								<td class="py-2 pr-4 whitespace-nowrap">{day(row.latestCase)}</td>
+								<td class="py-2 pr-4 whitespace-nowrap">{day(row.latestNotice)}</td>
+								<td class="py-2 whitespace-nowrap">
+									{#if row.cases > 0}
+										<a
+											href="/cases?agency={row.code}"
+											class="text-brand hover:text-brand-strong mr-3"
+										>
+											Cases
+										</a>
+									{/if}
+									{#if row.notices > 0}
+										<a href="/notices?agency={row.code}" class="text-brand hover:text-brand-strong">
+											Notices
+										</a>
+									{/if}
+								</td>
+							</tr>
+						{:else}
+							<tr><td colspan="6" class="py-4 text-muted">No records yet.</td></tr>
+						{/each}
+					</tbody>
+				</table>
+				<p class="mt-3 text-xs text-muted">
+					Dates are the regulators' own: an offence date for most cases, so a case published this
+					month can carry an offence date from years ago.
+				</p>
+			</div>
+		</section>
+
+		<!-- Sections -->
+		<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 mb-8" data-testid="sections">
+			{#each sections as s (s.href)}
+				<div class="flex flex-col bg-raised shadow rounded-lg p-5">
+					<h2 class="text-base font-medium text-ink">{s.title}</h2>
+					<p class="mt-1 text-sm text-ink-soft">{s.text}</p>
+					<div class="mt-auto pt-4">
+						<a
+							href={s.href}
+							class="sx-btn sx-btn-primary block w-full px-4 py-2 text-center text-sm"
+						>
+							{s.cta} →
+						</a>
 					</div>
 				</div>
-			</div>
-
-			<!-- Recent Cases -->
-			<div class="bg-raised overflow-hidden shadow rounded-lg">
-				<div class="p-5">
-					<div class="flex items-center">
-						<div class="flex-shrink-0">
-							<div class="w-8 h-8 bg-ok rounded-md flex items-center justify-center">
-								<svg
-									class="w-5 h-5 text-on-solid"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-									/>
-								</svg>
-							</div>
-						</div>
-						<div class="ml-5 w-0 flex-1">
-							<dl>
-								<dt class="text-sm font-medium text-muted truncate">Recent Cases</dt>
-								<dd class="text-lg font-medium text-ink">{stats.recent_cases}</dd>
-								<dd class="text-xs text-muted">{stats.timeframe}</dd>
-							</dl>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Recent Notices -->
-			<div class="bg-raised overflow-hidden shadow rounded-lg">
-				<div class="p-5">
-					<div class="flex items-center">
-						<div class="flex-shrink-0">
-							<div class="w-8 h-8 bg-brand rounded-md flex items-center justify-center">
-								<svg
-									class="w-5 h-5 text-on-solid"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-									/>
-								</svg>
-							</div>
-						</div>
-						<div class="ml-5 w-0 flex-1">
-							<dl>
-								<dt class="text-sm font-medium text-muted truncate">Recent Notices</dt>
-								<dd class="text-lg font-medium text-ink">{stats.recent_notices}</dd>
-								<dd class="text-xs text-muted">{stats.timeframe}</dd>
-							</dl>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Total Fines -->
-			<div class="bg-raised overflow-hidden shadow rounded-lg">
-				<div class="p-5">
-					<div class="flex items-center">
-						<div class="flex-shrink-0">
-							<div class="w-8 h-8 bg-warn rounded-md flex items-center justify-center">
-								<svg
-									class="w-5 h-5 text-on-solid"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"
-									/>
-								</svg>
-							</div>
-						</div>
-						<div class="ml-5 w-0 flex-1">
-							<dl>
-								<dt class="text-sm font-medium text-muted truncate">Total Fines</dt>
-								<dd class="text-lg font-medium text-ink">
-									£{parseFloat(stats.total_fines).toLocaleString('en-GB')}
-								</dd>
-								<dd class="text-xs text-muted">{stats.timeframe}</dd>
-							</dl>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Period Indicator -->
-			<div class="bg-raised overflow-hidden shadow rounded-lg">
-				<div class="p-5">
-					<div class="flex items-center">
-						<div class="flex-shrink-0">
-							<div class="w-8 h-8 bg-danger rounded-md flex items-center justify-center">
-								<svg
-									class="w-5 h-5 text-on-solid"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										stroke-width="2"
-										d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-									/>
-								</svg>
-							</div>
-						</div>
-						<div class="ml-5 w-0 flex-1">
-							<dl>
-								<dt class="text-sm font-medium text-muted truncate">Time Period</dt>
-								<dd class="text-lg font-medium text-ink">{stats.period}</dd>
-								<dd class="text-xs text-muted">{stats.timeframe}</dd>
-							</dl>
-						</div>
-					</div>
-				</div>
-			</div>
+			{/each}
 		</div>
 
-		<!-- Dashboard Action Cards -->
-		<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-6 mb-8">
-			<!-- Enforcement Cases -->
-			<div
-				class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-brand hover:shadow-lg transition-shadow"
-			>
-				<div class="p-5">
-					<div class="flex items-center mb-4">
-						<div class="flex-shrink-0">
-							<svg class="w-8 h-8 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"
-								/>
-							</svg>
-						</div>
-						<div class="ml-3">
-							<h3 class="text-base font-medium text-ink">ENFORCEMENT CASES</h3>
-						</div>
-					</div>
-
-					<div class="space-y-3">
-						<div>
-							<div class="text-3xl font-bold text-ink">{stats.total_cases}</div>
-							<div class="text-sm text-muted">Total Cases</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ink">{stats.recent_cases}</div>
-							<div class="text-sm text-muted">Recent (Last 30 Days)</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ink">
-								£{parseFloat(stats.total_fines).toLocaleString('en-GB')}
-							</div>
-							<div class="text-sm text-muted">Total Fines</div>
-						</div>
-					</div>
-
-					<div class="mt-4 space-y-2">
-						<a
-							href="/cases"
-							class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
-						>
-							Browse Recent →
-						</a>
-						<div class="relative">
-							<input
-								type="text"
-								placeholder="Search"
-								class="w-full px-3 py-2 border border-line-strong rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-focus"
-							/>
-							<svg
-								class="absolute right-3 top-2.5 w-4 h-4 text-muted"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-								/>
-							</svg>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Enforcement Notices -->
-			<div
-				class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-warn hover:shadow-lg transition-shadow"
-			>
-				<div class="p-5">
-					<div class="flex items-center mb-4">
-						<div class="flex-shrink-0">
-							<svg class="w-8 h-8 text-warn" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-								/>
-							</svg>
-						</div>
-						<div class="ml-3">
-							<h3 class="text-base font-medium text-ink">ENFORCEMENT NOTICES</h3>
-						</div>
-					</div>
-
-					<div class="space-y-3">
-						<div>
-							<div class="text-3xl font-bold text-ink">{stats.total_notices}</div>
-							<div class="text-sm text-muted">Total Notices</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ink">{stats.recent_notices}</div>
-							<div class="text-sm text-muted">Recent (Last 30 Days)</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ink">0</div>
-							<div class="text-sm text-muted">Compliance Required</div>
-						</div>
-					</div>
-
-					<div class="mt-4 space-y-2">
-						<a
-							href="/notices"
-							class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
-						>
-							Browse Recent →
-						</a>
-						<div class="relative">
-							<input
-								type="text"
-								placeholder="Search"
-								class="w-full px-3 py-2 border border-line-strong rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-focus"
-							/>
-							<svg
-								class="absolute right-3 top-2.5 w-4 h-4 text-muted"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-								/>
-							</svg>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Offender Database -->
-			<div
-				class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-info hover:shadow-lg transition-shadow"
-			>
-				<div class="p-5">
-					<div class="flex items-center mb-4">
-						<div class="flex-shrink-0">
-							<svg class="w-8 h-8 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-								/>
-							</svg>
-						</div>
-						<div class="ml-3">
-							<h3 class="text-base font-medium text-ink">OFFENDER DATABASE</h3>
-						</div>
-					</div>
-
-					<div class="space-y-3">
-						<div>
-							<div class="text-3xl font-bold text-ink">0</div>
-							<div class="text-sm text-muted">Total Organizations</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ink">0 (0.0%)</div>
-							<div class="text-sm text-muted">Repeat Offenders</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ink">£0.00</div>
-							<div class="text-sm text-muted">Average Fine</div>
-						</div>
-					</div>
-
-					<div class="mt-4 space-y-2">
-						<a
-							href="/offenders"
-							class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
-						>
-							Browse Top 50 →
-						</a>
-						<div class="relative">
-							<input
-								type="text"
-								placeholder="Search Offenders"
-								class="w-full px-3 py-2 border border-line-strong rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-focus"
-							/>
-							<svg
-								class="absolute right-3 top-2.5 w-4 h-4 text-muted"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-								/>
-							</svg>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Legislation Database -->
-			<div
-				class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-warn hover:shadow-lg transition-shadow"
-			>
-				<div class="p-5">
-					<div class="flex items-center mb-4">
-						<div class="flex-shrink-0">
-							<svg class="w-8 h-8 text-warn" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-								/>
-							</svg>
-						</div>
-						<div class="ml-3">
-							<h3 class="text-base font-medium text-ink">LEGISLATION DATABASE</h3>
-						</div>
-					</div>
-
-					<div class="space-y-3">
-						<div>
-							<div class="text-3xl font-bold text-ink">0</div>
-							<div class="text-sm text-muted">Total Legislation</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ink">0</div>
-							<div class="text-sm text-muted">Recent (Last 30 Days)</div>
-							<div class="text-xs text-muted">(0.0%)</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ink">£0.00</div>
-							<div class="text-sm text-muted">Average Fine</div>
-						</div>
-					</div>
-
-					<div class="mt-4 space-y-2">
-						<a
-							href="/legislation"
-							class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
-						>
-							Browse Recent →
-						</a>
-						<div class="relative">
-							<input
-								type="text"
-								placeholder="Search"
-								class="w-full px-3 py-2 border border-line-strong rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-focus"
-							/>
-							<svg
-								class="absolute right-3 top-2.5 w-4 h-4 text-muted"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-								/>
-							</svg>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Reports & Analytics -->
-			<div
-				class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-ok hover:shadow-lg transition-shadow"
-			>
-				<div class="p-5">
-					<div class="flex items-center mb-4">
-						<div class="flex-shrink-0">
-							<svg class="w-8 h-8 text-ok" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-								/>
-							</svg>
-						</div>
-						<div class="ml-3">
-							<h3 class="text-base font-medium text-ink">REPORTS & ANALYTICS</h3>
-						</div>
-					</div>
-
-					<div class="space-y-3">
-						<div>
-							<div class="text-3xl font-bold text-ink">5</div>
-							<div class="text-sm text-muted">Total Reports</div>
-						</div>
-						<div class="mt-6">
-							<p class="text-sm text-ink-soft">
-								Generate comprehensive analytics and insights from enforcement data
-							</p>
-						</div>
-					</div>
-
-					<div class="mt-4">
-						<a
-							href="/reports"
-							class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
-						>
-							View Reports →
-						</a>
-					</div>
-				</div>
-			</div>
-
-			<!-- Unified Data View -->
-			<div
-				class="bg-raised overflow-hidden shadow rounded-lg border-l-4 border-l-info hover:shadow-lg transition-shadow"
-			>
-				<div class="p-5">
-					<div class="flex items-center mb-4">
-						<div class="flex-shrink-0">
-							<svg class="w-8 h-8 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-								/>
-							</svg>
-						</div>
-						<div class="ml-3">
-							<h3 class="text-base font-medium text-ink">UNIFIED DATA VIEW</h3>
-						</div>
-					</div>
-
-					<div class="space-y-3">
-						<div>
-							<div class="text-3xl font-bold text-ink">
-								{stats.total_cases + stats.total_notices}
-							</div>
-							<div class="text-sm text-muted">Total Records</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-ok">{stats.total_cases}</div>
-							<div class="text-sm text-muted">Cases</div>
-						</div>
-						<div>
-							<div class="text-2xl font-semibold text-brand">{stats.total_notices}</div>
-							<div class="text-sm text-muted">Notices</div>
-						</div>
-					</div>
-
-					<div class="mt-4 space-y-2">
-						<a
-							href="/data"
-							class="block w-full text-center px-4 py-2 bg-brand text-on-solid text-sm font-medium rounded-md hover:bg-brand-strong transition-colors"
-						>
-							Browse All Data →
-						</a>
-						<p class="text-xs text-muted text-center">Flexible filtering, sorting & grouping</p>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<!-- Recent Activity Section -->
-		<div class="bg-raised shadow overflow-hidden sm:rounded-lg p-6">
-			<div class="mb-4">
-				<h3 class="text-lg leading-6 font-medium text-ink">Recent Activity</h3>
-			</div>
-
+		<!-- Recent Activity -->
+		<section class="bg-raised shadow sm:rounded-lg p-6" aria-labelledby="recent-activity">
+			<h2 id="recent-activity" class="mb-4 text-lg font-medium text-ink">Recent Activity</h2>
 			<RecentActivityTable data={recentActivity} />
-		</div>
+		</section>
 	{/if}
 </PageShell>
