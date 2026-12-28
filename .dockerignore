@@ -26,11 +26,6 @@ frontend/playwright-report
 # PUBLIC_* values as build args (Dockerfile, split step 8a)
 frontend/.env
 frontend/.env.*
-assets/node_modules
-priv/static/assets/*.js
-priv/static/assets/*.js.gz
-priv/static/assets/*.css
-priv/static/assets/*.css.gz
 priv/static/cache_manifest.json
 priv/static/admin
 

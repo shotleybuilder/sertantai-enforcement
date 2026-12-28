@@ -319,15 +319,14 @@ form = AshPhoenix.Form.validate(form, params)
 ## Development Commands
 
 ### Essential Commands
-- `mix setup` - Install dependencies, setup database, and build assets
+- `mix setup` - Install dependencies and set up the database
 - `mix phx.server` - Start Phoenix server (http://localhost:4000)
 - `iex -S mix phx.server` - Start server with interactive Elixir shell
 - `mix test` - Run all tests
 - `mix ecto.reset` - Drop, create, migrate, and seed database
 
-### Asset Management
-- `mix assets.build` - Build assets (Tailwind CSS + esbuild)
-- `mix assets.deploy` - Build and minify assets for production
+### Assets
+Phoenix builds no CSS or JS of its own (the asset pipeline, hex `tailwind`/`esbuild`, went on 2026-12-28, `2026-12-28-retire-phoenix-assets`). The UI is the SvelteKit frontend in `frontend/`, which gets Tailwind from npm; Phoenix's only HTML is the plain-text error pages and redirects.
 
 ### Database Operations
 - `mix ecto.create` - Create database
@@ -356,12 +355,11 @@ This is a Phoenix LiveView application for collecting and managing UK environmen
 - **Database**: PostgreSQL (via Ecto and Ash)
 - **HTTP Client**: Req (0.7: decompression and non-JSON decoding are opt-in) for external API calls
 - **Phoenix 1.7+** - Web framework
-- **Ash 3.42** (at least 3.42.1, the fleet advisory floor; #47, #55) - Data modeling and business logic framework (Oban held at 2.20 until its v14 migration; #12)
+- **Ash 3.43** (at least 3.43.1, the fleet advisory floor; #47, #55, #69) - Data modeling and business logic framework (Oban held at 2.20 until its v14 migration; #12)
 - **Ash Phoenix** - Phoenix integration for Ash
-- **LiveView 1.1** - only `Phoenix.Component` for the HEEx layouts and error pages (no LiveViews)
+- **LiveView 1.2** - only `Phoenix.Component`, for the error pages (no LiveViews, layouts or CoreComponents since 2026-12-28)
 - **Ecto/PostgreSQL** - Database layer
-- **Tailwind CSS** - Styling framework
-- **ESBuild** - JavaScript bundling
+- **Tailwind CSS** - Styling framework, in the SvelteKit frontend only (npm)
 
 ### Data Flow
 

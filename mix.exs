@@ -83,15 +83,6 @@ defmodule EhsEnforcement.MixProject do
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.2 and >= 1.2.17"},
       {:floki, ">= 0.30.0"},
-      {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.5", runtime: Mix.env() == :dev},
-      {:heroicons,
-       github: "tailwindlabs/heroicons",
-       tag: "v2.1.1",
-       sparse: "optimized",
-       app: false,
-       compile: false,
-       depth: 1},
       {:swoosh, "~> 1.5"},
       {:finch, "~> 0.13"},
       {:telemetry_metrics, "~> 1.0"},
@@ -158,7 +149,7 @@ defmodule EhsEnforcement.MixProject do
 
   defp aliases do
     [
-      setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
+      setup: ["deps.get", "ecto.setup"],
       # Migrations run twice, into workbench then public (ehs.migrate, §4.3 of
       # docs-dev/architecture/admin-production-split.md): never a single pass.
       "ecto.migrate": ["ehs.migrate"],
@@ -173,14 +164,7 @@ defmodule EhsEnforcement.MixProject do
       ],
       "ecto.setup": ["ecto.create", "ehs.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
-      test: ["ecto.create --quiet", "ehs.migrate --quiet", "test"],
-      "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["tailwind ehs_enforcement", "esbuild ehs_enforcement"],
-      "assets.deploy": [
-        "tailwind ehs_enforcement --minify",
-        "esbuild ehs_enforcement --minify",
-        "phx.digest"
-      ]
+      test: ["ecto.create --quiet", "ehs.migrate --quiet", "test"]
     ]
   end
 end

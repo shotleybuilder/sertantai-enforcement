@@ -21,7 +21,6 @@ defmodule EhsEnforcementWeb.Router do
     plug :fetch_session
     plug :fetch_cookies
     plug :fetch_flash
-    plug :put_root_layout, html: {EhsEnforcementWeb.Layouts, :root}
     plug :protect_from_forgery
 
     plug :put_secure_browser_headers, %{

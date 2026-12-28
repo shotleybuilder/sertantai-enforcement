@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Removed
+
+- For operators: Phoenix's own asset pipeline (`assets/`, the hex `tailwind`, `esbuild` and `heroicons` packages, `mix assets.*`), left over from the LiveView UI. Nothing rendered through it. The image build no longer downloads Tailwind or esbuild from GitHub, which stopped the 0.3.8 build on 2026-12-28 (`2026-12-28-retire-phoenix-assets`).
+
 ## [0.3.8] - 2026-12-28
 
 ### Added

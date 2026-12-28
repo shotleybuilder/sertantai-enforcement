@@ -260,15 +260,15 @@ lsof -i :4002
 kill -9 <PID>
 ```
 
-### Asset Compilation Errors
+### Frontend Build Errors
+
+Phoenix has no asset pipeline (since 2026-12-28): the CSS and JS are the SvelteKit frontend's.
 
 ```bash
-# Rebuild assets
-cd assets
+cd frontend
 rm -rf node_modules
-npm install
-cd ..
-mix assets.build
+npm ci
+npm run build
 ```
 
 For more troubleshooting tips, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

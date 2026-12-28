@@ -17,7 +17,7 @@ defmodule EhsEnforcementWeb do
   those modules here.
   """
 
-  def static_paths, do: ~w(assets fonts images favicon.ico robots.txt)
+  def static_paths, do: ~w(images favicon.ico robots.txt)
 
   def router do
     quote do
@@ -37,9 +37,7 @@ defmodule EhsEnforcementWeb do
 
   def controller do
     quote do
-      use Phoenix.Controller,
-        formats: [:html, :json],
-        layouts: [html: EhsEnforcementWeb.Layouts]
+      use Phoenix.Controller, formats: [:html, :json]
 
       use Gettext, backend: EhsEnforcementWeb.Gettext
 
@@ -69,14 +67,6 @@ defmodule EhsEnforcementWeb do
 
       # HTML escaping functionality
       import Phoenix.HTML
-      # Core UI components
-      import EhsEnforcementWeb.CoreComponents
-
-      # Cookie consent components
-      import AshCookieConsent.Components.ConsentModal
-
-      # Shortcut for generating JS commands
-      alias Phoenix.LiveView.JS
 
       # Routes generation with the ~p sigil
       unquote(verified_routes())

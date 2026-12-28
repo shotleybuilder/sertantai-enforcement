@@ -479,67 +479,7 @@ LiveView form submission doesn't work.
 
 ## Asset Compilation Issues
 
-### Assets Not Loading
-
-**Symptom:**
-CSS/JavaScript not loading in browser.
-
-**Solutions:**
-
-1. **Rebuild assets:**
-   ```bash
-   mix assets.build
-   ```
-
-2. **Check asset configuration:**
-   ```elixir
-   # config/dev.exs
-   config :ehs_enforcement, EhsEnforcementWeb.Endpoint,
-     watchers: [
-       esbuild: {Esbuild, :install_and_run, [:ehs_enforcement, ~w(--sourcemap=inline --watch)]},
-       tailwind: {Tailwind, :install_and_run, [:ehs_enforcement, ~w(--watch)]}
-     ]
-   ```
-
-3. **Reinstall Node dependencies:**
-   ```bash
-   cd assets
-   rm -rf node_modules package-lock.json
-   npm install
-   cd ..
-   ```
-
----
-
-### Tailwind CSS Not Working
-
-**Symptom:**
-Tailwind classes not applying styles.
-
-**Solutions:**
-
-1. **Rebuild Tailwind:**
-   ```bash
-   mix tailwind.install
-   mix tailwind ehs_enforcement
-   ```
-
-2. **Check content paths in tailwind.config.js:**
-   ```javascript
-   module.exports = {
-     content: [
-       './js/**/*.js',
-       '../lib/ehs_enforcement_web/**/*.*ex'
-     ],
-     // ...
-   }
-   ```
-
-3. **Purge and rebuild:**
-   ```bash
-   rm -rf priv/static/assets
-   mix assets.deploy
-   ```
+Phoenix has no asset pipeline since 2026-12-28 (no `assets/`, no hex `tailwind` or `esbuild`, no `mix assets.*`). The CSS and JS are the SvelteKit frontend's (`frontend/`, Tailwind from npm): rebuild with `npm ci && npm run build` there, and see the frontend's own docs for styling issues.
 
 ---
 

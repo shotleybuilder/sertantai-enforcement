@@ -73,9 +73,8 @@ config :ehs_enforcement, EhsEnforcement.Repo,
 # For development, we disable any cache and enable
 # debugging and code reloading.
 #
-# The watchers configuration can be used to run external
-# watchers to your application. For example, we can use it
-# to bundle .js and .css sources.
+# There are no asset watchers: the UI is the SvelteKit frontend (frontend/),
+# and Phoenix serves no CSS or JS of its own (2026-12-28).
 config :ehs_enforcement, EhsEnforcementWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
@@ -83,11 +82,7 @@ config :ehs_enforcement, EhsEnforcementWeb.Endpoint,
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
-  secret_key_base: "+EKbytfOy1BQnufbCNiqYUKXzDQW1LARNYWKbXr0dxLE8jU+lVfeGL51f9S4mS4h",
-  watchers: [
-    esbuild: {Esbuild, :install_and_run, [:ehs_enforcement, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:ehs_enforcement, ~w(--watch)]}
-  ]
+  secret_key_base: "+EKbytfOy1BQnufbCNiqYUKXzDQW1LARNYWKbXr0dxLE8jU+lVfeGL51f9S4mS4h"
 
 # ## SSL Support
 #

@@ -71,16 +71,11 @@ RUN mkdir config
 COPY config/config.exs config/${MIX_ENV}.exs config/
 RUN mix deps.compile
 
-# Copy source code before compiling assets so Tailwind can scan templates
 COPY lib lib
-
-# Compile assets (now Tailwind can find the .heex files)
-COPY assets assets
 COPY priv priv
-RUN mix assets.deploy
 
-# The admin SPA (empty for the tenant image), after assets.deploy so phx.digest
-# leaves it alone
+# The admin SPA (empty for the tenant image). Phoenix serves no CSS or JS of its
+# own (the asset pipeline went on 2026-12-28), so there's no assets.deploy step.
 COPY --from=admin_spa /frontend/build-admin priv/static/admin
 
 # compile the release
