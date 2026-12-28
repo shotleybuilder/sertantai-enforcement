@@ -1,14 +1,38 @@
 ---
 session: Tenant layout
 type: feature
-status: active
+status: closed
 opened: 2026-12-28
+closed: 2026-12-28
 version: "0.4"
-plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-28
+plan: .claude/plans/tenant-layout.md   # approved 2026-12-28
 issue: "#52"
+outcome: success
+summary: >
+  #52 part 1: all 14 tenant pages in the design kit's PageShell (tables full, contact narrow, landing flush)
+  with PageHeader; the header's Apps menu links back to the hub; the colour check runs from the local
+  copy, in the hook and in CI. Frontend checks pass, DESIGN PASS. Jason's look raised UX work beyond the
+  layout, now two pending sessions. Part 2 (admin) is with the admin phone-width stub.
+decisions:
+  - what: split #52 by site; the tenant site first
+    why: admin's pages go with the pending admin phone-width work
+    result: part 2 in `2026-12-07-admin-phone-width`
+  - what: the Apps menu shows Hub only
+    why: /api/session doesn't return the token's apps claim, and the env has no other app origins
+    result: parked in the #52 row's part 2
+  - what: the header stays at max-w-page (no wide)
+    why: half the pages are default width; the kit's default
+    result: the table pages are full width under a page-width header
+lessons:
+  - "Svelte snippets work inside legacy-mode components, so a kit component's `actions` snippet needs no runes migration of the page."
+artifacts:
+  - .claude/sessions/2026-12-28-tenant-layout.md
+  - .claude/plans/tenant-layout.md
+  - .claude/sessions/2026-12-28-tenant-dashboard-agencies.md
+  - .claude/sessions/2026-12-28-gridlite-cases-notices.md
 ---
 
-# Session: Tenant layout (ACTIVE)
+# Session: Tenant layout (CLOSED)
 
 ## Problem
 
@@ -22,8 +46,8 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 - ✅ Build: the 6 table pages: `PageShell full` + `PageHeader`
 - ✅ Build: the 6 default pages and contact: `PageShell` + `PageHeader` (the dashboard's select in `actions`; `back` links)
 - ✅ Build: the landing page in `PageShell flush`; the layout grep at 0
-- ⬜ Verify: the frontend checks; `drift.sh` DESIGN; your browser check (desktop and 390 px, light and dark)
-- ⬜ Close: changelog (end users: consistent page titles and widths, a link back to the hub); `/sertantai:session-close`
+- ✅ Verify: the frontend checks; `drift.sh` DESIGN; your browser check (desktop and 390 px, light and dark)
+- ✅ Close: changelog (end users: consistent page titles and widths, a link back to the hub); `/sertantai:session-close`
 
 ## Pass rule (fixed)
 
@@ -52,8 +76,11 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Parking list
 
-- Part 2: the admin site's 18 pages, with `2026-12-07-admin-phone-width`.
-- The Apps menu's gated apps: `/api/session` would need the token's `apps` claim (an additive field in `JwtAuth`'s `@session_fields`), and the env the other apps' origins.
+- Part 2: the admin site's 18 pages → added to the pending `2026-12-07-admin-phone-width` (its Problem and a new todo).
+- The Apps menu's gated apps: `/api/session` would need the token's `apps` claim (an additive field in `JwtAuth`'s `@session_fields`), and the env the other apps' origins → stays under #52 (its issue and roadmap row stay open), for part 2 or a hub decision.
+- Jason's UI review (2026-12-28): the dashboard is busy (6 columns, misaligned buttons, zero cards); Agencies should be promoted; `/agencies`' View cases / View notices links don't filter (`?agency=` isn't read) → pending `2026-12-28-tenant-dashboard-agencies`.
+- Cases and notices not on Jason's gridlite libraries (not yet a dependency; the other tables use svelte-table-kit) → pending `2026-12-28-gridlite-cases-notices`.
+- Both new stubs have a v0.4 Should row.
 
 ## Findings
 
@@ -76,3 +103,20 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | Date | Agent | Model | Task | Tokens | Outcome |
 |---|---|---|---|---|---|
+
+## Outcome
+
+**Success.** #52 part 1 is done: the tenant site is on the design kit layout. It ships with the next batched deploy. Part 2, the admin site, is in `2026-12-07-admin-phone-width`, so #52 stays open.
+
+Pass rule:
+1. PASS: the layout grep finds nothing outside `/+page.svelte`. Three inner text widths were changed to `max-w-prose` to get there.
+2. PASS: the only `<h1` in `src/routes` is the landing page's; every other page's title is its `PageHeader`.
+3. PASS by test: signed in, the Apps menu shows Hub, linking to `…/dashboard` (`layout.test.ts`); signed out, there is no menu. Not confirmed in the browser.
+4. PASS: `format:check`, `lint` (0 errors), `check`, `check:admin`, `check:colours` (the local copy), `test:run` (558 passed), `build`, `build:admin`, and the pre-commit hook on each commit.
+5. PASS: `drift.sh --repo enforcement`, DESIGN PASS.
+6. Checked by Jason in the laptop browser (2026-12-28). He reported no layout fault. His points go beyond the layout (the dashboard, Agencies, the agency links, gridlite) and are parked in two pending sessions.
+
+- **Findings:** none.
+- **Docs:** none needed. The kit's rules live in the hub's skill; no `/api` route, contract or public-page path changed.
+- **Changelog:** Added (the Apps menu) and Changed (page titles and widths) under Unreleased, for end users.
+- **Roadmap:** the #52 row stays open (part 2). Two Should rows were added for the new stubs.
