@@ -2,7 +2,9 @@
 	/**
 	 * Cases on GridLite: the server filters, sorts, groups and pages
 	 * (`GET /api/grid/cases`; session 2026-12-28, gridlite for cases and
-	 * notices). `?agency=<code>` starts it filtered to that agency.
+	 * notices). `?agency=<code>` starts it filtered to that agency. The totals
+	 * strip follows the grid's filters and search (session 2026-12-28, grid
+	 * totals).
 	 */
 	import RegulatorGrid from '$lib/grid/RegulatorGrid.svelte';
 	import { formatDate, formatMoney, truncate } from '$lib/grid/format';
@@ -23,6 +25,12 @@
 		{ name: 'id', label: 'ID', visible: false },
 		{ name: 'offender_id', label: 'Offender ID', visible: false }
 	];
+
+	const totals = [
+		{ label: 'Cases' },
+		{ label: 'Fines', column: 'offence_fine', format: formatMoney },
+		{ label: 'Costs', column: 'offence_costs', format: formatMoney }
+	];
 </script>
 
 <svelte:head>
@@ -35,5 +43,6 @@
 	title="Enforcement Cases"
 	subtitle="Browse enforcement cases, prosecutions, and convictions"
 	{columns}
+	{totals}
 	defaultSorting={[{ column: 'offence_action_date', direction: 'desc' }]}
 />

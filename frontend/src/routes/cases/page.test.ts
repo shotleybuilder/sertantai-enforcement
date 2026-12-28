@@ -115,3 +115,67 @@ describe('Cases page', () => {
 		expect(screen.queryByTestId('agency-chip')).toBeNull();
 	});
 });
+
+describe('Cases totals strip', () => {
+	const strip = () => screen.getByTestId('totals');
+
+	it("shows the server's count, fines and costs for the grid's rows", async () => {
+		server = fakeGridServer('cases', {
+			columns: [
+				['id', 'text'],
+				['regulator_id', 'text'],
+				['agency_id', 'text']
+			],
+			rows: [],
+			totals: () => ({ count: 7412, sums: { offence_fine: 1250000.5, offence_costs: 30000 } })
+		});
+		vi.stubGlobal('fetch', server.fetch);
+		render(CasesPage);
+
+		await waitFor(() => expect(strip()).toHaveTextContent('7,412'));
+		expect(strip()).toHaveTextContent('£1,250,000.50');
+		expect(strip()).toHaveTextContent('£30,000.00');
+		expect(server.last('totals').filters ?? []).toEqual([]);
+	});
+
+	it('?agency= sends the agency filter; Show all sends none', async () => {
+		nav.url = new URL('http://localhost/cases?agency=hse');
+		render(CasesPage);
+
+		await waitFor(() =>
+			expect(server.last('totals').filters).toEqual([
+				expect.objectContaining({ field: 'agency_id', operator: 'equals', value: 'agency-hse' })
+			])
+		);
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+		await waitFor(() => expect(server.last('totals').filters ?? []).toEqual([]));
+	});
+
+	it('a late answer to an older request is dropped', async () => {
+		let releaseFirst: (body: unknown) => void = () => {};
+		server = fakeGridServer('cases', {
+			columns: [
+				['id', 'text'],
+				['agency_id', 'text']
+			],
+			rows: [],
+			totals: (d) =>
+				Array.isArray(d.filters) && d.filters.length > 0
+					? new Promise((resolve) => (releaseFirst = resolve))
+					: { count: 2, sums: {} }
+		});
+		vi.stubGlobal('fetch', server.fetch);
+		nav.url = new URL('http://localhost/cases?agency=hse');
+		render(CasesPage);
+
+		await waitFor(() => expect(server.requests('totals')).toHaveLength(1));
+		await fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+		await waitFor(() => expect(strip()).toHaveTextContent(/Cases\s*2(?!\d)/));
+
+		releaseFirst({ count: 999, sums: {} });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(strip()).toHaveTextContent(/Cases\s*2(?!\d)/);
+		expect(strip()).not.toHaveTextContent('999');
+	});
+});

@@ -5,7 +5,10 @@
 	 * a link to the regulator's page, and a row detail panel. With an
 	 * `agency_id` column it also has the `?agency=` starting filter and its
 	 * chip, and agency ids labelled by code. `link` makes one column a link to
-	 * an app page, and `badges` colours a column's values. Cases, notices,
+	 * an app page, and `badges` colours a column's values. `totals` adds a
+	 * strip of the count and sums over the rows the grid's filters and search
+	 * select, from enforcement's `totals` kind (session 2026-12-28, grid
+	 * totals). Cases, notices,
 	 * offenders, offences and legislation use it (sessions 2026-12-28, gridlite
 	 * for cases and notices, and for the other tables). After
 	 * sertantai-compliance's glossary page.
@@ -30,11 +33,15 @@
 		ViewConfig,
 		ViewStoreBundle
 	} from '@shotleybuilder/svelte-gridlite-views';
+	import { encodeDescriptor } from '@shotleybuilder/gridlite-adapter-http';
+	import { apiUrl, authFetch } from '$lib/auth/client';
 	import { gridAdapter, type GridAdapter, type GridName } from './adapter';
 	import { agencyFilters, sidebarKey, viewStorage } from './storage';
 	import { loadAgencies } from '$lib/data/agencies';
 	import { loadSession, session } from '$lib/stores/auth';
 	import type { Agency } from '$lib/db/schema';
+
+	type TotalEntry = { label: string; column?: string; format?: (v: unknown) => string };
 
 	interface Props {
 		grid: GridName;
@@ -47,9 +54,24 @@
 		link?: { column: string; href: (row: Record<string, unknown>) => string };
 		/** A column's values as coloured badges: column → value → token classes. */
 		badges?: Record<string, Record<string, string>>;
+		/**
+		 * A strip over the rows the filters and search select: an entry with a
+		 * `column` is that column's sum (the spec's `totals`), one without is
+		 * the count.
+		 */
+		totals?: TotalEntry[];
 	}
 
-	let { grid, title, subtitle, columns, defaultSorting, link, badges = {} }: Props = $props();
+	let {
+		grid,
+		title,
+		subtitle,
+		columns,
+		defaultSorting,
+		link,
+		badges = {},
+		totals = []
+	}: Props = $props();
 
 	// Fixed per page: only grids with an agency column load the agencies or
 	// read ?agency=.
@@ -70,6 +92,63 @@
 	let showSaveModal = $state(false);
 	let capturedConfig = $state.raw<ViewConfig | null>(null);
 	let latestState: GridState | null = null;
+
+	type Totals = { count: number; sums: Record<string, unknown> };
+	let totalsBody = $state.raw<Totals | null>(null);
+	let totalsPending = $state(false);
+	let totalsFailed = $state(false);
+	let totalsKey = '';
+	let totalsSeq = 0;
+	let totalsTimer: ReturnType<typeof setTimeout> | undefined;
+	const TOTALS_DEBOUNCE_MS = 250;
+
+	// The same filters, logic and search the grid sends, so the same rows.
+	function totalsDescriptor(state: GridState) {
+		return $state.snapshot({
+			filters: state.filters,
+			filterLogic: state.filterLogic,
+			globalSearch: state.globalSearch || undefined
+		});
+	}
+
+	function stateChanged(state: GridState) {
+		latestState = state;
+		if (totals.length === 0) return;
+		const d = encodeDescriptor(totalsDescriptor(state));
+		if (d === totalsKey) return;
+		totalsKey = d;
+		totalsPending = true;
+		clearTimeout(totalsTimer);
+		totalsTimer = setTimeout(() => loadTotals(d), TOTALS_DEBOUNCE_MS);
+	}
+
+	// Answers can land out of order: only the newest request's is kept.
+	async function loadTotals(d: string) {
+		const seq = ++totalsSeq;
+		try {
+			const res = await authFetch(
+				apiUrl(`/api/grid/${grid}/totals?d=${d}`),
+				{},
+				{ onAuthFail: 'return' }
+			);
+			if (!res.ok) throw new Error(`totals: ${res.status}`);
+			const body = (await res.json()) as Totals;
+			if (seq !== totalsSeq) return;
+			totalsBody = body;
+			totalsFailed = false;
+		} catch {
+			if (seq === totalsSeq) totalsFailed = true;
+		} finally {
+			if (seq === totalsSeq) totalsPending = false;
+		}
+	}
+
+	function totalText(entry: TotalEntry) {
+		if (!totalsBody) return '…';
+		const value = entry.column ? totalsBody.sums[entry.column] : totalsBody.count;
+		if (entry.format) return entry.format(value);
+		return typeof value === 'number' ? value.toLocaleString('en-GB') : '—';
+	}
 
 	const codeById = $derived(new Map(agencies.map((a) => [a.id, a.code.toUpperCase()])));
 
@@ -122,7 +201,10 @@
 		}
 	});
 
-	onDestroy(() => viewStore?.destroy());
+	onDestroy(() => {
+		clearTimeout(totalsTimer);
+		viewStore?.destroy();
+	});
 
 	function showAll() {
 		agencyId = null;
@@ -219,6 +301,27 @@
 				{/snippet}
 			</PageHeader>
 
+			{#if totals.length > 0 && ready && !error && !totalsFailed}
+				<dl
+					class="mb-4 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-x-8"
+					data-testid="totals"
+					aria-busy={totalsPending}
+				>
+					{#each totals as entry (entry.label)}
+						<div class="flex items-baseline gap-2">
+							<dt class="text-sm text-ink-soft">{entry.label}</dt>
+							<dd
+								class="text-lg font-semibold text-ink tabular-nums {totalsPending
+									? 'opacity-60'
+									: ''}"
+							>
+								{totalText(entry)}
+							</dd>
+						</div>
+					{/each}
+				</dl>
+			{/if}
+
 			{#if error}
 				<div class="rounded-lg border border-danger-soft bg-danger-soft p-4" role="alert">
 					<p class="text-sm text-danger-strong">Couldn't load the grid: {error}</p>
@@ -275,7 +378,7 @@
 					{adapter}
 					{toolbarStart}
 					{cell}
-					onStateChange={(s) => (latestState = s)}
+					onStateChange={stateChanged}
 					config={{
 						id: grid,
 						columns: gridColumns,

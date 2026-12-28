@@ -35,7 +35,16 @@ function decode(d: string | null): Record<string, unknown> {
 
 export function fakeGridServer(
 	grid: string,
-	{ columns, rows }: { columns: [string, DataType][]; rows: Record<string, unknown>[] }
+	{
+		columns,
+		rows,
+		totals = () => ({ count: rows.length, sums: {} })
+	}: {
+		columns: [string, DataType][];
+		rows: Record<string, unknown>[];
+		/** The `totals` answer for a descriptor; may be async, to test late answers. */
+		totals?: (d: Record<string, unknown>) => unknown | Promise<unknown>;
+	}
 ): FakeGridServer {
 	const sent: { kind: string; d: Record<string, unknown> }[] = [];
 	const fields = columns.map(([name, dataType]) => ({ name, dataType }));
@@ -76,6 +85,8 @@ export function fakeGridServer(
 				return ok({ values: [] });
 			case 'range':
 				return ok(null);
+			case 'totals':
+				return ok(await totals(d));
 			case 'groupSummary':
 				return ok({ rows: [], fields: [] });
 			default:
