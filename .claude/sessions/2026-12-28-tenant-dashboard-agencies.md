@@ -29,10 +29,10 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 ## Todo
 
-- ⬜ Build: metrics: notices dated by either date; all-time per-agency figures and newest dates (tests first)
-- ⬜ Build: cases and notices read `?agency=` (tests first)
-- ⬜ Build: Agencies in the main nav
-- ⬜ Build: the dashboard: 4 total cards, the "By regulator" table, 3 aligned navigation cards, no period select
+- ✅ Build: metrics: notices dated by either date; all-time per-agency figures and newest dates (tests first)
+- ✅ Build: cases and notices read `?agency=` (tests first)
+- ✅ Build: Agencies in the main nav
+- ✅ Build: the dashboard: 4 total cards, the "By regulator" table, 3 aligned navigation cards, no period select
 - ⬜ Verify: all checks; a dev metrics refresh (your go) and your browser check
 - ⬜ Close: changelog (end users: the dashboard, the agency links; Fixed: recent notices for FRA and SEPA); park the null-case loader errors; `/sertantai:session-close`
 
@@ -69,6 +69,16 @@ Plan: `~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-dec
 
 | # | Sev | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | `metrics.ex` `calculate_agency_breakdown` | The per-agency SQL keyed its rows by raw UUID bytes, so `Map.get(stats_by_agency_id, agency.id)` never matched: every agency's `case_count`, `notice_count` and `total_fines` were 0, in every metrics row (prod `public` confirmed: all 16 agencies 0). Older than this session | Take (the same function, needed for the regulator table) | `af8e4291`: `agency_id::text` |
+| 2 | Minor | `dashboard/+page.svelte` | The offender and legislation cards showed hard-coded `0` / `£0.00` figures, and every card had a search box that did nothing | Take (the dashboard rewrite) | `46f46710`: the section cards hold a line of text and one button |
+
+## Build (2026-12-28)
+
+- `af8e4291` metrics: notices are dated by `COALESCE(offence_action_date, notice_date)` in the recent stats, the agency breakdown and the recent activity. Each `agency_stats` entry gains `all_case_count`, `all_notice_count`, `all_total_fines`, `latest_case_date` and `latest_notice_date` (one grouped query, no migration). Finding 1 fixed. 2 new metrics tests (failed first: 2 vs 3 recent notices, nil all-time keys).
+- `638c5af9` `agencyIdFromUrl` (`$lib/data/agencies`) maps `?agency=<code>` to the id; cases and notices start filtered, with an "Agency: X · Show all" chip. Notices passes the agency to `searchNotices`, so the 5,000 cap still applies. New `cases/page.test.ts` (2) and 2 notices tests; all 4 failed without the page change.
+- `92b24f44` Agencies is a top-level header link (after Offenders); the layout test lists it.
+- `46f46710` the dashboard: `period=year` only, no select; 4 totals (cases, notices, fines, regulators); a "By regulator" table (`$lib/dashboard/regulators.ts`: all-time figures, falling back to the period's for an older metrics row) with the newest case and notice dates and `?agency=` links; 6 section cards, `lg:grid-cols-3`, buttons at the bottom; Finding 2. Tests: `regulators.test.ts` (3), `dashboard/page.test.ts` (3).
+- Checks: frontend `format:check`, `lint` (0 errors, 79 warnings), `check`, `check:admin`, `check:colours`, `test:run`, `build`, `build:admin` all exit 0; `mix format`, `credo --strict`, admin tests 1,522 passed, tenant 99 passed, Dialyzer passed.
 
 ## Agent use
 
