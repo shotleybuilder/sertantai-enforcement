@@ -127,6 +127,17 @@ defmodule EhsEnforcement.Enforcement.Releases.PublishTest do
 
     assert published_cases
     assert ctx.case_record
+
+    # The published row carries the all-time agency figures the tenant
+    # dashboard reads (session 2026-12-28-tenant-dashboard-agencies).
+    stat =
+      Map.get(published_cases.agency_stats, ctx.agency.id) ||
+        Map.get(published_cases.agency_stats, to_string(ctx.agency.id))
+
+    assert (stat["all_case_count"] || stat[:all_case_count]) == 1
+
+    assert to_string(stat["latest_case_date"] || stat[:latest_case_date]) ==
+             to_string(ctx.case_record.offence_action_date)
   end
 
   test "really deletes a tombstone from public, and stores its before-image", ctx do

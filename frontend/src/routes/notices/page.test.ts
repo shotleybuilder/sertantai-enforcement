@@ -111,4 +111,23 @@ describe('Notices page', () => {
 			'http://localhost:4002/api/notices'
 		);
 	});
+
+	it("the chip's Show all searches again without the agency", async () => {
+		nav.url = new URL('http://localhost/notices?agency=hse');
+		fetchMock.mockImplementation(async (url: string) =>
+			url.includes('/api/agencies')
+				? ok({ data: [{ id: 'agency-hse', code: 'hse', name: 'HSE' }] })
+				: ok({ count: 1, capped: false, rows: [notice('N-1')] })
+		);
+		render(NoticesPage);
+		await waitFor(() => expect(screen.getByTestId('agency-chip')).toBeInTheDocument());
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+
+		await waitFor(() => expect(screen.queryByTestId('agency-chip')).toBeNull());
+		const noticeCalls = fetchMock.mock.calls
+			.map((c) => String(c[0]))
+			.filter((u) => u.includes('/api/notices'));
+		expect(noticeCalls.at(-1)).toBe('http://localhost:4002/api/notices');
+	});
 });

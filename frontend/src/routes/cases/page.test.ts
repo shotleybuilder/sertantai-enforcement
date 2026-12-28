@@ -3,7 +3,7 @@
  * 2026-12-28-tenant-dashboard-agencies): the dashboard's and /agencies' links.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
 
 const nav = vi.hoisted(() => ({ url: new URL('http://localhost/cases') }));
 
@@ -78,6 +78,17 @@ describe('Cases page ?agency=', () => {
 	it('without the parameter, or with an unknown code, shows every case', async () => {
 		nav.url = new URL('http://localhost/cases?agency=nope');
 		render(CasesPage);
+
+		await waitFor(() => expect(screen.getByText(/Showing 2 of 2 cases/)).toBeInTheDocument());
+		expect(screen.queryByTestId('agency-chip')).toBeNull();
+	});
+
+	it("the chip's Show all lists every case again", async () => {
+		nav.url = new URL('http://localhost/cases?agency=hse');
+		render(CasesPage);
+		await waitFor(() => expect(screen.getByText(/Showing 1 of 2 cases/)).toBeInTheDocument());
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
 
 		await waitFor(() => expect(screen.getByText(/Showing 2 of 2 cases/)).toBeInTheDocument());
 		expect(screen.queryByTestId('agency-chip')).toBeNull();
