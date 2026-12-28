@@ -12,7 +12,7 @@
 			description: 'Improvement and prohibition notices'
 		},
 		{ href: '/offenders', text: 'Offenders', description: 'Organisations and their records' },
-		{ href: '/data', text: 'All enforcement data', description: 'Cases and notices together' }
+		{ href: '/legislation', text: 'Legislation', description: 'The Acts and Regulations breached' }
 	];
 </script>
 

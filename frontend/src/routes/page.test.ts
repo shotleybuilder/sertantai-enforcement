@@ -18,7 +18,7 @@ describe('Landing page (+page.svelte)', () => {
 	it('links to each entry point', () => {
 		render(Page);
 		const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-		for (const href of ['/cases', '/notices', '/offenders', '/data']) {
+		for (const href of ['/cases', '/notices', '/offenders', '/legislation']) {
 			expect(hrefs).toContain(href);
 		}
 	});

@@ -61,10 +61,10 @@
 			cta: 'Open reports'
 		},
 		{
-			href: '/data',
-			title: 'All data',
-			text: 'Cases and notices together, to filter, sort and group.',
-			cta: 'Open all data'
+			href: '/offences',
+			title: 'Offences',
+			text: 'Each breach, with its legislation, fine and severity.',
+			cta: 'Browse offences'
 		}
 	];
 </script>

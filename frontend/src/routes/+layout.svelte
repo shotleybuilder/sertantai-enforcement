@@ -32,7 +32,6 @@
 		{
 			label: 'More',
 			items: [
-				{ href: '/data', label: 'All data' },
 				{ href: '/offences', label: 'Offences' },
 				{ href: '/legislation', label: 'Legislation' }
 			]
