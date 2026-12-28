@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import LineChart from '$lib/components/reports/charts/LineChart.svelte';
@@ -130,197 +132,192 @@
 	/>
 </svelte:head>
 
-<div class="py-8">
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-		<!-- Header -->
-		<div class="mb-8">
-			<h1 class="text-3xl font-bold text-ink">Enforcement Trends Dashboard</h1>
-			<p class="mt-2 text-ink-soft">
-				Comprehensive analytics and insights into UK enforcement activity
-			</p>
+<PageShell>
+	<PageHeader
+		title="Enforcement Trends Dashboard"
+		subtitle="Comprehensive analytics and insights into UK enforcement activity"
+	/>
+
+	{#if isLoading}
+		<div class="flex items-center justify-center py-12">
+			<div class="text-center">
+				<div
+					class="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-brand border-r-transparent"
+				></div>
+				<p class="mt-4 text-ink-soft">Loading enforcement data...</p>
+			</div>
+		</div>
+	{:else if error}
+		<div class="bg-danger-soft border border-danger-soft rounded-lg p-6">
+			<h2 class="text-lg font-semibold text-danger-strong">Error Loading Data</h2>
+			<p class="mt-2 text-danger">{error.message}</p>
+		</div>
+	{:else}
+		<!-- Filter Panel -->
+		<div class="bg-raised rounded-lg shadow p-6 mb-6">
+			<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+				<div>
+					<label for="reports-period" class="block text-sm font-medium text-ink-soft mb-2">
+						Time Period
+					</label>
+					<select
+						id="reports-period"
+						bind:value={period}
+						class="w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus"
+					>
+						<option value="day">Daily</option>
+						<option value="week">Weekly</option>
+						<option value="month">Monthly</option>
+						<option value="quarter">Quarterly</option>
+						<option value="year">Yearly</option>
+					</select>
+				</div>
+
+				<div>
+					<label for="reports-agency" class="block text-sm font-medium text-ink-soft mb-2">
+						Agency
+					</label>
+					<select
+						id="reports-agency"
+						bind:value={selectedAgency}
+						class="w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus"
+					>
+						<option value="all">All Agencies</option>
+						{#each $agenciesStore as agency (agency.id)}
+							<option value={agency.id}>{agency.name}</option>
+						{/each}
+					</select>
+				</div>
+
+				<div>
+					<label for="reports-result" class="block text-sm font-medium text-ink-soft mb-2">
+						Result Type
+					</label>
+					<select
+						id="reports-result"
+						bind:value={selectedResult}
+						class="w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus"
+					>
+						<option value="all">All Results</option>
+						<option value="Conviction">Conviction</option>
+						<option value="Not Guilty">Not Guilty</option>
+						<option value="Withdrawn">Withdrawn</option>
+					</select>
+				</div>
+
+				<div class="flex items-end">
+					<button
+						onclick={exportToPNG}
+						class="mr-2 px-4 py-2 bg-brand text-on-solid rounded-md hover:bg-brand-strong transition"
+					>
+						Export PNG
+					</button>
+					<button
+						onclick={exportToCSV}
+						class="px-4 py-2 bg-ok text-on-solid rounded-md hover:bg-ok-strong transition"
+					>
+						Export CSV
+					</button>
+				</div>
+			</div>
 		</div>
 
-		{#if isLoading}
-			<div class="flex items-center justify-center py-12">
-				<div class="text-center">
-					<div
-						class="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-brand border-r-transparent"
-					></div>
-					<p class="mt-4 text-ink-soft">Loading enforcement data...</p>
-				</div>
-			</div>
-		{:else if error}
-			<div class="bg-danger-soft border border-danger-soft rounded-lg p-6">
-				<h2 class="text-lg font-semibold text-danger-strong">Error Loading Data</h2>
-				<p class="mt-2 text-danger">{error.message}</p>
-			</div>
-		{:else}
-			<!-- Filter Panel -->
-			<div class="bg-raised rounded-lg shadow p-6 mb-6">
-				<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-					<div>
-						<label for="reports-period" class="block text-sm font-medium text-ink-soft mb-2">
-							Time Period
-						</label>
-						<select
-							id="reports-period"
-							bind:value={period}
-							class="w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus"
-						>
-							<option value="day">Daily</option>
-							<option value="week">Weekly</option>
-							<option value="month">Monthly</option>
-							<option value="quarter">Quarterly</option>
-							<option value="year">Yearly</option>
-						</select>
-					</div>
-
-					<div>
-						<label for="reports-agency" class="block text-sm font-medium text-ink-soft mb-2">
-							Agency
-						</label>
-						<select
-							id="reports-agency"
-							bind:value={selectedAgency}
-							class="w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus"
-						>
-							<option value="all">All Agencies</option>
-							{#each $agenciesStore as agency (agency.id)}
-								<option value={agency.id}>{agency.name}</option>
-							{/each}
-						</select>
-					</div>
-
-					<div>
-						<label for="reports-result" class="block text-sm font-medium text-ink-soft mb-2">
-							Result Type
-						</label>
-						<select
-							id="reports-result"
-							bind:value={selectedResult}
-							class="w-full rounded-md border-line-strong shadow-sm focus:border-focus focus:ring-focus"
-						>
-							<option value="all">All Results</option>
-							<option value="Conviction">Conviction</option>
-							<option value="Not Guilty">Not Guilty</option>
-							<option value="Withdrawn">Withdrawn</option>
-						</select>
-					</div>
-
-					<div class="flex items-end">
-						<button
-							onclick={exportToPNG}
-							class="mr-2 px-4 py-2 bg-brand text-on-solid rounded-md hover:bg-brand-strong transition"
-						>
-							Export PNG
-						</button>
-						<button
-							onclick={exportToCSV}
-							class="px-4 py-2 bg-ok text-on-solid rounded-md hover:bg-ok-strong transition"
-						>
-							Export CSV
-						</button>
-					</div>
+		<!-- Summary Stats -->
+		<div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-6">
+			<div class="bg-raised rounded-lg shadow p-6">
+				<div class="text-sm font-medium text-ink-soft">Total Cases</div>
+				<div class="mt-2 text-3xl font-bold text-ink">
+					{formatNumber(filteredCases.length)}
 				</div>
 			</div>
 
-			<!-- Summary Stats -->
-			<div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-6">
-				<div class="bg-raised rounded-lg shadow p-6">
-					<div class="text-sm font-medium text-ink-soft">Total Cases</div>
-					<div class="mt-2 text-3xl font-bold text-ink">
-						{formatNumber(filteredCases.length)}
-					</div>
-				</div>
-
-				<div class="bg-raised rounded-lg shadow p-6">
-					<div class="text-sm font-medium text-ink-soft">Total Fines</div>
-					<div class="mt-2 text-3xl font-bold text-ink">{formatCurrency(stats.sum)}</div>
-				</div>
-
-				<div class="bg-raised rounded-lg shadow p-6">
-					<div class="text-sm font-medium text-ink-soft">Average Fine</div>
-					<div class="mt-2 text-3xl font-bold text-ink">{formatCurrency(stats.mean)}</div>
-				</div>
-
-				<div class="bg-raised rounded-lg shadow p-6">
-					<div class="text-sm font-medium text-ink-soft">Median Fine</div>
-					<div class="mt-2 text-3xl font-bold text-ink">{formatCurrency(stats.median)}</div>
-				</div>
-
-				<div class="bg-raised rounded-lg shadow p-6">
-					<div class="text-sm font-medium text-ink-soft">Max Fine</div>
-					<div class="mt-2 text-3xl font-bold text-ink">{formatCurrency(stats.max)}</div>
-				</div>
+			<div class="bg-raised rounded-lg shadow p-6">
+				<div class="text-sm font-medium text-ink-soft">Total Fines</div>
+				<div class="mt-2 text-3xl font-bold text-ink">{formatCurrency(stats.sum)}</div>
 			</div>
 
-			<!-- Charts Grid -->
-			<div class="space-y-6">
-				<!-- Chart 1.1: Cases Over Time -->
-				<div class="bg-raised rounded-lg shadow p-6">
-					<LineChart
-						title="Cases Over Time"
-						data={casesOverTime}
-						height="400px"
-						onChartClick={handleCasesOverTimeClick}
-					/>
-				</div>
+			<div class="bg-raised rounded-lg shadow p-6">
+				<div class="text-sm font-medium text-ink-soft">Average Fine</div>
+				<div class="mt-2 text-3xl font-bold text-ink">{formatCurrency(stats.mean)}</div>
+			</div>
 
-				<!-- Charts 1.2 & 1.3: Side by Side -->
-				<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-					<div class="bg-raised rounded-lg shadow p-6">
-						<BarChart
-							title="Top 10 Offenders by Total Fines"
-							data={topOffenders}
-							height="400px"
-							horizontal={true}
-							onChartClick={handleOffenderClick}
-							seriesName="Total Fines (£)"
-						/>
-					</div>
+			<div class="bg-raised rounded-lg shadow p-6">
+				<div class="text-sm font-medium text-ink-soft">Median Fine</div>
+				<div class="mt-2 text-3xl font-bold text-ink">{formatCurrency(stats.median)}</div>
+			</div>
 
-					<div class="bg-raised rounded-lg shadow p-6">
-						<PieChart
-							title="Enforcement by Agency"
-							data={byAgency}
-							height="400px"
-							onChartClick={handleAgencyClick}
-						/>
-					</div>
-				</div>
+			<div class="bg-raised rounded-lg shadow p-6">
+				<div class="text-sm font-medium text-ink-soft">Max Fine</div>
+				<div class="mt-2 text-3xl font-bold text-ink">{formatCurrency(stats.max)}</div>
+			</div>
+		</div>
 
-				<!-- Chart 1.4: Fine Distribution -->
+		<!-- Charts Grid -->
+		<div class="space-y-6">
+			<!-- Chart 1.1: Cases Over Time -->
+			<div class="bg-raised rounded-lg shadow p-6">
+				<LineChart
+					title="Cases Over Time"
+					data={casesOverTime}
+					height="400px"
+					onChartClick={handleCasesOverTimeClick}
+				/>
+			</div>
+
+			<!-- Charts 1.2 & 1.3: Side by Side -->
+			<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 				<div class="bg-raised rounded-lg shadow p-6">
 					<BarChart
-						title="Fine Distribution"
-						data={fineDistribution}
+						title="Top 10 Offenders by Total Fines"
+						data={topOffenders}
 						height="400px"
-						seriesName="Number of Cases"
+						horizontal={true}
+						onChartClick={handleOffenderClick}
+						seriesName="Total Fines (£)"
+					/>
+				</div>
+
+				<div class="bg-raised rounded-lg shadow p-6">
+					<PieChart
+						title="Enforcement by Agency"
+						data={byAgency}
+						height="400px"
+						onChartClick={handleAgencyClick}
 					/>
 				</div>
 			</div>
 
-			<!-- Additional Reports Links -->
-			<div class="mt-8 bg-raised rounded-lg shadow p-6">
-				<h2 class="text-xl font-bold text-ink mb-4">Specialized Reports</h2>
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-					<a
-						href="/reports/offenders"
-						class="p-4 border border-line rounded-lg hover:bg-sunken transition"
-					>
-						<h3 class="font-semibold text-ink">Offenders Report</h3>
-						<p class="text-sm text-ink-soft mt-1">Industries, top offenders and repeat offenders</p>
-					</a>
-
-					<a
-						href="/reports/agencies"
-						class="p-4 border border-line rounded-lg hover:bg-sunken transition"
-					>
-						<h3 class="font-semibold text-ink">Agency Performance</h3>
-						<p class="text-sm text-ink-soft mt-1">Enforcement activity by regulator</p>
-					</a>
-				</div>
+			<!-- Chart 1.4: Fine Distribution -->
+			<div class="bg-raised rounded-lg shadow p-6">
+				<BarChart
+					title="Fine Distribution"
+					data={fineDistribution}
+					height="400px"
+					seriesName="Number of Cases"
+				/>
 			</div>
-		{/if}
-	</div>
-</div>
+		</div>
+
+		<!-- Additional Reports Links -->
+		<div class="mt-8 bg-raised rounded-lg shadow p-6">
+			<h2 class="text-xl font-bold text-ink mb-4">Specialized Reports</h2>
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+				<a
+					href="/reports/offenders"
+					class="p-4 border border-line rounded-lg hover:bg-sunken transition"
+				>
+					<h3 class="font-semibold text-ink">Offenders Report</h3>
+					<p class="text-sm text-ink-soft mt-1">Industries, top offenders and repeat offenders</p>
+				</a>
+
+				<a
+					href="/reports/agencies"
+					class="p-4 border border-line rounded-lg hover:bg-sunken transition"
+				>
+					<h3 class="font-semibold text-ink">Agency Performance</h3>
+					<p class="text-sm text-ink-soft mt-1">Enforcement activity by regulator</p>
+				</a>
+			</div>
+		</div>
+	{/if}
+</PageShell>

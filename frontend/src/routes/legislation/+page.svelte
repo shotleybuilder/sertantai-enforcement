@@ -323,7 +323,7 @@
 					No legislation found. The legislation database is currently empty.
 				{/if}
 			</p>
-			<div class="bg-raised border border-brand-soft rounded-lg p-6 max-w-xl mx-auto text-left">
+			<div class="bg-raised border border-brand-soft rounded-lg p-6 max-w-prose mx-auto text-left">
 				<h4 class="font-semibold text-ink mb-2">Examples of Legislation:</h4>
 				<ul class="text-sm text-ink-soft space-y-1">
 					<li>• Health and Safety at Work etc. Act 1974</li>

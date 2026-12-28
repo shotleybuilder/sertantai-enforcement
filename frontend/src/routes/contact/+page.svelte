@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import PageMeta from '$lib/components/PageMeta.svelte';
 
 	let formData = {
@@ -34,10 +36,9 @@
 <PageMeta path="/contact" />
 
 <!-- Main Content -->
-<main class="container mx-auto px-4 py-8 max-w-5xl">
+<PageShell width="narrow">
+	<PageHeader title="Contact Us" />
 	<div class="bg-raised shadow rounded-lg p-8">
-		<h1 class="text-3xl font-bold text-ink mb-6">Contact Us</h1>
-
 		<div class="prose prose-lg text-ink-soft mb-8">
 			<p>
 				We'd love to hear from you. Get in touch with us for support, feedback, or general
@@ -248,4 +249,4 @@
 			</div>
 		</div>
 	</div>
-</main>
+</PageShell>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { onMount } from 'svelte';
 	import { routeParams } from '$lib/navigation/params';
 	import { legislation as legislationLoader } from '$lib/data/loaders';
@@ -61,16 +63,21 @@
 	<meta name="description" content="UK legislation details" />
 </svelte:head>
 
-<div class="container mx-auto px-4 py-8 max-w-5xl">
-	<!-- Back Button -->
-	<div class="mb-6">
-		<a
-			href="/legislation"
-			class="inline-flex items-center gap-2 text-brand hover:text-brand-strong hover:underline"
-		>
-			← Back to Legislation
-		</a>
-	</div>
+<PageShell>
+	<PageHeader
+		title={legislation?.legislation_title ?? 'Legislation'}
+		back={{ href: '/legislation', label: 'Legislation' }}
+	>
+		{#snippet actions()}
+			{#if !loading && legislation}
+				<span
+					class={`px-3 py-1 text-sm font-medium rounded-full ${getLegislationTypeBadgeClass(legislation.legislation_type)}`}
+				>
+					{formatLegislationType(legislation.legislation_type)}
+				</span>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	<!-- Loading State -->
 	{#if loading}
@@ -112,7 +119,7 @@
 		<div class="bg-warn-soft border-2 border-warn-soft rounded-lg p-12 text-center">
 			<div class="text-6xl mb-4">📚</div>
 			<h2 class="text-2xl font-bold text-ink mb-3">Legislation Not Found</h2>
-			<p class="text-ink-soft max-w-2xl mx-auto mb-6">
+			<p class="text-ink-soft max-w-prose mx-auto mb-6">
 				The legislation you're looking for could not be found. It may have been removed or the ID is
 				incorrect.
 			</p>
@@ -129,17 +136,6 @@
 	{#if !loading && legislation}
 		<!-- Header Card -->
 		<div class="bg-raised border border-line rounded-lg p-8 mb-6 shadow-sm">
-			<div class="flex items-start justify-between mb-4">
-				<h1 class="text-3xl font-bold text-ink flex-1">
-					{legislation.legislation_title}
-				</h1>
-				<span
-					class={`px-3 py-1 text-sm font-medium rounded-full ${getLegislationTypeBadgeClass(legislation.legislation_type)}`}
-				>
-					{formatLegislationType(legislation.legislation_type)}
-				</span>
-			</div>
-
 			<!-- Full Reference -->
 			<p class="text-lg text-ink-soft mb-6">
 				<strong>Full Reference:</strong>
@@ -222,18 +218,4 @@
 			</div>
 		</div>
 	{/if}
-</div>
-
-<style>
-	/* Mobile responsive adjustments */
-	@media (max-width: 768px) {
-		.container {
-			padding-left: 1rem;
-			padding-right: 1rem;
-		}
-
-		h1 {
-			font-size: 1.5rem;
-		}
-	}
-</style>
+</PageShell>

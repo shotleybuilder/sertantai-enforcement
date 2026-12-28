@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { onMount } from 'svelte';
 	import { agenciesStore } from '$lib/stores/agencies';
 	import { agenciesState, loadAgencies } from '$lib/data/agencies';
@@ -51,14 +53,11 @@
 	<meta name="description" content="UK environmental, health, and safety enforcement agencies" />
 </svelte:head>
 
-<div class="container mx-auto px-4 py-8 max-w-7xl">
-	<!-- Header -->
-	<div class="mb-8">
-		<h1 class="text-3xl font-bold text-ink mb-2">Enforcement Agencies</h1>
-		<p class="text-ink-soft">
-			UK agencies responsible for environmental, health, and safety enforcement
-		</p>
-	</div>
+<PageShell width="default">
+	<PageHeader
+		title="Enforcement Agencies"
+		subtitle="UK agencies responsible for environmental, health, and safety enforcement"
+	/>
 
 	<!-- Load Banner -->
 	{#if loading}
@@ -124,7 +123,7 @@
 		<div class="bg-sunken border-2 border-line rounded-lg p-12 text-center">
 			<div class="text-6xl mb-4">🏛️</div>
 			<h2 class="text-2xl font-bold text-ink mb-3">No Agencies Found</h2>
-			<p class="text-ink-soft max-w-2xl mx-auto">
+			<p class="text-ink-soft max-w-prose mx-auto">
 				Enforcement agency data will appear here when available. These agencies are responsible for
 				monitoring and enforcing environmental, health, and safety regulations.
 			</p>
@@ -220,7 +219,7 @@
 			</p>
 		</div>
 	{/if}
-</div>
+</PageShell>
 
 <style>
 	/* Mobile responsive adjustments */
