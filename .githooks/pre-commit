@@ -46,9 +46,8 @@ if touches_frontend "${FILES[@]}"; then
     # page, component or stylesheet in src/ may hold a raw Tailwind palette class.
     # The whole tree is clean since 2026-12-07-admin-design-tokens, so it checks
     # every tracked file (npm run check:colours), not only the staged ones.
-    # raw-colours.sh is the hub's master, run from the hub checkout beside this repo.
-    RAW="$ROOT/../sertantai-hub/devkit/design/raw-colours.sh"
-    [ -x "$RAW" ] || blocked "frontend raw colours" "$RAW is missing: the hub checkout must sit beside this repo"
+    # raw-colours.sh is a byte-identical copy of the hub's master
+    # (frontend/scripts/; devkit/sync.sh keeps it in step), so CI runs it too.
     run_check "frontend raw colours (design kit tokens)" frontend npm run check:colours
     echo ""
 fi

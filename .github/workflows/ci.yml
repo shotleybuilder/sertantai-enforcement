@@ -211,6 +211,11 @@ jobs:
       - name: TypeScript type check
         run: npm run check
 
+      # The design kit's colour check (hub devkit/design/raw-colours.sh, copied
+      # byte for byte to frontend/scripts/; #52).
+      - name: Design kit colours
+        run: npm run check:colours
+
       - name: Run tests
         run: npm run test:run
 
