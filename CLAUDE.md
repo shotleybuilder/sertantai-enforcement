@@ -247,6 +247,14 @@ Rules:
 ### Data Queries
 - **NEVER**: `from(u in User, where: u.role == :admin) |> Repo.all()`
 - **ALWAYS**: `Ash.read(User, actor: current_user)` with Ash queries and filters
+- **The one exception: the grids** (`EhsEnforcement.Grid`, `GET /api/grid/:grid/:kind`, since 2026-12-28). They compile GridLite descriptors to raw SQL, ported from sertantai-compliance (svelte-gridlite-kit#70), and the kit's vendored conformance cases (`test/fixtures/gridlite_conformance/`) check them. The rules:
+  - identifiers come only from the spec's allowlist (`Grid.Registry`), quoted;
+  - every value is bound;
+  - LIMIT and OFFSET are checked;
+  - each query runs under a statement timeout;
+  - `base_where` (`archived_at IS NULL`) and computed columns are fixed SQL in the spec, never input.
+
+  No Ash policy runs, so `GridController` checks the image's actor itself. A new grid is a `Grid.Registry` entry, never a hand-written query.
 
 ### Resource Actions
 - **NEVER**: Define custom functions that bypass Ash actions
