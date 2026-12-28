@@ -26,7 +26,7 @@ issue: "#34"
 - ✅ Run: the real prune (Jason's go); the check SQL at 0
 - ✅ Run: with the same deploy (#32, `2026-12-26-scrape-bugs`): find FRA notices with a notice or compliance year before 2000 in prod `workbench` (read-only SQL), and archive them with `Ash.destroy` through `bin/… eval` (Jason's go)
 - ✅ Run: a release from `/admin/releases`, so `public` gets the result
-- ⏸️ Close: comment on and close #34 (Jason's go; asked at the deploy's close)
+- ✅ Close: comment on and close #34 (Jason's go, 2026-12-27; closed with the prod results)
 
 ## Dependencies
 
