@@ -11,7 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Signed in, the header has an Apps menu with a link back to the Sertantai hub (#52, `5dddb898`).
 - The dashboard has a By regulator table: each regulator's cases and notices, its newest case and notice dates, and links to its cases and notices (`46f46710`).
 - Cases and notices can be grouped, filtered on any column and saved as named views, and each row opens a detail panel with a link to the regulator's own page (`d22239c5`, `66803b43`).
-- For other apps and operators: `GET /api/grid/cases/<kind>` and `GET /api/grid/notices/<kind>` serve both lists over GridLite's HTTP protocol (svelte-gridlite-kit#70), at most 500 rows a page. They need a hub session in the tenant image (`701a07e8`). `offenders`, `offences` and `legislation` are served the same way (`eeb35f02`).
+- For other apps and operators: `GET /api/grid/cases/<kind>` and `GET /api/grid/notices/<kind>` serve both lists over GridLite's HTTP protocol (svelte-gridlite-kit#70), at most 500 rows a page. They need a hub session in the tenant image (`701a07e8`). `offenders`, `offences` and `legislation` are served the same way (`eeb35f02`). `GET /api/grid/<grid>/totals` is enforcement's own addition to the protocol: the count, and for cases the summed fines and costs, over the rows a descriptor selects (`ed074f06`).
+- The cases page shows total cases, fines and costs above the grid. They follow its filters and search (`6fd3991e`).
 - Offenders, offences and legislation can be grouped, filtered on any column and saved as named views, like cases and notices. Legislation titles link to their own page (`829e765e`).
 
 ### Changed
@@ -22,7 +23,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Cases and notices load a page at a time from the server, so the cases page no longer downloads every case first. Notices are no longer limited to 5,000 rows or to the last 12 months by default. They sort by their one date, whichever the regulator gives (`66803b43`, `c28caafd`).
 - Offenders, offences and legislation load a page at a time from the server, so their pages no longer download the whole table first (`829e765e`).
 - The dashboard's recent activity is a plain table, and an Offences card takes the All data card's place (`f27213f5`).
-- The cases page no longer shows total cases, fines and costs above the table. Group the grid to see sums. A totals strip is planned (`d22239c5`).
 
 ### Removed
 
