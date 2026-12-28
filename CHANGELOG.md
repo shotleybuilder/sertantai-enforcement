@@ -11,7 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Signed in, the header has an Apps menu with a link back to the Sertantai hub (#52, `5dddb898`).
 - The dashboard has a By regulator table: each regulator's cases and notices, its newest case and notice dates, and links to its cases and notices (`46f46710`).
 - Cases and notices can be grouped, filtered on any column and saved as named views, and each row opens a detail panel with a link to the regulator's own page (`d22239c5`, `66803b43`).
-- For other apps and operators: `GET /api/grid/cases/<kind>` and `GET /api/grid/notices/<kind>` serve both lists over GridLite's HTTP protocol (svelte-gridlite-kit#70), at most 500 rows a page. They need a hub session in the tenant image (`701a07e8`).
+- For other apps and operators: `GET /api/grid/cases/<kind>` and `GET /api/grid/notices/<kind>` serve both lists over GridLite's HTTP protocol (svelte-gridlite-kit#70), at most 500 rows a page. They need a hub session in the tenant image (`701a07e8`). `offenders`, `offences` and `legislation` are served the same way (`eeb35f02`).
+- Offenders, offences and legislation can be grouped, filtered on any column and saved as named views, like cases and notices. Legislation titles link to their own page (`829e765e`).
 
 ### Changed
 
@@ -19,13 +20,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The dashboard shows all-time totals (cases, notices, fines, regulators) in place of the week, month and year figures, which read as zeros: regulators date cases by when the offence began, often years before the hearing. The section cards sit three to a row with their buttons lined up, and figures that were always zero are gone (`46f46710`).
 - Agencies is in the main header menu (`92b24f44`).
 - Cases and notices load a page at a time from the server, so the cases page no longer downloads every case first. Notices are no longer limited to 5,000 rows or to the last 12 months by default. They sort by their one date, whichever the regulator gives (`66803b43`, `c28caafd`).
+- Offenders, offences and legislation load a page at a time from the server, so their pages no longer download the whole table first (`829e765e`).
+- The dashboard's recent activity is a plain table, and an Offences card takes the All data card's place (`f27213f5`).
 - The cases page no longer shows total cases, fines and costs above the table. Group the grid to see sums. A totals strip is planned (`d22239c5`).
+
+### Removed
+
+- The All data page, which showed only the latest 100 cases and notices. Cases and Notices now hold every record; old links to `/data` open Cases (`f27213f5`).
 
 ### Fixed
 
 - A regulator's View cases and View notices links now open the list filtered to that regulator, with a Show all button to clear it (`638c5af9`).
 - FRA and SEPA notices, which carry only a notice date, are counted in the dashboard's recent figures and listed in its recent activity. Each regulator's counts on the dashboard no longer read 0 (`af8e4291`).
-- Cases and notices no longer show View links that led to a missing page (`d22239c5`).
+- Cases and notices no longer show View links that led to a missing page (`d22239c5`). Offenders and offences had them too; the row detail panel replaces them (`829e765e`).
+- The offences list shows each offence's parent (case or notice), its reference and its severity, which were always blank (`eeb35f02`).
 
 ## [0.3.7] - 2026-12-26
 
