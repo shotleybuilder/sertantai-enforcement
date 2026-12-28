@@ -94,7 +94,7 @@ defmodule EhsEnforcement.Grid.Query do
       Application.get_env(:ehs_enforcement, __MODULE__, [])[:statement_timeout_ms] || 5_000
 
     Repo.transaction(fn ->
-      Repo.query!("SET LOCAL statement_timeout = #{Integer.to_string(timeout)}")
+      _ = Repo.query!("SET LOCAL statement_timeout = #{Integer.to_string(timeout)}")
 
       case Repo.query(sql, params) do
         {:ok, result} ->
