@@ -62,14 +62,10 @@
 		"@shotleybuilder/gridlite-adapter-http": "0.1.0",
 		"@shotleybuilder/svelte-gridlite-kit": "1.0.0-rc.1",
 		"@shotleybuilder/svelte-gridlite-views": "0.4.1",
-		"@shotleybuilder/svelte-table-kit": "^0.6.0",
 		"@tanstack/svelte-query": "^5.90.2",
-		"@tanstack/svelte-table": "npm:tanstack-table-8-svelte-5@^0.1.2",
-		"echarts": "^6.1.0",
-		"svelte-table-views-tanstack": "^0.1.2"
+		"echarts": "^6.1.0"
 	},
 	"overrides": {
-		"@tanstack/svelte-table": "$@tanstack/svelte-table",
 		"@tailwindcss/typography": {
 			"postcss-selector-parser": "^6.1.6"
 		}

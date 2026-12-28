@@ -68,7 +68,7 @@ export default defineConfig({
 		port: 5174
 	},
 	ssr: {
-		noExternal: ['@tanstack/svelte-query', '@tanstack/svelte-table']
+		noExternal: ['@tanstack/svelte-query']
 	},
 	// Source maps for GlitchTip, with no sourceMappingURL comment (the hub's pattern):
 	// build-frontend.sh stamps the tenant build with debug IDs, moves the maps out of

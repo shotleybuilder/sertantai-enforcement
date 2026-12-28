@@ -15,8 +15,6 @@ const appEnv = {
 	version: 'test'
 };
 vi.mock('$app/env', () => appEnv);
-// Kit 3's deprecated name, still imported by @shotleybuilder/svelte-table-kit
-vi.mock('$app/environment', () => appEnv);
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
