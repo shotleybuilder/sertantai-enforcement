@@ -469,7 +469,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
       FROM cases WHERE archived_at IS NULL AND offence_action_date >= $1
       UNION ALL
       SELECT 'notice' as type, NULL::decimal as offence_fine, NULL::decimal as offence_costs, agency_id
-      FROM notices WHERE archived_at IS NULL AND offence_action_date >= $1
+      FROM notices WHERE archived_at IS NULL AND COALESCE(offence_action_date, notice_date) >= $1
     ) combined
     WHERE 1=1
       #{agency_filter}
@@ -575,7 +575,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
 
     query = """
     SELECT
-      agency_id,
+      agency_id::text,
       COUNT(CASE WHEN type = 'case' THEN 1 END)::bigint as case_count,
       COUNT(CASE WHEN type = 'notice' THEN 1 END)::bigint as notice_count,
       COALESCE(SUM(offence_fine), 0) as total_fines
@@ -584,7 +584,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
       FROM cases WHERE archived_at IS NULL AND offence_action_date >= $1
       UNION ALL
       SELECT agency_id, 'notice' as type, NULL::decimal as offence_fine
-      FROM notices WHERE archived_at IS NULL AND offence_action_date >= $1
+      FROM notices WHERE archived_at IS NULL AND COALESCE(offence_action_date, notice_date) >= $1
     ) combined
     WHERE 1=1
       #{record_type_filter}
@@ -614,6 +614,8 @@ defmodule EhsEnforcement.Enforcement.Metrics do
 
     total_actions = total_cases + total_notices
 
+    all_time = all_time_agency_figures()
+
     # Merge with agency details and calculate percentages
     agency_stats =
       all_agencies
@@ -638,6 +640,12 @@ defmodule EhsEnforcement.Enforcement.Metrics do
           notice_count: notice_count,
           total_actions: action_count,
           total_fines: stats.total_fines,
+          # All time, whatever the period: the dashboard's totals and newest dates
+          all_case_count: get_in(all_time, [agency.id, :case_count]) || 0,
+          all_notice_count: get_in(all_time, [agency.id, :notice_count]) || 0,
+          all_total_fines: get_in(all_time, [agency.id, :total_fines]) || Decimal.new(0),
+          latest_case_date: get_in(all_time, [agency.id, :latest_case_date]),
+          latest_notice_date: get_in(all_time, [agency.id, :latest_notice_date]),
           case_percentage:
             if(total_cases > 0, do: Float.round(case_count / total_cases * 100, 1), else: 0.0),
           action_percentage:
@@ -650,6 +658,42 @@ defmodule EhsEnforcement.Enforcement.Metrics do
       |> Enum.into(%{}, fn stat -> {stat.agency_id, stat} end)
 
     agency_stats
+  end
+
+  # Helper: each agency's all-time counts, fines and newest record dates. A
+  # notice is dated by offence_action_date or, failing that, notice_date (FRA
+  # and SEPA fill only notice_date).
+  defp all_time_agency_figures do
+    query = """
+    SELECT agency_id::text,
+      COUNT(*) FILTER (WHERE type = 'case')::bigint,
+      COUNT(*) FILTER (WHERE type = 'notice')::bigint,
+      COALESCE(SUM(offence_fine), 0),
+      MAX(action_date) FILTER (WHERE type = 'case'),
+      MAX(action_date) FILTER (WHERE type = 'notice')
+    FROM (
+      SELECT agency_id, 'case' AS type, offence_fine, offence_action_date AS action_date
+      FROM cases WHERE archived_at IS NULL
+      UNION ALL
+      SELECT agency_id, 'notice' AS type, NULL::decimal, COALESCE(offence_action_date, notice_date)
+      FROM notices WHERE archived_at IS NULL
+    ) combined
+    GROUP BY agency_id
+    """
+
+    EhsEnforcement.Repo
+    |> Ecto.Adapters.SQL.query!(query, [])
+    |> Map.fetch!(:rows)
+    |> Map.new(fn [agency_id, cases, notices, fines, latest_case, latest_notice] ->
+      {agency_id,
+       %{
+         case_count: cases,
+         notice_count: notices,
+         total_fines: fines,
+         latest_case_date: latest_case,
+         latest_notice_date: latest_notice
+       }}
+    end)
   end
 
   # Helper: Fetch recent activity as JSONB (top N items specified by opts)
@@ -701,7 +745,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
         'notice' as record_type,
         COALESCE(n.offence_action_type, 'Improvement Notice') as display_type,
         n.regulator_id,
-        n.offence_action_date,
+        COALESCE(n.offence_action_date, n.notice_date) AS offence_action_date,
         n.agency_id,
         n.offender_id,
         NULL::decimal as offence_fine,
@@ -709,7 +753,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
         COALESCE(n.offence_breaches, 'Enforcement notice issued') as description,
         n.url
       FROM notices n
-      WHERE n.archived_at IS NULL AND n.offence_action_date >= $1
+      WHERE n.archived_at IS NULL AND COALESCE(n.offence_action_date, n.notice_date) >= $1
     ) combined
     LEFT JOIN offenders off ON combined.offender_id = off.id
     WHERE 1=1

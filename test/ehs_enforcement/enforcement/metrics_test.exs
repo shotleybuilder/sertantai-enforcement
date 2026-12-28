@@ -341,6 +341,67 @@ defmodule EhsEnforcement.Enforcement.MetricsTest do
     end
   end
 
+  describe "notices dated only by notice_date, and all-time agency figures" do
+    # FRA and SEPA notices fill only notice_date (session 2026-12-28-tenant-dashboard-agencies)
+    setup %{ea_agency: ea, offender1: offender1} do
+      {:ok, _} =
+        Enforcement.create_notice(
+          %{
+            agency_id: ea.id,
+            offender_id: offender1.id,
+            regulator_id: "NOTICE-DATE-ONLY",
+            notice_date: Date.add(Date.utc_today(), -3)
+          },
+          actor: test_actor()
+        )
+
+      :ok
+    end
+
+    defp stat(metric, agency_id, key) do
+      entry =
+        Map.get(metric.agency_stats, agency_id) ||
+          Map.get(metric.agency_stats, to_string(agency_id))
+
+      Map.get(entry, key) || Map.get(entry, to_string(key))
+    end
+
+    test "a notice with only notice_date counts as recent", %{ea_agency: ea} do
+      {:ok, results} = Metrics.refresh_all_metrics(:admin)
+      week_all = Enum.find(results, &(&1.period == :week && is_nil(&1.agency_id)))
+
+      # 1 HSE + 1 EA dated by offence_action_date, plus the notice_date-only one
+      assert week_all.recent_notices_count == 3
+      assert stat(week_all, ea.id, :notice_count) == 2
+    end
+
+    test "agency_stats carry all-time counts, fines and newest dates", %{
+      hse_agency: hse,
+      ea_agency: ea
+    } do
+      {:ok, results} = Metrics.refresh_all_metrics(:admin)
+      week_all = Enum.find(results, &(&1.period == :week && is_nil(&1.agency_id)))
+
+      # HSE: 3 cases (2 recent + 1 old), 1 notice; fines 10000 + 5000 + 1000 over all time
+      assert stat(week_all, hse.id, :all_case_count) == 3
+      assert stat(week_all, hse.id, :all_notice_count) == 1
+
+      assert Decimal.equal?(
+               Decimal.new(to_string(stat(week_all, hse.id, :all_total_fines))),
+               Decimal.new("16000")
+             )
+
+      assert to_string(stat(week_all, hse.id, :latest_case_date)) ==
+               Date.to_iso8601(Date.add(Date.utc_today(), -5))
+
+      # EA: the newest notice is the notice_date-only one (3 days ago)
+      assert stat(week_all, ea.id, :all_notice_count) == 2
+
+      assert to_string(stat(week_all, ea.id, :latest_notice_date)) ==
+               Date.to_iso8601(Date.add(Date.utc_today(), -3))
+    end
+  end
+
   describe "get_current/0" do
     test "returns metrics sorted by calculated_at desc" do
       {:ok, _} = Metrics.refresh_all_metrics(:admin)
