@@ -255,6 +255,7 @@ Rules:
   - `base_where` (`archived_at IS NULL`) and computed columns are fixed SQL in the spec, never input.
 
   No Ash policy runs, so `GridController` checks the image's actor itself. A new grid is a `Grid.Registry` entry, never a hand-written query.
+  - `totals` is enforcement's own kind, not the kit's: the count and the sums of the spec's `totals` columns over the rows a descriptor selects (the cases totals strip). The kit's conformance cases don't cover it; `grid_controller_test.exs` does.
 
 ### Resource Actions
 - **NEVER**: Define custom functions that bypass Ash actions
