@@ -84,7 +84,7 @@ defmodule EhsEnforcement.MixProject do
       {:phoenix_live_view, "~> 1.2 and >= 1.2.17"},
       {:floki, ">= 0.30.0"},
       {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.2.0", runtime: Mix.env() == :dev},
+      {:tailwind, "~> 0.5", runtime: Mix.env() == :dev},
       {:heroicons,
        github: "tailwindlabs/heroicons",
        tag: "v2.1.1",
