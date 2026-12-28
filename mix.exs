@@ -103,11 +103,11 @@ defmodule EhsEnforcement.MixProject do
       {:bandit, "~> 1.5"},
       {:cors_plug, "~> 3.0"},
       # Ash framework dependencies
-      {:ash, "~> 3.42 and >= 3.42.1"},
+      {:ash, "~> 3.43 and >= 3.43.1"},
       {:ash_phoenix, "~> 2.3 and >= 2.3.27"},
       {:ash_postgres, "~> 2.16"},
       {:ash_archival, "~> 2.0 and >= 2.0.5"},
-      {:ash_json_api, "~> 1.8"},
+      {:ash_json_api, "~> 1.9"},
       # Additional dependencies from original project
       {:req, "~> 0.7"},
       {:csv, "~> 3.0"},

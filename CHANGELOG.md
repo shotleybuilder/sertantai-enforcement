@@ -35,6 +35,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Cases and notices no longer show View links that led to a missing page (`d22239c5`). Offenders and offences had them too; the row detail panel replaces them (`829e765e`).
 - The offences list shows each offence's parent (case or notice), its reference and its severity, which were always blank (`eeb35f02`).
 
+### Security
+
+- Ash 3.43.1, ash_json_api 1.9.0 and mint 1.12.2 fix eight published advisories. The highest (EEF-CVE-2026-133554, high) let a request with no actor through some Ash policies. The others are field-policy disclosures and a CPU cost on oversized HTTP bodies (#69).
+- For operators: `release.sh` and `build.sh` refuse to cut or build a release while any locked dependency has an advisory (#70).
+
 ## [0.3.7] - 2026-12-26
 
 ### Added

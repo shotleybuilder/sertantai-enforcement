@@ -72,9 +72,11 @@ cd "$PROJECT_ROOT"
 
 if [ "$UNRELEASED" = true ]; then
     warn "Unreleased build: for local checks only; push.sh will refuse it"
+    require_no_advisories warn
     TAG=$(build_tag unreleased)
 else
     require_releasable
+    require_no_advisories
     TAG=$(build_tag)
 fi
 REVISION=$(build_revision)

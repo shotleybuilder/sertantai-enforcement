@@ -240,6 +240,37 @@ release_version() {
     echo "$v"
 }
 
+# Refuse unless the repo's locked dependencies have no advisory that would fail CI
+# (session 2026-12-28-fleet-hex-checks-earlier: v0.3.0's release commit was the first
+# to meet ash's new advisories, because CI checks deps only when the backend changes).
+# Runs the hub's devkit/versions/audit.sh --repo <name> (mix_audit plus OSV, Hex's own
+# feed; ignore_advisories in mix.exs is honoured): exit 1 (an advisory) and exit 2
+# (couldn't check, e.g. offline) both refuse; it never skips silently. The audit is
+# the hub checkout's beside this repo, or $ADVISORY_AUDIT (tests). "warn" as $1 only
+# warns, for local-only builds (build.sh --force-unreleased).
+require_no_advisories() {
+    local mode="${1:-refuse}" name="${REPO#sertantai-}" audit out rc msg
+    audit="${ADVISORY_AUDIT:-$PROJECT_ROOT/../sertantai-hub/devkit/versions/audit.sh}"
+    [ -x "$audit" ] || die "No advisory audit at ${audit} (the hub checkout beside this repo, or ADVISORY_AUDIT); refusing."
+    rc=0
+    out=$("$audit" --repo "$name" 2>&1) || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        ok "No advisories in ${name}'s locked dependencies"
+        return 0
+    fi
+    if [ "$rc" -eq 1 ]; then
+        msg="Advisories in ${name}'s locked dependencies (above). Fix them first: the floor in the hub's devkit/versions/floors.conf, then mix deps.unlock <pkgs> && mix deps.get (or npm update <pkg>), the checks, a commit and CI. To accept one, list it in mix.exs hex: [ignore_advisories: [...]] with the reason."
+    else
+        msg="Couldn't check ${name}'s advisories (audit.sh exit ${rc}: offline, or OSV unreachable?)."
+    fi
+    printf '%s\n' "$out" >&2
+    if [ "$mode" = warn ]; then
+        warn "$msg Local-only build: not refused."
+        return 0
+    fi
+    die "$msg"
+}
+
 # Check the local image's version label is the checked-out release version.
 require_version_label() {
     local image="$1" tag="$2" label want

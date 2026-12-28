@@ -17,7 +17,8 @@
 # What it does:
 #   1. Refuses unless: valid semver; a clean tree; the right branch (--any-branch
 #      skips this); tag vX.Y.Z doesn't exist; the version files agree now; and, for a
-#      final release, CHANGELOG.md has entries under [Unreleased].
+#      final release, CHANGELOG.md has entries under [Unreleased]; and no advisory
+#      in the locked dependencies (require_no_advisories, the hub's audit.sh).
 #   2. Prints the commits since the previous tag, as material for the changelog.
 #   3. Sets the version in $VERSION_MIX and each $VERSION_PACKAGES file (and its lockfile).
 #   4. Final releases only: CHANGELOG.md "Unreleased" becomes "[X.Y.Z] - date".
@@ -37,7 +38,7 @@ for arg in "$@"; do
     case "$arg" in
         --any-branch) ANY_BRANCH=true ;;
         -h | --help)
-            sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         -*) die "unknown option: $arg" ;;
@@ -81,6 +82,9 @@ UNRELEASED_NOTES="$(awk '/^## \[Unreleased\]/{f=1;next} /^## \[/{f=0} f' CHANGEL
 if [ "$IS_RC" = false ] && [ -z "$UNRELEASED_NOTES" ]; then
     die "CHANGELOG.md has no entries under [Unreleased]; write the release notes first"
 fi
+
+# Advisories: what CI's deps.get would refuse, refused before anything is written.
+require_no_advisories
 
 # -- Material ----------------------------------------------------------------------
 PREV_TAG="$(git describe --tags --abbrev=0 --match 'v*' 2> /dev/null || true)"
