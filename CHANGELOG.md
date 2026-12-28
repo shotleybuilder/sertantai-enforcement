@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Signed in, the header has an Apps menu with a link back to the Sertantai hub (#52, `5dddb898`).
+
+### Changed
+
+- Every page now has the same title row and width, from the Sertantai design kit (#52, `9a7d9871`, `718900d5`). The data tables (cases, notices, offenders, offences, legislation, all data) use the full width of the screen. Dashboard and report tools, such as the period select and Export CSV, sit in the title row. The report and legislation detail pages have a link back to their list, and the "Back to Dashboard" links are gone, since the header already has that.
+
 ## [0.3.7] - 2026-12-26
 
 ### Added
