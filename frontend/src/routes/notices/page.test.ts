@@ -1,15 +1,17 @@
 /**
- * The notices page loads progressively (session 2026-12-04, HTTP loads; pass
- * rule 4): the default window on mount, the cap message keeping the rows, and
- * Clear going back to the default window.
+ * The notices page on GridLite (session 2026-12-28, gridlite for cases and
+ * notices, pass rule 3): the real grid and HTTP adapter against a fake
+ * `/api/grid/notices`, checked by the descriptors they send. It pages through
+ * every notice (no 5,000 cap, no default window), newest `date` first, and
+ * `?agency=<code>` starts it filtered.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import NoticesPage from './+page.svelte';
-import { clearKept } from '$lib/data/http';
+import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
+import { fakeGridServer, type FakeGridServer } from '$lib/grid/fake-server';
+
+const nav = vi.hoisted(() => ({ url: new URL('http://localhost/notices') }));
 
 vi.mock('$app/env', () => ({ browser: true }));
-const nav = vi.hoisted(() => ({ url: new URL('http://localhost/notices') }));
 vi.mock('$app/state', () => ({
 	page: {
 		get url() {
@@ -18,22 +20,35 @@ vi.mock('$app/state', () => ({
 	}
 }));
 
-const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-const notice = (id: string) => ({
-	id,
-	regulator_id: id,
-	notice_date: '2026-06-01',
-	agency_id: 'a1',
-	offender_id: 'o1',
-	offence_action_type: 'Improvement Notice'
-});
+import NoticesPage from './+page.svelte';
+import { clearKept } from '$lib/data/http';
 
-let fetchMock: ReturnType<typeof vi.fn>;
+let server: FakeGridServer;
 
 beforeEach(() => {
 	clearKept();
-	fetchMock = vi.fn();
-	vi.stubGlobal('fetch', fetchMock);
+	localStorage.clear();
+	server = fakeGridServer('notices', {
+		columns: [
+			['id', 'text'],
+			['regulator_id', 'text'],
+			['date', 'date'],
+			['agency_id', 'text'],
+			['offence_action_type', 'text'],
+			['url', 'text']
+		],
+		rows: [
+			{
+				id: 'n-1',
+				regulator_id: 'FRA-1',
+				date: '2026-11-02',
+				agency_id: 'agency-hse',
+				offence_action_type: 'Improvement Notice',
+				url: null
+			}
+		]
+	});
+	vi.stubGlobal('fetch', server.fetch);
 });
 
 afterEach(() => {
@@ -42,92 +57,32 @@ afterEach(() => {
 });
 
 describe('Notices page', () => {
-	it('opens on the default window', async () => {
-		fetchMock.mockResolvedValue(ok({ count: 1, capped: false, rows: [notice('N-1')] }));
+	it('asks for a page of every notice, newest date first, with no window or cap', async () => {
 		render(NoticesPage);
 
-		await waitFor(() =>
-			expect(screen.getByTestId('notices-scope')).toHaveTextContent(
-				/1 notices from the last 12 months/
-			)
-		);
-		expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:4002/api/notices');
+		await waitFor(() => expect(screen.getByText('FRA-1')).toBeInTheDocument());
+		const flat = server.last('flat');
+		expect(flat.sorting).toEqual([{ column: 'date', direction: 'desc' }]);
+		expect(flat.pageSize).toBe(25);
+		expect(flat.filters ?? []).toEqual([]);
+		expect(screen.getByText('2 Nov 2026')).toBeInTheDocument();
+		expect(screen.queryByText(/5,000/)).toBeNull();
 	});
 
-	it('a capped search shows the count and keeps the rows; Clear goes back', async () => {
-		fetchMock
-			.mockResolvedValueOnce(ok({ count: 1, capped: false, rows: [notice('N-1')] }))
-			.mockResolvedValueOnce(ok({ count: 9000, capped: true, rows: [] }))
-			.mockResolvedValueOnce(ok({ count: 1, capped: false, rows: [notice('N-1')] }));
-		render(NoticesPage);
-		await waitFor(() => expect(screen.getByTestId('notices-scope')).toBeInTheDocument());
-
-		await fireEvent.input(screen.getByLabelText(/Notice Date From/), {
-			target: { value: '2000-01-01' }
-		});
-		await fireEvent.change(screen.getByLabelText(/Notice Date From/));
-
-		await waitFor(() =>
-			expect(screen.getByTestId('notices-capped')).toHaveTextContent(/9,000 notices match/)
-		);
-		expect(fetchMock.mock.calls[1][0]).toBe('http://localhost:4002/api/notices?from=2000-01-01');
-		expect(screen.getByTestId('notices-scope')).toHaveTextContent(/last 12 months/);
-
-		await fireEvent.click(screen.getByText('Clear All'));
-		await waitFor(() => expect(screen.queryByTestId('notices-capped')).not.toBeInTheDocument());
-		// The default window is still held in memory, so Clear makes no request.
-		expect(fetchMock).toHaveBeenCalledTimes(2);
-		expect(screen.getByTestId('notices-scope')).toHaveTextContent(/last 12 months/);
-	});
-
-	it('?agency=<code> opens filtered to that agency, with a chip', async () => {
-		nav.url = new URL('http://localhost/notices?agency=hse');
-		fetchMock.mockImplementation(async (url: string) =>
-			url.includes('/api/agencies')
-				? ok({ data: [{ id: 'agency-hse', code: 'hse', name: 'HSE' }] })
-				: ok({ count: 1, capped: false, rows: [notice('N-1')] })
-		);
+	it('?agency= starts it filtered, and Show all clears it', async () => {
+		nav.url = new URL('http://localhost/notices?agency=HSE');
 		render(NoticesPage);
 
 		await waitFor(() => expect(screen.getByTestId('agency-chip')).toHaveTextContent(/HSE/));
-		const noticeCalls = fetchMock.mock.calls
-			.map((c) => String(c[0]))
-			.filter((u) => u.includes('/api/notices'));
-		expect(noticeCalls).toEqual(['http://localhost:4002/api/notices?agency=agency-hse']);
-	});
-
-	it('an unknown ?agency= code opens the default window', async () => {
-		nav.url = new URL('http://localhost/notices?agency=nope');
-		fetchMock.mockImplementation(async (url: string) =>
-			url.includes('/api/agencies')
-				? ok({ data: [{ id: 'agency-hse', code: 'hse', name: 'HSE' }] })
-				: ok({ count: 1, capped: false, rows: [notice('N-1')] })
+		await waitFor(() =>
+			expect(server.last('flat').filters).toEqual([
+				expect.objectContaining({ field: 'agency_id', operator: 'equals', value: 'agency-hse' })
+			])
 		);
-		render(NoticesPage);
-
-		await waitFor(() => expect(screen.getByTestId('notices-scope')).toBeInTheDocument());
-		expect(screen.queryByTestId('agency-chip')).toBeNull();
-		expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain(
-			'http://localhost:4002/api/notices'
-		);
-	});
-
-	it("the chip's Show all searches again without the agency", async () => {
-		nav.url = new URL('http://localhost/notices?agency=hse');
-		fetchMock.mockImplementation(async (url: string) =>
-			url.includes('/api/agencies')
-				? ok({ data: [{ id: 'agency-hse', code: 'hse', name: 'HSE' }] })
-				: ok({ count: 1, capped: false, rows: [notice('N-1')] })
-		);
-		render(NoticesPage);
-		await waitFor(() => expect(screen.getByTestId('agency-chip')).toBeInTheDocument());
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
 
-		await waitFor(() => expect(screen.queryByTestId('agency-chip')).toBeNull());
-		const noticeCalls = fetchMock.mock.calls
-			.map((c) => String(c[0]))
-			.filter((u) => u.includes('/api/notices'));
-		expect(noticeCalls.at(-1)).toBe('http://localhost:4002/api/notices');
+		await waitFor(() => expect(server.last('flat').filters ?? []).toEqual([]));
+		expect(screen.queryByTestId('agency-chip')).toBeNull();
 	});
 });
