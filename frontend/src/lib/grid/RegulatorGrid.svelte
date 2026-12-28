@@ -1,10 +1,14 @@
 <script lang="ts">
 	/**
 	 * A list page's grid: GridLite over the HTTP adapter (`gridAdapter`), with
-	 * saved views in localStorage (`viewStorage`), the `?agency=` starting
-	 * filter and its chip, agency ids labelled by code, each row's source
-	 * (`url`) as a link to the regulator's page, and a row detail panel. Cases and notices use it (session 2026-12-28, gridlite for
-	 * cases and notices). After sertantai-compliance's glossary page.
+	 * saved views in localStorage (`viewStorage`), each row's source (`url`) as
+	 * a link to the regulator's page, and a row detail panel. With an
+	 * `agency_id` column it also has the `?agency=` starting filter and its
+	 * chip, and agency ids labelled by code. `link` makes one column a link to
+	 * an app page, and `badges` colours a column's values. Cases, notices,
+	 * offenders, offences and legislation use it (sessions 2026-12-28, gridlite
+	 * for cases and notices, and for the other tables). After
+	 * sertantai-compliance's glossary page.
 	 */
 	import { onDestroy, onMount } from 'svelte';
 	import { get } from 'svelte/store';
@@ -39,9 +43,18 @@
 		/** The grid's columns; `agency_id` gets the agency codes added. */
 		columns: ColumnConfig[];
 		defaultSorting: SortConfig[];
+		/** One column shown as a link to an app page, e.g. the legislation's own. */
+		link?: { column: string; href: (row: Record<string, unknown>) => string };
+		/** A column's values as coloured badges: column → value → token classes. */
+		badges?: Record<string, Record<string, string>>;
 	}
 
-	let { grid, title, subtitle, columns, defaultSorting }: Props = $props();
+	let { grid, title, subtitle, columns, defaultSorting, link, badges = {} }: Props = $props();
+
+	// Fixed per page: only grids with an agency column load the agencies or
+	// read ?agency=.
+	// svelte-ignore state_referenced_locally
+	const hasAgency = columns.some((c) => c.name === 'agency_id');
 
 	let ready = $state(false);
 	let error = $state<string | null>(null);
@@ -90,10 +103,12 @@
 		try {
 			// The agencies label agency_id and resolve ?agency=; a failure leaves
 			// the grid unlabelled and unfiltered rather than failing the page.
-			agencies = await loadAgencies().catch(() => []);
-			agencyCode = page.url.searchParams.get('agency')?.trim().toLowerCase() ?? '';
-			agencyId = agencies.find((a) => a.code.toLowerCase() === agencyCode)?.id ?? null;
-			startFilters = agencyFilters(agencyId);
+			if (hasAgency) {
+				agencies = await loadAgencies().catch(() => []);
+				agencyCode = page.url.searchParams.get('agency')?.trim().toLowerCase() ?? '';
+				agencyId = agencies.find((a) => a.code.toLowerCase() === agencyCode)?.id ?? null;
+				startFilters = agencyFilters(agencyId);
+			}
 
 			const storage = viewStorage(get(session) ?? (await loadSession()));
 			await storage.init?.();
@@ -223,6 +238,7 @@
 
 				{#snippet cell({
 					value,
+					row,
 					column
 				}: {
 					value: unknown;
@@ -238,6 +254,17 @@
 						>
 							Source
 						</a>
+					{:else if link && column === link.column && value !== null && value !== undefined}
+						<a href={link.href(row)} class="font-medium text-brand hover:text-brand-strong">
+							{text(column, value)}
+						</a>
+					{:else if badges[column] && typeof value === 'string' && badges[column][value]}
+						<span
+							class="rounded-full px-2 py-1 text-xs font-medium {badges[column][value]}"
+							data-testid="badge"
+						>
+							{value}
+						</span>
 					{:else}
 						{text(column, value)}
 					{/if}

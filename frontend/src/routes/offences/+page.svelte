@@ -1,260 +1,38 @@
 <script lang="ts">
-	import PageShell from '$lib/sertantai/PageShell.svelte';
-	import PageHeader from '$lib/sertantai/PageHeader.svelte';
-	import { onMount } from 'svelte';
-	import { browser } from '$app/env';
-	import { offences as offencesLoader } from '$lib/data/loaders';
-	import { TableKit } from '@shotleybuilder/svelte-table-kit';
-	import type { ColumnDef } from '@tanstack/svelte-table';
-	import type { Offence } from '$lib/db/schema';
-	import {
-		ViewSelector,
-		SaveViewModal,
-		activeViewId,
-		activeViewModified,
-		viewActions
-	} from 'svelte-table-views-tanstack';
-	import type { TableConfig, SavedView } from 'svelte-table-views-tanstack';
+	/**
+	 * Offences on GridLite: the server filters, sorts, groups and pages
+	 * (`GET /api/grid/offences`; session 2026-12-28, gridlite for the other
+	 * tables). Parent, reference, severity and the legislation's title are the
+	 * server's computed columns.
+	 */
+	import RegulatorGrid from '$lib/grid/RegulatorGrid.svelte';
+	import { formatDate, formatMoney, truncate } from '$lib/grid/format';
+	import type { ColumnConfig } from '@shotleybuilder/svelte-gridlite-kit';
 
-	// State
-	let loading = true;
-	const cachedOffences = offencesLoader.rows;
-	const offencesLoad = offencesLoader.state;
-
-	// Saved views state
-	let showSaveModal = false;
-	let capturedConfig: TableConfig | null = null;
-
-	// AI-generated configuration from NL query
-	let aiFilters: any[] = [];
-	let aiSort: { columnId: string; direction: 'asc' | 'desc' } | null = null;
-	let aiColumns: string[] = [];
-	let aiColumnOrder: string[] = [];
-	let configVersion = 0; // Track config version for reactive updates
-
-	// Initialize sync on mount (WITH baseline - all offences)
-	onMount(async () => {
-		await offencesLoader.load();
-		loading = false;
-	});
-
-	// Column definitions
-	const columns: ColumnDef<Offence>[] = [
-		{
-			id: 'offence_description',
-			accessorKey: 'offence_description',
-			header: 'Description',
-			cell: (info) => {
-				const description = info.getValue() as string;
-				if (!description) return '—';
-				// Truncate long descriptions
-				return description.length > 100 ? description.substring(0, 100) + '...' : description;
-			},
-			enableSorting: true,
-			enableGrouping: false
-		},
-		{
-			id: 'legislation_part',
-			accessorKey: 'legislation_part',
-			header: 'Legislation Part',
-			cell: (info) => info.getValue() || '—',
-			enableSorting: true,
-			enableGrouping: true
-		},
-		{
-			id: 'parent_type',
-			accessorKey: 'parent_type',
-			header: 'Parent Type',
-			cell: (info) => {
-				const type = info.getValue() as string;
-				if (!type || type === 'Unknown') return '—';
-				return type;
-			},
-			enableSorting: true,
-			enableGrouping: true
-		},
-		{
-			id: 'parent_reference',
-			accessorKey: 'parent_reference',
-			header: 'Reference',
-			cell: (info) => info.getValue() || '—',
-			enableSorting: true
-		},
-		{
-			id: 'fine',
-			accessorKey: 'fine',
-			header: 'Fine',
-			cell: (info) => {
-				const fine = info.getValue() as number;
-				return fine > 0 ? `£${fine.toLocaleString()}` : '£0';
-			},
-			enableSorting: true
-		},
-		{
-			id: 'severity_category',
-			accessorKey: 'severity_category',
-			header: 'Severity',
-			cell: (info) => {
-				const severity = info.getValue() as string;
-				if (!severity || severity === 'None') return '—';
-
-				// Color-code severity
-				const colors = {
-					Low: 'text-ok-strong bg-ok-soft',
-					Medium: 'text-warn-strong bg-warn-soft',
-					High: 'text-danger-strong bg-danger-soft'
-				};
-				const colorClass = colors[severity as keyof typeof colors] || 'text-ink-soft bg-sunken';
-
-				return `<span class="px-2 py-1 rounded-full text-xs font-medium ${colorClass}">${severity}</span>`;
-			},
-			enableSorting: true,
-			enableGrouping: true
-		},
-		{
-			id: 'sequence_number',
-			accessorKey: 'sequence_number',
-			header: 'Seq #',
-			cell: (info) => {
-				const seq = info.getValue() as number;
-				return seq ? seq : '—';
-			},
-			enableSorting: true
-		},
-		{
-			id: 'created_at',
-			accessorKey: 'created_at',
-			header: 'Created',
-			cell: (info) => {
-				const date = info.getValue() as string;
-				return date ? new Date(date).toLocaleDateString() : '—';
-			},
-			enableSorting: true
-		},
-		{
-			id: 'actions',
-			header: 'Actions',
-			cell: (info) => {
-				const offenceId = info.row.original.id;
-				return `<a href="/offences/${offenceId}" class="text-brand hover:text-brand-strong font-medium">View</a>`;
-			},
-			enableSorting: false
-		}
+	const columns: ColumnConfig[] = [
+		{ name: 'offence_description', label: 'Description', format: truncate(100), width: 340 },
+		{ name: 'legislation_title', label: 'Legislation', width: 240 },
+		{ name: 'legislation_part', label: 'Legislation part', width: 160 },
+		{ name: 'parent_type', label: 'Parent type', width: 110 },
+		{ name: 'parent_reference', label: 'Reference', width: 140 },
+		{ name: 'fine', label: 'Fine', format: formatMoney, width: 120 },
+		{ name: 'severity_category', label: 'Severity', width: 110 },
+		{ name: 'sequence_number', label: 'Seq #', width: 80 },
+		{ name: 'offence_reference', label: 'Offence reference', visible: false },
+		{ name: 'created_at', label: 'Created', format: formatDate, visible: false },
+		{ name: 'id', label: 'ID', visible: false },
+		{ name: 'legislation_id', label: 'Legislation ID', visible: false },
+		{ name: 'case_id', label: 'Case ID', visible: false },
+		{ name: 'notice_id', label: 'Notice ID', visible: false }
 	];
 
-	// Reactive table data from Svelte store
-	$: data = $cachedOffences || [];
-
-	// Debug logging for tableKitConfig
-	$: if (browser) {
-		console.log('[Offences Page] TableKit Config:', {
-			configVersion,
-			hasAiConfig,
-			config: tableKitConfig
-		});
-	}
-
-	// View management functions
-	function captureCurrentConfig(): TableConfig {
-		// Capture current table state for saving
-		return {
-			filters: aiFilters,
-			sort: aiSort,
-			columns: aiColumns.length > 0 ? aiColumns : columns.map((c) => String(c.id)),
-			columnOrder: aiColumnOrder.length > 0 ? aiColumnOrder : columns.map((c) => String(c.id)),
-			columnWidths: {},
-			pageSize: 20,
-			grouping: []
-		};
-	}
-
-	function applyViewConfig(config: TableConfig) {
-		console.log('[Offences Page] Applying view config:', config);
-
-		// Get available column IDs
-		const availableColumnIds = new Set(columns.map((c) => String(c.id)));
-
-		// Validate columns - filter out missing columns
-		const validColumns = config.columns.filter((colId) => availableColumnIds.has(colId));
-		const validColumnOrder = config.columnOrder.filter((colId) => availableColumnIds.has(colId));
-
-		// Check for missing columns
-		const missingColumns = config.columns.filter((colId) => !availableColumnIds.has(colId));
-		if (missingColumns.length > 0) {
-			console.warn('[Offences Page] View contains missing columns:', missingColumns);
+	const badges = {
+		severity_category: {
+			Low: 'text-ok-strong bg-ok-soft',
+			Medium: 'text-warn-strong bg-warn-soft',
+			High: 'text-danger-strong bg-danger-soft'
 		}
-
-		// Set AI config which will reactively update TableKit
-		aiFilters = config.filters;
-		aiSort = config.sort;
-		aiColumns = validColumns.length > 0 ? validColumns : [];
-		aiColumnOrder = validColumnOrder.length > 0 ? validColumnOrder : [];
-		configVersion++;
-	}
-
-	async function handleViewSelected(event: CustomEvent<{ view: SavedView }>) {
-		const view = event.detail.view;
-		console.log('[Offences Page] View selected:', view.name);
-
-		// Clear AI config
-		aiFilters = [];
-		aiSort = null;
-		aiColumns = [];
-		aiColumnOrder = [];
-		configVersion++;
-
-		// Apply view config to table
-		setTimeout(() => {
-			applyViewConfig(view.config);
-		}, 100);
-	}
-
-	function handleSaveView() {
-		try {
-			capturedConfig = captureCurrentConfig();
-			console.log('[Offences Page] Opening save modal with config:', capturedConfig);
-			showSaveModal = true;
-		} catch (err) {
-			console.error('[Offences Page] Failed to capture table config:', err);
-			alert('Failed to capture table configuration. Please try again.');
-		}
-	}
-
-	async function handleUpdateView() {
-		const activeId = $activeViewId;
-		if (!activeId) return;
-
-		try {
-			const config = captureCurrentConfig();
-			await viewActions.update(activeId, { config });
-			console.log('[Offences Page] View updated successfully');
-		} catch (err) {
-			console.error('[Offences Page] Failed to update view:', err);
-			alert('Failed to update view. Please try again.');
-		}
-	}
-
-	function handleViewSaved(event: CustomEvent<{ id: string; name: string }>) {
-		console.log('[Offences Page] View saved:', event.detail.name);
-	}
-
-	// Build TableKit configuration from AI (reactive - updates when configVersion changes)
-	$: hasAiConfig =
-		aiFilters.length > 0 || aiSort !== null || aiColumns.length > 0 || aiColumnOrder.length > 0;
-
-	$: tableKitConfig = hasAiConfig
-		? {
-				id: `ai_query_v${configVersion}`,
-				version: '1.0',
-				defaultFilters: aiFilters.length > 0 ? aiFilters : undefined,
-				defaultSorting: aiSort
-					? [{ columnId: aiSort.columnId, direction: aiSort.direction }]
-					: undefined,
-				defaultColumnOrder: aiColumnOrder.length > 0 ? aiColumnOrder : undefined,
-				defaultVisibleColumns: aiColumns.length > 0 ? aiColumns : undefined,
-				filterLogic: 'and' as const
-			}
-		: undefined;
+	};
 </script>
 
 <svelte:head>
@@ -262,173 +40,11 @@
 	<meta name="description" content="Browse offences and legislative breaches" />
 </svelte:head>
 
-<PageShell width="full">
-	<PageHeader
-		title="Offences"
-		subtitle="Legislative breaches and violations - filter, sort, and group dynamically"
-	/>
-
-	<!-- Load error Banner -->
-	{#if $offencesLoad.error}
-		<div class="mb-6 p-4 rounded-lg bg-danger-soft border border-danger-soft">
-			<div class="font-semibold text-danger-strong">Load error</div>
-			<div class="text-sm text-danger-strong">{$offencesLoad.error}</div>
-		</div>
-	{/if}
-
-	<!-- Loading State -->
-	{#if loading}
-		<div class="flex items-center justify-center py-12">
-			<div class="text-center">
-				<div
-					class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-brand mb-4"
-				></div>
-				<p class="text-ink-soft">Initializing...</p>
-			</div>
-		</div>
-
-		<!-- Empty State (no data loaded) -->
-	{:else if !loading && data.length === 0}
-		<div class="bg-surface border border-line rounded-lg p-12 text-center">
-			<div class="text-6xl mb-4">📋</div>
-			<h3 class="text-ink font-semibold text-lg mb-2">No Offences Available</h3>
-			<p class="text-ink-soft mb-4">
-				{#if $offencesLoad.phase === 'error'}
-					The offences couldn't be loaded. Try refreshing the page.
-				{:else}
-					No offences found. Offences data will appear here when cases are processed.
-				{/if}
-			</p>
-		</div>
-
-		<!-- Offences Table -->
-	{:else if data.length > 0}
-		<!-- Stats Card -->
-		<div class="bg-raised border border-line rounded-lg px-6 py-4 mb-4">
-			<div class="flex items-center justify-between">
-				<div>
-					<div class="text-sm text-ink-soft">Total Offences</div>
-					<div class="text-2xl font-bold text-ink">{data.length.toLocaleString()}</div>
-				</div>
-				<div class="flex gap-6 text-sm">
-					<div>
-						<div class="text-ink-soft">With Fines</div>
-						<div class="font-semibold text-ink">
-							{data.filter((o) => o.fine && o.fine > 0).length.toLocaleString()}
-						</div>
-					</div>
-					<div>
-						<div class="text-ink-soft">Multi-Violation</div>
-						<div class="font-semibold text-ink">
-							{data
-								.filter((o) => o.sequence_number && o.sequence_number > 1)
-								.length.toLocaleString()}
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<!-- TableKit Component -->
-		<TableKit
-			{data}
-			{columns}
-			config={tableKitConfig}
-			storageKey="offences_table_v1"
-			persistState={!hasAiConfig}
-			align="left"
-			features={{
-				columnVisibility: true,
-				columnResizing: true,
-				columnReordering: true,
-				filtering: true,
-				sorting: true,
-				sortingMode: 'control',
-				pagination: true,
-				grouping: true
-			}}
-		>
-			<!-- Custom toolbar controls (left side) -->
-			<svelte:fragment slot="toolbar-left">
-				<ViewSelector on:viewSelected={handleViewSelected} />
-
-				<!-- Save/Update Button (Split when view is active and modified) -->
-				{#if $activeViewId && $activeViewModified}
-					<!-- Split Button: Update | Save New -->
-					<div class="inline-flex rounded-md shadow-sm">
-						<!-- Update Existing Button -->
-						<button
-							type="button"
-							on:click={handleUpdateView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-l-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
-						>
-							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-								/>
-							</svg>
-							Update View
-						</button>
-						<!-- Save as New Button -->
-						<button
-							type="button"
-							on:click={handleSaveView}
-							class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand border-l border-brand rounded-r-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
-						>
-							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M12 4v16m8-8H4"
-								/>
-							</svg>
-							Save New
-						</button>
-					</div>
-				{:else}
-					<!-- Regular Save Button -->
-					<button
-						type="button"
-						on:click={handleSaveView}
-						class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-on-solid bg-brand rounded-md hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-focus"
-					>
-						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-							/>
-						</svg>
-						Save View
-					</button>
-				{/if}
-			</svelte:fragment>
-
-			<!-- Custom cell rendering for severity and actions columns -->
-			<svelte:fragment slot="cell" let:cell let:column>
-				{#if column === 'severity_category'}
-					{cell.getValue()}
-				{:else if column === 'actions'}
-					<a
-						href="/offences/{cell.row.original.id}"
-						class="text-brand hover:text-brand-strong font-medium"
-					>
-						View
-					</a>
-				{:else}
-					{cell.getValue()}
-				{/if}
-			</svelte:fragment>
-		</TableKit>
-	{/if}
-</PageShell>
-
-<!-- Save View Modal -->
-{#if browser && showSaveModal && capturedConfig}
-	<SaveViewModal bind:open={showSaveModal} config={capturedConfig} on:save={handleViewSaved} />
-{/if}
+<RegulatorGrid
+	grid="offences"
+	title="Offences"
+	subtitle="Legislative breaches and violations"
+	{columns}
+	{badges}
+	defaultSorting={[{ column: 'fine', direction: 'desc' }]}
+/>
