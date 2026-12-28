@@ -12,12 +12,16 @@ defmodule EhsEnforcement.Grid.Query do
   and OFFSET, and always applies `base_where`; each query runs under a
   statement timeout. Who may call it is the controller's check, since no Ash
   policy runs here. Ported from sertantai-compliance (2026-12-28).
+
+  `totals` is enforcement's own kind, not the protocol's: `{count, sums}`
+  over the rows the descriptor selects (`Spec.totals`; session 2026-12-28,
+  grid totals).
   """
 
   alias EhsEnforcement.Grid.{Compiler, Descriptor, Encode, Error, Schema, Spec}
   alias EhsEnforcement.Repo
 
-  @kinds ~w(flat count groupSummary groupCount groupDetail distinct range introspect)
+  @kinds ~w(flat count groupSummary groupCount groupDetail distinct range totals introspect)
 
   @spec kind?(String.t()) :: boolean()
   def kind?(kind), do: kind in @kinds
@@ -71,6 +75,9 @@ defmodule EhsEnforcement.Grid.Query do
   end
 
   defp body(%{result: :count}, %{rows: [[n]]}), do: %{count: n}
+
+  defp body(%{result: :totals}, %{columns: [_count | names], rows: [[n | sums]]}),
+    do: %{count: n, sums: names |> Enum.zip(Enum.map(sums, &Encode.value/1)) |> Map.new()}
 
   defp body(%{result: :range}, %{rows: [[min, max]]}) do
     if is_nil(min) or is_nil(max),

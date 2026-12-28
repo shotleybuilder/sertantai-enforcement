@@ -66,6 +66,20 @@ defmodule EhsEnforcementWeb.Api.GridControllerTest do
       assert ids(flat(ctx.conn, "legislation")) == [act.id]
     end
 
+    test "totals are tagged by release: 304 on a match", ctx do
+      rows!(ctx)
+      conn = get(ctx.conn, "/api/grid/cases/totals", d: d(%{}))
+      assert %{"count" => 2, "sums" => %{"offence_fine" => 2000}} = json_response(conn, 200)
+      [tag] = get_resp_header(conn, "etag")
+
+      again =
+        ctx.conn
+        |> put_req_header("if-none-match", tag)
+        |> get("/api/grid/cases/totals", d: d(%{}))
+
+      assert again.status == 304
+    end
+
     test "the release tag and a hash of the request: 304 on a match, a new tag after a publish",
          ctx do
       rows!(ctx)
@@ -244,6 +258,58 @@ defmodule EhsEnforcementWeb.Api.GridControllerTest do
       assert ids(conn) == [act.id]
     end
 
+    test "totals count and sum the live rows the filters and search select", ctx do
+      rows!(ctx)
+      costly!(ctx, "GRID-T-1", "250.50", "80")
+      costly!(ctx, "GRID-T-2", "100", nil)
+
+      totals = fn descriptor ->
+        ctx.conn |> get("/api/grid/cases/totals", d: d(descriptor)) |> json_response(200)
+      end
+
+      assert totals.(%{}) == %{
+               "count" => 4,
+               "sums" => %{"offence_fine" => 2350.5, "offence_costs" => 80}
+             }
+
+      assert totals.(%{"filters" => [leaf("regulator_id", "starts_with", "GRID-T")]}) == %{
+               "count" => 2,
+               "sums" => %{"offence_fine" => 350.5, "offence_costs" => 80}
+             }
+
+      either = %{
+        "filters" => [
+          leaf("regulator_id", "equals", "GRID-T-2"),
+          leaf("regulator_id", "equals", "GRID-C-1")
+        ],
+        "filterLogic" => "or"
+      }
+
+      assert %{"count" => 2, "sums" => %{"offence_fine" => 1100}} = totals.(either)
+
+      assert %{"count" => 1, "sums" => %{"offence_costs" => 80}} =
+               totals.(%{"globalSearch" => "grid-t-1"})
+
+      assert %{"count" => 0, "sums" => %{"offence_fine" => 0}} =
+               totals.(%{"filters" => [leaf("regulator_id", "equals", "none")]})
+    end
+
+    test "a grid with no totals answers the count alone", ctx do
+      rows!(ctx)
+      conn = get(ctx.conn, "/api/grid/notices/totals", d: d(%{}))
+      assert json_response(conn, 200) == %{"count" => 1, "sums" => %{}}
+      assert get_resp_header(conn, "cache-control") == ["no-store"]
+    end
+
+    test "totals reject a column outside the allowlist", %{conn: conn} do
+      conn =
+        get(conn, "/api/grid/cases/totals",
+          d: d(%{"filters" => [leaf("archived_at", "is_not_empty", nil)]})
+        )
+
+      assert %{"error" => %{"code" => "unknown_column"}} = json_response(conn, 400)
+    end
+
     test "introspect types the computed columns", %{conn: conn} do
       types = fn grid ->
         conn
@@ -325,6 +391,22 @@ defmodule EhsEnforcementWeb.Api.GridControllerTest do
     %{case_id: first.id} |> offence_for(act, 9) |> archive!()
 
     %{offender: busy, legislation: act, offence: offence}
+  end
+
+  defp costly!(%{agency: agency, offender: offender}, regulator_id, fine, costs) do
+    {:ok, case_record} =
+      EhsEnforcement.Enforcement.create_case(
+        %{
+          agency_id: agency.id,
+          offender_id: offender.id,
+          regulator_id: regulator_id,
+          offence_fine: Decimal.new(fine),
+          offence_costs: costs && Decimal.new(costs)
+        },
+        actor: test_actor()
+      )
+
+    case_record
   end
 
   defp dated_notice!(%{agency: agency, offender: offender}, regulator_id, dates) do

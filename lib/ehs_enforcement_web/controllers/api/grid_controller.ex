@@ -1,13 +1,16 @@
 defmodule EhsEnforcementWeb.Api.GridController do
   @moduledoc """
-  Cases and notices over GridLite's HTTP protocol (svelte-gridlite-kit#70;
+  The list grids over GridLite's HTTP protocol (svelte-gridlite-kit#70;
   the contract is `packages/http/README.md` in the kit):
   `GET /api/grid/:grid/:kind?d=<descriptor>`. Ported from
   sertantai-compliance's `GridController` (2026-12-28).
 
-  - `:grid` is a `Grid.Registry` name (`cases`, `notices`).
+  - `:grid` is a `Grid.Registry` name (`cases`, `notices`, `offenders`,
+    `offences`, `legislation`).
   - `:kind` is `flat`, `count`, `groupSummary`, `groupCount`, `groupDetail`,
-    `distinct`, `range` or `introspect`.
+    `distinct`, `range` or `introspect`, or enforcement's own `totals`: the
+    count and the spec's sums over the rows a descriptor selects (session
+    2026-12-28, grid totals).
   - `d` is the descriptor: JSON, base64url without padding.
 
   **Access.** The grid runs raw SQL (`Grid.Query`), so no Ash policy sees it.

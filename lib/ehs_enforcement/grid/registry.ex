@@ -3,7 +3,8 @@ defmodule EhsEnforcement.Grid.Registry do
   The grids served at `GET /api/grid/:grid/:kind`, by name (session
   2026-12-28, gridlite for cases and notices).
 
-  - `cases`: the case list's columns.
+  - `cases`: the case list's columns, with fines and costs summed by the
+    `totals` kind (the cases page's totals strip).
   - `notices`: the notice list's columns. The grid pages through every
     notice, at most `max_page_size` rows a response; `GET /api/notices` and
     its count cap are unchanged. `date` is the notice's one date: FRA and
@@ -35,6 +36,7 @@ defmodule EhsEnforcement.Grid.Registry do
     columns: ~w(id case_reference regulator_id offence_action_date offence_hearing_date
                 offence_result offence_action_type offence_fine offence_costs
                 offence_breaches agency_id offender_id url),
+    totals: ~w(offence_fine offence_costs),
     max_page_size: 500,
     base_where: @live
   }

@@ -16,6 +16,8 @@ defmodule EhsEnforcement.Grid.Spec do
   - `computed`: columns that are fixed SQL expressions, by name:
     `%{sql: "COALESCE(a, b)", type: "date"}` (a Postgres type name). They
     go in `columns` like any other; the expression is never user input.
+  - `totals`: number columns the `totals` kind sums (enforcement's kind,
+    not the protocol's), or `[]` for the count alone.
   - `data_version`: `:release` (the published release, `Api.ReleaseTag`) or
     a fixed string (tests). It is part of every ETag.
   """
@@ -29,6 +31,7 @@ defmodule EhsEnforcement.Grid.Spec do
     collation: nil,
     base_where: nil,
     computed: %{},
+    totals: [],
     data_version: :release
   ]
 
@@ -40,6 +43,7 @@ defmodule EhsEnforcement.Grid.Spec do
           collation: String.t() | nil,
           base_where: String.t() | nil,
           computed: %{optional(String.t()) => %{sql: String.t(), type: String.t()}},
+          totals: [String.t()],
           data_version: :release | String.t()
         }
 end

@@ -23,6 +23,13 @@ defmodule EhsEnforcement.Grid.Compiler do
   filters, sorting, grouping and search treat it as any column. The
   expression is the spec's, never the request's.
 
+  **Totals** (enforcement's addition, 2026-12-28, session grid totals): the
+  `totals` kind counts the rows a descriptor's `filters`, `filterLogic` and
+  `globalSearch` select, as `count` does, and sums the spec's `totals`
+  columns over them. The kit's protocol has no ungrouped aggregate
+  (`groupSummary` needs a group). The summed columns are the spec's, never
+  the request's.
+
   **Collation:** a spec may set one for ordering and comparing text columns
   (the conformance table uses `"C"`, PGLite's). Cases and notices use the
   database's.
@@ -32,7 +39,17 @@ defmodule EhsEnforcement.Grid.Compiler do
 
   defmodule Context do
     @moduledoc false
-    @enforce_keys [:from, :columns, :allowed, :by_name, :collation, :base_where, :cap, :computed]
+    @enforce_keys [
+      :from,
+      :columns,
+      :allowed,
+      :by_name,
+      :collation,
+      :base_where,
+      :cap,
+      :computed,
+      :totals
+    ]
     defstruct @enforce_keys
     @type t :: %__MODULE__{}
   end
@@ -40,7 +57,7 @@ defmodule EhsEnforcement.Grid.Compiler do
   @type compiled :: %{
           sql: String.t(),
           params: [String.t() | nil],
-          result: :rows | :count | :values | :range | :none,
+          result: :rows | :count | :totals | :values | :range | :none,
           fields: [%{name: String.t(), dataType: String.t()}],
           truncate_at: pos_integer() | nil
         }
@@ -63,13 +80,15 @@ defmodule EhsEnforcement.Grid.Compiler do
       collation: spec.collation,
       base_where: spec.base_where,
       computed: Map.new(spec.computed, fn {name, %{sql: sql}} -> {name, sql} end),
-      cap: spec.max_page_size
+      cap: spec.max_page_size,
+      totals: spec.totals
     }
   end
 
   @doc """
   Compiles a descriptor of `kind` (`flat`, `count`, `groupSummary`,
-  `groupCount`, `groupDetail`, `distinct`, `range`).
+  `groupCount`, `groupDetail`, `distinct`, `range`, and enforcement's
+  `totals`).
   """
   @spec compile(String.t(), map(), Context.t()) :: {:ok, compiled()} | {:error, Error.t()}
   def compile(kind, d, %Context{} = ctx) when is_map(d) do
@@ -88,6 +107,24 @@ defmodule EhsEnforcement.Grid.Compiler do
 
     sql = join(["SELECT #{select_list(ctx)}", "FROM #{ctx.from}", where, order, pagination])
     %{sql: sql, params: params, result: :rows, fields: fields(ctx.columns), truncate_at: nil}
+  end
+
+  defp build("totals", d, ctx) do
+    {where, params} = where_clause(d, ctx, [], [])
+
+    sums =
+      Enum.map(ctx.totals, fn name ->
+        col = column!(name, ctx)
+
+        unless col.data_type == "number",
+          do: raise(ArgumentError, "grid totals: #{name} is not a number column")
+
+        "COALESCE(SUM(#{quote_column(name, ctx)}), 0) AS #{quoted_name(name)}"
+      end)
+
+    select = Enum.join([~s|COUNT(*) AS "count"| | sums], ", ")
+    sql = join(["SELECT #{select}", "FROM #{ctx.from}", where])
+    %{sql: sql, params: params, result: :totals, fields: [], truncate_at: nil}
   end
 
   defp build("count", d, ctx) do
