@@ -2,6 +2,8 @@
 	import PageShell from '$lib/sertantai/PageShell.svelte';
 	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { agencyIdFromUrl } from '$lib/data/agencies';
 	import { browser } from '$app/env';
 	import { useCasesQuery, casesKeys } from '$lib/query/cases';
 	import { queryClient } from '$lib/query/client';
@@ -47,6 +49,7 @@
 	// Filter state - DEFAULT to last 3 years
 	let globalFilter = '';
 	let agencyFilter = '';
+	let agencyCode = ''; // the ?agency= code, for the chip
 	let minFine: number | null = null;
 	let maxFine: number | null = null;
 	let dateFrom: string = get3YearsAgo(); // Default: last 3 years
@@ -58,7 +61,10 @@
 	let aiColumnOrder: string[] = []; // AI-determined column order
 
 	// Load the cases (the whole table; filters and sorting are local)
+	// ?agency=<code> (the dashboard's and /agencies' links) starts it filtered.
 	onMount(async () => {
+		agencyCode = page.url.searchParams.get('agency') ?? '';
+		agencyFilter = (await agencyIdFromUrl(page.url)) ?? '';
 		await cases.load();
 		queryClient?.invalidateQueries({ queryKey: casesKeys.all });
 		loading = false;
@@ -351,7 +357,25 @@
 	<PageHeader
 		title="Enforcement Cases"
 		subtitle="Browse enforcement cases, prosecutions, and convictions"
-	/>
+	>
+		{#snippet actions()}
+			{#if agencyFilter}
+				<span
+					class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-sm text-ink"
+					data-testid="agency-chip"
+				>
+					Agency: {agencyCode.toUpperCase()}
+					<button
+						type="button"
+						class="text-brand hover:text-brand-strong"
+						onclick={() => (agencyFilter = '')}
+					>
+						Show all
+					</button>
+				</span>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	<!-- Load Status -->
 	{#if $casesState.phase === 'error'}

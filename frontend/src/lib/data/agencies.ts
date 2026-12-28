@@ -26,3 +26,22 @@ export async function loadAgencies({ fresh = false }: { fresh?: boolean } = {}):
 		throw error;
 	}
 }
+
+/**
+ * The agency a list page starts filtered to: `?agency=<code>` in its URL (the
+ * dashboard and `/agencies` link with the code). Returns the agency's id, or
+ * null when there is no parameter, the code is unknown, or the agencies can't
+ * be loaded (the list then opens unfiltered).
+ */
+export async function agencyIdFromUrl(url: {
+	searchParams: { get(name: string): string | null };
+}): Promise<string | null> {
+	const code = url.searchParams.get('agency')?.trim().toLowerCase();
+	if (!code) return null;
+	try {
+		const agencies = await loadAgencies();
+		return agencies.find((a) => String(a.code).toLowerCase() === code)?.id ?? null;
+	} catch {
+		return null;
+	}
+}

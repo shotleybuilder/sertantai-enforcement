@@ -2,6 +2,8 @@
 	import PageShell from '$lib/sertantai/PageShell.svelte';
 	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { agencyIdFromUrl } from '$lib/data/agencies';
 	import {
 		notices as cachedNotices,
 		noticesState,
@@ -34,13 +36,18 @@
 	let searchTerm = '';
 	let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 	let agencyFilter = '';
+	let agencyCode = ''; // the ?agency= code, for the chip
 	let noticeTypeFilter = '';
 	let dateFrom = '';
 	let dateTo = '';
 
 	// The first view is the server's default window (the last 12 months)
+	// ?agency=<code> (the dashboard's and /agencies' links) starts it filtered.
 	onMount(async () => {
-		await searchNotices();
+		agencyCode = page.url.searchParams.get('agency') ?? '';
+		agencyFilter = (await agencyIdFromUrl(page.url)) ?? '';
+		if (agencyFilter) await triggerSearch();
+		else await searchNotices();
 		loading = false;
 	});
 
@@ -189,6 +196,12 @@
 		await searchNotices(params);
 	}
 
+	// The agency chip's Show all: drop the agency, keep the other filters
+	async function showAllAgencies() {
+		agencyFilter = '';
+		await triggerSearch();
+	}
+
 	// Clear all filters and go back to the default window
 	async function clearFilters() {
 		searchTerm = '';
@@ -227,7 +240,25 @@
 	<PageHeader
 		title="Enforcement Notices"
 		subtitle="Browse enforcement notices and improvement notices"
-	/>
+	>
+		{#snippet actions()}
+			{#if agencyFilter}
+				<span
+					class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-sm text-ink"
+					data-testid="agency-chip"
+				>
+					Agency: {agencyCode.toUpperCase()}
+					<button
+						type="button"
+						class="text-brand hover:text-brand-strong"
+						onclick={showAllAgencies}
+					>
+						Show all
+					</button>
+				</span>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	<!-- Over the cap: the search wasn't loaded -->
 	{#if $noticesState.cappedCount !== null}

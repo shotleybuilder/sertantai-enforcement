@@ -9,6 +9,14 @@ import NoticesPage from './+page.svelte';
 import { clearKept } from '$lib/data/http';
 
 vi.mock('$app/env', () => ({ browser: true }));
+const nav = vi.hoisted(() => ({ url: new URL('http://localhost/notices') }));
+vi.mock('$app/state', () => ({
+	page: {
+		get url() {
+			return nav.url;
+		}
+	}
+}));
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 const notice = (id: string) => ({
@@ -28,7 +36,10 @@ beforeEach(() => {
 	vi.stubGlobal('fetch', fetchMock);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+	vi.unstubAllGlobals();
+	nav.url = new URL('http://localhost/notices');
+});
 
 describe('Notices page', () => {
 	it('opens on the default window', async () => {
@@ -67,5 +78,37 @@ describe('Notices page', () => {
 		// The default window is still held in memory, so Clear makes no request.
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		expect(screen.getByTestId('notices-scope')).toHaveTextContent(/last 12 months/);
+	});
+
+	it('?agency=<code> opens filtered to that agency, with a chip', async () => {
+		nav.url = new URL('http://localhost/notices?agency=hse');
+		fetchMock.mockImplementation(async (url: string) =>
+			url.includes('/api/agencies')
+				? ok({ data: [{ id: 'agency-hse', code: 'hse', name: 'HSE' }] })
+				: ok({ count: 1, capped: false, rows: [notice('N-1')] })
+		);
+		render(NoticesPage);
+
+		await waitFor(() => expect(screen.getByTestId('agency-chip')).toHaveTextContent(/HSE/));
+		const noticeCalls = fetchMock.mock.calls
+			.map((c) => String(c[0]))
+			.filter((u) => u.includes('/api/notices'));
+		expect(noticeCalls).toEqual(['http://localhost:4002/api/notices?agency=agency-hse']);
+	});
+
+	it('an unknown ?agency= code opens the default window', async () => {
+		nav.url = new URL('http://localhost/notices?agency=nope');
+		fetchMock.mockImplementation(async (url: string) =>
+			url.includes('/api/agencies')
+				? ok({ data: [{ id: 'agency-hse', code: 'hse', name: 'HSE' }] })
+				: ok({ count: 1, capped: false, rows: [notice('N-1')] })
+		);
+		render(NoticesPage);
+
+		await waitFor(() => expect(screen.getByTestId('notices-scope')).toBeInTheDocument());
+		expect(screen.queryByTestId('agency-chip')).toBeNull();
+		expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain(
+			'http://localhost:4002/api/notices'
+		);
 	});
 });
