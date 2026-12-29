@@ -150,8 +150,10 @@ config :ehs_enforcement, Oban,
   repo: EhsEnforcement.Repo,
   # Cron runs the scheduled actions (AshOban adds their crontab). The Pruner
   # keeps completed, cancelled and discarded jobs for 7 days (session
-  # 2026-11-28-metrics-refresh-trigger, #22).
-  plugins: [{Oban.Plugins.Cron, []}, {Oban.Plugins.Pruner, max_age: 604_800}]
+  # 2026-11-28-metrics-refresh-trigger, #22). Oban 2.24's top-level service
+  # keys, in place of the deprecated Oban.Plugins.* (session 2026-12-01-oban-2-24).
+  cron: [crontab: []],
+  pruner: [max_age: {7, :days}]
 
 # Scheduled actions switched off: their workers are dropped from the crontab
 # AshOban builds (EhsEnforcement.Application.oban_config/0). The live HSE

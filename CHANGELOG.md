@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - A case or notice that HSE takes off its register is now archived, so it leaves the published data at the next release. Before, it stayed live. For operators: the HSE raw load counts it as `withdrawn` and `archived`. A record with an AI enrichment is kept, with a warning. If HSE publishes an archived record again, it is counted as `returned` and left archived, where before it was logged as an error. Restore it with `:unarchive` if it should come back (`0529ddbd`).
 
+### Changed
+
+- For operators: Oban 2.24 and ash_oban 0.10.3 (held at 2.20 since #12). The release carries Oban's v14 migration, which adds the `suspended` job state in `workbench` and `public`; it runs at the deploy's `--migrate`, before the new admin image starts work. The cron and pruner settings use Oban 2.24's top-level keys; the schedules are unchanged (`2026-12-01-oban-2-24`).
+
 ### Removed
 
 - For operators: Phoenix's own asset pipeline (`assets/`, the hex `tailwind`, `esbuild` and `heroicons` packages, `mix assets.*`), left over from the LiveView UI. Nothing rendered through it. The image build no longer downloads Tailwind or esbuild from GitHub, which stopped the 0.3.8 build on 2026-12-28 (`2026-12-28-retire-phoenix-assets`).

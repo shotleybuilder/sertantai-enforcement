@@ -10,10 +10,12 @@ defmodule EhsEnforcement.Enforcement.HseRawScheduleTest do
   @moduletag :capture_log
 
   defp crontab do
-    {Oban.Plugins.Cron, opts} =
-      List.keyfind(EhsEnforcement.Application.oban_config()[:plugins], Oban.Plugins.Cron, 0)
+    config = EhsEnforcement.Application.oban_config()
+    # One crontab, under the top-level :cron key (Oban 2.24), none in :plugins
+    refute Enum.any?(config[:plugins] || [], &match?({Oban.Plugins.Cron, _}, &1))
+    refute Enum.any?(config[:plugins] || [], &match?({Oban.Cron, _}, &1))
 
-    Enum.map(opts[:crontab], &{elem(&1, 0), elem(&1, 1)})
+    Enum.map(config[:cron][:crontab], &{elem(&1, 0), elem(&1, 1)})
   end
 
   describe "the crontab" do

@@ -118,9 +118,8 @@ defmodule EhsEnforcement.MixProject do
       # Backup pure Elixir SAT solver (can be removed if PicoSAT works)
       {:simple_sat, "~> 0.1"},
       # Background job processing for Ash
-      # 0.10.3+ needs oban 2.24 and its v14 migration (parked; session 2026-12-01-dependency-upgrades)
-      {:ash_oban, "~> 0.10.0"},
-      {:oban, "~> 2.20.0"},
+      {:ash_oban, "~> 0.10.3"},
+      {:oban, "~> 2.24"},
       # Event tracking for Ash
       {:ash_events, "~> 0.8"},
       # Documentation generation

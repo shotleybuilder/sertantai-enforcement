@@ -69,15 +69,15 @@ defmodule EhsEnforcement.Application do
     :ehs_enforcement
     |> Application.fetch_env!(:ash_domains)
     |> AshOban.config(Application.fetch_env!(:ehs_enforcement, Oban))
-    |> Keyword.update(:plugins, [], fn plugins -> Enum.map(plugins, &drop_off(&1, off)) end)
+    |> Keyword.update(:cron, [], &drop_off(&1, off))
   end
 
-  defp drop_off({Oban.Plugins.Cron, opts}, off) do
-    crontab = Enum.reject(opts[:crontab] || [], fn entry -> elem(entry, 1) in off end)
-    {Oban.Plugins.Cron, Keyword.put(opts, :crontab, crontab)}
+  # The crontab is under Oban 2.24's top-level `:cron` key (config.exs).
+  defp drop_off(opts, off) do
+    Keyword.update(opts, :crontab, [], fn crontab ->
+      Enum.reject(crontab, fn entry -> elem(entry, 1) in off end)
+    end)
   end
-
-  defp drop_off(plugin, _off), do: plugin
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.

@@ -5,10 +5,9 @@ import Config
 config :ehs_enforcement, :admin_actor_plug, EhsEnforcementWeb.Plugs.AdminStandIn
 config :ehs_enforcement, :admin_stand_in_login, "test-admin"
 
-config :ehs_enforcement, Oban,
-  testing: :manual,
-  # Disable all plugins including Cron in test environment
-  plugins: []
+# Manual testing mode starts no queues, cron or pruner; AshOban still builds
+# the crontab (the schedule tests read it).
+config :ehs_enforcement, Oban, testing: :manual
 
 # Set the environment
 config :ehs_enforcement, :environment, :test
