@@ -129,8 +129,9 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoaderTest do
     end
   end
 
-  describe "an update that can't find its case (#41)" do
-    test "is counted as an error, not an update", %{tmp_dir: store, agency: hse} do
+  describe "a body for an archived case (#41)" do
+    test "is counted as returned and left archived, not as an update",
+         %{tmp_dir: store, agency: hse} do
       # An archived HSE case still holds the unique key, but reads hide it
       offender = EhsEnforcement.ArchivalFixtures.offender("Archived Case Ltd")
       archived = EhsEnforcement.ArchivalFixtures.case_for(hse, offender, "4900001")
@@ -138,8 +139,10 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoaderTest do
 
       HseRawStore.put_case(store)
 
-      assert {:ok, %{cases: 1, created: 0, updated: 0, errors: 1}} =
+      assert {:ok, %{cases: 1, created: 0, updated: 0, returned: 1, errors: 0}} =
                RawLoader.run(store, test_actor())
+
+      assert is_nil(hse_case_by_id(hse, "4900001"))
     end
   end
 
@@ -267,6 +270,93 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoaderTest do
       assert hse_cases() == []
       assert hse_notices() == []
     end
+
+    test "archives the held case and its offences", %{tmp_dir: store} do
+      id = HseRawStore.put_case(store)
+      assert {:ok, %{created: 1}} = RawLoader.run(store, test_actor())
+      held = case_by_id(id)
+      assert offence_ids(held) != []
+
+      withdraw(store, "case", id)
+
+      assert {:ok, %{cases: 1, withdrawn: 1, archived: 1, errors: 0}} =
+               RawLoader.run(store, test_actor())
+
+      assert is_nil(case_by_id(id))
+      assert offence_ids(held) == []
+      assert archived?(Case, held.id)
+    end
+
+    test "archives the held notice", %{tmp_dir: store} do
+      id = HseRawStore.put_notice(store)
+      assert {:ok, %{errors: 0}} = RawLoader.run(store, test_actor())
+      held = notice_by_id(id)
+      assert held
+
+      HseRawStore.put(store, "notice", id, nil, "changed")
+
+      assert {:ok, %{notices: 1, withdrawn: 1, archived: 1, errors: 0}} =
+               RawLoader.run(store, test_actor())
+
+      assert is_nil(notice_by_id(id))
+      assert archived?(Notice, held.id)
+    end
+
+    test "keeps a held case that has an enrichment, with a warning", %{tmp_dir: store} do
+      id = HseRawStore.put_case(store)
+      assert {:ok, %{created: 1}} = RawLoader.run(store, test_actor())
+      held = case_by_id(id)
+
+      {:ok, _} =
+        Enforcement.create_enrichment(
+          %{case_id: held.id, layperson_summary: "x", model_version: "m"},
+          actor: test_actor()
+        )
+
+      withdraw(store, "case", id)
+
+      log =
+        ExUnit.CaptureLog.capture_log([level: :warning], fn ->
+          assert {:ok, %{withdrawn: 1, archived: 0, errors: 0}} =
+                   RawLoader.run(store, test_actor())
+        end)
+
+      assert log =~ "has an enrichment, so it is kept"
+      assert case_by_id(id)
+      assert offence_ids(held) != []
+    end
+
+    test "a body again for an archived case leaves it archived, with a warning",
+         %{tmp_dir: store} do
+      id = HseRawStore.put_case(store)
+      assert {:ok, %{created: 1}} = RawLoader.run(store, test_actor())
+      held = case_by_id(id)
+      withdraw(store, "case", id)
+      assert {:ok, %{archived: 1}} = RawLoader.run(store, test_actor())
+
+      HseRawStore.put_case(store, HseRawStore.fixture("case_detail.json"), "changed")
+
+      log =
+        ExUnit.CaptureLog.capture_log([level: :warning], fn ->
+          assert {:ok, %{cases: 1, returned: 1, created: 0, updated: 0, errors: 0}} =
+                   RawLoader.run(store, test_actor())
+        end)
+
+      assert log =~ "left archived"
+      refute log =~ "failed"
+      assert is_nil(case_by_id(id))
+      assert archived?(Case, held.id)
+    end
+  end
+
+  # HSE's current body for the case becomes null; its other files stay.
+  defp withdraw(store, kind, id), do: HseRawStore.put(store, kind, id, nil, "changed")
+
+  defp archived?(resource, id) do
+    resource
+    |> Ash.Query.for_read(:read_archived, %{}, actor: test_actor())
+    |> Ash.Query.filter(id == ^id and not is_nil(archived_at))
+    |> Ash.exists?()
   end
 
   describe "untrusted input" do

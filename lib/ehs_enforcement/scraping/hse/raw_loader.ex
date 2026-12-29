@@ -16,6 +16,12 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
     `NoticeProcessor.process_enriched/2` and `upsert_notice_from_processed/2`.
   - **A record that fails** is logged and counted, and the cursor still moves
     past it: it loads again when its file changes, or on a `reset`.
+  - **A withdrawal** (HSE's current body is `null`) archives the held case or
+    notice with its offences, so the next release unpublishes it; a record
+    with an enrichment is kept, with a warning. **A return** (a body again for
+    an archived record) leaves it archived, with a warning: nothing records
+    who archived a row, so a person's archive (a duplicate, say) is never
+    undone here. Restore it with `:unarchive` if it should come back.
   """
 
   require Logger
@@ -29,6 +35,7 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
     RawStore
   }
 
+  alias EhsEnforcement.Enforcement.{Case, Enrichment, Notice, Offence}
   alias EhsEnforcement.Scraping.RawStoreCursor
 
   @cursor "hse"
@@ -99,7 +106,17 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
     end
   end
 
-  defp empty_counts, do: %{cases: 0, notices: 0, created: 0, updated: 0, withdrawn: 0, errors: 0}
+  defp empty_counts,
+    do: %{
+      cases: 0,
+      notices: 0,
+      created: 0,
+      updated: 0,
+      withdrawn: 0,
+      archived: 0,
+      returned: 0,
+      errors: 0
+    }
 
   defp tally(acc, {kind, _dir}, result) do
     key = if kind == :case, do: :cases, else: :notices
@@ -109,6 +126,8 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
       :created -> Map.update!(acc, :created, &(&1 + 1))
       :updated -> Map.update!(acc, :updated, &(&1 + 1))
       :withdrawn -> Map.update!(acc, :withdrawn, &(&1 + 1))
+      :archived -> acc |> Map.update!(:withdrawn, &(&1 + 1)) |> Map.update!(:archived, &(&1 + 1))
+      :returned -> Map.update!(acc, :returned, &(&1 + 1))
       :error -> Map.update!(acc, :errors, &(&1 + 1))
     end
   end
@@ -118,7 +137,8 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
   defp load(store, {:case, dir}, actor) do
     with {:ok, %{} = detail} <- read_detail(store, dir, "case.json.gz"),
          {:ok, breaches} <- RawStore.read_json(store, Path.join(dir, "breaches.json.gz")),
-         {:ok, linked} <- RawStore.read_json(store, Path.join(dir, "linked.json.gz")) do
+         {:ok, linked} <- RawStore.read_json(store, Path.join(dir, "linked.json.gz")),
+         :ok <- not_archived(Case, dir, actor) do
       basic = CaseScraper.basic_from_detail(detail)
       related = CaseScraper.related_from(linked, basic.regulator_id)
       details = CaseScraper.details_from(detail, List.wrap(breaches), related)
@@ -128,6 +148,8 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
       |> CaseProcessor.process_and_create_case(actor)
       |> case_result(dir)
     else
+      {:withdrawn, ^dir} -> withdraw(Case, dir, actor)
+      {:returned, ^dir} -> returned(dir)
       other -> failed(dir, other)
     end
   end
@@ -135,6 +157,7 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
   defp load(store, {:notice, dir}, actor) do
     with {:ok, %{} = detail} <- read_detail(store, dir, "notice.json.gz"),
          {:ok, breaches} <- RawStore.read_json(store, Path.join(dir, "breaches.json.gz")),
+         :ok <- not_archived(Notice, dir, actor),
          notice =
            detail
            |> NoticeScraper.basic_from_detail()
@@ -144,6 +167,8 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
          {:ok, result, _notice} <- NoticeProcessor.upsert_notice_from_processed(processed, actor) do
       result
     else
+      {:withdrawn, ^dir} -> withdraw(Notice, dir, actor)
+      {:returned, ^dir} -> returned(dir)
       other -> failed(dir, other)
     end
   end
@@ -165,15 +190,113 @@ defmodule EhsEnforcement.Scraping.Hse.RawLoader do
     end
   end
 
-  defp failed(_dir, {:withdrawn, dir}) do
-    Logger.warning("HSE raw load: #{dir} withdrawn by HSE (its current body is null); skipped")
-    :withdrawn
-  end
-
   defp failed(dir, other) do
     Logger.error("HSE raw load: #{dir} failed: #{inspect(other, limit: 20)}")
     :error
   end
+
+  # ── Withdrawals and returns ──────────────────────────────────────────────
+
+  defp withdraw(resource, dir, actor) do
+    case held(resource, dir, actor) do
+      {:ok, nil} ->
+        withdrawn(dir, "nothing held; skipped")
+
+      {:ok, record} ->
+        if enriched?(resource, record, actor),
+          do: withdrawn(dir, "the held record has an enrichment, so it is kept"),
+          else: archive(resource, record, dir, actor)
+
+      {:error, error} ->
+        failed(dir, {:error, error})
+    end
+  end
+
+  defp withdrawn(dir, what) do
+    Logger.warning("HSE raw load: #{dir} withdrawn by HSE (its current body is null); #{what}")
+    :withdrawn
+  end
+
+  # The offences first: the record's NoLiveChildren guard refuses while they're live.
+  defp archive(resource, record, dir, actor) do
+    [resource, Offence]
+    |> Ash.transact(fn ->
+      with :ok <- archive_offences(resource, record, actor),
+           :ok <- Ash.destroy(record, actor: actor),
+           do: :archived
+    end)
+    |> case do
+      {:ok, :archived} ->
+        Logger.warning("HSE raw load: #{dir} withdrawn by HSE; the held record is archived")
+        :archived
+
+      other ->
+        failed(dir, other)
+    end
+  end
+
+  defp archive_offences(resource, record, actor) do
+    Offence
+    |> Ash.Query.do_filter([{parent_key(resource), record.id}])
+    |> Ash.read(actor: actor)
+    |> case do
+      {:ok, offences} ->
+        Enum.reduce_while(offences, :ok, fn offence, :ok ->
+          case Ash.destroy(offence, actor: actor) do
+            :ok -> {:cont, :ok}
+            {:error, error} -> {:halt, {:error, error}}
+          end
+        end)
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  # A body again for a record that's archived (by a withdrawal, or by a
+  # person): left archived, since nothing says which.
+  defp not_archived(resource, dir, actor) do
+    case held_archived(resource, dir, actor) do
+      {:ok, nil} -> :ok
+      {:ok, _record} -> {:returned, dir}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp returned(dir) do
+    Logger.warning(
+      "HSE raw load: #{dir} has a body again but the held record is archived; left archived " <>
+        "(restore it with :unarchive if it should come back)"
+    )
+
+    :returned
+  end
+
+  defp held(resource, dir, actor) do
+    id = Path.basename(dir)
+
+    resource
+    |> Ash.Query.filter(regulator_id == ^id and agency.code == :hse)
+    |> Ash.read_one(actor: actor)
+  end
+
+  defp held_archived(resource, dir, actor) do
+    id = Path.basename(dir)
+
+    resource
+    |> Ash.Query.for_read(:read_archived, %{}, actor: actor)
+    |> Ash.Query.filter(regulator_id == ^id and agency.code == :hse and not is_nil(archived_at))
+    |> Ash.read_one()
+  end
+
+  defp enriched?(resource, record, actor) do
+    Enrichment
+    |> Ash.Query.do_filter([{parent_key(resource), record.id}])
+    |> Ash.exists?(actor: actor)
+  end
+
+  defp parent_key(Case), do: :case_id
+  defp parent_key(Notice), do: :notice_id
 
   # ── The cursor ───────────────────────────────────────────────────────────
 
