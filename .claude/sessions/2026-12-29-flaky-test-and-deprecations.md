@@ -37,11 +37,11 @@ Close #11 with proof, and leave CI with no deprecation warnings that come from t
 
 ## Todo
 
-- ⬜ Build: `dead_bulk_actions_test` loads its modules before the refutes
-- ⬜ Verify: the ORR parser test ×10 random seeds; the full suite ×2 random seeds
-- ⬜ Build: `ci.yml` actions to current majors (release notes read; checkout, cache, setup-node)
+- ✅ Build: `dead_bulk_actions_test` loads its modules before the refutes
+- ✅ Verify: the ORR parser test ×10 random seeds; the full suite ×2 random seeds
+- ✅ Build: `ci.yml` actions to current majors (release notes read; checkout, cache, setup-node)
 - ⬜ Verify (after Jason's push go): CI green with no Node 20 deprecation annotation
-- ⬜ Build: roadmap rows (deprecations row rewritten to what was found; both ticked)
+- ✅ Build: roadmap rows (deprecations row rewritten to what was found; both ticked)
 - ⬜ Close: `/sertantai:session-close`; on Jason's go, comment on and close #11 with `2e384dcf` and this session's commit
 
 ## Runs that write
@@ -52,6 +52,9 @@ Commits by path. Jason's go: the push; the #11 comment and close; the hub heads-
 
 | # | Finding | Triage | Fix |
 |---|---|---|---|
+| 1 | #11 was fixed by `2e384dcf` (2026-11-28) and never closed. Proof: the ORR test passes 10/10 random seeds (4304, 1364, 18005, 7014, 9342, 29940, 16971, 595, 26837, 13557); the full admin suite passes with seeds 15919 and 8752 (1,663 each). `dead_bulk_actions_test` refuted `function_exported?` on unloaded modules (vacuous). | Fixed | `02e6a0ec` (loads first; a live-interface control) |
+| 2 | The deprecations row was out of date: `xref: [exclude: …]` gone from `mix.exs`, yamerl's `catch` warning gone. CI's own deprecation was Node 20 for `actions/checkout@v4`/`cache@v4`. The remaining CI warnings are deps' type warnings (ash_cookie_consent `get_session/2`, `merge_consents/2`; ash_json_api `router.ex:39`; sentry `metrics.ex:120`), upstream. | Fixed the Node 20 part; deps upstream | `02e6a0ec` (checkout v7, cache v6, setup-node v7) |
+| 3 | The hub's `ci.yml` and `fleet-status.yml` pin `actions/checkout@v4`, with the same Node 20 deprecation fleet-wide. | Parked: a heads-up to the hub (Jason's go) | — |
 
 ## Parking
 
