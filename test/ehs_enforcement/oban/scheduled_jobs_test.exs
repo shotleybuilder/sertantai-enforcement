@@ -116,7 +116,7 @@ defmodule EhsEnforcement.Oban.ScheduledJobsTest do
     test "its worker runs the refresh as the system and returns :ok" do
       assert :ok =
                perform_job(
-                 EhsEnforcement.Enforcement.Metrics.AshOban.Worker.WeeklyMetricsRefresh,
+                 EhsEnforcement.Enforcement.Metrics.AshOban.Worker.Metrics,
                  %{}
                )
     end

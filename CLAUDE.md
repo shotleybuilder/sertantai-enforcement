@@ -355,7 +355,7 @@ This is a Phoenix LiveView application for collecting and managing UK environmen
 - **Database**: PostgreSQL (via Ecto and Ash)
 - **HTTP Client**: Req (0.7: decompression and non-JSON decoding are opt-in) for external API calls
 - **Phoenix 1.7+** - Web framework
-- **Ash 3.43** (at least 3.43.1, the fleet advisory floor; #47, #55, #69) - Data modeling and business logic framework (Oban 2.24 and ash_oban 0.10.3 since 2026-12-29, with Oban's v14 migration; its cron and pruner are top-level `cron:`/`pruner:` keys in `config/config.exs`)
+- **Ash 3.43** (at least 3.43.1, the fleet advisory floor; #47, #55, #69) - Data modeling and business logic framework (Oban 2.24 and ash_oban 0.10.3 since 2026-12-29, with Oban's v14 migration; its cron and pruner are top-level `cron:`/`pruner:` keys in `config/config.exs`). Cron jobs log the fleet's `[scheduled] job=enforcement.<name> status=…` line (`Sertantai.ScheduledLog`, a fleet copy in `lib/sertantai/`; stack's digest reads it, #56). The name is the AshOban worker's last segment (`worker_module_name`), and never changes once stack knows it
 - **Ash Phoenix** - Phoenix integration for Ash
 - **LiveView 1.2** - only `Phoenix.Component`, for the error pages (no LiveViews, layouts or CoreComponents since 2026-12-28)
 - **Ecto/PostgreSQL** - Database layer

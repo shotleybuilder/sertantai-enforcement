@@ -418,7 +418,7 @@ defmodule EhsEnforcement.Enforcement.Notice do
         action(:scrape_sepa_penalties)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Notice.AshOban.Worker.MonthlyScrapeSepa)
+        worker_module_name(EhsEnforcement.Enforcement.Notice.AshOban.Worker.Sepa)
       end
 
       # Monthly on the 15th at 7 AM (after CAA prosecutions)
@@ -426,7 +426,7 @@ defmodule EhsEnforcement.Enforcement.Notice do
         action(:scrape_caa_undertakings)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Notice.AshOban.Worker.MonthlyScrapeCAA)
+        worker_module_name(EhsEnforcement.Enforcement.Notice.AshOban.Worker.CaaUndertakings)
       end
 
       # Weekly on Wednesday at 6 AM
@@ -434,7 +434,7 @@ defmodule EhsEnforcement.Enforcement.Notice do
         action(:scrape_fra_notices)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Notice.AshOban.Worker.WeeklyScrapeFra)
+        worker_module_name(EhsEnforcement.Enforcement.Notice.AshOban.Worker.Fra)
       end
     end
   end

@@ -621,7 +621,7 @@ defmodule EhsEnforcement.Enforcement.Case do
         action(:load_hse_raw)
         queue(:scraping)
         max_attempts(1)
-        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.LoadHseRaw)
+        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.HseRaw)
       end
 
       # The two live HSE scrapes are switched off, not deleted:
@@ -648,7 +648,7 @@ defmodule EhsEnforcement.Enforcement.Case do
         action(:scrape_ea_cases)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.ScheduledScrapeEa)
+        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.Ea)
       end
 
       # Weekly on Tuesday at 5 AM
@@ -656,7 +656,7 @@ defmodule EhsEnforcement.Enforcement.Case do
         action(:scrape_nrw_cases)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.WeeklyScrapeNrw)
+        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.Nrw)
       end
 
       # Monthly on the 15th at 6 AM
@@ -664,7 +664,7 @@ defmodule EhsEnforcement.Enforcement.Case do
         action(:scrape_caa_prosecutions)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.MonthlyScrapeCAA)
+        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.Caa)
       end
 
       # Monthly on the 1st at 6 AM (after SEPA at 5 AM)
@@ -672,7 +672,7 @@ defmodule EhsEnforcement.Enforcement.Case do
         action(:scrape_opss_cases)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.MonthlyScrapeOpss)
+        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.Opss)
       end
 
       # Monthly on the 1st at 7 AM (after OPSS)
@@ -680,7 +680,7 @@ defmodule EhsEnforcement.Enforcement.Case do
         action(:scrape_orr_prosecutions)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.MonthlyScrapeOrr)
+        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.Orr)
       end
 
       # Monthly on the 15th at 8 AM (after CAA)
@@ -688,7 +688,7 @@ defmodule EhsEnforcement.Enforcement.Case do
         action(:scrape_mca_prosecutions)
         queue(:scraping)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.MonthlyScrapesMca)
+        worker_module_name(EhsEnforcement.Enforcement.Case.AshOban.Worker.Mca)
       end
     end
   end

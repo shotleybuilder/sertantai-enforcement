@@ -33,6 +33,11 @@ defmodule EhsEnforcement.Application do
     # (docs-dev/architecture/admin-production-split.md §4.1).
     oban = if EhsEnforcement.Role.admin?(), do: [oban_child()], else: []
 
+    # One "[scheduled] job=enforcement.<name> ..." line per cron run, for
+    # stack's ops digest (#56; the fleet's Sertantai.ScheduledLog). Attached
+    # before Oban starts. The name is the AshOban worker's last segment.
+    if EhsEnforcement.Role.admin?(), do: :ok = Sertantai.ScheduledLog.attach("enforcement")
+
     # The tenant image verifies the hub session's JWTs against auth's JWKS; the
     # admin image never does (oauth2-proxy signs it in) and can't reach auth.
     # The test env starts it in both roles: the admin run includes the :tenant tests.

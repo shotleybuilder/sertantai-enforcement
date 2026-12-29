@@ -265,7 +265,7 @@ defmodule EhsEnforcement.Enforcement.Metrics do
         action(:scheduled_refresh)
         queue(:metrics)
         max_attempts(3)
-        worker_module_name(EhsEnforcement.Enforcement.Metrics.AshOban.Worker.WeeklyMetricsRefresh)
+        worker_module_name(EhsEnforcement.Enforcement.Metrics.AshOban.Worker.Metrics)
       end
     end
   end

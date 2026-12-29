@@ -22,11 +22,11 @@ defmodule EhsEnforcement.Enforcement.HseRawScheduleTest do
     test "loads the raw store hourly and leaves the live HSE scrapes out" do
       workers = Enum.map(crontab(), &elem(&1, 1))
 
-      assert {"20 * * * *", CaseWorker.LoadHseRaw} in crontab()
+      assert {"20 * * * *", CaseWorker.HseRaw} in crontab()
       refute CaseWorker.ScheduledScrapeHse in workers
       refute CaseWorker.WeeklyScrapeDeep in workers
       # The rest stay on
-      assert CaseWorker.ScheduledScrapeEa in workers
+      assert CaseWorker.Ea in workers
     end
 
     test "the switched-off schedules still exist on Case" do
