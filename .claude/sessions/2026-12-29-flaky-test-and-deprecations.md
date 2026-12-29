@@ -1,0 +1,61 @@
+---
+session: Flaky test and CI deprecations
+type: bugfix
+status: active
+opened: 2026-12-29
+version: "0.4"
+issue: "#11"
+plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md
+---
+
+# Session: Flaky test and CI deprecations (ACTIVE)
+
+Plan approved by Jason 2026-12-29 (`~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md`).
+
+## Problem
+
+Two v0.4 Should rows: #11 (the `OrrAiPdfParser` "module exports expected functions" test fails when the module isn't loaded yet) and the deprecations CI shows since the toolchain move. Exploring found #11 fixed by `2e384dcf` (2026-11-28) but never closed, with one vacuous `refute function_exported?` left in `dead_bulk_actions_test.exs`; and the deprecations row out of date (xref and yamerl gone), with CI now warning that `actions/checkout@v4` and `actions/cache@v4` target Node 20.
+
+## Aim
+
+Close #11 with proof, and leave CI with no deprecation warnings that come from this repo.
+
+## Scope
+
+- **In:** `test/ehs_enforcement/enforcement/dead_bulk_actions_test.exs`; `.github/workflows/ci.yml`; `.claude/versions/v0.4.md`; CHANGELOG only if something qualifies.
+- **Out:** the deps' type warnings (upstream), `lib/`, the hub's workflows, the two-pass migrate's "redefining module" lines.
+- **Image role:** none. **Cross-service:** none (a hub heads-up message, on Jason's go).
+
+## Pass rule
+
+1. `orr_ai_pdf_parser_test.exs` passes 10/10 random seeds; the full admin suite passes twice with random seeds.
+2. `dead_bulk_actions_test.exs` loads its modules before its refutes, and passes.
+3. CI on the pushed commit is green with no "Node.js 20 is deprecated" annotation.
+4. The profile's backend checks pass (frontend untouched).
+
+**The stop:** the flake reappears with the module loaded; an action's new major needs more than version pins; half the time box (45 minutes).
+
+## Todo
+
+- ⬜ Build: `dead_bulk_actions_test` loads its modules before the refutes
+- ⬜ Verify: the ORR parser test ×10 random seeds; the full suite ×2 random seeds
+- ⬜ Build: `ci.yml` actions to current majors (release notes read; checkout, cache, setup-node)
+- ⬜ Verify (after Jason's push go): CI green with no Node 20 deprecation annotation
+- ⬜ Build: roadmap rows (deprecations row rewritten to what was found; both ticked)
+- ⬜ Close: `/sertantai:session-close`; on Jason's go, comment on and close #11 with `2e384dcf` and this session's commit
+
+## Runs that write
+
+Commits by path. Jason's go: the push; the #11 comment and close; the hub heads-up. No DB writes, images or deploy.
+
+## Findings
+
+| # | Finding | Triage | Fix |
+|---|---|---|---|
+
+## Parking
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
