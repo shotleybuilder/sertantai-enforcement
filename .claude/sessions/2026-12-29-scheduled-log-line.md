@@ -85,8 +85,8 @@ Commits by path. Jason's go: the push; the #56 comment and close; the stack mess
 
 ## Parking
 
-- The stack note (Jason's go): the 5 new names and their gaps (sepa, mca and caa_undertakings 32d; fra and metrics 8d); the 6 known names unchanged, with `caa` now logged; `LEGACY_LINE` can go once the standard lines show; the standard's example `enforcement.weekly_scrape_nrw` should be corrected.
-- #56: comment and close (Jason's go).
+- The stack note: raised as shotleybuilder/sertantai-stack#33 on Jason's go (2026-12-29). It covers the 5 new jobs and their gaps, the unchanged 6, `caa` now logged, retiring `LEGACY_LINE`, and the standard's example.
+- #56: commented and closed on Jason's go (2026-12-29).
 - The pre-deploy `oban_jobs` read (Finding 3).
 
 ## Agent use
