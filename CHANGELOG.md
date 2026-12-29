@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A case or notice that HSE takes off its register is now archived, so it leaves the published data at the next release. Before, it stayed live. For operators: the HSE raw load counts it as `withdrawn` and `archived`. A record with an AI enrichment is kept, with a warning. If HSE publishes an archived record again, it is counted as `returned` and left archived, where before it was logged as an error. Restore it with `:unarchive` if it should come back (`0529ddbd`).
+
 ### Removed
 
 - For operators: Phoenix's own asset pipeline (`assets/`, the hex `tailwind`, `esbuild` and `heroicons` packages, `mix assets.*`), left over from the LiveView UI. Nothing rendered through it. The image build no longer downloads Tailwind or esbuild from GitHub, which stopped the 0.3.8 build on 2026-12-28 (`2026-12-28-retire-phoenix-assets`).
