@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- For operators: `docs/ai-processing.md`, the AI processing annex (#68). It lists enforcement's five AI features: enrichment, plus the CAA, MCA, NRW and ORR parsers. All are off in prod, and none goes on without its annex section, a sub-processor row and sign-off. NRW's weekly scrape uses its regex parser while AI is off.
 - For operators: each scheduled job logs the fleet's standard line, `[scheduled] job=enforcement.<name> status=ok|skipped|failed duration_ms=<n>`, which stack's 07:00 digest reads (#56). The names are `hse_raw`, `ea`, `nrw`, `caa`, `opss`, `orr`, `mca`, `sepa`, `caa_undertakings`, `fra` and `metrics`. The old "Scheduled job <x> completed" lines stay for now. The AshOban workers are renamed to give those names, so before the deploy check that prod has no job in flight under an old worker name (`workbench.oban_jobs`, states available, scheduled, retryable or executing).
 
 ### Fixed

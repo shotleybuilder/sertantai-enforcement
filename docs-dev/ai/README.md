@@ -1,5 +1,7 @@
 # AI Services Architecture
 
+> **The AI processing annex** (`docs/ai-processing.md`, #68, 2026-12-29) lists all five AI features: enrichment, plus the CAA, MCA, NRW and ORR parsers. All are off in prod. None goes on until its annex section is complete, its provider is in stack's `subprocessors.md`, and Jason has signed it off (the fleet policy, `sertantai-hub/devkit/ai/`).
+
 > **NL Query was retired on 2026-11-30** (admin split step 7, #15). Enrichment is the only live AI service. The NL Query parts of this page are kept for history.
 
 This directory documents the AI services and workflows used in the EHS Enforcement application.

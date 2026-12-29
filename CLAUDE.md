@@ -433,6 +433,8 @@ end
 
 ### AI Architecture Overview
 
+**The AI processing annex** (`docs/ai-processing.md`, #68) lists five AI features, all on one client and one provider setting: enrichment (no caller), and the CAA, MCA, NRW and ORR parsers. All are off in prod (`AI_ENRICHMENT_PROVIDER` blank). They all see defendants' names. None goes on until its annex section is complete, its provider is in stack's `subprocessors.md` (with a TRA if it is outside the UK), and Jason has signed it off. A new AI call gets an annex section first.
+
 One AI service exists in this application (NL Query, the Ollama natural-language filter, was retired in split step 7, 2026-11-30):
 
 | Service | Purpose | Provider | Module |
