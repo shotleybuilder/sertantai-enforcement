@@ -46,7 +46,7 @@ jobs:
       frontend: ${{ steps.parts.outputs.frontend }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 50
 
@@ -72,7 +72,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The runner's own PostgreSQL, so no image is pulled: the public.ecr.aws mirror
       # refused with "Data limit exceeded" on 2026-12-24 and twice on 2026-12-25, and Docker
@@ -94,7 +94,7 @@ jobs:
           version-type: strict
 
       - name: Cache dependencies and both builds
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             deps
@@ -104,7 +104,7 @@ jobs:
             ${{ runner.os }}-mix-backend-${{ hashFiles('.tool-versions') }}-
 
       - name: Cache PLT files
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: priv/plts
           key: ${{ runner.os }}-plt-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
@@ -185,10 +185,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .tool-versions
           cache: 'npm'
