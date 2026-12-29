@@ -39,10 +39,10 @@ All of enforcement's AI features are listed in `docs/ai-processing.md`, and the 
 ## Todo
 
 - ⬜ Review: prod read of the AI env names and the enrichments count (Jason's go)
-- ⬜ Build: `docs/ai-processing.md`, the features table and the five sections, from the code
-- ⬜ Build: the off-by-default client test (if missing)
-- ⬜ Build: `docs-dev/ai/README.md`, CLAUDE.md line, CHANGELOG
-- ⬜ Verify: fields checked against the prompt builders; checks pass
+- ✅ Build: `docs/ai-processing.md`, the features table and the five sections, from the code
+- ✅ Build: the off-by-default client test (if missing)
+- ✅ Build: `docs-dev/ai/README.md`, CLAUDE.md line, CHANGELOG
+- ✅ Verify: fields checked against the prompt builders; checks pass
 - ⬜ Close: `/sertantai:session-close`; on Jason's go, the #68 comment and close and the hub note
 
 ## Runs that write
@@ -53,6 +53,9 @@ Commits by path. Jason's go: the prod read (names only), the push, the #68 comme
 
 | # | Finding | Triage | Fix |
 |---|---|---|---|
+| 1 | There are five AI features, not one. Enrichment and the ORR parser have no caller. MCA's parser runs by hand (2010–19). CAA's runs by hand for the legacy PDFs. NRW's is in the weekly scrape, with a regex fallback while AI is off. | Take | Annex (`3fd475b3`) |
+| 2 | The off-by-default test already exists (`client_test.exs:20`: nil, "", "  ", none give `Disabled`). | No change | — |
+| 3 | An enrichment isn't archived with its case, and the HSE loader keeps a withdrawn record that has one. So erasure doesn't reach it yet. | Open question, in the annex | Annex, to do before switching on |
 
 ## Parking
 
