@@ -51,11 +51,11 @@ Enforcement adopts the fleet e2e standard (drift E2E PASS), and its Playwright s
 
 ## Todo
 
-- ⬜ Build: Playwright pin 1.65.2, `sync.sh` copies, `playwright.config.ts`, tsconfig/eslint for `e2e/`
-- ⬜ Build: `e2e/helpers.ts`; `hub-signin.spec.ts` (sign-in, one refresh, refresh failure)
-- ⬜ Build: `access.spec.ts` (signed out, no token 401, each role) and `screens.spec.ts`
-- ⬜ Build: `e2e/README.md` (the run recipe), `test:e2e` script, CLAUDE.md line
-- ⬜ Verify: drift E2E PASS; the frontend checks
+- ✅ Build: Playwright pin 1.65.2, `sync.sh` copies, `playwright.config.ts`, tsconfig/eslint for `e2e/`
+- ✅ Build: `e2e/helpers.ts`; `hub-signin.spec.ts` (sign-in, one refresh, refresh failure)
+- ✅ Build: `access.spec.ts` (signed out, no token 401, each role) and `screens.spec.ts`
+- ✅ Build: `e2e/README.md` (the run recipe), `test:e2e` script, CLAUDE.md line
+- ✅ Verify: drift E2E PASS; the frontend checks
 - ⬜ Verify: the run against auth :4010 (Jason's go; auth session told), users reset
 - ⬜ Close: `/sertantai:session-close`; on Jason's go, push and the #53 comment and close
 
@@ -68,6 +68,9 @@ Commits by path. Jason's go: the auth-session message and auth on :4010; the ten
 | # | Finding | Triage | Fix |
 |---|---|---|---|
 | 1 | Enforcement checks the JWT but no per-app role. Any signed-in hub user reads, and `NoAccess.svelte` is unused. | Parked: a product question for Jason | — |
+| 2 | `sync.sh enforcement --apply` also wrote the design kit's `gridlite-theme.css` (DESIGN drift, #52). | Removed (untracked, my run); it belongs to #52 | — |
+| 3 | The layout loads `/api/session` on every page, by design ("loading never redirects"), so a signed-out public page makes that one call. The draft's "no `/api` call" is now "only `/api/session`". | Take | `access.spec.ts` |
+| 4 | A real refresh needs the hub (:4006) pointed at auth :4010, and `signIn` sets no refresh cookie. So the refresh is stubbed in the browser (`stubRefresh`), testing enforcement's single refresh and retry; the hub's own refresh is in the hub's suite. | Take | `helpers.ts` |
 
 ## Parking
 
