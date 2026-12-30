@@ -16,8 +16,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- On a law's page under Legislation, **View Related Cases** and **View Related Notices** now open Cases and Notices showing only the records that cite that law, with the law's title above the table and **Show all** to clear it. Before, they opened the whole table. For other apps: the cases and notices grid rows (`GET /api/grid/cases|notices/*`) gain one field, `legislation_ids` (`6bb7de09`, `2533a111`).
 - For operators: every admin page fits a phone (390 px). Wide tables and tab rows scroll sideways inside their cards. Before, the duplicates and offender-review tables hid their right-hand columns, and the review tabs pushed the page sideways (#52).
 - The data grids (cases, notices, offenders, offences, legislation) now use Sertantai's colours, and follow dark mode with the rest of the page (#52).
+
+### Security
+
+- Test tooling only: `ws` 8.23.4, past GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr (high), with `minimatch` and `brace-expansion` patched. Nothing shipped used them (`4142c4d2`).
 
 ## [0.3.9] - 2026-12-30
 
