@@ -30,10 +30,6 @@ export const PUBLIC_PAGES = {
 		title: `Contact | ${SITE_NAME}`,
 		description: 'Get in touch with Sertantai Enforcement for support, feedback or enquiries.'
 	},
-	'/docs': {
-		title: `Documentation | ${SITE_NAME}`,
-		description: 'How to search, filter and use UK enforcement data on Sertantai Enforcement.'
-	},
 	'/privacy': {
 		title: `Privacy Policy | ${SITE_NAME}`,
 		description: 'How Sertantai Enforcement collects, uses and protects your information.'

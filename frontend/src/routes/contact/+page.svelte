@@ -219,8 +219,8 @@
 						for frequently asked questions and troubleshooting guides.
 					</p>
 					<p class="text-sm text-brand-strong">
-						For technical documentation, visit our
-						<a href="/docs" class="underline hover:text-brand-strong">Documentation</a> section.
+						For how to use the app, see the
+						<a href="/help" class="underline hover:text-brand-strong">Help</a> pages.
 					</p>
 				</div>
 			</div>

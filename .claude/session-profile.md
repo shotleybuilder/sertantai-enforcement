@@ -54,6 +54,7 @@ All of these pass at 0 since 2026-12-01 (`2026-11-30-blocking-hooks`), and the g
 
 ## Docs
 CLAUDE.md, `docs-dev/` (including `docs-dev/architecture/` and `docs-dev/ai/`), a review standard (`.claude/review-standards/`), `.githooks/README.md`, `~/Desktop/sertantai-stack/docs/ROUTING_ARCHITECTURE.md`. A change to `/api` routes, the auth contract or the public pages names the hub, auth or infrastructure follow-up.
+- **The help pages** (`frontend/src/routes/help/`, since 2026-12-30, #60; hub `devkit/help/README.md` §5): a change to a route named in a help page's `covers` updates that page, and its `verified` date, in the same session.
 
 ## Deploy
 Read by `/sertantai:deploy` (the process: the plugin's `skills/deploy/process.md`).

@@ -35,7 +35,9 @@
 				{ href: '/offences', label: 'Offences' },
 				{ href: '/legislation', label: 'Legislation' }
 			]
-		}
+		},
+		// The fleet help (#60, hub devkit/help/README.md §1): last, as there's no Settings.
+		{ href: '/help', label: 'Help' }
 	];
 
 	// The Apps menu (#52): Hub only. The gated apps need the token's `apps`
@@ -47,7 +49,7 @@
 
 	const footerLinks = [
 		{ href: '/about', label: 'About' },
-		{ href: '/docs', label: 'Docs' },
+		{ href: '/help', label: 'Help' },
 		{ href: '/support', label: 'Support' },
 		{ href: '/contact', label: 'Contact' },
 		{ href: '/privacy', label: 'Privacy' },
