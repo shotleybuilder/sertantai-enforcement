@@ -14,6 +14,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **For a complete overview, see [docs-dev/README.md](docs-dev/README.md)**
 
+**Where docs go** (the fleet docs standard, #59): the root holds only `README.md`, `CLAUDE.md`, `CHANGELOG.md` and `usage-rules.md`. Operator and reference docs go under `docs/`, by kind (`runbooks/`, `archive/`…), and each one gets a line in `docs/README.md`. Developer docs go under `docs-dev/`. drift's DOCS column checks this.
+
 ## 🚀 QUICK START: DEVELOPMENT ENVIRONMENT
 
 **⚠️ IMPORTANT: Always use these scripts to start/stop the development environment!**

@@ -203,7 +203,7 @@ See [CLAUDE.md](./CLAUDE.md) for full Ash framework guidelines.
 
 ### Development Guides
 - [Docker Development Guide](./docs-dev/dev/deployment/current/DOCKER_DEV_GUIDE.md) - Quick reference for docker-compose.dev.yml
-- [Database Setup](./README_DATABASE.md) - PostgreSQL configuration
+- [Database Setup](docs/database-setup.md) - PostgreSQL configuration
 - [Ash Framework Rules](./CLAUDE.md) - Critical Ash patterns and conventions
 
 ### Deployment Documentation

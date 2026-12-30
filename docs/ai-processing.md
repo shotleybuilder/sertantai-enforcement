@@ -1,6 +1,6 @@
 # Enforcement: AI processing annex
 
-*Template from `sertantai-hub/devkit/ai/templates/ai-annex.md`. This is enforcement's copy, filled in (#68). It goes in `docs/README.md` (kind: reference) once that index exists (#59). Not legal advice; for the solicitor.*
+*Template from `sertantai-hub/devkit/ai/templates/ai-annex.md`. This is enforcement's copy, filled in (#68). The docs index, `docs/README.md`, lists it under Reference. Not legal advice; for the solicitor.*
 
 **Status:** draft · **Last checked:** 2026-12-30 · **Policy:** `sertantai-hub/devkit/ai/policy.md` v0.1
 
