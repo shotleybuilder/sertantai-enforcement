@@ -34,7 +34,11 @@ export default defineConfig({
 				mdsvex({
 					extensions: ['.md'],
 					layout: {
-						markdown: fileURLToPath(new URL('./src/lib/layouts/markdown.svelte', import.meta.url))
+						markdown: fileURLToPath(new URL('./src/lib/layouts/markdown.svelte', import.meta.url)),
+						// The fleet help kit (hub devkit/help/README.md §2): every /help page.
+						help: fileURLToPath(
+							new URL('./src/lib/sertantai/help/HelpPage.svelte', import.meta.url)
+						)
 					}
 				})
 			],
