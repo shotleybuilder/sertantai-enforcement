@@ -15,7 +15,7 @@ summary: >
 decisions:
   - what: The admin Apps menu shows Hub, not apps={[]}
     why: "The frontend-design skill: don't pass apps={[]}; admin has no hub session, so nothing gated is granted"
-    result: appSwitcher({ current, urls: { hub } }) in the admin layout
+    result: "appSwitcher({ current, urls: { hub } }) in the admin layout"
   - what: The width check runs on a stubbed API (Jason, 2026-12-30)
     why: A source admin backend starts Oban, which could run a live scrape and write the dev DB
     result: A scratch Playwright script with fixture JSON for every admin endpoint; not committed
