@@ -1,14 +1,39 @@
 ---
 session: End-user help at /help
 type: feature
-status: active
+status: closed
 opened: 2026-12-30
+closed: 2026-12-30
 version: "0.4"
-plan: /var/home/jason/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2026-12-30
+plan: .claude/plans/help-pages.md   # approved 2026-12-30
 issue: "#60"
+outcome: success
+topics: [devkit]
+summary: >
+  The fleet help kit adopted: mdsvex pinned at 0.12.8, the help layout, HelpPage and the contract test, and eight
+  help pages (index, getting started, the table tools, cases, notices, offenders, agencies/offences/legislation,
+  reports), every bold label checked against the source. Help in the header and footer; /docs redirects to /help.
+  drift HELP PASS.
+decisions:
+  - what: /docs becomes a prerendered redirect to /help
+    why: The old page was generic and partly wrong; the redirect keeps old links working
+    result: "docs/+page.ts redirect(308); the footer, contact page, seo and sitemap point at /help"
+  - what: One shared page for the table tools
+    why: Cases, notices, offenders, offences and legislation share GridLite's toolbar; the task pages link to it
+    result: help/tables, linked from each task page
+  - what: No help page for /data
+    why: /data is a redirect to /cases since 2026-12-28
+    result: The plan's provisional data page dropped (F2)
+lessons:
+  - "The shell's grep is a function (ugrep): use /usr/bin/grep in scripted checks, or every label reads as missing"
+  - "A git rm stages the deletion, and a later bare git commit takes it along: commit by path, or check the staged set first"
+artifacts:
+  - frontend/src/routes/help/
+  - frontend/src/lib/sertantai/help/
+  - frontend/src/routes/docs/+page.ts
 ---
 
-# Session: End-user help at /help (ACTIVE)
+# Session: End-user help at /help (CLOSED)
 
 ## Problem
 
@@ -18,13 +43,13 @@ The hub's brief #60 (2026-12-14): give enforcement the fleet's end-user help at 
 
 ## Todo
 
-- ⬜ Build: pin mdsvex 0.12.8, wire the `help` layout, copy `HelpPage` and its test, add the contract test
-- ⬜ Build: read each tenant route and write the help index and task pages, labels checked against the source
-- ⬜ Build: the Help header link, the footer and `/docs` → `/help` redirect, contact and seo links, the layout test
-- ⬜ Build: help routes in the screens spec; the profile's Docs line for `covers`
-- ⬜ Verify: drift HELP PASS; `cmp` of the copies; the label grep; raw-colours; the 390/1280 light/dark width check (screenshots)
-- ⬜ Verify: all frontend checks
-- ⬜ Close: changelog (End users), roadmap ✅, `/sertantai:session-close`; on your go, push and close #60
+- ✅ Build: pin mdsvex 0.12.8, wire the `help` layout, copy `HelpPage` and its test, add the contract test
+- ✅ Build: read each tenant route and write the help index and task pages, labels checked against the source
+- ✅ Build: the Help header link, the footer and `/docs` → `/help` redirect, contact and seo links, the layout test
+- ✅ Build: help routes in the screens spec; the profile's Docs line for `covers`
+- ✅ Verify: drift HELP PASS; `cmp` of the copies; the label grep; raw-colours; the 390/1280 light/dark width check (screenshots)
+- ✅ Verify: all frontend checks
+- ✅ Close: changelog (End users), roadmap ✅, `/sertantai:session-close`; on your go, push and close #60
 
 ## Pass rule (fixed)
 
@@ -84,14 +109,38 @@ The hub's brief #60 (2026-12-14): give enforcement the fleet's end-user help at 
 
 ## Parking list
 
-- ENFORCEMENT-BACKEND-F was seen ×3 on 2026-12-30. The fix shipped in 0.3.9 the same day, so check it stays quiet. Not this session.
+- ENFORCEMENT-BACKEND-F was seen ×3 on 2026-12-30. Its fix shipped in 0.3.9 the same day. → F3, parked, owner Jason (resolve it in GlitchTip once quiet).
 
 ## Findings
 
 | # | Severity | Finding | Triage | Fix |
 |---|---|---|---|---|
+| F1 | Low | `legislation/[id]`'s **View Related Cases** and **View Related Notices** link to `/cases?legislation=<id>` and `/notices?legislation=<id>`, but the grid reads only `?agency=`, so each opens the whole unfiltered table. Found while writing the help. | Parked: a behaviour change, out of scope. The help page doesn't mention the two links. | — |
+| F2 | Note | `/data` is a redirect to `/cases` (retired 2026-12-28), so it got no help page; the plan's provisional `data` page was dropped. Where the records come from is covered in getting-started. | Accepted | — |
+| F3 | Note | ENFORCEMENT-BACKEND-F seen ×3 on 2026-12-30, the day its fix shipped in 0.3.9. | Parked: Jason resolves it in GlitchTip once it stays quiet | — |
 
 ## Agent use
 
 | Agent | Model | Task | Result |
 |---|---|---|---|
+| — | — | none | — |
+
+## Outcome
+
+**Success.** drift HELP is PASS, with every other column unchanged. Commits: `ec63a54f` (the kit and the pages), `d54dafef` (header, footer, `/docs`).
+
+Pass rule:
+1. PASS: drift `--repo enforcement`, HELP PASS, DESIGN and DOCS PASS.
+2. PASS: `cmp` of `HelpPage.svelte` and `HelpPage.test.ts` against the hub masters.
+3. PASS: `help.test.ts` (and `HelpPage.test.ts`): 14 tests.
+4. PASS: every bold label is found in `src/routes`, `src/lib` or the GridLite kits. Three situation lines ("If you can't find a company"…) were unbolded, as they aren't on-screen text.
+5. PASS: `raw-colours.sh` on the new and changed files, no hits.
+6. PASS: 36 of 36 runs (9 routes × 390/1280 × light/dark) had no sideways scroll, one `h1`, one `main`, the Help link and "Last checked", and `/docs` landed on `/help`. The screenshots were checked by eye (tenant Vite, the API stubbed; the server was stopped afterwards).
+7. PASS: `format:check`, `lint` (0 errors, 65 warnings), `check`, `check:admin`, `check:colours`, `test:run` (571 passed, 33 skipped), `build`, `build:admin`. The build has `docs.html` as the redirect, and no help page is prerendered.
+8. NOT DONE: Jason hasn't read the pages yet.
+
+Findings: F1 (legislation detail links don't filter) is parked, low, as a behaviour change; F2 is accepted; F3 is parked with Jason.
+
+Docs: `.claude/session-profile.md`'s Docs line gains the help `covers` rule. There's no cross-repo follow-up: the pages link to the hub's existing `/help`. The hub may want to note that enforcement has adopted, but drift already shows it.
+
+Changelog: Added (end users), help pages at `/help`. Roadmap: the #60 half of the docs row ✅.

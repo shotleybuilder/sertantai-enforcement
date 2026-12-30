@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Help pages at `/help` (#60): how to get started, use the tables (search, filters, saved views), and find cases, notices, offenders, agencies, offences, legislation and reports. **Help** is in the header and the footer. The old Documentation page (`/docs`) now opens Help. Accounts, the team and app access stay in the Sertantai help.
+
 ### Changed
 
 - For operators: the admin site uses the fleet layout (#52). Each page has one title row (its back link and tools there), forms are narrower and data tables full width. Overview is back in the admin header, and the Apps menu leads to the hub. The "Back to Admin" buttons are gone: Overview is in the header.
