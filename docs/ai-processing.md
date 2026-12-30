@@ -2,7 +2,7 @@
 
 *Template from `sertantai-hub/devkit/ai/templates/ai-annex.md`. This is enforcement's copy, filled in (#68). It goes in `docs/README.md` (kind: reference) once that index exists (#59). Not legal advice; for the solicitor.*
 
-**Status:** draft · **Last checked:** 2026-12-29 · **Policy:** `sertantai-hub/devkit/ai/policy.md` v0.1
+**Status:** draft · **Last checked:** 2026-12-30 · **Policy:** `sertantai-hub/devkit/ai/policy.md` v0.1
 
 This annex lists every AI feature in enforcement, as `policy.md` §1 defines them, under the policy's rules. A feature isn't switched on until its section here is complete and Jason has signed it off.
 
@@ -10,7 +10,7 @@ This annex lists every AI feature in enforcement, as `policy.md` §1 defines the
 
 All five features call one client, `EhsEnforcement.AI.Client.get_client/0`, and one setting chooses its provider: `AI_ENRICHMENT_PROVIDER`. The choices are `runpod`, `openai`, `ollama`, `mock` or `none`.
 
-- **In prod**, `config/runtime.exs` reads the setting with no default, and stack's compose passes it blank unless it is set (`SERTANTAI_ENFORCEMENT_AI_ENRICHMENT_PROVIDER`). An unset or blank setting, or `none`, gives `AI.Client.Disabled`. That client sends nothing and answers `{:error, :ai_disabled}`. `test/ehs_enforcement/ai/client_test.exs` pins this.
+- **In prod**, `config/runtime.exs` reads the setting with no default, and stack's compose passes it blank unless it is set (`SERTANTAI_ENFORCEMENT_AI_ENRICHMENT_PROVIDER`). An unset or blank setting, or `none`, gives `AI.Client.Disabled`. That client sends nothing and answers `{:error, :ai_disabled}`. `test/ehs_enforcement/ai/client_test.exs` pins this. **Read on 2026-12-30:** in both prod containers (admin and tenant), `AI_ENRICHMENT_PROVIDER`, `RUNPOD_API_KEY`, `RUNPOD_ENDPOINT` and `OPENAI_API_KEY` are all blank (checked by name, not value), and there are 0 enrichments (`workbench` and `public`). So prod has sent nothing to an AI provider.
 - **The halt rule for every feature:** set the provider blank or `none`, and restart the admin container.
 - **The tenant image** has no AI path. Every feature runs in the admin image, over the working copy.
 - **No tenant's data is involved.** Every input is public regulator material, or records built from it. That is why the tenant's `ai` claim and its gate (`docs/ai-authorisation.md` §4) don't apply. Spongl Ltd decides these purposes itself, so it is likely the controller (policy §3, research R2).
@@ -183,3 +183,4 @@ All five features call one client, `EhsEnforcement.AI.Client.get_client/0`, and 
 | Date | Change | Who |
 |---|---|---|
 | 2026-12-29 | First draft: five features, all off in prod (#68) | Jason, with Claude Code |
+| 2026-12-30 | Prod read: AI settings blank in both containers, 0 enrichments | Jason, with Claude Code |
