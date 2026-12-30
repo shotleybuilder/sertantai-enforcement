@@ -30,3 +30,7 @@ covers: ['/notices']
 ## See one agency's notices
 
 On **Agencies**, select **View Notices** under an agency. **Notices** opens filtered to it. Select **Show all** to remove the filter.
+
+## See the notices under one law
+
+On a law's page under **Legislation**, select **View Related Notices**. **Notices** opens with only the notices that cite it, and shows **Legislation:** with the law's title. Select **Show all** to remove the filter.

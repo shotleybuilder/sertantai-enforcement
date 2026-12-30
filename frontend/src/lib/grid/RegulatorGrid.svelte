@@ -4,7 +4,9 @@
 	 * saved views in localStorage (`viewStorage`), each row's source (`url`) as
 	 * a link to the regulator's page, and a row detail panel. With an
 	 * `agency_id` column it also has the `?agency=` starting filter and its
-	 * chip, and agency ids labelled by code. `link` makes one column a link to
+	 * chip, and agency ids labelled by code. With a `legislation_ids` column it
+	 * has the `?legislation=` starting filter and its chip (session 2026-12-30,
+	 * legislation links). `link` makes one column a link to
 	 * an app page, and `badges` colours a column's values. `totals` adds a
 	 * strip of the count and sums over the rows the grid's filters and search
 	 * select, from enforcement's `totals` kind (session 2026-12-28, grid
@@ -36,10 +38,11 @@
 	import { encodeDescriptor } from '@shotleybuilder/gridlite-adapter-http';
 	import { apiUrl, authFetch } from '$lib/auth/client';
 	import { gridAdapter, type GridAdapter, type GridName } from './adapter';
-	import { agencyFilters, sidebarKey, viewStorage } from './storage';
+	import { agencyFilters, legislationFilters, sidebarKey, viewStorage } from './storage';
 	import { loadAgencies } from '$lib/data/agencies';
+	import { loadTable } from '$lib/data/tables';
 	import { loadSession, session } from '$lib/stores/auth';
-	import type { Agency } from '$lib/db/schema';
+	import type { Agency, Legislation } from '$lib/db/schema';
 
 	type TotalEntry = { label: string; column?: string; format?: (v: unknown) => string };
 
@@ -77,6 +80,10 @@
 	// read ?agency=.
 	// svelte-ignore state_referenced_locally
 	const hasAgency = columns.some((c) => c.name === 'agency_id');
+	// Fixed per page too: grids with a legislation_ids column (cases, notices)
+	// read ?legislation=.
+	// svelte-ignore state_referenced_locally
+	const hasLegislation = columns.some((c) => c.name === 'legislation_ids');
 
 	let ready = $state(false);
 	let error = $state<string | null>(null);
@@ -87,7 +94,11 @@
 	let agencyCode = $state('');
 	let agencyId = $state<string | null>(null);
 	// Fixed at mount: a changed config would reset the grid.
-	let startFilters = $state.raw<ReturnType<typeof agencyFilters>>([]);
+	let legislationId = $state<string | null>(null);
+	let legislationTitle = $state<string | null>(null);
+	let startFilters = $state.raw<
+		(ReturnType<typeof agencyFilters>[number] | ReturnType<typeof legislationFilters>[number])[]
+	>([]);
 	let sidebarVisible = $state(false);
 	let showSaveModal = $state(false);
 	let capturedConfig = $state.raw<ViewConfig | null>(null);
@@ -189,6 +200,22 @@
 				startFilters = agencyFilters(agencyId);
 			}
 
+			// ?legislation=<id> filters at once; its title, for the chip, loads
+			// beside the grid, and a failure leaves the chip's fallback.
+			if (hasLegislation) {
+				const filters = legislationFilters(page.url.searchParams.get('legislation'));
+				if (filters.length > 0) {
+					legislationId = String(filters[0].value);
+					startFilters = [...startFilters, ...filters];
+					loadTable<Legislation>('legislation')
+						.then((rows) => {
+							const law = rows.find((l) => l.id === legislationId);
+							if (law && legislationId) legislationTitle = law.legislation_title;
+						})
+						.catch(() => {});
+				}
+			}
+
 			const storage = viewStorage(get(session) ?? (await loadSession()));
 			await storage.init?.();
 			viewStore = initViewStore(storage, grid);
@@ -208,6 +235,7 @@
 
 	function showAll() {
 		agencyId = null;
+		legislationId = null;
 		gridRef?.setFilters([]);
 	}
 
@@ -235,6 +263,7 @@
 	function viewSelected(e: CustomEvent<{ view: SavedView }>) {
 		const cfg = e.detail.view.config;
 		agencyId = null;
+		legislationId = null;
 		gridRef?.applyConfig({
 			filters: cfg.filters as FilterCondition[],
 			filterLogic: cfg.filterLogic,
@@ -283,6 +312,17 @@
 								data-testid="agency-chip"
 							>
 								Agency: {agencyCode.toUpperCase()}
+								<button type="button" class="text-brand hover:text-brand-strong" onclick={showAll}>
+									Show all
+								</button>
+							</span>
+						{/if}
+						{#if legislationId}
+							<span
+								class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-sm text-ink"
+								data-testid="legislation-chip"
+							>
+								Legislation: {legislationTitle ?? 'selected law'}
 								<button type="button" class="text-brand hover:text-brand-strong" onclick={showAll}>
 									Show all
 								</button>

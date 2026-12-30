@@ -116,6 +116,68 @@ describe('Cases page', () => {
 	});
 });
 
+describe('Cases by legislation', () => {
+	const LAW = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
+
+	it('?legislation= starts it filtered to that law, with its title in a chip', async () => {
+		const grid = server.fetch;
+		vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+			const url = new URL(typeof input === 'string' ? input : input.toString(), 'http://localhost');
+			return url.pathname === '/api/tables/legislation'
+				? Promise.resolve(
+						new Response(
+							JSON.stringify([
+								{ id: LAW, legislation_title: 'Health and Safety at Work etc. Act' }
+							]),
+							{ status: 200, headers: { 'content-type': 'application/json' } }
+						)
+					)
+				: grid(input, init);
+		});
+		nav.url = new URL(`http://localhost/cases?legislation=${LAW}`);
+		render(CasesPage);
+
+		await waitFor(() =>
+			expect(screen.getByTestId('legislation-chip')).toHaveTextContent(
+				'Legislation: Health and Safety at Work etc. Act'
+			)
+		);
+		await waitFor(() =>
+			expect(server.last('flat').filters).toEqual([
+				expect.objectContaining({ field: 'legislation_ids', operator: 'jsonb_has_key', value: LAW })
+			])
+		);
+		await waitFor(() =>
+			expect(server.last('totals').filters).toEqual([
+				expect.objectContaining({ field: 'legislation_ids', value: LAW })
+			])
+		);
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+		await waitFor(() => expect(server.last('flat').filters ?? []).toEqual([]));
+		expect(screen.queryByTestId('legislation-chip')).toBeNull();
+	});
+
+	it("the chip falls back when the law's title can't load", async () => {
+		nav.url = new URL(`http://localhost/cases?legislation=${LAW}`);
+		render(CasesPage);
+
+		await waitFor(() =>
+			expect(screen.getByTestId('legislation-chip')).toHaveTextContent('Legislation: selected law')
+		);
+		await waitFor(() => expect(server.last('flat').filters).toHaveLength(1));
+	});
+
+	it('a value that is not an id opens unfiltered, with no chip', async () => {
+		nav.url = new URL('http://localhost/cases?legislation=hswa-1974');
+		render(CasesPage);
+
+		await waitFor(() => expect(server.requests('flat').length).toBeGreaterThan(0));
+		expect(server.last('flat').filters ?? []).toEqual([]);
+		expect(screen.queryByTestId('legislation-chip')).toBeNull();
+	});
+});
+
 describe('Cases totals strip', () => {
 	const strip = () => screen.getByTestId('totals');
 

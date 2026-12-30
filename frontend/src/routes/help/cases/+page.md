@@ -28,3 +28,7 @@ covers: ['/cases']
 ## See one agency's cases
 
 On **Agencies**, select **View Cases** under an agency. **Cases** opens filtered to it, and shows **Agency** with the agency's code above the table. Select **Show all** to remove it.
+
+## See the cases under one law
+
+On a law's page under **Legislation**, select **View Related Cases**. **Cases** opens with only the cases that cite it, and shows **Legislation:** with the law's title above the table. Select **Show all** to remove it.

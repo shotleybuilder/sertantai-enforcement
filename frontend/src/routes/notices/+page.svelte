@@ -30,7 +30,9 @@
 		{ name: 'offence_action_date', label: 'Action date', format: formatDate, visible: false },
 		{ name: 'notice_status', label: 'Status', visible: false },
 		{ name: 'id', label: 'ID', visible: false },
-		{ name: 'offender_id', label: 'Offender ID', visible: false }
+		{ name: 'offender_id', label: 'Offender ID', visible: false },
+		// The laws its offences cite, for ?legislation= (the legislation page's links).
+		{ name: 'legislation_ids', label: 'Legislation IDs', visible: false }
 	];
 </script>
 

@@ -33,3 +33,24 @@ export function agencyFilters(agencyId: string | null) {
 		? [{ id: 'agency', field: 'agency_id', operator: 'equals' as const, value: agencyId }]
 		: [];
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The grid's starting filter for `?legislation=` (the legislation page's
+ * links; session 2026-12-30, legislation links): `legislation_ids` (the laws
+ * a record's offences cite) has the id, or none when it isn't a uuid.
+ */
+export function legislationFilters(id: string | null | undefined) {
+	const value = id?.trim() ?? '';
+	return UUID.test(value)
+		? [
+				{
+					id: 'legislation',
+					field: 'legislation_ids',
+					operator: 'jsonb_has_key' as const,
+					value: value.toLowerCase()
+				}
+			]
+		: [];
+}

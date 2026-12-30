@@ -23,7 +23,9 @@
 		{ name: 'case_reference', label: 'Case reference', visible: false },
 		{ name: 'url', label: 'Source', width: 90 },
 		{ name: 'id', label: 'ID', visible: false },
-		{ name: 'offender_id', label: 'Offender ID', visible: false }
+		{ name: 'offender_id', label: 'Offender ID', visible: false },
+		// The laws its offences cite, for ?legislation= (the legislation page's links).
+		{ name: 'legislation_ids', label: 'Legislation IDs', visible: false }
 	];
 
 	const totals = [

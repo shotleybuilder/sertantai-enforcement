@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agencyFilters, sidebarKey, viewStoragePrefix } from './storage';
+import { agencyFilters, legislationFilters, sidebarKey, viewStoragePrefix } from './storage';
 import { LOCAL_DATA_PREFIX } from '$lib/auth/client';
 
 const session = {
@@ -23,5 +23,20 @@ describe('grid storage', () => {
 			{ id: 'agency', field: 'agency_id', operator: 'equals', value: 'a-1' }
 		]);
 		expect(agencyFilters(null)).toEqual([]);
+	});
+
+	it('turns ?legislation= into a legislation_ids filter, only for a uuid', () => {
+		const id = '3F2504E0-4F89-11D3-9A0C-0305E82C3301';
+		expect(legislationFilters(id)).toEqual([
+			{
+				id: 'legislation',
+				field: 'legislation_ids',
+				operator: 'jsonb_has_key',
+				value: id.toLowerCase()
+			}
+		]);
+		for (const bad of [null, undefined, '', 'act-1', `${id}'; drop`]) {
+			expect(legislationFilters(bad)).toEqual([]);
+		}
 	});
 });

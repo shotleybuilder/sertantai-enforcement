@@ -26,4 +26,5 @@ Three pages let you come at the records another way: by the regulator that acted
 1. Select **More**, then **Legislation**.
 2. The table lists each Act, Regulation and Order the records cite, with how many **Offences**, **Cases** and **Notices** cite it, and when it was **First used** and **Last used**.
 3. Select a title to open its page, with the **Year Enacted**, the **Type** and its number.
-4. To read the law itself, show the **legislation.gov.uk** column with **Columns**: it holds the law's address on legislation.gov.uk.
+4. Select **View Related Cases** or **View Related Notices** to see the cases or notices that cite it.
+5. To read the law itself, show the **legislation.gov.uk** column with **Columns**: it holds the law's address on legislation.gov.uk.
