@@ -271,4 +271,47 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraperTest do
       assert count > 5000
     end
   end
+
+  # GlitchTip ENFORCEMENT-BACKEND-F (2026-12-30): the register answered an
+  # empty result with integer counts, and String.to_integer/1 raised.
+  describe "record counts" do
+    test "a count is a numeric string or an integer; nil is 0" do
+      assert FraNoticeScraper.to_count("7723") == {:ok, 7723}
+      assert FraNoticeScraper.to_count(" 12 ") == {:ok, 12}
+      assert FraNoticeScraper.to_count("0") == {:ok, 0}
+      assert FraNoticeScraper.to_count(0) == {:ok, 0}
+      assert FraNoticeScraper.to_count(2145) == {:ok, 2145}
+      assert FraNoticeScraper.to_count(nil) == {:ok, 0}
+    end
+
+    test "anything else is an error, not a raise" do
+      for bad <- ["abc", "12x", "", -1, "-3", 1.5, %{}] do
+        assert {:error, {:bad_count, ^bad}} = FraNoticeScraper.to_count(bad)
+      end
+    end
+
+    test "the fixture's string counts give the page plan" do
+      page =
+        Jason.decode!(File.read!(Path.join(@fixtures_path, "wpdatatables_prohibition_only.json")))
+
+      assert {:ok, %{total: 7723, filtered: 2145, pages: pages}} =
+               FraNoticeScraper.page_plan(page, 100, nil)
+
+      assert pages == 22
+      assert {:ok, %{pages: 3}} = FraNoticeScraper.page_plan(page, 100, 3)
+    end
+
+    test "an empty first page with integer counts plans no more pages" do
+      page = %{"recordsTotal" => 0, "recordsFiltered" => 0, "data" => []}
+
+      assert FraNoticeScraper.page_plan(page, 100, nil) ==
+               {:ok, %{total: 0, filtered: 0, pages: 0}}
+    end
+
+    test "a bad count fails the plan with its reason" do
+      page = %{"recordsTotal" => "n/a", "recordsFiltered" => 0, "data" => []}
+
+      assert FraNoticeScraper.page_plan(page, 100, nil) == {:error, {:bad_count, "n/a"}}
+    end
+  end
 end

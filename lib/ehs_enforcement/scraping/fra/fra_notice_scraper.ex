@@ -171,7 +171,44 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
   def get_total_count do
     with {:ok, nonce} <- fetch_nonce(),
          {:ok, %{"recordsTotal" => total}} <- fetch_page(nonce, 0, 1, %{}) do
-      {:ok, String.to_integer(total)}
+      to_count(total)
+    end
+  end
+
+  @doc false
+  # A wpDataTables record count. The register sends a string ("7723") when
+  # there are rows, and the integer 0 for an empty result (GlitchTip
+  # ENFORCEMENT-BACKEND-F, 2026-12-30); a missing count is 0.
+  @spec to_count(term()) :: {:ok, non_neg_integer()} | {:error, {:bad_count, term()}}
+  def to_count(nil), do: {:ok, 0}
+  def to_count(n) when is_integer(n) and n >= 0, do: {:ok, n}
+
+  def to_count(s) when is_binary(s) do
+    case Integer.parse(String.trim(s)) do
+      {n, ""} when n >= 0 -> {:ok, n}
+      _ -> {:error, {:bad_count, s}}
+    end
+  end
+
+  def to_count(other), do: {:error, {:bad_count, other}}
+
+  @doc false
+  # The first page's two counts and the number of pages to fetch.
+  @spec page_plan(map(), pos_integer(), pos_integer() | nil) ::
+          {:ok,
+           %{total: non_neg_integer(), filtered: non_neg_integer(), pages: non_neg_integer()}}
+          | {:error, {:bad_count, term()}}
+  def page_plan(page, page_size, max_pages) do
+    with {:ok, total} <- to_count(page["recordsTotal"]),
+         {:ok, filtered} <- to_count(page["recordsFiltered"]) do
+      pages = ceil(filtered / page_size)
+
+      {:ok,
+       %{
+         total: total,
+         filtered: filtered,
+         pages: if(max_pages, do: min(pages, max_pages), else: pages)
+       }}
     end
   end
 
@@ -203,19 +240,18 @@ defmodule EhsEnforcement.Scraping.Fra.FraNoticeScraper do
 
     # First request to get total count
     case fetch_page(nonce, 0, page_size, filters) do
-      {:ok,
-       %{"recordsTotal" => total_str, "recordsFiltered" => filtered_str, "data" => first_data}} ->
-        total = String.to_integer(total_str)
-        filtered = String.to_integer(filtered_str)
+      {:ok, %{"data" => first_data} = page} ->
+        fetch_from_first_page(page, first_data, nonce, page_size, max_pages, filters, timestamp)
 
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp fetch_from_first_page(page, first_data, nonce, page_size, max_pages, filters, timestamp) do
+    case page_plan(page, page_size, max_pages) do
+      {:ok, %{total: total, filtered: filtered, pages: pages_to_fetch}} ->
         Logger.info("FRA: Total records: #{total}, Filtered: #{filtered}")
-
-        # Calculate number of pages needed
-        total_pages = ceil(filtered / page_size)
-
-        pages_to_fetch =
-          if max_pages, do: min(total_pages, max_pages), else: total_pages
-
         Logger.info("FRA: Fetching #{pages_to_fetch} pages of #{page_size} records each")
 
         # Parse first page
