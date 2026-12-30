@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- For operators: the admin site uses the fleet layout (#52). Each page has one title row (its back link and tools there), forms are narrower and data tables full width. Overview is back in the admin header, and the Apps menu leads to the hub. The "Back to Admin" buttons are gone: Overview is in the header.
+
+### Fixed
+
+- For operators: every admin page fits a phone (390 px). Wide tables and tab rows scroll sideways inside their cards. Before, the duplicates and offender-review tables hid their right-hand columns, and the review tabs pushed the page sideways (#52).
+- The data grids (cases, notices, offenders, offences, legislation) now use Sertantai's colours, and follow dark mode with the rest of the page (#52).
+
 ## [0.3.9] - 2026-12-30
 
 ### Added
