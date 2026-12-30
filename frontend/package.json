@@ -8,6 +8,7 @@
 		"build": "vite build",
 		"build:admin": "APP_ROLE=admin vite build",
 		"preview": "vite preview",
+		"test:e2e": "playwright test",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:admin": "APP_ROLE=admin svelte-kit sync && APP_ROLE=admin svelte-check --tsconfig ./tsconfig.admin.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",

@@ -394,6 +394,8 @@ This is a Phoenix LiveView application for collecting and managing UK environmen
 - **CREATE integration tests** in `/test` folder that mirror real application usage
 - **INCLUDE proper test setup and teardown** with database transactions
 
+**E2E (since 2026-12-30, #53):** Playwright 1.65.2 on Firefox, from `frontend/e2e/`, the fleet standard (`sertantai-hub/devkit/e2e/`). It runs locally only, against auth from source on :4010, the tenant backend on :4022 and Vite on :5174; the recipe is in `frontend/e2e/README.md`. Test users go under `enforcement-e2e-`, and are reset by prefix only. Never edit `frontend/e2e/sertantai/`: those are fleet copies.
+
 ### ExUnit Testing Patterns
 ```elixir
 defmodule MyAppWeb.MyLiveTest do

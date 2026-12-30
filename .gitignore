@@ -46,6 +46,8 @@ npm-debug.log
 /frontend/build/
 /frontend/.svelte-kit-admin/
 /frontend/build-admin/
+/frontend/test-results/
+/frontend/playwright-report/
 /frontend/.env
 /frontend/.env.*
 !frontend/.env.example

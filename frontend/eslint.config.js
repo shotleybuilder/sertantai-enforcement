@@ -123,7 +123,9 @@ export default [
 			'.svelte-kit-admin/**',
 			'dist/**',
 			'node_modules/**',
-			'*.cjs'
+			'*.cjs',
+			'test-results/**',
+			'playwright-report/**'
 		]
 	}
 ];

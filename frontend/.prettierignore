@@ -11,3 +11,6 @@ static/theme-init.js
 static/favicon.svg
 static-admin/theme-init.js
 static-admin/favicon.svg
+e2e/sertantai
+test-results
+playwright-report

@@ -1,6 +1,6 @@
 {
 	"extends": "$app/tsconfig",
-	"include": ["src", "tests", "*"],
+	"include": ["src", "tests", "e2e", "*"],
 	"exclude": ["eslint.config.js"],
 	"compilerOptions": {
 		"allowJs": true,
