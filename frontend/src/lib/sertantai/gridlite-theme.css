@@ -1,0 +1,39 @@
+/* The table kit (@shotleybuilder/svelte-gridlite-kit) in the design kit's tokens.
+ * Since core 0.12 every kit colour reads a --gl-* token and nothing sets them,
+ * so mapping them here once themes the grid, its menus and the record panel.
+ * The --sx-* tokens switch between light and dark by themselves, so the kit's
+ * own dark palette (gridlite-dark) is not used.
+ *
+ * Design-kit master: sertantai-hub/devkit/design/gridlite-theme.css. Apps with
+ * @shotleybuilder/svelte-gridlite-kit (0.12 or later) copy it, unchanged, to
+ * frontend/src/lib/sertantai/gridlite-theme.css and import it once in app.css,
+ * after sertantai.css. drift.sh DESIGN checks the copy and the import. */
+
+:root {
+	--gl-bg: var(--sx-raised);
+	--gl-bg-subtle: var(--sx-sunken);
+	--gl-bg-muted: var(--sx-sunken);
+	--gl-bg-emphasis: var(--sx-line);
+	--gl-text: var(--sx-ink);
+	--gl-text-secondary: var(--sx-ink-soft);
+	--gl-text-muted: var(--sx-muted);
+	--gl-text-subtle: var(--sx-faint);
+	--gl-border: var(--sx-line);
+	--gl-border-strong: var(--sx-line-strong);
+	--gl-accent: var(--sx-brand);
+	--gl-accent-hover: var(--sx-brand-strong);
+	--gl-accent-soft: var(--sx-brand-soft);
+	--gl-accent-border: var(--sx-brand);
+	--gl-on-accent: var(--sx-on-solid);
+	--gl-focus-ring: var(--sx-focus);
+	--gl-danger: var(--sx-danger);
+	--gl-danger-soft: var(--sx-danger-soft);
+	--gl-danger-border: var(--sx-danger);
+	--gl-success: var(--sx-ok);
+	--gl-success-soft: var(--sx-ok-soft);
+	--gl-warning: var(--sx-warn);
+	--gl-warning-soft: var(--sx-warn-soft);
+	--gl-highlight: var(--sx-warn-soft);
+	/* The open row: a quiet well plus the kit's accent bar, so its text stays ink. */
+	--gl-row-open-bg: var(--sx-sunken);
+}

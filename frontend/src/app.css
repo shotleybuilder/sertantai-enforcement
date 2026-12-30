@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './lib/sertantai/sertantai.css';
+@import './lib/sertantai/gridlite-theme.css';
 
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
