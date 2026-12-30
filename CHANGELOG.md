@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-30
+
 ### Added
 
 - For operators: `docs/ai-processing.md`, the AI processing annex (#68). It lists enforcement's five AI features: enrichment, plus the CAA, MCA, NRW and ORR parsers. All are off in prod, and none goes on without its annex section, a sub-processor row and sign-off. NRW's weekly scrape uses its regex parser while AI is off.
