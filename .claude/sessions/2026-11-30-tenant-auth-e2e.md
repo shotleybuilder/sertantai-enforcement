@@ -1,13 +1,14 @@
 ---
 session: Tenant auth e2e
 type: feature
-status: pending
+status: active
 opened: 2026-11-30
 version: "0.4"
-issue: "#15"
+issue: "#53"
+plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md
 ---
 
-# Session: Tenant auth e2e (PENDING)
+# Session: Tenant auth e2e (ACTIVE)
 
 ## Problem
 
@@ -26,12 +27,53 @@ A first run exists (2026-12-06, `2026-12-01-sveltekit-3-vite-8` Finding 17): six
 - prefix `enforcement-e2e-`, one reset at the end of the run (auth's rule: the hub's suite shares :4010);
 - a `waitUntil: 'networkidle'` per navigation, because Firefox reports aborted dev-module imports as page errors.
 
-## Draft todo
+Resumed 2026-12-30 with #53 (the fleet e2e standard), plan approved by Jason 2026-12-30 (`~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md`). Originally opened under #15 (split step 7).
 
-- ⬜ Set up Playwright in `frontend/` (Firefox; `PW_EXECUTABLE_PATH` as SIF does), with `frontend/e2e/helpers.ts` ported (seed and reset users)
-- ⬜ Specs:
-  - the hub sign-in → the Enforcement tile → `/auth/callback` → `/cases` with rows;
-  - the access cookie cleared → one refresh → the page loads;
-  - the refresh failing → local data cleared and the hub's `/login`;
-  - a signed-out `/` and `/about` making no `/api` call
-- ⬜ Coordinate the :4010 window with the auth session; record the run recipe in `frontend/e2e/README.md`
+## Aim
+
+Enforcement adopts the fleet e2e standard (drift E2E PASS), and its Playwright specs prove the hub sign-in, the session refresh and the screens, on Firefox against auth on :4010.
+
+## Scope
+
+- **In:** `frontend/package.json` and its lock; `frontend/playwright.config.ts`; `frontend/e2e/` (the copies, helpers, three specs, README); `frontend/tsconfig.json` (and eslint or prettier if needed); CLAUDE.md.
+- **Out:** app code (a bug becomes a Finding, and I ask); per-app roles (parked); e2e in CI; the admin SPA; the hub's UI sign-in.
+- **Image role:** tenant (specs only, no image change). **Cross-service:** auth :4010 (its session told); the hub's #53 proof.
+
+## Pass rule
+
+1. drift E2E PASS.
+2. The frontend checks pass with `e2e/` included: format, lint, check, check:admin, test:run, both builds.
+3. `npx playwright test` passes on Playwright's Firefox (no `PW_EXECUTABLE_PATH`) against auth on :4010: all three specs.
+4. `reset()` returns `[]` for `enforcement-e2e-` after the run.
+5. The `e2e/sertantai/` copies are byte-identical to the masters.
+
+**The stop:** auth :4010 unavailable, or its session objects; an app bug and not the test; the refresh needs auth behaviour :4010 lacks; half the time box (2.5 h).
+
+## Todo
+
+- ⬜ Build: Playwright pin 1.65.2, `sync.sh` copies, `playwright.config.ts`, tsconfig/eslint for `e2e/`
+- ⬜ Build: `e2e/helpers.ts`; `hub-signin.spec.ts` (sign-in, one refresh, refresh failure)
+- ⬜ Build: `access.spec.ts` (signed out, no token 401, each role) and `screens.spec.ts`
+- ⬜ Build: `e2e/README.md` (the run recipe), `test:e2e` script, CLAUDE.md line
+- ⬜ Verify: drift E2E PASS; the frontend checks
+- ⬜ Verify: the run against auth :4010 (Jason's go; auth session told), users reset
+- ⬜ Close: `/sertantai:session-close`; on Jason's go, push and the #53 comment and close
+
+## Runs that write
+
+Commits by path. Jason's go: the auth-session message and auth on :4010; the tenant backend on :4022 and restarting my Vite on :5174; the push; the #53 comment and close. No dev DB writes.
+
+## Findings
+
+| # | Finding | Triage | Fix |
+|---|---|---|---|
+| 1 | Enforcement checks the JWT but no per-app role. Any signed-in hub user reads, and `NoAccess.svelte` is unused. | Parked: a product question for Jason | — |
+
+## Parking
+
+- Should enforcement require an app role (`apps.enforcement`) and show `NoAccess`? A product decision.
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Outcome |
+|---|---|---|---|---|---|
