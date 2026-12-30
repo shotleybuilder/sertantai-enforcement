@@ -93,7 +93,7 @@
 	<div>
 		<!-- Status Filters -->
 		<div class="border-b border-line mb-6">
-			<nav class="-mb-px flex space-x-8">
+			<nav class="-mb-px flex space-x-8 overflow-x-auto whitespace-nowrap">
 				<button
 					on:click={() => switchStatus('all')}
 					class="py-4 px-1 border-b-2 font-medium text-sm {activeStatus === 'all'
@@ -223,7 +223,7 @@
 			</div>
 		{:else}
 			<!-- Reviews Table -->
-			<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
+			<div class="bg-raised shadow overflow-x-auto sm:rounded-lg">
 				<table class="min-w-full divide-y divide-line">
 					<thead class="bg-surface">
 						<tr>

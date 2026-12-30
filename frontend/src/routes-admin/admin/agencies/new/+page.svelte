@@ -137,7 +137,7 @@
 					{/if}
 
 					<!-- Three-column layout table -->
-					<div class="overflow-hidden">
+					<div class="overflow-x-auto">
 						<table class="min-w-full">
 							<thead class="bg-surface">
 								<tr>
