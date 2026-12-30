@@ -48,7 +48,8 @@ defmodule EhsEnforcement.Grid.Compiler do
       :base_where,
       :cap,
       :computed,
-      :totals
+      :totals,
+      :searched
     ]
     defstruct @enforce_keys
     @type t :: %__MODULE__{}
@@ -81,7 +82,8 @@ defmodule EhsEnforcement.Grid.Compiler do
       base_where: spec.base_where,
       computed: Map.new(spec.computed, fn {name, %{sql: sql}} -> {name, sql} end),
       cap: spec.max_page_size,
-      totals: spec.totals
+      totals: spec.totals,
+      searched: Enum.map(columns, & &1.name) -- spec.unsearched
     }
   end
 
@@ -518,7 +520,7 @@ defmodule EhsEnforcement.Grid.Compiler do
 
     columns =
       case Map.get(d, "searchColumns") do
-        nil -> ctx.allowed
+        nil -> ctx.searched
         cols when is_list(cols) -> cols
         _ -> invalid!("`searchColumns` must be an array")
       end

@@ -294,6 +294,55 @@ defmodule EhsEnforcementWeb.Api.GridControllerTest do
                totals.(%{"filters" => [leaf("regulator_id", "equals", "none")]})
     end
 
+    test "legislation_ids selects the cases and notices that cite one law, as ?legislation= sends it",
+         ctx do
+      %{cases: [cited, other], notice: notice} = rows!(ctx)
+      act = legislation("Cited Act", 2001)
+      elsewhere = legislation("Other Act", 1999)
+      offence_for(%{case_id: cited.id}, act, 1)
+      offence_for(%{case_id: cited.id}, act, 2)
+      offence_for(%{case_id: other.id}, elsewhere, 1)
+      # An archived offence doesn't count.
+      %{case_id: other.id} |> offence_for(act, 2) |> archive!()
+      offence_for(%{notice_id: notice.id}, act, 1)
+
+      cites = fn id -> %{"filters" => [leaf("legislation_ids", "jsonb_has_key", id)]} end
+
+      assert ids(flat(ctx.conn, "cases", cites.(act.id))) == [cited.id]
+      assert ids(flat(ctx.conn, "cases", cites.(elsewhere.id))) == [other.id]
+      assert ids(flat(ctx.conn, "notices", cites.(act.id))) == [notice.id]
+      assert ids(flat(ctx.conn, "notices", cites.(elsewhere.id))) == []
+
+      totals =
+        ctx.conn |> get("/api/grid/cases/totals", d: d(cites.(act.id))) |> json_response(200)
+
+      assert %{"count" => 1, "sums" => %{"offence_fine" => 1000}} = totals
+
+      row =
+        ctx.conn
+        |> flat("cases", cites.(act.id))
+        |> json_response(200)
+        |> Map.fetch!("rows")
+        |> hd()
+
+      assert row["legislation_ids"] == [act.id]
+    end
+
+    test "global search leaves out unsearched columns (legislation_ids)", ctx do
+      %{cases: [cited, _]} = rows!(ctx)
+      act = legislation("Searched Act", 2001)
+      offence_for(%{case_id: cited.id}, act, 1)
+
+      assert ids(flat(ctx.conn, "cases", %{"globalSearch" => act.id})) == []
+
+      assert ids(
+               flat(ctx.conn, "cases", %{
+                 "globalSearch" => act.id,
+                 "searchColumns" => ["legislation_ids"]
+               })
+             ) == [cited.id]
+    end
+
     test "a grid with no totals answers the count alone", ctx do
       rows!(ctx)
       conn = get(ctx.conn, "/api/grid/notices/totals", d: d(%{}))

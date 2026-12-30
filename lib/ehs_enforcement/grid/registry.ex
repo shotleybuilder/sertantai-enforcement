@@ -20,6 +20,13 @@ defmodule EhsEnforcement.Grid.Registry do
     computed columns.
   - `legislation`: its stored columns (the totals are stored).
 
+  Cases and notices also serve `legislation_ids`: the ids of the
+  legislation their live offences cite, a JSON array of text, so a filter
+  `jsonb_has_key <id>` selects the records that cite one law (the
+  legislation page's links, `?legislation=`; session 2026-12-30,
+  legislation links). It is `unsearched`: its subquery stays out of
+  global search.
+
   Archived rows are left out (`base_where`). Agency and offender go by id;
   the SPA labels them. A computed column's SQL is fixed here, never input,
   and names its outer table (`"offenders"."id"`) where it correlates
@@ -30,12 +37,27 @@ defmodule EhsEnforcement.Grid.Registry do
 
   @live "archived_at IS NULL"
 
+  # The legislation a case's (or notice's) live offences cite, by the
+  # offences' parent index (`offences_case_id_index`, `offences_notice_id_index`).
+  @case_legislation_ids %{
+    sql:
+      ~s|(SELECT jsonb_agg(DISTINCT o."legislation_id"::text) FROM "offences" o WHERE o."case_id" = "cases"."id" AND o."archived_at" IS NULL AND o."legislation_id" IS NOT NULL)|,
+    type: "jsonb"
+  }
+  @notice_legislation_ids %{
+    sql:
+      ~s|(SELECT jsonb_agg(DISTINCT o."legislation_id"::text) FROM "offences" o WHERE o."notice_id" = "notices"."id" AND o."archived_at" IS NULL AND o."legislation_id" IS NOT NULL)|,
+    type: "jsonb"
+  }
+
   @cases %Spec{
     name: "cases",
     table: "cases",
     columns: ~w(id case_reference regulator_id offence_action_date offence_hearing_date
                 offence_result offence_action_type offence_fine offence_costs
-                offence_breaches agency_id offender_id url),
+                offence_breaches agency_id offender_id url legislation_ids),
+    computed: %{"legislation_ids" => @case_legislation_ids},
+    unsearched: ~w(legislation_ids),
     totals: ~w(offence_fine offence_costs),
     max_page_size: 500,
     base_where: @live
@@ -46,10 +68,12 @@ defmodule EhsEnforcement.Grid.Registry do
     table: "notices",
     columns: ~w(id regulator_id date notice_date operative_date compliance_date
                 offence_action_date offence_action_type offence_breaches
-                environmental_impact notice_status agency_id offender_id url),
+                environmental_impact notice_status agency_id offender_id url legislation_ids),
     computed: %{
-      "date" => %{sql: ~s|COALESCE("notice_date", "offence_action_date")|, type: "date"}
+      "date" => %{sql: ~s|COALESCE("notice_date", "offence_action_date")|, type: "date"},
+      "legislation_ids" => @notice_legislation_ids
     },
+    unsearched: ~w(legislation_ids),
     max_page_size: 500,
     base_where: @live
   }

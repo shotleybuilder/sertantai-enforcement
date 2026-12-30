@@ -18,6 +18,10 @@ defmodule EhsEnforcement.Grid.Spec do
     go in `columns` like any other; the expression is never user input.
   - `totals`: number columns the `totals` kind sums (enforcement's kind,
     not the protocol's), or `[]` for the count alone.
+  - `unsearched`: columns global search leaves out when the descriptor
+    names no `searchColumns` (the SPA sends none): a computed column whose
+    subquery would otherwise run for every row of every search, such as
+    cases' `legislation_ids`. They still filter and sort.
   - `data_version`: `:release` (the published release, `Api.ReleaseTag`) or
     a fixed string (tests). It is part of every ETag.
   """
@@ -32,6 +36,7 @@ defmodule EhsEnforcement.Grid.Spec do
     base_where: nil,
     computed: %{},
     totals: [],
+    unsearched: [],
     data_version: :release
   ]
 
@@ -44,6 +49,7 @@ defmodule EhsEnforcement.Grid.Spec do
           base_where: String.t() | nil,
           computed: %{optional(String.t()) => %{sql: String.t(), type: String.t()}},
           totals: [String.t()],
+          unsearched: [String.t()],
           data_version: :release | String.t()
         }
 end
