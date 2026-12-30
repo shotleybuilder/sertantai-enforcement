@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { routeParams } from '$lib/navigation/params';
 	import { browser } from '$app/env';
 	import {
@@ -83,20 +85,13 @@
 	<title>Release | Admin</title>
 </svelte:head>
 
-<div class="min-h-screen bg-surface">
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-			<a href="/admin/releases" class="text-sm text-brand hover:underline">← Releases</a>
-			<h1 class="mt-2 text-3xl font-bold text-ink">
-				Release
-				{#if release}<span class="text-lg font-normal text-muted">
-						{label(release.status)}
-					</span>{/if}
-			</h1>
-		</div>
-	</div>
-
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+<PageShell>
+	<PageHeader
+		title="Release"
+		count={release ? label(release.status) : null}
+		back={{ href: '/admin/releases', label: 'Releases' }}
+	/>
+	<div class="space-y-8">
 		{#if $releaseQuery?.isLoading}
 			<p class="text-muted">Loading…</p>
 		{:else if $releaseQuery?.isError}
@@ -285,4 +280,4 @@
 			</section>
 		{/if}
 	</div>
-</div>
+</PageShell>

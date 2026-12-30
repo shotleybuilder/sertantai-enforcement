@@ -78,7 +78,7 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 		it('mounts successfully with main heading', () => {
 			render(ScrapePage);
 
-			expect(screen.getByText('UK Enforcement Data Scraping')).toBeInTheDocument();
+			expect(screen.getByRole('heading', { level: 1, name: 'Scrape' })).toBeInTheDocument();
 			expect(
 				screen.getByText(/Manually trigger enforcement data scraping from UK regulatory agencies/)
 			).toBeInTheDocument();
@@ -90,11 +90,10 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 			expect(screen.getByText('Scraping Configuration')).toBeInTheDocument();
 		});
 
-		it('displays navigation links to admin dashboard and sessions', () => {
+		it('displays navigation links to the sessions (the overview is in the header, #52)', () => {
 			render(ScrapePage);
 
-			const adminLink = screen.getByRole('link', { name: /Admin Dashboard/i });
-			expect(adminLink).toHaveAttribute('href', '/admin');
+			expect(screen.queryByRole('link', { name: /Admin Dashboard/i })).toBeNull();
 
 			const sessionsLink = screen.getByRole('link', { name: /View Sessions/i });
 			expect(sessionsLink).toHaveAttribute('href', '/admin/scrape-sessions');
@@ -519,7 +518,7 @@ describe('Admin Scrape Page (+page.svelte)', () => {
 			const { container } = render(ScrapePage);
 
 			const h1 = container.querySelector('h1');
-			expect(h1).toHaveTextContent('UK Enforcement Data Scraping');
+			expect(h1).toHaveTextContent('Scrape');
 
 			const h2 = container.querySelector('h2');
 			expect(h2).toHaveTextContent('Scraping Configuration');

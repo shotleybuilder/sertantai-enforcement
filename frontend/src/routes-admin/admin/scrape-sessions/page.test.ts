@@ -120,14 +120,14 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 		it('displays navigation links', () => {
 			render(ScrapeSessionsPage);
 
-			const scrapeLink = screen.getByRole('link', { name: /Back to Scraping/i });
+			const scrapeLink = screen.getByRole('link', { name: '← Scraping' });
 			expect(scrapeLink).toHaveAttribute('href', '/admin/scrape');
 
 			const designLink = screen.getByRole('link', { name: /View Design/i });
 			expect(designLink).toHaveAttribute('href', '/admin/scrape-sessions-design');
 
-			const adminLink = screen.getByRole('link', { name: /Admin Dashboard/i });
-			expect(adminLink).toHaveAttribute('href', '/admin');
+			// The overview is the header's Overview link (#52)
+			expect(screen.queryByRole('link', { name: /Admin Dashboard/i })).toBeNull();
 		});
 
 		it('displays session history section', () => {
@@ -646,9 +646,8 @@ describe('Admin Scrape Sessions Page (+page.svelte)', () => {
 		it('provides descriptive link text', () => {
 			render(ScrapeSessionsPage);
 
-			expect(screen.getByRole('link', { name: /Back to Scraping/i })).toBeInTheDocument();
+			expect(screen.getByRole('link', { name: '← Scraping' })).toBeInTheDocument();
 			expect(screen.getByRole('link', { name: /View Design/i })).toBeInTheDocument();
-			expect(screen.getByRole('link', { name: /Admin Dashboard/i })).toBeInTheDocument();
 		});
 	});
 });

@@ -10,12 +10,15 @@
 	import { queryClient } from '$lib/query/client';
 	import SertantaiHeader, { type NavItem } from '$lib/sertantai/SertantaiHeader.svelte';
 	import SertantaiFooter from '$lib/sertantai/SertantaiFooter.svelte';
+	import { appSwitcher } from '$lib/sertantai/apps';
+	import { PUBLIC_HUB_URL } from '$app/env/public';
 
 	let { children }: { children: Snippet } = $props();
 
-	// No "Overview" link: the kit marks a link active on every path under it, and
-	// every admin page is under /admin. The app name (homeHref) goes to the overview.
+	// The header lights only the longest matching link, so Overview (/admin) is lit
+	// on the overview and on pages with no nav link of their own (#52).
 	const links: NavItem[] = [
+		{ href: '/admin', label: 'Overview' },
 		{ href: '/admin/releases', label: 'Releases' },
 		{
 			label: 'Scraping',
@@ -36,6 +39,9 @@
 		{ href: '/admin/config', label: 'Config' }
 	];
 
+	// The way back to the hub. Admin has no hub session, so no gated app is granted.
+	const apps = appSwitcher({ current: 'enforcement', urls: { hub: PUBLIC_HUB_URL } });
+
 	const signOut = () => window.location.assign('/oauth2/sign_out');
 </script>
 
@@ -46,7 +52,7 @@
 		path={page.url.pathname}
 		{links}
 		user={null}
-		apps={[]}
+		{apps}
 		onSignOut={signOut}
 	/>
 	<div class="flex-1">

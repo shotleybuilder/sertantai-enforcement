@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { browser } from '$app/env';
 	import {
 		useReleasesQuery,
@@ -52,15 +54,12 @@
 	<title>Releases | Admin</title>
 </svelte:head>
 
-<div class="min-h-screen bg-surface">
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-between">
-			<div>
-				<h1 class="text-3xl font-bold text-ink">Releases</h1>
-				<p class="mt-1 text-sm text-muted">
-					Copy the working data into the published copy: draft, check, approve, publish.
-				</p>
-			</div>
+<PageShell width="full">
+	<PageHeader
+		title="Releases"
+		subtitle="Copy the working data into the published copy: draft, check, approve, publish."
+	>
+		{#snippet actions()}
 			<button
 				type="button"
 				data-testid="draft-release"
@@ -71,10 +70,9 @@
 			>
 				{$draftMutation?.isPending ? 'Drafting… (about 30 s)' : 'Draft a release'}
 			</button>
-		</div>
-	</div>
-
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+		{/snippet}
+	</PageHeader>
+	<div class="space-y-8">
 		{#if $draftMutation?.isError}
 			<div
 				class="bg-danger-soft border border-danger-soft rounded-md p-4 text-sm text-danger-strong"
@@ -184,4 +182,4 @@
 			{/if}
 		</section>
 	</div>
-</div>
+</PageShell>

@@ -67,11 +67,11 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 			render(AdminPage);
 
-			expect(screen.getByText('🔧 Admin Dashboard')).toBeInTheDocument();
+			expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
 			expect(screen.getByText('Administrative tools and system management')).toBeInTheDocument();
 		});
 
-		it('displays ADMIN indicator badge', () => {
+		it('has no back link: the overview is a top-level page (#52)', () => {
 			vi.mocked(adminQuery.useAdminStats).mockReturnValue(
 				createMockStore({
 					data: mockAdminStats,
@@ -84,8 +84,8 @@ describe('Admin Dashboard (+page.svelte)', () => {
 
 			render(AdminPage);
 
-			expect(screen.getByText('ADMIN')).toBeInTheDocument();
-			expect(screen.getByText('← Main Dashboard')).toBeInTheDocument();
+			expect(screen.queryByText('← Main Dashboard')).toBeNull();
+			expect(screen.getByRole('combobox', { name: 'Time period' })).toBeInTheDocument();
 		});
 
 		it('renders time period selector with default "month" selected', () => {
@@ -561,10 +561,12 @@ describe('Admin Dashboard (+page.svelte)', () => {
 		it('uses semantic HTML with proper headings hierarchy', () => {
 			const { container } = render(AdminPage);
 
-			const h2 = container.querySelector('h2');
+			const h1s = container.querySelectorAll('h1');
 			const h3s = container.querySelectorAll('h3');
 
-			expect(h2).toHaveTextContent('🔧 Admin Dashboard');
+			// The page's one h1 is the design kit's PageHeader (#52)
+			expect(h1s).toHaveLength(1);
+			expect(h1s[0]).toHaveTextContent('Overview');
 			expect(h3s.length).toBeGreaterThan(0);
 		});
 
