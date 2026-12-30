@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { routeParams } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
@@ -124,40 +126,13 @@
 	}
 </script>
 
-<div class="min-h-screen bg-surface">
-	<!-- Header -->
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div class="py-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<h1 class="text-3xl font-bold text-ink">Review Company Match</h1>
-						<p class="mt-2 text-sm text-ink-soft">
-							Review and approve suggested company registration for this offender
-						</p>
-					</div>
-
-					<a
-						href="/admin/offenders/reviews"
-						class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
-					>
-						<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M10 19l-7-7m0 0l7-7m-7 7h18"
-							/>
-						</svg>
-						Back to Reviews
-					</a>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Main Content -->
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<PageShell>
+	<PageHeader
+		title="Review company match"
+		subtitle="Review and approve suggested company registration for this offender"
+		back={{ href: '/admin/offenders/reviews', label: 'Offender reviews' }}
+	/>
+	<div>
 		<!-- Loading State -->
 		{#if !reviewQuery || $reviewQuery?.isLoading}
 			<div class="text-center py-12">
@@ -420,4 +395,4 @@
 			</div>
 		{/if}
 	</div>
-</div>
+</PageShell>

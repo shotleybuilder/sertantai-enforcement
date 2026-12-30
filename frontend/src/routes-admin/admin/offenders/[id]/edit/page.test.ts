@@ -99,7 +99,7 @@ describe('Admin Offender Edit Page (+page.svelte)', () => {
 		it('displays back to offenders link', () => {
 			render(OffenderEditPage);
 
-			const backLink = screen.getByRole('link', { name: /Back to Admin/i });
+			const backLink = screen.getByRole('link', { name: '← Overview' });
 			expect(backLink).toHaveAttribute('href', '/admin');
 		});
 	});

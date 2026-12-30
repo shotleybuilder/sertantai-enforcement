@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { routeParams } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
@@ -76,98 +78,23 @@
 	};
 </script>
 
-<div class="min-h-screen bg-surface">
-	<!-- Header -->
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div class="py-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<nav class="flex" aria-label="Breadcrumb">
-							<ol class="flex items-center space-x-4">
-								<li>
-									<div>
-										<a href="/admin/agencies" class="text-muted hover:text-muted">
-											<svg
-												class="flex-shrink-0 h-5 w-5"
-												fill="none"
-												stroke="currentColor"
-												viewBox="0 0 24 24"
-											>
-												<path
-													stroke-linecap="round"
-													stroke-linejoin="round"
-													stroke-width="2"
-													d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-												/>
-											</svg>
-											<span class="sr-only">Agencies</span>
-										</a>
-									</div>
-								</li>
-								<li>
-									<div class="flex items-center">
-										<svg
-											class="flex-shrink-0 h-5 w-5 text-muted"
-											fill="none"
-											stroke="currentColor"
-											viewBox="0 0 24 24"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M9 5l7 7-7 7"
-											/>
-										</svg>
-										<a
-											href="/admin/agencies"
-											class="ml-4 text-sm font-medium text-muted hover:text-ink-soft"
-										>
-											Agencies
-										</a>
-									</div>
-								</li>
-								<li>
-									<div class="flex items-center">
-										<svg
-											class="flex-shrink-0 h-5 w-5 text-muted"
-											fill="none"
-											stroke="currentColor"
-											viewBox="0 0 24 24"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M9 5l7 7-7 7"
-											/>
-										</svg>
-										<span class="ml-4 text-sm font-medium text-muted"> Edit </span>
-									</div>
-								</li>
-							</ol>
-						</nav>
-						<h1 class="mt-2 text-3xl font-bold text-ink">Edit Agency</h1>
-						<p class="mt-1 text-sm text-muted">Update agency details</p>
-					</div>
-
-					<div class="flex space-x-3">
-						<button
-							type="button"
-							on:click={handleCancel}
-							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
-						>
-							Cancel
-						</button>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Main Content -->
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<PageShell width="narrow">
+	<PageHeader
+		title="Edit agency"
+		subtitle="Update agency details"
+		back={{ href: '/admin/agencies', label: 'Agencies' }}
+	>
+		{#snippet actions()}
+			<button
+				type="button"
+				on:click={handleCancel}
+				class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
+			>
+				Cancel
+			</button>
+		{/snippet}
+	</PageHeader>
+	<div>
 		<div class="bg-raised shadow overflow-hidden sm:rounded-lg">
 			<!-- Loading State -->
 			{#if !agencyQuery || $agencyQuery?.isLoading}
@@ -463,4 +390,4 @@
 			{/if}
 		</div>
 	</div>
-</div>
+</PageShell>

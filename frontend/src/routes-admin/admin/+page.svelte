@@ -803,7 +803,9 @@
 				<div class="bg-raised shadow overflow-hidden sm:rounded-md">
 					<div class="px-4 py-5 sm:px-6">
 						<h3 class="text-lg leading-6 font-medium text-ink">Agency Status</h3>
-						<p class="mt-1 max-w-2xl text-sm text-muted">Current sync and data collection status</p>
+						<p class="mt-1 max-w-prose text-sm text-muted">
+							Current sync and data collection status
+						</p>
 					</div>
 					<ul role="list" class="divide-y divide-line">
 						{#each agencies as agency}

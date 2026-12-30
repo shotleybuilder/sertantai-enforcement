@@ -138,13 +138,12 @@ describe('Agencies Page', () => {
 			expect(screen.getByText(/No agencies found/i)).toBeInTheDocument();
 		});
 
-		it('displays back to dashboard link', async () => {
+		it('has no back link: Agencies is a top-level page (#52)', async () => {
 			render(AgenciesPage);
 			await waitFor(() => {
-				const backLink = screen.getByRole('link', { name: /Back to Dashboard/i });
-				expect(backLink).toBeInTheDocument();
-				expect(backLink).toHaveAttribute('href', '/admin');
+				expect(screen.getByRole('link', { name: /New Agency/i })).toBeInTheDocument();
 			});
+			expect(screen.queryByRole('link', { name: /Back to Dashboard/i })).toBeNull();
 		});
 
 		it('displays new agency button', async () => {
@@ -425,7 +424,6 @@ describe('Agencies Page', () => {
 		it('provides descriptive button text', async () => {
 			render(AgenciesPage);
 			await waitFor(() => {
-				expect(screen.getByRole('link', { name: /Back to Dashboard/i })).toBeInTheDocument();
 				expect(screen.getByRole('link', { name: /New Agency/i })).toBeInTheDocument();
 			});
 		});

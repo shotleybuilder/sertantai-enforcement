@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { browser } from '$app/env';
 	import { useAgenciesQuery } from '$lib/query/agencies';
 	import { useDeleteAgencyMutation } from '$lib/admin/query/agencies';
@@ -15,65 +17,31 @@
 	}
 </script>
 
-<div class="min-h-screen bg-surface">
-	<!-- Header -->
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div class="py-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<h1 class="text-3xl font-bold text-ink">Agency Management</h1>
-						<p class="mt-2 text-sm text-ink-soft">
-							Manage Enforcement Agencies
-							{#if $agenciesQuery?.data}
-								· {$agenciesQuery?.data.length}
-								{$agenciesQuery?.data.length === 1 ? 'agency' : 'agencies'}
-							{:else}
-								· No agencies found
-							{/if}
-						</p>
-					</div>
-
-					<div class="flex space-x-3">
-						<!-- Back to Dashboard Button -->
-						<a
-							href="/admin"
-							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
-						>
-							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M10 19l-7-7m0 0l7-7m-7 7h18"
-								/>
-							</svg>
-							Back to Dashboard
-						</a>
-
-						<!-- Create New Agency Button -->
-						<a
-							href="/admin/agencies/new"
-							class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
-						>
-							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M12 4v16m8-8H4"
-								/>
-							</svg>
-							New Agency
-						</a>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Main Content -->
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<PageShell width="full">
+	<PageHeader
+		title="Agency Management"
+		subtitle={$agenciesQuery?.data
+			? `Manage Enforcement Agencies · ${$agenciesQuery.data.length} ${$agenciesQuery.data.length === 1 ? 'agency' : 'agencies'}`
+			: 'Manage Enforcement Agencies · No agencies found'}
+	>
+		{#snippet actions()}
+			<a
+				href="/admin/agencies/new"
+				class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
+			>
+				<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M12 4v16m8-8H4"
+					/>
+				</svg>
+				New Agency
+			</a>
+		{/snippet}
+	</PageHeader>
+	<div>
 		<!-- Loading State -->
 		{#if !agenciesQuery || $agenciesQuery?.isLoading}
 			<div class="text-center py-12">
@@ -301,4 +269,4 @@
 			</div>
 		{/if}
 	</div>
-</div>
+</PageShell>

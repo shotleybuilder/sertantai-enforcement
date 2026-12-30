@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { browser } from '$app/env';
 	import { useScrapingConfigsQuery } from '$lib/admin/query/scraping-configs';
 
@@ -11,40 +13,9 @@
 	$: activeConfigName = activeConfig?.name || 'None';
 </script>
 
-<div class="min-h-screen bg-surface">
-	<!-- Header -->
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div class="py-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<h1 class="text-3xl font-bold text-ink">Configuration Dashboard</h1>
-						<p class="mt-2 text-sm text-ink-soft">Manage system-wide configuration and settings</p>
-					</div>
-
-					<div class="flex space-x-3">
-						<a
-							href="/admin"
-							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
-						>
-							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M10 19l-7-7m0 0l7-7m-7 7h18"
-								/>
-							</svg>
-							Back to Admin
-						</a>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Main Content -->
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<PageShell>
+	<PageHeader title="Configuration" subtitle="Manage system-wide configuration and settings" />
+	<div>
 		<!-- Configuration Sections Grid -->
 		<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 			<!-- Scraping Configuration Card -->
@@ -287,4 +258,4 @@
 			</div>
 		{/if}
 	</div>
-</div>
+</PageShell>

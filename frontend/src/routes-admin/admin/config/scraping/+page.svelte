@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { browser } from '$app/env';
 	import {
 		useScrapingConfigsQuery,
@@ -21,111 +23,31 @@
 	}
 </script>
 
-<div class="min-h-screen bg-surface">
-	<!-- Header -->
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div class="py-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<nav class="flex" aria-label="Breadcrumb">
-							<ol class="flex items-center space-x-4">
-								<li>
-									<div>
-										<a href="/admin/config" class="text-muted hover:text-muted">
-											<svg
-												class="flex-shrink-0 h-5 w-5"
-												fill="none"
-												stroke="currentColor"
-												viewBox="0 0 24 24"
-											>
-												<path
-													stroke-linecap="round"
-													stroke-linejoin="round"
-													stroke-width="2"
-													d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-												/>
-												<path
-													stroke-linecap="round"
-													stroke-linejoin="round"
-													stroke-width="2"
-													d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-												/>
-											</svg>
-											<span class="sr-only">Configuration</span>
-										</a>
-									</div>
-								</li>
-								<li>
-									<div class="flex items-center">
-										<svg
-											class="flex-shrink-0 h-5 w-5 text-muted"
-											fill="none"
-											stroke="currentColor"
-											viewBox="0 0 24 24"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M9 5l7 7-7 7"
-											/>
-										</svg>
-										<span class="ml-4 text-sm font-medium text-muted">
-											Scraping Configurations
-										</span>
-									</div>
-								</li>
-							</ol>
-						</nav>
-						<h1 class="mt-2 text-3xl font-bold text-ink">Scraping Configurations</h1>
-						<p class="mt-1 text-sm text-muted">
-							Manage scraping behavior, rate limits, and schedules
-							{#if $scrapingConfigsQuery?.data}
-								· {$scrapingConfigsQuery?.data.length}
-								{$scrapingConfigsQuery?.data.length === 1 ? 'profile' : 'profiles'}
-							{/if}
-						</p>
-					</div>
-
-					<div class="flex space-x-3">
-						<a
-							href="/admin/config"
-							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
-						>
-							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M10 19l-7-7m0 0l7-7m-7 7h18"
-								/>
-							</svg>
-							Back to Config
-						</a>
-
-						<a
-							href="/admin/config/scraping/new"
-							class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
-						>
-							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M12 4v16m8-8H4"
-								/>
-							</svg>
-							New Configuration
-						</a>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Main Content -->
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<PageShell width="full">
+	<PageHeader
+		title="Scraping configurations"
+		subtitle="Manage scraping behaviour, rate limits and schedules"
+		count={$scrapingConfigsQuery?.data?.length ?? null}
+		back={{ href: '/admin/config', label: 'Configuration' }}
+	>
+		{#snippet actions()}
+			<a
+				href="/admin/config/scraping/new"
+				class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-on-solid bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-focus"
+			>
+				<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M12 4v16m8-8H4"
+					/>
+				</svg>
+				New Configuration
+			</a>
+		{/snippet}
+	</PageHeader>
+	<div>
 		<!-- Loading State -->
 		{#if !scrapingConfigsQuery || $scrapingConfigsQuery?.isLoading}
 			<div class="text-center py-12">
@@ -377,4 +299,4 @@
 			</div>
 		{/if}
 	</div>
-</div>
+</PageShell>

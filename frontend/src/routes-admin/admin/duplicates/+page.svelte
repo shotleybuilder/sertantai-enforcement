@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { browser } from '$app/env';
 	import {
 		useDuplicatesQuery,
@@ -96,58 +98,27 @@
 	}
 </script>
 
-<div class="min-h-screen bg-surface">
-	<!-- Header -->
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div class="py-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<h1 class="text-3xl font-bold text-ink">Duplicate Management</h1>
-						<p class="mt-2 text-sm text-ink-soft">
-							Detect and resolve duplicate records across the system
-						</p>
-					</div>
-
-					<div class="flex space-x-3">
-						<a
-							href="/admin"
-							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
-						>
-							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M10 19l-7-7m0 0l7-7m-7 7h18"
-								/>
-							</svg>
-							Back to Admin
-						</a>
-
-						<button
-							on:click={handleRefresh}
-							disabled={$duplicatesQuery?.isFetching}
-							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken disabled:opacity-50"
-						>
-							<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									stroke-width="2"
-									d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-								/>
-							</svg>
-							{$duplicatesQuery?.isFetching ? 'Refreshing...' : 'Refresh'}
-						</button>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Main Content -->
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<PageShell width="full">
+	<PageHeader title="Duplicates" subtitle="Detect and resolve duplicate records across the system">
+		{#snippet actions()}
+			<button
+				on:click={handleRefresh}
+				disabled={$duplicatesQuery?.isFetching}
+				class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken disabled:opacity-50"
+			>
+				<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+					/>
+				</svg>
+				{$duplicatesQuery?.isFetching ? 'Refreshing...' : 'Refresh'}
+			</button>
+		{/snippet}
+	</PageHeader>
+	<div>
 		<!-- Tabs -->
 		<div class="border-b border-line mb-6">
 			<nav class="-mb-px flex space-x-8">
@@ -450,4 +421,4 @@
 			</div>
 		{/if}
 	</div>
-</div>
+</PageShell>

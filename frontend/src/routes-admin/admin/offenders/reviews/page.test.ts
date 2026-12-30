@@ -99,11 +99,10 @@ describe('Admin Match Reviews Page (+page.svelte)', () => {
 			).toBeInTheDocument();
 		});
 
-		it('displays back to admin link', () => {
+		it('has no back link: the reviews are a top-level page (#52)', () => {
 			render(MatchReviewsPage);
 
-			const backLink = screen.getByRole('link', { name: /Back to Admin/i });
-			expect(backLink).toHaveAttribute('href', '/admin');
+			expect(screen.queryByRole('link', { name: /Back to Admin/i })).toBeNull();
 		});
 
 		it('displays refresh button', () => {

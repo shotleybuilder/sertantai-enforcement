@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
 	import { useCreateScrapingConfigMutation } from '$lib/admin/query/scraping-configs';
@@ -83,106 +85,23 @@
 	}
 </script>
 
-<div class="min-h-screen bg-surface">
-	<!-- Header -->
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div class="py-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<nav class="flex" aria-label="Breadcrumb">
-							<ol class="flex items-center space-x-4">
-								<li>
-									<div>
-										<a href="/admin/config" class="text-muted hover:text-muted">
-											<svg
-												class="flex-shrink-0 h-5 w-5"
-												fill="none"
-												stroke="currentColor"
-												viewBox="0 0 24 24"
-											>
-												<path
-													stroke-linecap="round"
-													stroke-linejoin="round"
-													stroke-width="2"
-													d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-												/>
-												<path
-													stroke-linecap="round"
-													stroke-linejoin="round"
-													stroke-width="2"
-													d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-												/>
-											</svg>
-											<span class="sr-only">Configuration</span>
-										</a>
-									</div>
-								</li>
-								<li>
-									<div class="flex items-center">
-										<svg
-											class="flex-shrink-0 h-5 w-5 text-muted"
-											fill="none"
-											stroke="currentColor"
-											viewBox="0 0 24 24"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M9 5l7 7-7 7"
-											/>
-										</svg>
-										<a
-											href="/admin/config/scraping"
-											class="ml-4 text-sm font-medium text-muted hover:text-ink-soft"
-										>
-											Scraping
-										</a>
-									</div>
-								</li>
-								<li>
-									<div class="flex items-center">
-										<svg
-											class="flex-shrink-0 h-5 w-5 text-muted"
-											fill="none"
-											stroke="currentColor"
-											viewBox="0 0 24 24"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M9 5l7 7-7 7"
-											/>
-										</svg>
-										<span class="ml-4 text-sm font-medium text-muted"> New </span>
-									</div>
-								</li>
-							</ol>
-						</nav>
-						<h1 class="mt-2 text-3xl font-bold text-ink">New Scraping Configuration</h1>
-						<p class="mt-1 text-sm text-muted">
-							Create a new configuration profile for scraping operations
-						</p>
-					</div>
-
-					<div class="flex space-x-3">
-						<button
-							type="button"
-							on:click={handleCancel}
-							class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
-						>
-							Cancel
-						</button>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Main Content -->
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<PageShell width="narrow">
+	<PageHeader
+		title="New scraping configuration"
+		subtitle="Create a new configuration profile for scraping operations"
+		back={{ href: '/admin/config/scraping', label: 'Scraping configurations' }}
+	>
+		{#snippet actions()}
+			<button
+				type="button"
+				on:click={handleCancel}
+				class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
+			>
+				Cancel
+			</button>
+		{/snippet}
+	</PageHeader>
+	<div>
 		<form on:submit={handleSubmit} class="space-y-6">
 			<!-- Success Message -->
 			{#if createMutation && $createMutation?.isSuccess}
@@ -591,4 +510,4 @@
 			</div>
 		</form>
 	</div>
-</div>
+</PageShell>

@@ -106,7 +106,7 @@ describe('Admin Case Edit Page (+page.svelte)', () => {
 		it('displays back to cases link', () => {
 			render(CaseEditPage);
 
-			const backLink = screen.getByRole('link', { name: /Back to Admin/i });
+			const backLink = screen.getByRole('link', { name: '← Overview' });
 			expect(backLink).toHaveAttribute('href', '/admin');
 		});
 	});

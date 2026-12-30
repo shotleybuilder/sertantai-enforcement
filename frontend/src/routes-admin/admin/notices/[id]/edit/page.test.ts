@@ -110,7 +110,7 @@ describe('Admin Notice Edit Page (+page.svelte)', () => {
 		it('displays back to notices link', () => {
 			render(NoticeEditPage);
 
-			const backLink = screen.getByRole('link', { name: /Back to Admin/i });
+			const backLink = screen.getByRole('link', { name: '← Overview' });
 			expect(backLink).toHaveAttribute('href', '/admin');
 		});
 	});

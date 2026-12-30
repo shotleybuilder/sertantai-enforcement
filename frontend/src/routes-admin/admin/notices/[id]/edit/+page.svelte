@@ -1,4 +1,6 @@
 <script lang="ts">
+	import PageShell from '$lib/sertantai/PageShell.svelte';
+	import PageHeader from '$lib/sertantai/PageHeader.svelte';
 	import { routeParams } from '$lib/navigation/params';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
@@ -75,42 +77,15 @@
 	}
 </script>
 
-<div class="min-h-screen bg-surface">
-	<!-- Header -->
-	<div class="bg-raised shadow">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<div class="py-6">
-				<div class="flex items-center justify-between">
-					<div>
-						<h1 class="text-3xl font-bold text-ink">Edit Notice</h1>
-						{#if notice}
-							<p class="mt-2 text-sm text-ink-soft">
-								{notice.regulator_id} - {notice.offender?.name || 'Unknown offender'}
-							</p>
-						{/if}
-					</div>
-
-					<a
-						href="/admin"
-						class="inline-flex items-center px-4 py-2 border border-line-strong text-sm font-medium rounded-md text-ink-soft bg-raised hover:bg-sunken"
-					>
-						<svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M10 19l-7-7m0 0l7-7m-7 7h18"
-							/>
-						</svg>
-						Back to Admin
-					</a>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<!-- Main Content -->
-	<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<PageShell width="narrow">
+	<PageHeader
+		title="Edit Notice"
+		subtitle={notice
+			? `${notice.regulator_id} - ${notice.offender?.name || 'Unknown offender'}`
+			: null}
+		back={{ href: '/admin', label: 'Overview' }}
+	/>
+	<div>
 		<!-- Loading State -->
 		{#if !noticeQuery || $noticeQuery?.isLoading}
 			<div class="text-center py-12">
@@ -360,4 +335,4 @@
 			</form>
 		{/if}
 	</div>
-</div>
+</PageShell>
