@@ -177,6 +177,28 @@ describe('authFetch', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 
+	it('a 401 that lands after another call refreshed retries without a second refresh', async () => {
+		// Two page-load calls go out with the expired cookie. The first 401 refreshes;
+		// the second 401 arrives after that refresh finished (e2e, 2026-12-30).
+		let releaseB: (r: Response) => void = () => {};
+		fetchMock
+			.mockResolvedValueOnce(respond(401)) // A
+			.mockReturnValueOnce(new Promise<Response>((r) => (releaseB = r))) // B, held
+			.mockResolvedValueOnce(respond(200)) // the refresh
+			.mockResolvedValueOnce(respond(200)) // A again
+			.mockResolvedValueOnce(respond(200)); // B again
+
+		const a = authFetch(apiUrl('/api/agencies'));
+		const b = authFetch(apiUrl('/api/session'));
+		expect((await a).status).toBe(200);
+		releaseB(respond(401));
+		expect((await b).status).toBe(200);
+
+		expect(urls().filter((u) => u.endsWith('/api/auth/refresh'))).toHaveLength(1);
+		expect(urls().filter((u) => u.endsWith('/api/session'))).toHaveLength(2);
+		expect(assign).not.toHaveBeenCalled();
+	});
+
 	it('the data layer reads the API with the cookie', async () => {
 		clearKept();
 		fetchMock.mockResolvedValueOnce(new Response('[]', { status: 200 }));

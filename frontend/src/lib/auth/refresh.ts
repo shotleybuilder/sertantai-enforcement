@@ -14,13 +14,29 @@ import { PUBLIC_HUB_URL, PUBLIC_HUB_API_URL } from '$app/env/public';
 export type RefreshResult = 'ok' | 'superseded' | 'failed';
 
 let inFlight: Promise<RefreshResult> | null = null;
+let completed = 0;
+
+/**
+ * How many refreshes have set a new access cookie in this tab. A request sent
+ * before the count moved carried the old cookie: its 401 needs a retry, not
+ * another refresh (two page-load calls whose 401s straddle one refresh;
+ * e2e, 2026-12-30).
+ */
+export function refreshCount(): number {
+	return completed;
+}
 
 /** Refresh the session, single-flight: concurrent 401s share one request. */
 export function refreshSession(): Promise<RefreshResult> {
 	if (!inFlight) {
-		inFlight = doRefresh().finally(() => {
-			inFlight = null;
-		});
+		inFlight = doRefresh()
+			.then((result) => {
+				if (result !== 'failed') completed += 1;
+				return result;
+			})
+			.finally(() => {
+				inFlight = null;
+			});
 	}
 	return inFlight;
 }

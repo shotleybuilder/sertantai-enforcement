@@ -4,7 +4,8 @@
  *
  * No JWT in JS: requests carry the HttpOnly `sertantai_token` cookie, which the
  * backend verifies. On a 401 the session is refreshed through the hub and the
- * request retried once. If that fails, the browser goes to the hub's sign-in,
+ * request retried once. If another call refreshed it after this request went
+ * out, the request is just retried, with no second refresh. If that fails, the browser goes to the hub's sign-in,
  * unless the caller asks for the 401 back (`onAuthFail: 'return'`).
  *
  * When the session can't be refreshed, `endSession` clears what the browser
@@ -15,7 +16,7 @@
  */
 
 import { PUBLIC_API_URL } from '$app/env/public';
-import { refreshSession, redirectToLogin } from './refresh';
+import { refreshCount, refreshSession, redirectToLogin } from './refresh';
 import { session } from '$lib/stores/session';
 
 /** localStorage prefix of the TanStack DB collections (`$lib/db/index.client`). */
@@ -55,10 +56,12 @@ export async function authFetch(
 ): Promise<Response> {
 	const send = () => fetch(input, { ...init, credentials: 'include' });
 
+	const sentAfter = refreshCount();
 	const res = await send();
 	if (res.status !== 401) return res;
 
-	const refreshed = await refreshSession();
+	// Sent with a cookie a finished refresh has since replaced: retry it as is.
+	const refreshed = refreshCount() !== sentAfter ? 'ok' : await refreshSession();
 	if (refreshed !== 'failed') {
 		const retry = await send();
 		if (retry.status !== 401) return retry;
