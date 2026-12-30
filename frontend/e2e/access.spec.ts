@@ -44,9 +44,17 @@ test('the API refuses a read with no token', async ({ request }) => {
 	expect(res.status()).toBe(401);
 });
 
-for (const role of ['owner', 'admin', 'member', 'viewer'] as const) {
-	test(`a hub ${role} reads the cases`, async ({ page }) => {
-		const user = await users.seedUser({ role });
+// The org roles, and viewer, which auth has as an app role only.
+const READERS = [
+	{ label: 'owner', seed: { role: 'owner' } },
+	{ label: 'admin', seed: { role: 'admin' } },
+	{ label: 'member', seed: { role: 'member' } },
+	{ label: 'app viewer', seed: { role: 'member', apps: { enforcement: 'viewer' } } }
+] as const;
+
+for (const { label, seed } of READERS) {
+	test(`a hub ${label} reads the cases`, async ({ page }) => {
+		const user = await users.seedUser(seed);
 
 		await signIn(page, user, '/cases');
 

@@ -25,6 +25,8 @@ test('an expired access cookie is refreshed once, and the page loads', async ({ 
 	const user = await users.seedUser({ role: 'member' });
 	await signIn(page, user, '/cases');
 	await expectCaseRows(page);
+	// Let the first load finish, so only the reload meets the expired cookie.
+	await page.waitForLoadState('networkidle');
 
 	// The access cookie goes, as it does after 15 minutes.
 	await page.context().clearCookies({ name: 'sertantai_token' });
