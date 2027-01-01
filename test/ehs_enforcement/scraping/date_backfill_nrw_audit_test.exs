@@ -20,7 +20,9 @@ defmodule EhsEnforcement.Scraping.DateBackfillNrwAuditTest do
     "court-other" =>
       "On the 3 September, Mr Chard was found guilty via the Single Justice Procedure.",
     "no-court-date" => "Mr Jones was fined £300 for fishing without a licence.",
-    "no-court-date-odd" => "Mr Jones was fined £300 for fishing without a licence."
+    "no-court-date-odd" => "Mr Jones was fined £300 for fishing without a licence.",
+    "round-up" =>
+      "On the 3 September, Mr Chard was found guilty via the Single Justice Procedure."
   }
 
   defp fetchers do
@@ -64,7 +66,7 @@ defmodule EhsEnforcement.Scraping.DateBackfillNrwAuditTest do
       gone: nrw_case!(nrw, offender, "gone", ~D[2020-01-01])
     }
 
-    %{rows: rows, ids: Enum.map(Map.values(rows), & &1.id)}
+    %{rows: rows, ids: Enum.map(Map.values(rows), & &1.id), offender: offender, nrw: nrw}
   end
 
   test "gives each row one class, and a fix only for a different court date",
@@ -140,4 +142,28 @@ defmodule EhsEnforcement.Scraping.DateBackfillNrwAuditTest do
   end
 
   defp dates(c), do: {c.offence_hearing_date, c.offence_action_date, c.regulator_id}
+
+  test "a round-up article's court date corrects none of its cases when their dates differ",
+       %{offender: offender, nrw: nrw} do
+    a = nrw_case!(nrw, offender, "round-up", ~D[2024-04-01])
+
+    {:ok, b} =
+      Enforcement.create_case(
+        %{
+          agency_id: nrw.id,
+          offender_id: offender.id,
+          regulator_id: "nrw_20250331_round-up",
+          url: a.url,
+          offence_hearing_date: ~D[2025-03-31],
+          offence_action_date: ~D[2025-03-31]
+        },
+        actor: test_actor()
+      )
+
+    {checks, fixes} =
+      DateBackfill.audit_nrw_hearing([a.id, b.id], test_actor(), fetchers: fetchers())
+
+    assert fixes == []
+    assert Enum.all?(checks, &(&1.class == :gap and &1.reason =~ "round-up"))
+  end
 end

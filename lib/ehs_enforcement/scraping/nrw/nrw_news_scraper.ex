@@ -141,7 +141,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
     # Encode any non-ASCII characters in the URL (e.g., Welsh ŵ, â, ê)
     encoded_url = encode_url_path(url)
 
-    case fetch_page_html(encoded_url) do
+    case fetch_article_html(encoded_url) do
       {:ok, html} ->
         # Store original URL for reference, but use encoded for fetching
         parse_article(html, url, timestamp)
@@ -151,18 +151,54 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraper do
     end
   end
 
+  @doc false
+  # NRW answers a removed article with a redirect to its news listing (seen
+  # 2027-01-01), not a 404. Followed, the listing parsed as the article and its
+  # newest item's date read as the publication date.
+  @spec removed_article_redirect?(integer(), String.t() | nil) :: boolean()
+  def removed_article_redirect?(status, location)
+      when status in 300..399 and is_binary(location) do
+    path = location |> URI.parse() |> Map.get(:path) |> to_string()
+    not String.contains?(path, "/news-and-blogs/news/")
+  end
+
+  def removed_article_redirect?(_status, _location), do: false
+
   # Private Functions
+
+  # An article: a redirect away from the news articles is a removed article
+  # (a 404, so callers can try the Wayback copy); anything else is fetched as
+  # any page is.
+  defp fetch_article_html(url) do
+    case Req.get(url, receive_timeout: 30_000, redirect: false, headers: request_headers()) do
+      {:ok, %Req.Response{status: 200, body: body}} ->
+        {:ok, body}
+
+      {:ok, %Req.Response{status: status} = response} ->
+        if removed_article_redirect?(
+             status,
+             List.first(Req.Response.get_header(response, "location"))
+           ),
+           do: {:error, {:http_error, 404}},
+           else: fetch_page_html(url)
+
+      {:error, _reason} ->
+        fetch_page_html(url)
+    end
+  end
+
+  # Language preference, to avoid the splash page redirect.
+  defp request_headers, do: [{"Accept-Language", "en-GB,en;q=0.9"}, {"Cookie", "lang=en"}]
 
   defp fetch_page_html(url, retries \\ @max_retries) do
     Logger.debug("NRW: Fetching #{url}")
 
-    # Use headers to set language preference and avoid splash page redirect
-    headers = [
-      {"Accept-Language", "en-GB,en;q=0.9"},
-      {"Cookie", "lang=en"}
-    ]
-
-    case Req.get(url, receive_timeout: 30_000, redirect: true, max_redirects: 5, headers: headers) do
+    case Req.get(url,
+           receive_timeout: 30_000,
+           redirect: true,
+           max_redirects: 5,
+           headers: request_headers()
+         ) do
       {:ok, %Req.Response{status: 200, body: body}} ->
         {:ok, body}
 

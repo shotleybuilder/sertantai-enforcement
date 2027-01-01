@@ -384,4 +384,27 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwNewsScraperTest do
       _ -> 1
     end
   end
+
+  describe "removed_article_redirect?/2 (NRW redirects a removed article to its listing)" do
+    alias EhsEnforcement.Scraping.Nrw.NrwNewsScraper
+
+    test "a redirect to the news listing is a removed article" do
+      assert NrwNewsScraper.removed_article_redirect?(302, "/about-us/news-and-blogs/")
+
+      assert NrwNewsScraper.removed_article_redirect?(
+               301,
+               "https://naturalresources.wales/about-us/news-and-blogs/?lang=en"
+             )
+    end
+
+    test "a redirect to another article, or no redirect, is not" do
+      refute NrwNewsScraper.removed_article_redirect?(
+               302,
+               "/about-us/news-and-blogs/news/farmer-fined/?lang=en"
+             )
+
+      refute NrwNewsScraper.removed_article_redirect?(200, nil)
+      refute NrwNewsScraper.removed_article_redirect?(302, nil)
+    end
+  end
 end

@@ -111,6 +111,7 @@ defmodule EhsEnforcement.Scraping.DateBackfill do
       |> Ash.Query.sort(:regulator_id)
       |> Ash.read!(actor: actor)
       |> Enum.map(&check_nrw(&1, fetch_article(&1, fetchers), today))
+      |> hold_round_ups()
 
     fixes =
       for %Check{class: :corrected, record: r, court_date: date} <- checks,
@@ -139,6 +140,29 @@ defmodule EhsEnforcement.Scraping.DateBackfill do
       end
 
     Enum.join([header | lines], "\n") <> "\n"
+  end
+
+  # A round-up article ("three major prosecutions") names several cases, each
+  # with its own date, but gives the article one court date: when the cases
+  # sharing a url have different stored dates, a correction is for a person.
+  defp hold_round_ups(checks) do
+    mixed =
+      checks
+      |> Enum.group_by(& &1.record.url)
+      |> Enum.filter(fn {_url, group} ->
+        group |> Enum.map(& &1.record.offence_hearing_date) |> Enum.uniq() |> length() > 1
+      end)
+      |> MapSet.new(fn {url, _} -> url end)
+
+    Enum.map(checks, fn
+      %Check{class: :corrected, record: %{url: url}} = c ->
+        if MapSet.member?(mixed, url),
+          do: %{c | class: :gap, reason: "round-up article: cases on it have different dates"},
+          else: c
+
+      c ->
+        c
+    end)
   end
 
   defp fetch_article(%{url: url}, fetchers) when is_binary(url), do: fetchers.nrw_article.(url)
