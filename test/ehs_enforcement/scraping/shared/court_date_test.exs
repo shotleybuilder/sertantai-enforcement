@@ -15,6 +15,21 @@ defmodule EhsEnforcement.Scraping.Shared.CourtDateTest do
       assert CourtDate.from_text(text, ~D[2024-10-02]) == ~D[2024-09-03]
     end
 
+    test "NRW: a weekday before the day (verbatim, dee estuary cockle article, 31 May 2022)" do
+      text =
+        "Mr Brennan was invited for an Interview, which he attended on 21 November 2021, " <>
+          "where he admitted illegally harvesting Dee Estuary Cockle on all four occasions. " <>
+          "On Tuesday 24 May at Mold Magistrates Court, Mr Brennan pleaded guilty to all four " <>
+          "charges of fishing for shellfish, namely Cockles without a licence."
+
+      assert CourtDate.from_text(text, ~D[2022-05-31]) == ~D[2022-05-24]
+    end
+
+    test "NRW: 'On Thursday 26 May, Mr Wright was found guilty' (gold panning, 27 May 2022)" do
+      text = "On Thursday 26 May, Mr Wright was found guilty of illegal gold panning."
+      assert CourtDate.from_text(text, ~D[2022-05-27]) == ~D[2022-05-26]
+    end
+
     test "MCA: 'today (June 1)' with the publication's year (verbatim, mca 2021)" do
       text =
         "Craig Petre, aged 32, from Workington was today (June 1) sentenced at Hove Crown Court " <>

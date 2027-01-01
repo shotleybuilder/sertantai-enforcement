@@ -7,7 +7,8 @@ defmodule EhsEnforcement.Scraping.Shared.CourtDate do
   - a full date: "On the 13th February 2025, the company pleaded guilty";
   - a date without a year, with the year from an anchor (the article's
     publication date, or the last day of a yearly publication's year):
-    "On the 3 September, Mr Chard was found guilty", "was today (June 1)
+    "On the 3 September, Mr Chard was found guilty", "On Tuesday 24 May at
+    Mold Magistrates Court, Mr Brennan pleaded guilty", "was today (June 1)
     sentenced". A day later than the anchor falls in the year before;
   - with `today: true`, "today" means the anchor itself ("the fine handed down
     by the court today"). Only for an anchor that is a real publication date.
@@ -27,9 +28,10 @@ defmodule EhsEnforcement.Scraping.Shared.CourtDate do
           "iu"
         )
 
-  # "on (the) 3 September" / "3rd September", not followed by a year.
+  # "on (the) 3 September" / "on Tuesday 24 May", not followed by a year.
   @day_month Regex.compile!(
-               "\\bon\\s+(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+" <>
+               "\\bon\\s+(?:the\\s+)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day\\s+)?" <>
+                 "(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+" <>
                  @month_re <> "\\b(?!,?\\s*\\d{4})",
                "iu"
              )
