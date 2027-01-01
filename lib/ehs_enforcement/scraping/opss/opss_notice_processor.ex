@@ -26,6 +26,7 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
   - **Seizure Notice**: Confiscation of goods
   """
 
+  require Ash.Query
   require Logger
 
   alias EhsEnforcement.Scraping.Opss.OpssEnforcementScraper.ScrapedAction
@@ -169,6 +170,25 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
   Returns {:ok, %Notice{}} or {:error, reason}
   """
   def create_notice_from_processed(%ProcessedNotice{} = processed, actor) do
+    # A re-scrape meets the notices it already holds: they are duplicates, and
+    # no offender is found or created for them (GlitchTip G/H, 2027-01-01).
+    if known_notice?(processed.regulator_id, actor) do
+      Logger.debug("OPSS: Notice already exists: #{processed.regulator_id}")
+      {:ok, :duplicate}
+    else
+      insert_new_notice(processed, actor)
+    end
+  end
+
+  # Archived ones too (`:read_archived`): an archived notice stays archived.
+  defp known_notice?(regulator_id, actor) do
+    EhsEnforcement.Enforcement.Notice
+    |> Ash.Query.for_read(:read_archived, %{}, actor: actor)
+    |> Ash.Query.filter(regulator_id == ^regulator_id and agency.code == ^@opss_agency_code)
+    |> Ash.exists?(actor: actor)
+  end
+
+  defp insert_new_notice(processed, actor) do
     Logger.debug("OPSS: Creating notice from processed data: #{processed.regulator_id}")
 
     # Get OPSS agency
@@ -387,11 +407,18 @@ defmodule EhsEnforcement.Scraping.Opss.OpssNoticeProcessor do
     }
   end
 
-  defp duplicate_error?(%Ash.Error.Invalid{errors: errors}) do
+  @doc false
+  # Public for its test: the error a duplicate insert returns.
+  def duplicate_error?(%Ash.Error.Invalid{errors: errors}) do
     Enum.any?(errors, fn error ->
       case error do
         %Ash.Error.Changes.InvalidChanges{message: msg} ->
           String.contains?(msg || "", "already exists")
+
+        # The unique identity on (agency, regulator_id): another run stored
+        # the record between the check and the insert.
+        %Ash.Error.Changes.InvalidAttribute{private_vars: vars} ->
+          Keyword.get(List.wrap(vars), :constraint_type) == :unique
 
         _ ->
           false
