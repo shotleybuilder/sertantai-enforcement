@@ -46,6 +46,8 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 - ⬜ Verify: all checks; a release draft's validity check in dev
 - ⬜ Close: `/sertantai:session-close`, with the prod data step parked for the next deploy
 
+**Checks, 2027-01-01 (after b82b48c7; dialyzer again after 65b61631):** admin 1,704 passed; tenant 225 passed; dialyzer passed; sobelow and the deps audit clean. Credo, format, compile and codegen passed in each commit's hook.
+
 ## Findings
 
 | # | Severity | Where | Finding | Triage | Fix |
@@ -57,6 +59,7 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 | 6 | Major | the NRW audit | A round-up article gives one court date to several cases with different dates | Take | 9d3a3cef: those stay gaps, for a person |
 | 7 | Major | `Shared.CourtDate` | "On Tuesday 24 May at Mold Magistrates Court … pleaded guilty": a weekday before the day wasn't read, so the older patterns took an interview date (21 November 2021) | Take | b82b48c7 |
 | 8 | Fact | the NRW audit, 3rd dry run | 88 checked: **60 confirmed**; **0 publication dates** (no gap row's stored date equals its article's publication date); 17 stored dates that the text doesn't give and that aren't the publication date either (AI-read dates); 5 round-up; 1 with no publication date; 5 corrected. Read by hand: only `nrw_20240106_541206cb` is clear ("sentenced on Monday 6 January", published 15 Jan 2025, so 2025-01-06, not 2024-01-06). The POCA application (several defendants), Monmouthshire (2023-01-19 looks like an incident date) and the 2 Carmarthen rows (no court date visible) are unclear | Jason | report `~/Desktop/nrw_hearing_audit.csv` |
+| 9 | Minor | `NrwArticleParser.court_date/2` spec | `%{publication_date: …}` allowed no other keys, so dialyzer found every `ScrapedArticle` call would fail (exit 2) | Take | 65b61631 |
 | 2 | Minor | `mix ehs.backfill_dates` | `app.start` in dev booted Oban with its queues and cron, so the task's node could run jobs or take cron leadership against the dev DB while it read and fetched | Take | dc20006b: the task starts Oban with `testing: :manual` |
 
 ## Agent use
