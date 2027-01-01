@@ -1,13 +1,15 @@
 ---
 session: Enforcement Date Provenance
 type: bugfix
-status: pending
+status: active
 opened: 2026-11-30
-version: "0.4"
+resumed: 2027-01-01
+version: "0.5"
+plan: ~/.claude/plans/synchronous-weaving-quokka-of-a2431ce3-10e2-4c23-9f36-decbca72e5a9.md   # approved 2027-01-01
 depends_on: [2026-11-30-admin-split-releases-ui]
 ---
 
-# Session: Enforcement Date Provenance (PENDING)
+# Session: Enforcement Date Provenance (ACTIVE)
 
 ## Problem
 
@@ -24,3 +26,32 @@ Two leftovers from step 6c's date backfill (`2026-11-30-admin-split-releases-ui`
 - ⬜ ORR: Jason reads the 2 PDFs and gives the sentencing dates; `:correct_dates`, then `:unarchive` the 3. **Dev DB write: Jason's go**
 - ⬜ MCA Bailey: look for another source (a court listing or a news item), or leave it archived with the reason recorded
 - ⬜ Verify: a release's validity check passes with the restored rows
+
+## Resumed 2027-01-01
+
+Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for the audit (read-only, rate-limited, on his go); no new column (the parser marks the basis; corrections via `:correct_dates` and the CSV).
+
+**Scope:** `NrwArticleParser` (CourtDate first, explicit `hearing_date_basis`), `DateBackfill.audit_nrw_hearing/2`, `mix ehs.backfill_dates --audit-nrw`; the ORR 3 and MCA Bailey. Admin image only; no migration, no `/api` change; the prod data step goes in the next batched deploy.
+
+**Pass rule:** see the plan (7 lines). **The stop:** >20 `corrected`, or a correction over a year from the stored date; a fetch refused; the validity check failing on other rows.
+
+## Todos
+
+- ⬜ Build: `NrwArticleParser` uses `CourtDate` first, with an explicit `hearing_date_basis`; tests on fixture text
+- ⬜ Build: `DateBackfill.audit_nrw_hearing/2` and `--audit-nrw` on `mix ehs.backfill_dates`; tests with fake fetchers
+- ⬜ Run: the dry-run audit of the 88 (a live NRW fetch: **Jason's go**); review the report with Jason
+- ⬜ Run: `--apply` the corrections (**dev DB write: Jason's go**)
+- ⬜ ORR: Jason gives the 2 PDFs' sentencing dates; `:correct_dates` and `:unarchive` the 3 (**dev DB write: Jason's go**)
+- ⬜ MCA Bailey: one source search; restore it (Jason's go) or record why it stays archived
+- ⬜ Verify: all checks; a release draft's validity check in dev
+- ⬜ Close: `/sertantai:session-close`, with the prod data step parked for the next deploy
+
+## Findings
+
+| # | Severity | Where | Finding | Triage | Fix |
+|---|---|---|---|---|---|
+
+## Agent use
+
+| Date | Agent | Model | Task | Tokens | Result |
+|---|---|---|---|---|---|
