@@ -34,7 +34,11 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyScraper do
       :legislation_breached,
       :year,
       :section_type,
-      :scrape_timestamp
+      :scrape_timestamp,
+      # Set by SepaCoordinator only when this record shares its ID with another
+      # (one person, one date, two penalties); see
+      # SepaPenaltyProcessor.id_discriminator/1.
+      :id_discriminator
     ]
   end
 

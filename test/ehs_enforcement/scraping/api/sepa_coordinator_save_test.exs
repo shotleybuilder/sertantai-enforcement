@@ -97,6 +97,50 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinatorSaveTest do
     end
   end
 
+  describe "penalties that share an ID (one person, one date, two offences)" do
+    @other_offence "Water Environment (Controlled Activities) (Scotland) Regulations 2011 - Other offence."
+
+    test "both are stored, one under the plain ID" do
+      {:ok, plain} = SepaPenaltyProcessor.process_penalty(fmp())
+
+      assert {2, 0, 0} =
+               SepaCoordinator.save_records(
+                 "test",
+                 [fmp(), fmp(offence_details: @other_offence)],
+                 test_actor()
+               )
+
+      ids = Enum.map(sepa_notices(), & &1.regulator_id)
+      assert length(Enum.uniq(ids)) == 2
+      assert plain.regulator_id in ids
+    end
+
+    test "a re-run, in either order, finds both and changes nothing" do
+      batch = [fmp(), fmp(offence_details: @other_offence)]
+      assert {2, 0, 0} = SepaCoordinator.save_records("test", batch, test_actor())
+
+      assert {0, 0, 2} =
+               SepaCoordinator.save_records("test", Enum.reverse(batch), test_actor())
+
+      assert length(sepa_notices()) == 2
+    end
+
+    test "a notice stored under the plain ID keeps it, with its own offence" do
+      {:ok, plain} = SepaPenaltyProcessor.process_penalty(fmp())
+      other = fmp(offence_details: @other_offence)
+
+      assert {1, 0, 0} = SepaCoordinator.save_records("test", [other], test_actor())
+
+      assert {1, 0, 1} = SepaCoordinator.save_records("test", [fmp(), other], test_actor())
+
+      notices = sepa_notices()
+      assert length(notices) == 2
+
+      assert %{notice_body: @other_offence} =
+               Enum.find(notices, &(&1.regulator_id == plain.regulator_id))
+    end
+  end
+
   defp sepa_notices do
     Notice
     |> Ash.Query.filter(agency.code == :sepa)

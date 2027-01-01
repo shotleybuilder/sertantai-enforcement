@@ -140,27 +140,21 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
 
   defp filter_against_db(scraped_records, actor) do
     processed =
-      scraped_records
-      |> Enum.flat_map(fn record ->
+      Enum.flat_map(scraped_records, fn record ->
         case SepaPenaltyProcessor.process_penalty(record) do
           {:ok, processed} -> [{record, processed}]
           _ -> []
         end
       end)
 
+    # Single batch query for the SEPA notices these records may already be
+    existing_map = stored_notices(processed, actor)
+
+    {processed, split?} = split_shared_ids(processed, existing_map)
     warn_shared_ids(processed)
 
-    ids =
-      processed
-      |> Enum.flat_map(fn {_record, p} -> [p.regulator_id, p.legacy_regulator_id] end)
-      |> Enum.uniq()
-
-    # Single batch query for the SEPA notices these records may already be
     existing_map =
-      Notice
-      |> Ash.Query.filter(regulator_id in ^ids and agency.code == :sepa)
-      |> Ash.read!(actor: actor)
-      |> Map.new(&{&1.regulator_id, &1})
+      if split?, do: Map.merge(existing_map, stored_notices(processed, actor)), else: existing_map
 
     # Categorize: new, updated, or existing (no change)
     Enum.reduce(processed, {[], [], []}, fn {record, p}, {new, updated, existing} ->
@@ -190,6 +184,70 @@ defmodule EhsEnforcement.Scraping.Api.SepaCoordinator do
 
       notice ->
         notice
+    end
+  end
+
+  defp stored_notices(processed, actor) do
+    ids =
+      processed
+      |> Enum.flat_map(fn {_record, p} -> [p.regulator_id, p.legacy_regulator_id] end)
+      |> Enum.uniq()
+
+    Notice
+    |> Ash.Query.filter(regulator_id in ^ids and agency.code == :sepa)
+    |> Ash.read!(actor: actor)
+    |> Map.new(&{&1.regulator_id, &1})
+  end
+
+  # Penalties for one person on one date share an ID (`sepa_<date>_<name
+  # hash>`). In each such group, one record keeps the plain ID: the one the
+  # notice stored under it holds (same offence details), else the first in a
+  # stable order. Every other record gets an ID discriminator, so it is found
+  # and stored under its own ID. Stored IDs never change.
+  defp split_shared_ids(processed, existing_map) do
+    keepers =
+      processed
+      |> Enum.group_by(fn {_record, p} -> p.regulator_id end)
+      |> Enum.filter(fn {_id, members} -> length(members) > 1 end)
+      |> Map.new(fn {id, members} -> {id, keeper(members, existing_map)} end)
+
+    split =
+      Enum.map(processed, fn {record, p} = entry ->
+        case Map.fetch(keepers, p.regulator_id) do
+          {:ok, ^record} -> entry
+          {:ok, _keeper} -> discriminate(entry)
+          :error -> entry
+        end
+      end)
+
+    Enum.each(keepers, fn {id, _keeper} ->
+      Logger.info("SEPA: scraped records share regulator_id #{id}; the others get their own IDs")
+    end)
+
+    {split, keepers != %{}}
+  end
+
+  defp keeper([{_record, p} | _] = members, existing_map) do
+    sorted = Enum.sort_by(members, fn {record, _p} -> sort_key(record) end)
+
+    {record, _p} =
+      case stored_notice(existing_map, p) do
+        nil -> hd(sorted)
+        stored -> Enum.find(sorted, hd(sorted), &(elem(&1, 1).notice_body == stored.notice_body))
+      end
+
+    record
+  end
+
+  defp sort_key(record),
+    do: {record.offence_details || "", SepaPenaltyProcessor.id_discriminator(record)}
+
+  defp discriminate({record, _p} = entry) do
+    record = %{record | id_discriminator: SepaPenaltyProcessor.id_discriminator(record)}
+
+    case SepaPenaltyProcessor.process_penalty(record) do
+      {:ok, processed} -> {record, processed}
+      _ -> entry
     end
   end
 

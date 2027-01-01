@@ -53,7 +53,7 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor do
 
       processed = %ProcessedPenalty{
         regulator_id: regulator_id,
-        legacy_regulator_id: legacy_regulator_id(penalty, name),
+        legacy_regulator_id: legacy_id_for(penalty, name, regulator_id),
         agency_code: @sepa_agency_code,
         offender_attrs: build_offender_attrs(name, address, postcode),
         notice_date: parse_date(penalty.date),
@@ -296,13 +296,44 @@ defmodule EhsEnforcement.Scraping.Sepa.SepaPenaltyProcessor do
   # sepa_{YYYYMMDD}_{name_hash_8chars}; costs recoveries and undertakings carry
   # their type (sepa_cr_…, sepa_und_…), since an FMP and a costs recovery for one
   # person on one date otherwise share an ID (#31).
-  defp generate_regulator_id(%ScrapedPenalty{section_type: :costs_recovery} = penalty, name),
+  defp generate_regulator_id(penalty, name),
+    do: base_regulator_id(penalty, name) <> discriminator_suffix(penalty)
+
+  defp base_regulator_id(%ScrapedPenalty{section_type: :costs_recovery} = penalty, name),
     do: "sepa_cr_" <> id_suffix(penalty, name)
 
-  defp generate_regulator_id(%ScrapedPenalty{section_type: :undertakings} = penalty, name),
+  defp base_regulator_id(%ScrapedPenalty{section_type: :undertakings} = penalty, name),
     do: "sepa_und_" <> id_suffix(penalty, name)
 
-  defp generate_regulator_id(penalty, name), do: legacy_regulator_id(penalty, name)
+  defp base_regulator_id(penalty, name), do: legacy_regulator_id(penalty, name)
+
+  # Records that share an ID get a discriminator from SepaCoordinator: the ID
+  # gains `_<discriminator>`, and there is no old form to fall back to.
+  defp discriminator_suffix(%ScrapedPenalty{id_discriminator: nil}), do: ""
+  defp discriminator_suffix(%ScrapedPenalty{id_discriminator: disc}), do: "_" <> disc
+
+  defp legacy_id_for(%ScrapedPenalty{id_discriminator: nil} = penalty, name, _id),
+    do: legacy_regulator_id(penalty, name)
+
+  defp legacy_id_for(_penalty, _name, regulator_id), do: regulator_id
+
+  @doc """
+  A short, stable discriminator for a penalty whose ID another shares (one
+  person, one date, two penalties): the first 6 hex of an md5 over its type,
+  amount (blind to the decimal's scale) and offence details.
+  """
+  def id_discriminator(%ScrapedPenalty{} = penalty) do
+    [penalty.penalty_type, amount_text(penalty.penalty_amount), penalty.offence_details]
+    |> Enum.map_join("|", &(&1 || ""))
+    |> then(&:crypto.hash(:md5, &1))
+    |> Base.encode16(case: :lower)
+    |> String.slice(0, 6)
+  end
+
+  defp amount_text(%Decimal{} = amount),
+    do: amount |> Decimal.normalize() |> Decimal.to_string(:normal)
+
+  defp amount_text(_), do: nil
 
   # The ID form used for every record before #31.
   defp legacy_regulator_id(penalty, name), do: "sepa_" <> id_suffix(penalty, name)
