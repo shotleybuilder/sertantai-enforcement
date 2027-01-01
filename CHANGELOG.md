@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- SEPA fixed penalties given to one person on one date are now each kept. Before, they shared one record, so one penalty of each pair was missing (3 in the current register) and the kept one changed with every monthly run. Stored records keep their IDs. This finishes #31, whose monthly run on 1 January saved every change it found (`83a0b061`).
+- For operators: the monthly OPSS run no longer reports each notice and case it already holds as a failure (310 errors on 1 January; GlitchTip ENFORCEMENT-BACKEND-G, H), and no longer creates an unattached offender for them (3 that day). Known records, archived ones included, are counted as existing (`0c3eebff`).
+
 ## [0.3.10] - 2026-12-31
 
 ### Added
