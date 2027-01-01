@@ -39,7 +39,7 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 
 - ✅ Build (dc20006b): `NrwArticleParser` uses `CourtDate` first, with an explicit `hearing_date_basis`; tests on fixture text
 - ✅ Build (dc20006b): `DateBackfill.audit_nrw_hearing/2` and `--audit-nrw` on `mix ehs.backfill_dates`; tests with fake fetchers
-- ⬜ Run: the dry-run audit of the 88 (a live NRW fetch: **Jason's go**); review the report with Jason
+- 🔶 Run (dry run done 2027-01-01 on Jason's go; **stopped**, Finding 4): the dry-run audit of the 88 (a live NRW fetch: **Jason's go**); review the report with Jason
 - ⬜ Run: `--apply` the corrections (**dev DB write: Jason's go**)
 - ⬜ ORR: Jason gives the 2 PDFs' sentencing dates; `:correct_dates` and `:unarchive` the 3 (**dev DB write: Jason's go**)
 - ✅ MCA Bailey: one source search (2027-01-01). It found only the MCA's own Prosecutions Report 2021 (gov.uk, published 10 December 2021), the row's source, which gives no hearing date; no court listing or news item. It stays archived as a real gap at source (Finding 3)
@@ -52,6 +52,7 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 |---|---|---|---|---|---|
 | 1 | Major | `NrwArticleParser` multi-case path | A multi-case article gives each offender only the 500 characters after its name, so the court sentence before it was cut off, and the real Crosskeys fixture got its publication date (2024-10-02, not 2024-09-03) even with `CourtDate` first | Take | dc20006b: the whole article's court date before the publication date |
 | 3 | Fact | MCA `mca_2021_trevor_bailey_00000000` | No source gives a hearing date: the report says only "pleaded guilty … at Truro Magistrates Court". The report's publication date (10 December 2021) would be a guess, not a court date | Stays archived (soft; `:unarchive` if a date turns up) | — |
+| 4 | Major | the NRW audit's dry run | 88 checked, nothing written: 19 confirmed, 7 corrected, 0 publication-date, 62 gaps (no court date found, and the stored date isn't the publication date read). 57 of the 62 read a publication date of 2026-12-18, which is not plausible for articles stored as 2018–2025, so the live pages' date is misread now (a site-wide date?) and the "publication date" class can't be judged. The 7 corrections include a round-up article ("three major prosecutions") that gives one date to every defendant, a shift of over a year (`nrw_20240509_e90df8d3`: 2024-05-09 → 2023-01-19), and two where the court date (2026-09-24) is nearly a year after the stored date. **The stop** (a correction over a year) | Jason | report `~/Desktop/nrw_hearing_audit.csv` |
 | 2 | Minor | `mix ehs.backfill_dates` | `app.start` in dev booted Oban with its queues and cron, so the task's node could run jobs or take cron leadership against the dev DB while it read and fetched | Take | dc20006b: the task starts Oban with `testing: :manual` |
 
 ## Agent use
