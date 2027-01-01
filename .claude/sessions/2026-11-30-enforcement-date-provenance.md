@@ -37,8 +37,8 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 
 ## Todos
 
-- ⬜ Build: `NrwArticleParser` uses `CourtDate` first, with an explicit `hearing_date_basis`; tests on fixture text
-- ⬜ Build: `DateBackfill.audit_nrw_hearing/2` and `--audit-nrw` on `mix ehs.backfill_dates`; tests with fake fetchers
+- ✅ Build (dc20006b): `NrwArticleParser` uses `CourtDate` first, with an explicit `hearing_date_basis`; tests on fixture text
+- ✅ Build (dc20006b): `DateBackfill.audit_nrw_hearing/2` and `--audit-nrw` on `mix ehs.backfill_dates`; tests with fake fetchers
 - ⬜ Run: the dry-run audit of the 88 (a live NRW fetch: **Jason's go**); review the report with Jason
 - ⬜ Run: `--apply` the corrections (**dev DB write: Jason's go**)
 - ⬜ ORR: Jason gives the 2 PDFs' sentencing dates; `:correct_dates` and `:unarchive` the 3 (**dev DB write: Jason's go**)
@@ -50,6 +50,8 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 
 | # | Severity | Where | Finding | Triage | Fix |
 |---|---|---|---|---|---|
+| 1 | Major | `NrwArticleParser` multi-case path | A multi-case article gives each offender only the 500 characters after its name, so the court sentence before it was cut off, and the real Crosskeys fixture got its publication date (2024-10-02, not 2024-09-03) even with `CourtDate` first | Take | dc20006b: the whole article's court date before the publication date |
+| 2 | Minor | `mix ehs.backfill_dates` | `app.start` in dev booted Oban with its queues and cron, so the task's node could run jobs or take cron leadership against the dev DB while it read and fetched | Take | dc20006b: the task starts Oban with `testing: :manual` |
 
 ## Agent use
 
