@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- NRW cases get their court date more often. The reader now looks for the court date across the whole article, including one written with a weekday ("on Tuesday 24 May"), before it falls back to the article's publication date. It logs that fallback instead of making it silently (`dc20006b`, `b82b48c7`).
+- For operators: an NRW article that has been taken down is now treated as missing and read from the web archive. Before, NRW's redirect to its news listing was read as the article, with the listing's newest date (`9d3a3cef`).
+- One NRW case was a year out: its sentencing was 6 January 2025, not 2024. Two ORR prosecutions at Berkhampstead station (2015) are back, dated 24 April 2015, the date ORR announced the sentence (it published no court date). These reach users with the next release.
+
+### Added
+
+- For operators: `mix ehs.backfill_dates --audit-nrw IDS_FILE` re-reads the articles behind stored NRW cases and reports each one's date as confirmed, to correct, or a gap. It writes a CSV report, and changes nothing without `--apply`. Round-up articles covering several cases are never corrected automatically (`dc20006b`, `9d3a3cef`).
+
 ## [0.4.0] - 2027-01-01
 
 The first release of the v0.4 line ("safe and correct"). Its other changes shipped in the 0.3.1–0.3.10 patches below:
