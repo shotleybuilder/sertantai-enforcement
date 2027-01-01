@@ -371,7 +371,11 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
   then the older "at … Court on 5 January 2024" patterns. Nil when the text
   gives none. `DateBackfill.audit_nrw_hearing/3` uses it on stored rows.
   """
-  @spec court_date(String.t() | nil, %{publication_date: Date.t() | nil}) :: Date.t() | nil
+  @spec court_date(String.t() | nil, %{
+          :publication_date => Date.t() | nil,
+          optional(atom()) => any()
+        }) ::
+          Date.t() | nil
   def court_date(text, article) when is_binary(text),
     do:
       CourtDate.from_text(text, article.publication_date, today: true) ||
