@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+The first release of the v0.4 line ("safe and correct"). Its other changes shipped in the 0.3.1–0.3.10 patches below:
+- **End users:** correct offender totals and agencies (0.3.5, 0.3.7); `/reports` loading on its own, with an agencies page (0.3.6, 0.3.7); the tables on GridLite, with a totals strip (0.3.8); the layout standard (0.3.10); help pages at `/help`, and the legislation page's links filtering Cases and Notices (0.3.10).
+- **Other apps and the auth contract:** auth contract v3's `role` and `org_kind` read (0.3.6).
+- **Operators:** every fleet security floor met (0.3.1); the scrape fixes (0.3.2–0.3.9 and below); the scheduled-jobs log line and Oban 2.24's migration (0.3.9).
+
 ### Fixed
 
 - SEPA fixed penalties given to one person on one date are now each kept. Before, they shared one record, so one penalty of each pair was missing (3 in the current register) and the kept one changed with every monthly run. Stored records keep their IDs. This finishes #31, whose monthly run on 1 January saved every change it found (`83a0b061`).
