@@ -18,7 +18,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
   require Logger
 
   alias EhsEnforcement.Scraping.Nrw.NrwNewsScraper.ScrapedArticle
-  alias EhsEnforcement.Scraping.Shared.DateParser
+  alias EhsEnforcement.Scraping.Shared.{CourtDate, DateParser}
 
   defmodule ParsedCase do
     @moduledoc "Struct representing a parsed enforcement case from an NRW article"
@@ -29,6 +29,10 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
       :offender_type,
       :offender_location,
       :hearing_date,
+      # :court when the text gives the court date; :published when it gives
+      # none and the article's publication date stands in (the 6c rule for a
+      # prosecution with no court date). The id and both stored dates use it.
+      :hearing_date_basis,
       :fine_amount,
       :costs_amount,
       :surcharge_amount,
@@ -236,7 +240,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
     offender_type = determine_offender_type(offender_name, text)
     offender_location = extract_location(text)
 
-    hearing_date = extract_hearing_date(text) || article.publication_date
+    {hearing_date, hearing_date_basis} = hearing_date(text, article)
     fine_amount = extract_amount(@patterns.fine, text)
     costs_amount = extract_costs_amount(text)
     surcharge_amount = extract_surcharge_amount(text)
@@ -260,6 +264,7 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
       offender_type: offender_type,
       offender_location: offender_location,
       hearing_date: hearing_date,
+      hearing_date_basis: hearing_date_basis,
       fine_amount: fine_amount,
       costs_amount: costs_amount,
       surcharge_amount: surcharge_amount,
@@ -336,6 +341,43 @@ defmodule EhsEnforcement.Scraping.Nrw.NrwArticleParser do
       _ -> nil
     end
   end
+
+  # The court date from the court-outcome sentences first (CourtDate, as the AI
+  # path and the date backfill read it), then the older patterns: in this
+  # case's text, then in the whole article (a multi-case section is only the
+  # text after the offender's name). Only when none finds one does the
+  # publication date stand in, and it says so.
+  defp hearing_date(text, article) do
+    case court_date(text, article) || court_date(article.content, article) do
+      %Date{} = date ->
+        {date, :court}
+
+      nil when is_struct(article.publication_date, Date) ->
+        Logger.info(
+          "NRW: no court date in #{article.url}; the publication date " <>
+            "#{article.publication_date} stands in"
+        )
+
+        {article.publication_date, :published}
+
+      nil ->
+        {nil, nil}
+    end
+  end
+
+  @doc """
+  The court date in `text`, read as a scrape reads it: the court-outcome
+  sentences (`Shared.CourtDate`, anchored on the article's publication date),
+  then the older "at … Court on 5 January 2024" patterns. Nil when the text
+  gives none. `DateBackfill.audit_nrw_hearing/3` uses it on stored rows.
+  """
+  @spec court_date(String.t() | nil, %{publication_date: Date.t() | nil}) :: Date.t() | nil
+  def court_date(text, article) when is_binary(text),
+    do:
+      CourtDate.from_text(text, article.publication_date, today: true) ||
+        extract_hearing_date(text)
+
+  def court_date(_text, _article), do: nil
 
   defp extract_hearing_date(text) do
     # Try multiple date patterns in order of specificity

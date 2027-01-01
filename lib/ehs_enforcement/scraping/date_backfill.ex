@@ -28,7 +28,7 @@ defmodule EhsEnforcement.Scraping.DateBackfill do
 
   alias EhsEnforcement.Enforcement.{Case, Notice}
   alias EhsEnforcement.Scraping.Caa.{CaaAiPdfParser, CaaProsecutionScraper}
-  alias EhsEnforcement.Scraping.Nrw.NrwNewsScraper
+  alias EhsEnforcement.Scraping.Nrw.{NrwArticleParser, NrwNewsScraper}
   alias EhsEnforcement.Scraping.Opss.{OpssEnforcementScraper, OpssNoticeProcessor}
   alias EhsEnforcement.Scraping.Shared.CourtDate
 
@@ -43,6 +43,15 @@ defmodule EhsEnforcement.Scraping.DateBackfill do
   defmodule Gap do
     @moduledoc "A row no rule could date."
     defstruct [:record, :table, :agency, :reason]
+  end
+
+  defmodule Check do
+    @moduledoc """
+    One NRW row's stored hearing date checked against its article
+    (`DateBackfill.audit_nrw_hearing/3`). `class` is `:confirmed`,
+    `:corrected`, `:published` or `:gap`.
+    """
+    defstruct [:record, :class, :published, :court_date, :reason]
   end
 
   @type fetchers :: %{
@@ -71,6 +80,102 @@ defmodule EhsEnforcement.Scraping.DateBackfill do
     |> Enum.map(&check_range(&1, today))
     |> Enum.split_with(&match?(%Fix{}, &1))
   end
+
+  @doc """
+  Checks the stored hearing dates of the NRW cases with these ids against
+  their articles (re-fetched, the Wayback copy if NRW took one down). The
+  regex parser used to give a case with no court date in its text the
+  article's publication date, unmarked (2026-11-30-enforcement-date-provenance).
+  Each row gets one class:
+
+  - `:confirmed`: the article's court date is the stored date;
+  - `:corrected`: it gives another court date, which becomes a `Fix`;
+  - `:published`: it gives none, and the stored date is the publication
+    date (the 6c rule for a prosecution with no court date). Left as it is;
+  - `:gap`: the article couldn't be read, or gives no court date and the
+    stored date isn't its publication date. Left for a person.
+
+  Returns `{checks, fixes}`. Reads the DB and the sources only; archived
+  rows and rows of other agencies are skipped. `opts[:fetchers]` replaces the
+  live fetches (tests).
+  """
+  @spec audit_nrw_hearing([String.t()], term(), keyword()) :: {[%Check{}], [%Fix{}]}
+  def audit_nrw_hearing(ids, actor, opts \\ []) do
+    fetchers = Map.merge(live_fetchers(), Map.new(Keyword.get(opts, :fetchers, %{})))
+    today = Keyword.get(opts, :today, Date.utc_today())
+
+    checks =
+      Case
+      |> Ash.Query.filter(id in ^ids and agency.code == :nrw)
+      |> Ash.Query.load(:agency)
+      |> Ash.Query.sort(:regulator_id)
+      |> Ash.read!(actor: actor)
+      |> Enum.map(&check_nrw(&1, fetch_article(&1, fetchers), today))
+
+    fixes =
+      for %Check{class: :corrected, record: r, court_date: date} <- checks,
+          do: fix(r, "cases", both_dates(date), "nrw-audit-court-date")
+
+    {checks, fixes}
+  end
+
+  @doc "The audit report: one CSV line per checked row."
+  @spec audit_csv([%Check{}]) :: String.t()
+  def audit_csv(checks) do
+    header = "id,regulator_id,class,stored,published,court_date,reason,url"
+
+    lines =
+      for %Check{record: r} = c <- checks do
+        csv([
+          r.id,
+          r.regulator_id,
+          c.class,
+          r.offence_hearing_date,
+          c.published,
+          c.court_date,
+          c.reason,
+          r.url
+        ])
+      end
+
+    Enum.join([header | lines], "\n") <> "\n"
+  end
+
+  defp fetch_article(%{url: url}, fetchers) when is_binary(url), do: fetchers.nrw_article.(url)
+  defp fetch_article(_record, _fetchers), do: {:error, :no_url}
+
+  defp check_nrw(record, {:ok, %{publication_date: %Date{} = published} = article}, today) do
+    court = NrwArticleParser.court_date(article.content, article)
+    stored = record.offence_hearing_date
+    base = %Check{record: record, published: published, court_date: court}
+
+    cond do
+      court == stored ->
+        %{base | class: :confirmed}
+
+      match?(%Date{}, court) and in_range?(court, today) ->
+        %{base | class: :corrected}
+
+      match?(%Date{}, court) ->
+        %{base | class: :gap, reason: "court date out of range"}
+
+      stored == published ->
+        %{base | class: :published}
+
+      true ->
+        %{
+          base
+          | class: :gap,
+            reason: "no court date, and the stored date isn't the publication date"
+        }
+    end
+  end
+
+  defp check_nrw(record, {:ok, _article}, _today),
+    do: %Check{record: record, class: :gap, reason: "no publication date in the article"}
+
+  defp check_nrw(record, {:error, reason}, _today),
+    do: %Check{record: record, class: :gap, reason: "article: #{inspect(reason)}"}
 
   @doc """
   Archives the cases with these ids (a tombstone: they never publish). For
