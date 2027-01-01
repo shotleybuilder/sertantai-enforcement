@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
 The first release of the v0.4 line ("safe and correct"). Its other changes shipped in the 0.3.1–0.3.10 patches below:
 - **End users:** correct offender totals and agencies (0.3.5, 0.3.7); `/reports` loading on its own, with an agencies page (0.3.6, 0.3.7); the tables on GridLite, with a totals strip (0.3.8); the layout standard (0.3.10); help pages at `/help`, and the legislation page's links filtering Cases and Notices (0.3.10).
 - **Other apps and the auth contract:** auth contract v3's `role` and `org_kind` read (0.3.6).
