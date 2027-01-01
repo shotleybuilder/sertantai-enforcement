@@ -39,8 +39,8 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 
 - ✅ Build (dc20006b): `NrwArticleParser` uses `CourtDate` first, with an explicit `hearing_date_basis`; tests on fixture text
 - ✅ Build (dc20006b): `DateBackfill.audit_nrw_hearing/2` and `--audit-nrw` on `mix ehs.backfill_dates`; tests with fake fetchers
-- 🔶 Run (dry run done 2027-01-01 on Jason's go; **stopped**, Finding 4): the dry-run audit of the 88 (a live NRW fetch: **Jason's go**); review the report with Jason
-- ⬜ Run: `--apply` the corrections (**dev DB write: Jason's go**)
+- ✅ Run (3 dry runs 2027-01-01 on Jason's go; Findings 4–8): the dry-run audit of the 88 (a live NRW fetch: **Jason's go**); review the report with Jason
+- ✅ Run: `--apply` the corrections (**dev DB write: Jason's go**). Jason, 2027-01-01: only the clear one. `nrw_20240106_541206cb` 2024-01-06 → 2025-01-06 (Updated: 1; errors: 0; a `correct_dates` event at 19:53). The other 4 stay as they are (Finding 8)
 - ⬜ ORR: Jason gives the 2 PDFs' sentencing dates; `:correct_dates` and `:unarchive` the 3 (**dev DB write: Jason's go**)
 - ✅ MCA Bailey: one source search (2027-01-01). It found only the MCA's own Prosecutions Report 2021 (gov.uk, published 10 December 2021), the row's source, which gives no hearing date; no court listing or news item. It stays archived as a real gap at source (Finding 3)
 - ⬜ Verify: all checks; a release draft's validity check in dev
