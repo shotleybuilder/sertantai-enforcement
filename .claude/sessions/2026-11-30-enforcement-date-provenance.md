@@ -41,9 +41,9 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 - ✅ Build (dc20006b): `DateBackfill.audit_nrw_hearing/2` and `--audit-nrw` on `mix ehs.backfill_dates`; tests with fake fetchers
 - ✅ Run (3 dry runs 2027-01-01 on Jason's go; Findings 4–8): the dry-run audit of the 88 (a live NRW fetch: **Jason's go**); review the report with Jason
 - ✅ Run: `--apply` the corrections (**dev DB write: Jason's go**). Jason, 2027-01-01: only the clear one. `nrw_20240106_541206cb` 2024-01-06 → 2025-01-06 (Updated: 1; errors: 0; a `correct_dates` event at 19:53). The other 4 stay as they are (Finding 8)
-- ⬜ ORR: Jason gives the 2 PDFs' sentencing dates; `:correct_dates` and `:unarchive` the 3 (**dev DB write: Jason's go**)
+- ✅ ORR (2027-01-01; Jason: "Get the dates", then "Approved"): the PDFs were fetched (200 now) and read (Findings 10, 11). Berkhampstead's 2 rows: their offenders (archived 2026-12-26, one case each) and the cases unarchived, and both dated 2015-04-24 (the press release's date; no court date given) through `:correct_dates` (one event each). Balfour Beatty stays archived: it's BAM Nuttall's prosecution (Finding 11)
 - ✅ MCA Bailey: one source search (2027-01-01). It found only the MCA's own Prosecutions Report 2021 (gov.uk, published 10 December 2021), the row's source, which gives no hearing date; no court listing or news item. It stays archived as a real gap at source (Finding 3)
-- ⬜ Verify: all checks; a release draft's validity check in dev
+- ✅ Verify: all checks (above); the release validity check (`Releases.Checks.Validity.scan/3` on the rows frozen as a draft freezes them, read-only): the 3 changed cases and their 3 offenders, 0 failures, `:pass`. No dev draft made: it would bundle every change since the last release (a `workbench` write)
 - ⬜ Close: `/sertantai:session-close`, with the prod data step parked for the next deploy
 
 **Checks, 2027-01-01 (after b82b48c7; dialyzer again after 65b61631):** admin 1,704 passed; tenant 225 passed; dialyzer passed; sobelow and the deps audit clean. Credo, format, compile and codegen passed in each commit's hook.
@@ -62,6 +62,7 @@ Plan approved 2027-01-01 (`plan:` above). Jason's choices: a live NRW fetch for 
 | 9 | Minor | `NrwArticleParser.court_date/2` spec | `%{publication_date: …}` allowed no other keys, so dialyzer found every `ScrapedArticle` call would fail (exit 2) | Take | 65b61631 |
 | 10 | Fact | ORR Berkhampstead PDF (the 2 London & Birmingham / JSS Rail rows) | On 2027-01-01 a plain fetch gave 200 (it was 403 on 2026-11-30). The PDF has one page: offence 13 June 2012, guilty pleas, "Sentenced", no date. ORR's press release (24 April 2015, ORR's own redirect to its National Archives copy) reports "the sentencing hearing at St Albans Crown Court" with no day. So the 6c rule applies: a prosecution with no court date takes the publication date, 2015-04-24 | Jason | — |
 | 11 | Major | ORR `orr_2015_balfour_beatty_rail_ltd_00000000` | The Pouparts PDF is BAM Nuttall's prosecution (fined £140,000, costs £42,700, Southwark Crown Court, 30 September 2014). Balfour Beatty was only the lifting subcontractor and wasn't prosecuted. The row has the wrong defendant, and no fine. BAM Nuttall's Pouparts case isn't in the DB | Stays archived (not a Balfour Beatty prosecution); a BAM Nuttall row is Jason's call | — |
+| 12 | Fact | ORR Berkhampstead offenders | Both were archived on 2026-12-26 (the orphan-offender tidy-up after their only case was archived), so `:unarchive` on the case refused until the offender was restored | Restored with the cases (Jason's go for the restore) | — |
 | 2 | Minor | `mix ehs.backfill_dates` | `app.start` in dev booted Oban with its queues and cron, so the task's node could run jobs or take cron leadership against the dev DB while it read and fetched | Take | dc20006b: the task starts Oban with `testing: :manual` |
 
 ## Agent use
