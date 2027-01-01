@@ -6,8 +6,6 @@ defmodule EhsEnforcement.Scraping.Opss.OpssKnownRecordsTest do
   """
   use EhsEnforcement.DataCase
 
-  require Ash.Query
-
   alias EhsEnforcement.Enforcement.{Agency, Case, Notice, Offender}
   alias EhsEnforcement.Scraping.Opss.OpssCaseProcessor
   alias EhsEnforcement.Scraping.Opss.OpssEnforcementScraper.ScrapedAction
